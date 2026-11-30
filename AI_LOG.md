@@ -1,3 +1,42 @@
+## 2026-11-30 11:55:42 +07:00 - Đối chiếu giao diện làm bài và kiểm chứng cuối PR #20
+
+### Prompt nguyên văn đã dùng
+
+> Remove the visual check mark from the question navigator in the attempt view.
+> Add hover feedback to the question number buttons.
+> Add a mock screen for the locked-answer case, when the student is not allowed to see the correct answers.
+>
+> Do not merge.
+
+### Đã tự kiểm chứng
+
+- Đọc trọn `AI_LOG.md`, `task-3-brief.md`, design doc, plan, hai brief/report/review của Task 1-2, ledger tiến độ và body PR #20 hiện tại trước khi viết; giữ nguyên cấu trúc entry (`###`, `---`, header `##` cũ nằm ngay dưới separator mới).
+- Xác nhận working tree sạch trên `refactor/shared-layout-and-tokens`, HEAD `4cb8e49`; Task 1-2 đã commit và review sạch.
+- Kiểm tra process list thay vì tin brief rằng `next dev` đã tắt: vẫn còn bốn process `next dev` đang giữ file native; đã dừng đúng các process đó trước khi chạy `npm ci`.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test` (13/13), `build`, `typecheck` sau build, `test:e2e` (12/12) đều `EXIT=0`; grep hex trên `*.tsx` `EXIT=1` (không có kết quả). Full output lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-attempt-ui-final.txt` và đưa vào bản nháp body PR.
+- Không push, không mở PR, không merge: ghi body mới vào file temp thay vì gọi `gh`, theo lệnh giới hạn của subagent (ưu tiên hơn Step 3 của brief).
+
+### AI sai ở đâu
+
+- Brief Task 3 nói `next dev` "was stopped", nhưng process list cho thấy vẫn còn chạy; nếu tin brief thì `npm ci` lặp lại lỗi `EPERM` như lần trước. Đã tự kiểm tra và dừng process trước khi verify.
+- Ở Task 2, test ban đầu chỉ quét `page.locator('table')` nên sót trường hợp "Đúng"/"Sai" xuất hiện ngoài bảng; reviewer bắt và commit `4cb8e49` đổi sang quét `body`. Ghi nhận để không lặp lại.
+- Design doc `docs/superpowers/specs/2026-11-30-attempt-ui-alignment-design.md:3` vẫn ghi `chờ duyệt` dù plan đã được duyệt ở `bc76929`; AI tiền nhiệm cập nhật trạng thái ở plan nhưng bỏ sót dòng này. Không sửa trong task này vì nằm ngoài phạm vi.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-1-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-1-review.md) — sạch. Accepted: giữ `aria-label`, hover theo từng tone và `focus-visible`; không có finding nào bị từ chối.
+
+Review Task 2: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md) — sạch. Accepted Minor: quét toàn `body` thay vì `table` cho "Đúng"/"Sai" (commit `4cb8e49`) và đối chiếu props design doc thành `result`, `examTitle`, `revealAtLabel`. Rejected Minor: chép nguyên đoạn văn D6 và đưa giờ mở đáp án vào dòng mô tả; brief cho phép diễn đạt lại và thời gian đã có trong bảng trạng thái, nên không đổi copy.
+
+### Limitations
+
+- `npm test` và `npm run test:e2e` đã có script và chạy `EXIT=0`; không còn ghi "chưa kiểm chứng" như các entry cũ.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu mockup dựa trên mã nguồn và ảnh D6/S7 đã ghi trong design doc.
+- Prompt nguyên văn ở trên được dựng lại trung thực từ brief Task 3 và mục 1 của design doc vì văn bản gốc không được lưu trong file nào của repo; chỉ gồm ba yêu cầu và lệnh không merge.
+- Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
+
+---
+
 ## 2026-11-30 10:47:56 +07:00 - Gom layout dùng chung, cập nhật governance docs và kiểm chứng cuối
 
 ### Prompt nguyên văn đã dùng
