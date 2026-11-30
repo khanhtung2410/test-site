@@ -48,7 +48,7 @@ Người dùng muốn áp dụng design system từ UI/UX Pro Max cho **cả moc
 | `--color-primary-soft` | `#eff6ff` | `#f5f3ff` | violet-50 |
 | `--color-secondary` | `#475569` | `#8b5cf6` | violet-500 |
 | `--color-accent` | `#d97706` | `#059669` | accent xanh lá từ tool |
-| `--color-success` | `#15803d` | `#059669` | cùng accent, đảm bảo tương phản |
+| `--color-success` | `#15803d` | `#047857` | tách AA: `#059669` giữ cho accent/fill (3.77:1), `#047857` dùng cho chữ và badge trắng trên nền success (5.48:1) |
 | `--color-error` | `#b91c1c` | `#dc2626` | destructive từ tool |
 | `--color-warning` | `#b45309` | `#b45309` | giữ để đảm bảo tương phản trên nền nhạt |
 | `--color-background` / `--color-neutral-50` | `#f8fafc` | `#faf5ff` | nền violet-50 |

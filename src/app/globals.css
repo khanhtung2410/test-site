@@ -12,6 +12,7 @@
   --raw-brand-700: #6d28d9;
   --raw-brand-800: #5b21b6;
   --raw-positive: #059669;
+  --raw-success: #047857;
   --raw-destructive: #dc2626;
   --raw-caution: #b45309;
   --raw-canvas: #faf5ff;
@@ -30,6 +31,7 @@
   --primitive-brand-deep: var(--raw-brand-700);
   --primitive-brand-ink: var(--raw-brand-800);
   --primitive-positive: var(--raw-positive);
+  --primitive-success: var(--raw-success);
   --primitive-destructive: var(--raw-destructive);
   --primitive-caution: var(--raw-caution);
   --primitive-canvas: var(--raw-canvas);
@@ -43,7 +45,7 @@
   --semantic-action-soft: var(--primitive-brand-soft);
   --semantic-support: var(--primitive-brand-default);
   --semantic-accent: var(--primitive-positive);
-  --semantic-success: var(--primitive-positive);
+  --semantic-success: var(--primitive-success);
   --semantic-error: var(--primitive-destructive);
   --semantic-warning: var(--primitive-caution);
   --semantic-background: var(--primitive-canvas);

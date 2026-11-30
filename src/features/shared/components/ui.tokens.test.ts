@@ -30,7 +30,7 @@ const expectedValues: Record<string, string> = {
   '--color-primary-soft': '#f5f3ff',
   '--color-secondary': '#8b5cf6',
   '--color-accent': '#059669',
-  '--color-success': '#059669',
+  '--color-success': '#047857',
   '--color-error': '#dc2626',
   '--color-warning': '#b45309',
   '--color-background': '#faf5ff',

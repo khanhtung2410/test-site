@@ -105,7 +105,7 @@ Bảng màu mới theo design doc [`2026-11-30-uiux-design-system-refresh-design
 | `--color-primary-soft` | `#EFF6FF` | `#F5F3FF` | violet-50 |
 | `--color-secondary` | `#475569` | `#8B5CF6` | violet-500, chỉ dùng trên shape (xem ghi chú dưới bảng) |
 | `--color-accent` | `#D97706` | `#059669` | accent xanh lá từ tool |
-| `--color-success` | `#15803D` | `#059669` | cùng accent, đảm bảo tương phản |
+| `--color-success` | `#15803D` | `#047857` | tách AA: accent/fill giữ `#059669`, chữ và badge trắng trên success dùng `#047857` (5.48:1) |
 | `--color-error` | `#B91C1C` | `#DC2626` | destructive từ tool |
 | `--color-warning` | `#B45309` | `#B45309` | giữ để đảm bảo tương phản trên nền nhạt |
 | `--color-background` / `--color-neutral-50` | `#F8FAFC` | `#FAF5FF` | nền violet-50 |
@@ -117,6 +117,8 @@ Bảng màu mới theo design doc [`2026-11-30-uiux-design-system-refresh-design
 Màu phái sinh ngoài bảng: option được chọn `#DBEAFE` hoặc `#EFF6FF` → `#EDE9FE` (violet-100), chữ option `#1E40AF` → `#5B21B6` (violet-800). Hex chỉ nằm ở lớp `--raw-*` trong `globals.css` và trong mã plugin local; file `.tsx` không chứa hex.
 
 Phán quyết với `#475569`: giữ nguyên trên node `TEXT` để đạt tương phản 4.5:1; chỉ shape lấy `#8B5CF6` làm secondary.
+
+Web: `--color-secondary` chỉ dùng cho nền/shape, không dùng cho chữ thường (4.23:1 không đạt AA).
 
 **Trạng thái Figma:** các frame trong file Figma **chưa được đổi**; palette mới chỉ áp dụng khi người dùng import và chạy plugin `apply-uiux` (`figma-plugin/apply-uiux/`) trong Figma desktop, rồi export ảnh. Vì vậy kết quả trực quan của mockup **chưa kiểm chứng** cho đến khi người dùng tự chạy plugin; Figma MCP hết quota Starter.
 
