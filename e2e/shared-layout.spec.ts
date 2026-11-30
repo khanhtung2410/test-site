@@ -395,3 +395,140 @@ test('/teacher/exams marks the query link active after client navigation', async
   );
   await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
 });
+
+test('/admin/users uses one uppercase h1 and a named table section with badges', async ({
+  page,
+}) => {
+  await page.goto('/admin/users');
+
+  const heading = page.getByRole('heading', { level: 1, name: 'Người dùng', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  const headingStyle = await heading.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { transform: style.textTransform, font: style.fontFamily };
+  });
+  expect(headingStyle.transform, 'page title is uppercase').toBe('uppercase');
+  expect(headingStyle.font, 'page title uses the mono font').toMatch(/mono/i);
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: 'Bảng người dùng' })).toBeVisible();
+  await expect(section.locator('table')).toHaveCount(1);
+  const isMobile = (page.viewportSize()?.width ?? 0) < 768;
+  if (isMobile) {
+    await expect(section.locator('ul > li').first()).toBeVisible();
+  } else {
+    await expect(section.getByRole('table')).toBeVisible();
+  }
+
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đang dùng' }).count(),
+    'active status uses a badge with text',
+  ).toBeGreaterThan(0);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đã khóa' }).count(),
+    'locked status uses a badge with text',
+  ).toBeGreaterThan(0);
+});
+
+test('/teacher/questions uses one uppercase h1 and a named table section with badges', async ({
+  page,
+}) => {
+  await page.goto('/teacher/questions');
+
+  const heading = page.getByRole('heading', {
+    level: 1,
+    name: 'Ngân hàng câu hỏi',
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  const transform = await heading.evaluate((node) => getComputedStyle(node).textTransform);
+  expect(transform, 'page title is uppercase').toBe('uppercase');
+
+  const section = page.getByRole('region', { name: 'Bảng câu hỏi' });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: 'Bảng câu hỏi' })).toBeVisible();
+  await expect(section.locator('table')).toHaveCount(1);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đang dùng' }).count(),
+    'active status uses a badge with text',
+  ).toBeGreaterThan(0);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đã lưu trữ' }).count(),
+    'archived status uses a badge with text',
+  ).toBeGreaterThan(0);
+});
+
+test('/teacher/exams?mode=create exposes VR-06 and VR-07 input bounds', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+
+  const duration = page.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  const attempts = page.getByRole('spinbutton', { name: 'Số lượt tối đa' });
+  await expect(duration).toHaveAttribute('min', '1');
+  await expect(duration).toHaveAttribute('max', '480');
+  await expect(attempts).toHaveAttribute('min', '1');
+  await expect(attempts).toHaveAttribute('max', '10');
+});
+
+test('/teacher/exams?mode=create keeps the title required', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Tên đề thi' })).toBeVisible();
+  await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+});
+
+test('/teacher/exams?mode=create rejects a duration outside 1-480', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  const duration = page.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+
+  for (const value of ['0', '-1', '481']) {
+    await duration.fill(value);
+    await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Thời lượng' })).toBeVisible();
+    await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+  }
+});
+
+test('/teacher/exams?mode=create rejects attempts outside 1-10', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  const attempts = page.getByRole('spinbutton', { name: 'Số lượt tối đa' });
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+
+  for (const value of ['0', '11']) {
+    await attempts.fill(value);
+    await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Số lượt tối đa' })).toBeVisible();
+    await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+  }
+});
+
+test('/teacher/exams?mode=create rejects closesAt not after opensAt', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2026-12-02T10:00');
+  await page.getByLabel('Đóng lúc').fill('2026-12-01T10:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toBeVisible();
+  await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+});
+
+test('/teacher/exams?mode=create accepts a past opensAt with a later closesAt', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
+  await page.getByLabel('Đóng lúc').fill('2026-12-31T17:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByText(/Đã tạo đề thi \(mô phỏng\)/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'phải là số nguyên' })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toHaveCount(0);
+});

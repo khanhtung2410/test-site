@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { cell, pageTitle } from '@/features/shared/components/ui';
+import { PageHeader } from '@/features/shared/components/PageHeader';
+import { SectionCard } from '@/features/shared/components/SectionCard';
+import { cell } from '@/features/shared/components/ui';
 
 export type DataTableProps<T> = {
   headings: string[];
@@ -11,6 +13,7 @@ export type DataTableProps<T> = {
   emptyMessage: string;
   errorMessage: string;
   title: string;
+  sectionTitle?: string;
   actions?: ReactNode;
   children?: ReactNode;
 };
@@ -25,60 +28,53 @@ export function DataTable<T>({
   emptyMessage,
   errorMessage,
   title,
+  sectionTitle,
   actions,
   children,
 }: DataTableProps<T>) {
   return (
-    <section className="space-y-4">
-      {actions !== undefined ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={pageTitle}>{title}</h1>
-          {actions}
-        </div>
-      ) : (
-        <h1 className={pageTitle}>{title}</h1>
-      )}
-      {children}
-      {view !== 'default' ? (
-        <p role={view === 'error' ? 'alert' : 'status'} className={cell}>
-          {view === 'error' ? errorMessage : emptyMessage}
-        </p>
-      ) : (
-        <>
-          <table className="hidden w-full border-collapse rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
-            <thead className="bg-[var(--color-neutral-50)]">
-              <tr>
-                {headings.map((heading) => (
-                  <th key={heading} scope="col" className={cell}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-[var(--color-neutral-200)]">
-                  {renderCells(row).map((content, index) => (
-                    <td key={index} className={cell}>
-                      {content}
-                    </td>
+    <div className="space-y-4">
+      <PageHeader title={title} actions={actions} />
+      <SectionCard title={sectionTitle ?? title} flush>
+        {children !== undefined && <div className="p-4">{children}</div>}
+        {view !== 'default' ? (
+          <p role={view === 'error' ? 'alert' : 'status'} className="p-4 text-sm">
+            {view === 'error' ? errorMessage : emptyMessage}
+          </p>
+        ) : (
+          <>
+            <table className="w-full border-collapse text-left">
+              <thead className="bg-[var(--color-neutral-50)]">
+                <tr>
+                  {headings.map((heading) => (
+                    <th key={heading} scope="col" className={cell}>
+                      {heading}
+                    </th>
                   ))}
                 </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={rowKey(row)} className="border-t border-[var(--color-neutral-200)]">
+                    {renderCells(row).map((content, index) => (
+                      <td key={index} className={cell}>
+                        {content}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="space-y-2 p-3 md:hidden">
+              {rows.map((row) => (
+                <li key={rowKey(row)} className="rounded-lg bg-[var(--color-neutral-50)] p-3">
+                  {renderCard(row)}
+                </li>
               ))}
-            </tbody>
-          </table>
-          <ul className="space-y-2 md:hidden">
-            {rows.map((row) => (
-              <li
-                key={rowKey(row)}
-                className="rounded-2xl border border-[var(--color-neutral-200)] p-3"
-              >
-                {renderCard(row)}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
+            </ul>
+          </>
+        )}
+      </SectionCard>
+    </div>
   );
 }

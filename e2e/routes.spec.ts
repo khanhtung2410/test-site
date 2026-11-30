@@ -11,7 +11,7 @@ for (const { path, text } of routes) {
   test(`${path} returns 200 and shows Vietnamese content`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
-    await expect(page.getByText(text, { exact: false }).first()).toBeVisible();
+    await expect(page.locator('main').getByText(text, { exact: false }).first()).toBeVisible();
   });
 }
 

@@ -1,3 +1,91 @@
+## 2026-11-30 16:26:05 +07:00 - Task 3: primitives và validation cho form tạo đề
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 3: apply the shared page primitives to admin/teacher pages AND fix three missing validation constraints in the exam create form.
+>
+> ## Task Description
+>
+> Read your task brief first: `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Additional user requirements (must be in this task)
+>
+> The user reported that the exam duration can still be zero/negative and asked to check the open/close time constraint. Root cause in `src/features/teacher/components/ExamCreateForm.tsx`: the `duration` and `attempts` number inputs have `defaultValue` but no `min`/`max` and no submit validation; the `opensAt`/`closesAt` inputs have no validation at all. `docs/REQUIREMENTS.md` lines 152-154 define:
+> - VR-06: duration is an integer 1-480 minutes.
+> - VR-07: attempts 1-10.
+> - VR-08: `closesAt > opensAt` (opensAt may be in the past).
+>
+> Implement client-side mock validation: add `min`/`max` attributes; on submit read values from FormData, show inline `role="alert"` errors near the offending field(s), and do NOT show the success message when any validation fails. Keep it mock-only (no server/API). Add failing E2E first, run it to see FAIL, then implement, then GREEN.
+>
+> ## Carried integration notes from Task 1/2 reviews
+>
+> - Replace existing `h1` on each page instead of adding `PageHeader` beside it (avoid multiple h1).
+> - `SectionCard` needs a flush/no-padding mode (e.g. `flush?: boolean` or `bodyClassName?`) so `DataTable` does not get double padding/nested borders; also give its `<section>` an accessible name via `aria-labelledby` pointing at the generated `h2` id. These are small edits to the Task 1 component, allowed here.
+> - Deferred Minor: `isActive` in AppShell fails for `?state=empty/error`; do NOT fix here.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; no push/PR/merge.
+> - No `#hex` in `.tsx`; colors via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep `aria-label`, `role`, `min-h-[44px]`, Vietnamese copy; no logic/data/permissions/scoring/timer changes beyond the validation above.
+> - Preserve props of the existing components; only markup/validation changes.
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write failing E2E for both page layout and the three constraints, run focused E2E to see FAIL.
+> 2. Apply PageHeader/SectionCard/StatusBadge to admin/teacher pages; implement validation in ExamCreateForm; make the two small SectionCard fixes.
+> 3. Verify focused E2E, full E2E across both projects, `npm test`, `lint`, `typecheck`, `format:check`, `check:language`, `build`; commit in ONE Conventional Commit.
+> 4. Self-review your diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ các file liên quan trước khi sửa; skill `test-driven-development` (kèm `writing-good-tests.md`) được load theo AGENTS.md mục 10.
+- RED: sau khi thêm bảy E2E mới vào `e2e/shared-layout.spec.ts` và chạy `npm run test:e2e -- e2e/shared-layout.spec.ts` trên build cũ, 14 test mới FAIL (7 test x 2 project), 28 test cũ PASS; ví dụ h1 có `text-transform: none`, input `duration` không có `min`, và không có `role="alert"` sau submit.
+- RED vòng tự review: test "keeps the title required" FAIL trên cả hai project vì form không hiện lỗi khi tên đề trống.
+- GREEN: focused E2E 44 passed, sau đó full E2E 54 passed trên cả chromium và pixel7 (`EXIT=0`). Các lệnh `npm test` (5 file, 22 test), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build` đều `EXIT=0`. Mọi output được chụp bằng Node `spawnSync` với `encoding: 'utf8'` và `NO_COLOR=1`, kèm `EXIT=`.
+- Áp dụng `PageHeader`/`SectionCard`/`StatusBadge` vào bảng người dùng, ngân hàng câu hỏi, danh sách đề thi và các trang chi tiết; mỗi trang chỉ còn một `h1`; bảng nằm trong `section` có `h2` và `aria-labelledby`.
+- `SectionCard` có `flush?: boolean` và id `h2` sinh từ tiêu đề; `DataTable` giữ nguyên props cũ (thêm `sectionTitle?` tùy chọn) và không còn padding/border lồng nhau.
+- Form tạo đề có `min`/`max` cho duration và attempts, kiểm tra VR-06/VR-07/VR-08 khi submit qua `FormData`, hiện lỗi `role="alert"` cạnh trường, không hiện thông báo thành công khi có lỗi; vẫn giữ required cho tên đề.
+
+### AI sai ở đâu
+
+- Viết `expect(page.getByRole('alert')).toHaveCount(0)` trong test hợp lệ nhưng Next.js chèn route announcer có `<p role="alert">` rỗng, nên test báo `Received: 1` dù form đã thành công. Sửa bằng cách lọc alert theo nội dung lỗi cụ thể.
+- Khẳng định danh sách thẻ mobile (`ul > li`) `toBeVisible()` trên chromium 1440px; danh sách này bị ẩn bởi `md:hidden`. Sửa bằng rẻ nhánh theo chiều rộng: desktop kiểm tra bảng, mobile kiểm tra thẻ.
+- Thêm `min`/`max` nhưng quên rằng native constraint validation chặn submit trước khi chạy handler React; sửa bằng `noValidate` trên form, rồi tự review phát hiện `required` của tên đề bị vô hiệu hóa nên thêm test đỏ và validation tương ứng.
+- Full E2E lần đầu FAIL ở `e2e/routes.spec.ts` pixel7 do `.first()` chọn link sidebar đang ẩn (`invisible` từ commit Task 2 `416d0f3`), không phải do thay đổi của task này. Sửa bằng cách giới hạn truy vấn trong `main`; đã kiểm tra lại `git show HEAD:...AppShell.tsx` để xác nhận nguồn gốc.
+- `format:check` FAIL ở bốn file sau khi viết lại (EXIT=1); chạy Prettier `--write` cho các file đó rồi chạy lại `EXIT=0`.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review chính thức hay spawn reviewer theo lệnh của parent; đây là tự review diff, ghi trong entry này và báo cáo Task 3.
+- Accepted: hai sửa nhỏ của `SectionCard` theo carried note; `noValidate` kèm required validation cho tên đề; scope lại `routes.spec.ts` vào `main`; dùng `p-4 text-sm` thay cho hai class padding xung đột trong trạng thái empty/error.
+- Rejected: sửa `isActive` cho `?state=empty/error` (brief cấm, để final review); đưa validation lên server/Zod (brief yêu cầu mock-only); tạo file review với Head là working tree (không có round review chính thức và vi phạm quy tắc ghi SHA chính xác).
+
+### Limitations
+
+- Không dọn `.next` rồi `npm ci` vì brief yêu cầu E2E chạy trên production build; parent nên làm bước từ sạch ở Task 4.
+- Chưa push, mở PR hay merge theo yêu cầu; chưa cập nhật `progress.md` (thuộc Task 4).
+- Validation chỉ là mô phỏng phía client; chưa có server/Zod, đúng phạm vi mock. Minor `isActive` vẫn để lại cho final review.
+- Môi trường có `FORCE_COLOR` nên Playwright in cảnh báo `NO_COLOR` bị bỏ qua; runner `spawnSync` đã gửi `NO_COLOR=1` và xóa biến này cho các lệnh của task.
+
+---
+
 ## 2026-11-30 16:07:49 +07:00 - Task 2 fix vòng 1: tương phản hover và a11y drawer
 
 ### Prompt nguyên văn đã dùng
