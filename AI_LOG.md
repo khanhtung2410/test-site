@@ -1,3 +1,35 @@
+## 2026-11-30 13:40:00 +07:00 - Khớp trang làm bài với mockup và E2E hai viewport
+
+### Prompt nguyên văn đã dùng
+
+> read actual image from mock up and adjust code to match
+> e2e test both destop and phone (pixel-7)
+>
+> bo nut luu va thoat
+
+### Đã tự kiểm chứng
+
+- Đọc ảnh mockup `D2-Lam-bai.png`/`D3-Ket-qua.png` (1440×900) và chụp web thực tế ở 1440×900 cùng Pixel 7 412×839 để đối chiếu: mockup có timer card + nút Nộp bài trong sidebar, bo nút câu ~8px; web trước đó đưa timer vào header, bo 24px và có nút "Lưu & thoát".
+- Task 1: thêm timer card, bộ đếm, dòng hướng dẫn và nút Nộp bài vào sidebar; bỏ nút "Lưu & thoát" cùng prop `onExit`; đổi nút câu sang `rounded-lg`; giữ lưới `minmax(44px,1fr)`. E2E red/green, 10/10 passed.
+- Task 2: `playwright.config.ts` có project `chromium` 1440×900 và `pixel7` (412×839, `devices['Pixel 7']`). Full E2E 32/32 passed (16 mỗi project), `npm test` 17/17.
+
+### AI sai ở đâu
+
+- Ban đầu ghi viewport Pixel 7 là 412×915 trong design doc; kiểm tra `devices['Pixel 7']` thì thực tế là 412×839. Đã sửa trước khi implement.
+- Design doc từng lọt chữ tiếng Trung "已经"; `check:language` chặn, đã sửa thành "đã". Bài học: chạy check ngay sau khi viết doc mới.
+- Giữ hai node `Timer` (header + card) theo phương án "thêm thay vì dời" đã duyệt; nếu audit a11y sau thấy thừa thì sẽ quyết định lại.
+
+### Findings từ review và quyết định
+
+- Review Task 1 sạch; không finding. Review Task 2 sạch; Accepted 2 Minor: test hình học lưới cố ý dùng 1440×900 trên cả hai project (test riêng Pixel 7 phủ bottom sheet), và đếm 30 nút bằng DOM dưới `nav` đã được xác nhận visible. Không có finding bị từ chối.
+
+### Limitations
+
+- Chưa đạt pixel parity tuyệt đối với mockup (font Lexend/Source Sans 3 không có trong repo; khoảng cách card chỉ đối chiếu bằng nội dung/geometry).
+- Không merge PR #20.
+
+---
+
 ## 2026-11-30 13:05:00 +07:00 - Sửa lưới danh sách câu và nút đánh dấu cần xem lại
 
 ### Prompt nguyên văn đã dùng
