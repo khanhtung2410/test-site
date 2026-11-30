@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { pageTitle } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
 
 const button = 'min-h-[44px] rounded-lg bg-[var(--color-primary)] px-4 text-sm text-white';
@@ -12,7 +13,7 @@ export function QuestionDetail({ question }: { question: Question }) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Chi tiết câu hỏi</h1>
+      <h1 className={pageTitle}>Chi tiết câu hỏi</h1>
       <article className="space-y-4 rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
         <p className="text-base font-medium">{question.prompt}</p>
         <p className="text-sm text-[var(--color-neutral-600)]">

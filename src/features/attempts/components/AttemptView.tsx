@@ -2,19 +2,20 @@
 
 import { useState } from 'react';
 import { notFound, useRouter } from 'next/navigation';
-import { AttemptHeader, primary, secondary } from '@/features/attempts/components/AttemptHeader';
+import { AttemptHeader } from '@/features/attempts/components/AttemptHeader';
 import { QuestionNavigator } from '@/features/attempts/components/QuestionNavigator';
 import { ModalDialog } from '@/features/attempts/components/ModalDialog';
 import { QuestionOptions } from '@/features/attempts/components/QuestionOptions';
 import { SubmitDialog } from '@/features/attempts/components/SubmitDialog';
 import { getMockAttempt, getMockQuestions } from '@/features/attempts/mocks/attempts';
+import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
 
 type Props = { attemptId: string; view: string };
 
 const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
   'fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 md:static md:z-auto md:max-h-none md:w-60 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:p-0';
-const navButton = `${secondary} disabled:opacity-50`;
+const navButton = `${secondaryButton} disabled:opacity-50`;
 
 export function AttemptView({ attemptId, view }: Props) {
   const router = useRouter();
@@ -81,7 +82,7 @@ export function AttemptView({ attemptId, view }: Props) {
           className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-lg border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
         >
           <span>Không có kết nối. Thay đổi tiếp theo sẽ chưa được lưu.</span>
-          <button type="button" onClick={() => setSaved(true)} className={secondary}>
+          <button type="button" onClick={() => setSaved(true)} className={secondaryButton}>
             Thử lại
           </button>
         </div>
@@ -120,7 +121,7 @@ export function AttemptView({ attemptId, view }: Props) {
               type="button"
               onClick={() => setNavOpen(false)}
               aria-label="Đóng danh sách câu"
-              className={`${secondary} min-w-[44px]`}
+              className={`${secondaryButton} min-w-[44px]`}
             >
               Đóng
             </button>
@@ -149,7 +150,11 @@ export function AttemptView({ attemptId, view }: Props) {
           <p id="expired-description" className="mt-2 text-sm text-[var(--color-neutral-600)]">
             Thời gian đã kết thúc. Bài làm đã được ghi nhận.
           </p>
-          <button type="button" onClick={() => router.push(result)} className={`${primary} mt-5`}>
+          <button
+            type="button"
+            onClick={() => router.push(result)}
+            className={`${primaryButton} mt-5`}
+          >
             Xem kết quả
           </button>
         </ModalDialog>

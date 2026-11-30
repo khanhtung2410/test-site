@@ -2,13 +2,9 @@
 
 import Link from 'next/link';
 import { getMockExam } from '@/features/exams/mocks/exams';
+import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Attempt } from '@/features/shared/domain/types';
 import { Timer } from './Timer';
-
-export const primary =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
-export const secondary =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--color-neutral-200)] px-3 py-2 text-sm font-medium hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 export function AttemptHeader({
   attempt,
@@ -33,7 +29,10 @@ export function AttemptHeader({
   return (
     <header className="border-b border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2">
-        <Link href="/exams" className={`${secondary} font-semibold text-[var(--color-primary)]`}>
+        <Link
+          href="/exams"
+          className={`${secondaryButton} font-semibold text-[var(--color-primary)]`}
+        >
           Quay lại
         </Link>
         <h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
@@ -42,7 +41,7 @@ export function AttemptHeader({
             type="button"
             onClick={onToggleNav}
             aria-label="Mở danh sách câu"
-            className={`${secondary} md:hidden`}
+            className={`${secondaryButton} md:hidden`}
           >
             <span aria-hidden="true">▦</span> Câu
           </button>
@@ -53,10 +52,10 @@ export function AttemptHeader({
             <span aria-hidden="true">{saved ? '✓' : '!'}</span>
             {saved ? 'Đã lưu' : 'Chưa lưu'}
           </span>
-          <button type="button" onClick={onExit} className={secondary}>
+          <button type="button" onClick={onExit} className={secondaryButton}>
             Lưu & thoát
           </button>
-          <button type="button" onClick={onSubmit} className={primary}>
+          <button type="button" onClick={onSubmit} className={primaryButton}>
             Nộp bài
           </button>
         </div>

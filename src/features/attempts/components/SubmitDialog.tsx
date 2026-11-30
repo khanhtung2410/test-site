@@ -1,7 +1,7 @@
 'use client';
 
+import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import { ModalDialog } from './ModalDialog';
-import { primary, secondary } from './AttemptHeader';
 
 export function SubmitDialog({
   unansweredCount,
@@ -38,10 +38,10 @@ export function SubmitDialog({
         Sau khi nộp không sửa được đáp án. Câu nhiều đáp án đúng hết mới có điểm, không trừ điểm.
       </p>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={secondary}>
+        <button type="button" onClick={onCancel} className={secondaryButton}>
           Làm tiếp
         </button>
-        <button type="button" onClick={onSubmit} className={primary}>
+        <button type="button" onClick={onSubmit} className={primaryButton}>
           Nộp bài
         </button>
       </div>

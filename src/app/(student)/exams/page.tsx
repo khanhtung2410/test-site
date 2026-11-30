@@ -6,14 +6,12 @@ import { getMockExams } from '@/features/exams/mocks/exams';
 import { hasMockResultForExam } from '@/features/attempts/mocks/results';
 import { ExamCard } from '@/features/shared/components/ExamCard';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
+import { primaryButtonWide } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
 
 type ExamsPageProps = {
   searchParams: Promise<{ state?: string | string[] }>;
 };
-
-const retryButton =
-  'min-h-[44px] rounded-lg bg-[var(--color-primary)] px-5 py-2 text-sm font-medium text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 export default function ExamsPage({ searchParams }: ExamsPageProps) {
   return (
@@ -54,7 +52,11 @@ function ExamsContent({ searchParams }: ExamsPageProps) {
           <p role={isEmpty ? 'status' : 'alert'} className="text-base font-medium">
             {isEmpty ? 'Chưa có đề nào' : 'Không tải được dữ liệu'}
           </p>
-          <button type="button" onClick={() => router.refresh()} className={`${retryButton} mt-4`}>
+          <button
+            type="button"
+            onClick={() => router.refresh()}
+            className={`${primaryButtonWide} mt-4`}
+          >
             {isEmpty ? 'Tải lại' : 'Thử lại'}
           </button>
         </section>

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
+import { pageTitle, primaryButtonWide } from '@/features/shared/components/ui';
 
 const fieldClass =
   'min-h-[44px] w-full rounded-lg border border-[var(--color-neutral-200)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-neutral-900)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
@@ -19,7 +20,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--color-neutral-50)] px-4 py-10">
       <div className="w-full max-w-sm rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Đăng nhập</h1>
+        <h1 className={pageTitle}>Đăng nhập</h1>
         <p className="mt-1 text-sm text-[var(--color-neutral-600)]">Site thi trắc nghiệm online</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -60,10 +61,7 @@ export default function LoginPage() {
             <button type="button" className={linkButton}>
               Quên mật khẩu?
             </button>
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg bg-[var(--color-primary)] px-5 py-2 text-sm font-medium text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-            >
+            <button type="submit" className={primaryButtonWide}>
               Đăng nhập
             </button>
           </div>

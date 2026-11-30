@@ -1,12 +1,11 @@
 'use client';
 
+import { primaryButton } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
 
 const SCORING_RULE = 'Câu nhiều đáp án: đúng hết mới có điểm, không trừ điểm';
 
-const primaryButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
-const secondaryButton =
+const resultButton =
   'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--color-neutral-200)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60';
 
 export function ExamCard({
@@ -49,7 +48,7 @@ export function ExamCard({
             type="button"
             onClick={onViewResult}
             disabled={!hasResult}
-            className={secondaryButton}
+            className={resultButton}
           >
             Xem kết quả
           </button>
