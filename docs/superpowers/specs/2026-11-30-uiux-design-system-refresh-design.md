@@ -1,6 +1,6 @@
 # Design: Làm mới design system theo UI/UX Pro Max (Figma + web)
 
-- **Trạng thái:** chờ duyệt
+- **Trạng thái:** đã duyệt
 - **Ngày:** 2026-11-30
 - **Nhánh:** `refactor/shared-layout-and-tokens` (PR #20)
 - **Nguồn gợi ý:** `ui-ux-pro-max --design-system "exam quiz education student"` → Claymorphism, palette tím, key effects mềm.
