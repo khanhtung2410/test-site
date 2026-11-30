@@ -120,7 +120,7 @@ Phán quyết với `#475569`: giữ nguyên trên node `TEXT` để đạt tư�
 
 Web: `--color-secondary` chỉ dùng cho nền/shape, không dùng cho chữ thường (4.23:1 không đạt AA).
 
-**Trạng thái Figma:** các frame trong file Figma **chưa được đổi**; palette mới chỉ áp dụng khi người dùng import và chạy plugin `apply-uiux` (`figma-plugin/apply-uiux/`) trong Figma desktop, rồi export ảnh. Vì vậy kết quả trực quan của mockup **chưa kiểm chứng** cho đến khi người dùng tự chạy plugin; Figma MCP hết quota Starter.
+**Trạng thái Figma:** người dùng đã chạy plugin `apply-uiux` (`figma-plugin/apply-uiux/`) trong Figma desktop và export ảnh ngày 2026-11-30; các frame mockup giờ dùng palette mới. 22 ảnh trùng tên đã được copy sang `docs/mockups/` và đối chiếu trực quan (ví dụ `D1` có nền `#faf5ff`, nút chính `#7c3aed`). Bốn ảnh stale (`D6-Ket-qua-chua-cong-bo`, `S6-404-khong-co-quyen`, `S6-Khong-co-quyen`, `S7-Ket-qua-chua-cong-bo`) không được copy vì `MOCKUPS.md` không tham chiếu. Figma MCP vẫn hết quota Starter nhưng không còn cần cho lần đổi này.
 
 **Hiệu ứng bóng 2 lớp Claymorphism** (design doc mục 8) chưa áp dụng: đã dời sang nhánh theo dõi `refactor/figma-claymorphism-effects` vì chưa có giá trị màu và bán kính cụ thể.
 

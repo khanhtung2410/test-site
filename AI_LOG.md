@@ -33,7 +33,7 @@ Final whole-plan review: Critical — `--color-success = #059669` chỉ đạt 3
 
 ### Limitations
 
-- Kết quả trực quan của plugin trong Figma desktop là **chưa kiểm chứng**: Figma MCP hết quota Starter; người dùng phải import `figma-plugin/apply-uiux/manifest.json`, chạy plugin rồi export ảnh mới xác nhận được. `MOCKUPS.md` đã ghi rõ trạng thái này.
+- Kết quả plugin Figma ban đầu **chưa kiểm chứng** do Figma MCP hết quota Starter; sau đó người dùng import `figma-plugin/apply-uiux/manifest.json`, chạy plugin trong desktop và export ảnh. Đã đối chiếu `D1-Danh-sach-e.png` (palette tím) và copy 22 ảnh đổi được sang `docs/mockups/`; `MOCKUPS.md` đã cập nhật trạng thái. Bốn ảnh stale không được copy.
 - Hiệu ứng bóng 2 lớp Claymorphism chưa có giá trị cụ thể nên không triển khai; đã dời sang nhánh `refactor/figma-claymorphism-effects`.
 - Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu dựa trên mã nguồn và bảng màu design doc mục 6.
 - Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
