@@ -1,13 +1,12 @@
 'use client';
 
+import { primaryButton } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
 
 const SCORING_RULE = 'Câu nhiều đáp án: đúng hết mới có điểm, không trừ điểm';
 
-const primaryButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
-const secondaryButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--color-neutral-200)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60';
+const resultButton =
+  'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[var(--color-neutral-200)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60';
 
 export function ExamCard({
   exam,
@@ -29,7 +28,7 @@ export function ExamCard({
         : `Đã dùng ${exam.attemptsUsed}/${exam.maxAttempts} lượt`;
 
   return (
-    <article className="flex flex-col rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-sm">
+    <article className="flex flex-col rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
       <h3 className="text-lg font-semibold text-[var(--color-neutral-900)]">{exam.title}</h3>
       <p className="mt-1 text-sm text-[var(--color-neutral-600)]">
         {exam.durationMinutes} phút · {exam.questionCount} câu · {exam.maxScore} điểm
@@ -49,7 +48,7 @@ export function ExamCard({
             type="button"
             onClick={onViewResult}
             disabled={!hasResult}
-            className={secondaryButton}
+            className={resultButton}
           >
             Xem kết quả
           </button>

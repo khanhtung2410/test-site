@@ -10,7 +10,7 @@ const roles: { role: Role; label: string; href: string }[] = [
   { role: 'admin', label: 'Admin', href: '/admin/users' },
 ];
 
-const base = 'min-h-[44px] rounded-lg px-3 text-sm font-medium';
+const base = 'min-h-[44px] rounded-2xl px-3 text-sm font-medium';
 const activeClass = 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]';
 const idleClass = 'text-[var(--color-neutral-600)]';
 

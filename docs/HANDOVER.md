@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-11-28
-> **Trạng thái:** Mốc 1 — tài liệu thiết kế. Đã có scaffold, mock UI cho 3 vai trò, bộ test tối thiểu và hai workflow CI/deploy trên nhánh phát triển; chưa có Prisma, authentication hay scoring. Hai workflow chưa từng chạy trên GitHub.
+> **Cập nhật lần cuối:** 2026-11-30
+> **Trạng thái:** Mốc 1 — tài liệu thiết kế. Đã có scaffold, mock UI cho 3 vai trò, bộ test tối thiểu và hai workflow CI/deploy trên nhánh phát triển; chưa có Prisma, authentication hay scoring. Workflow CI đã có run `46122988347` pass bốn job; workflow deploy chưa chạy trên GitHub.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,9 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaffold Next.js 16.4.6 kèm script `typecheck`, `format:check`, `check:language`, mock UI click-through cho học viên, giáo viên, admin, bộ test Vitest/Playwright tối thiểu và hai workflow `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` (trên nhánh phát triển). Prisma, authentication và scoring là kế hoạch giai đoạn 2; Mốc 2 theo đề là demo làm bài. Hai workflow chưa có run trên GitHub.
+Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaffold Next.js 16.4.6 kèm script `typecheck`, `format:check`, `check:language`, mock UI click-through cho học viên, giáo viên, admin, bộ test Vitest/Playwright tối thiểu và hai workflow `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` (trên nhánh phát triển). Prisma, authentication và scoring là kế hoạch giai đoạn 2; Mốc 2 theo đề là demo làm bài. CI đã có run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; deploy chưa có run.
+
+Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
 Điểm đã chốt quan trọng nhất:
 
@@ -42,7 +44,7 @@ Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaf
 | Nhật ký AI | [`../AI_LOG.md`](../AI_LOG.md) | Các entry theo yêu cầu, có prompt nguyên văn và bằng chứng |
 | Mock UI | `src/app/(auth)`, `(student)`, `(teacher)`, `(admin)` | Trang click-through bằng mock data; không auth/Prisma/scoring |
 | Test tối thiểu | `src/**/*.test.ts`, `e2e/*.spec.ts` | Vitest và Playwright route smoke, không cần database |
-| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; chưa có run trên GitHub |
+| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
 
 ---
@@ -54,8 +56,8 @@ Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaf
 - [x] Cài Vitest và Playwright; Prettier đã có. Còn lại Prisma 7, PostgreSQL 16, Zod, bcryptjs, jose.
 - [ ] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo.
 - [ ] Docker Compose cho PostgreSQL local/test/e2e.
-- [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28; **chưa có GitHub run URL kiểm chứng** (chưa kiểm chứng). Job `lighthouse` còn lại ở giai đoạn 5.
-- [x] Branch protection trên `main` — cấu hình hiện vẫn là 1 approval, `enforce_admins=true`; required checks `static`, `test`, `build`, `e2e` với `strict=true` đã active từ 2026-11-28. Tuy nhiên PR #7–#14 được merge với 0 review bằng quyền admin của tác giả. Đây là ngoại lệ đã xảy ra, không phải trạng thái "không thể merge"; xem [`DEPLOY.md`](DEPLOY.md) mục 4 và [`2026-11-28-ci-deployment.md`](reviews/2026-11-28-ci-deployment.md).
+- [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28; run `46122988347` pass cả bốn job (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`). Job `lighthouse` còn lại ở giai đoạn 5.
+- [x] Branch protection trên `main` — cấu hình hiện vẫn là 1 approval, `enforce_admins=true`; required checks `static`, `test`, `build`, `e2e` với `strict=true` đã active từ 2026-11-28. PR #7–#14 được merge với 0 review bằng quyền admin của tác giả; PR #19 cũng được merge bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`. Required checks vẫn được enforce (bốn job của run `46122988347` pass), và protection được khôi phục `approvals=1`, `contexts=["static","test","build","e2e"]`, `strict=true`. Đây là ngoại lệ đã xảy ra, không phải trạng thái "không thể merge"; xem [`DEPLOY.md`](DEPLOY.md) mục 4 và [`2026-11-28-ci-deployment.md`](reviews/2026-11-28-ci-deployment.md).
 - [ ] Authentication: session JWT, cookie, rate limit, logout.
 - [ ] Phân quyền: `requireRole`, `assertOwn*`, 404.
 - [ ] Admin quản lý tài khoản; chặn admin cuối cùng bị khóa/hạ vai trò.

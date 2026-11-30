@@ -1,3 +1,202 @@
+## 2026-11-30 13:40:00 +07:00 - Khớp trang làm bài với mockup và E2E hai viewport
+
+### Prompt nguyên văn đã dùng
+
+> read actual image from mock up and adjust code to match
+> e2e test both destop and phone (pixel-7)
+>
+> bo nut luu va thoat
+
+### Đã tự kiểm chứng
+
+- Đọc ảnh mockup `D2-Lam-bai.png`/`D3-Ket-qua.png` (1440×900) và chụp web thực tế ở 1440×900 cùng Pixel 7 412×839 để đối chiếu: mockup có timer card + nút Nộp bài trong sidebar, bo nút câu ~8px; web trước đó đưa timer vào header, bo 24px và có nút "Lưu & thoát".
+- Task 1: thêm timer card, bộ đếm, dòng hướng dẫn và nút Nộp bài vào sidebar; bỏ nút "Lưu & thoát" cùng prop `onExit`; đổi nút câu sang `rounded-lg`; giữ lưới `minmax(44px,1fr)`. E2E red/green, 10/10 passed.
+- Task 2: `playwright.config.ts` có project `chromium` 1440×900 và `pixel7` (412×839, `devices['Pixel 7']`). Full E2E 32/32 passed (16 mỗi project), `npm test` 17/17.
+
+### AI sai ở đâu
+
+- Ban đầu ghi viewport Pixel 7 là 412×915 trong design doc; kiểm tra `devices['Pixel 7']` thì thực tế là 412×839. Đã sửa dòng đầu file trước khi implement nhưng final review phát hiện dòng mục 2 vẫn còn 915; đã sửa nốt trong commit tiếp theo. Bài học: sửa đồng thời mọi lần xuất hiện của một giá trị, không chỉ lần đầu tìm thấy.
+- Design doc từng lọt hai chữ tiếng Trung (không được phép theo rule ngôn ngữ); `check:language` chặn, đã sửa thành "đã". Bài học: chạy check ngay sau khi viết doc mới.
+- Giữ hai node `Timer` (header + card) theo phương án "thêm thay vì dời" đã duyệt; nếu audit a11y sau thấy thừa thì sẽ quyết định lại.
+
+### Findings từ review và quyết định
+
+- Review Task 1 sạch; không finding. Review Task 2 sạch; Accepted 2 Minor: test hình học lưới cố ý dùng 1440×900 trên cả hai project (test riêng Pixel 7 phủ bottom sheet), và đếm 30 nút bằng DOM dưới `nav` đã được xác nhận visible. Không có finding bị từ chối.
+
+### Limitations
+
+- Chưa đạt pixel parity tuyệt đối với mockup (font Lexend/Source Sans 3 không có trong repo; khoảng cách card chỉ đối chiếu bằng nội dung/geometry).
+- Không merge PR #20.
+
+---
+
+## 2026-11-30 13:05:00 +07:00 - Sửa lưới danh sách câu và nút đánh dấu cần xem lại
+
+### Prompt nguyên văn đã dùng
+
+> in the attemp/e-1 page in npm run dev
+> danh sach cau that include question list over flow and create a slider
+> question button is too close and clip on each other
+> question screen dont have a flag or note button to toggle need review (flag) question
+>
+> dng lam va chua tra loi co mau giong nhau
+> lag dont have same color at hero vs actual question
+> you dont need circle, just make the flag have warning color
+> border 2px make question at side clip with wall
+
+### Đã tự kiểm chứng
+
+- Đo trực tiếp trong browser ở `/attempts/e-1`, viewport 1000×700: `aside` 240px, cột lưới 33.3px, `grid.scrollWidth=251 > clientWidth=240`, nút 1 `right=788` và nút 2 `left=785` → chồng 3px. Đây là nguyên nhân của thanh trượt và nút dính nhau.
+- Task 1: đổi lưới sang `minmax(44px,1fr)` và `aside md:w-80` (320px); E2E chạy red rồi green, giữ 44px và không còn chồng.
+- Task 2: thêm state `flagged` và nút toggle `aria-pressed`; E2E red/green, full E2E 14 passed, unit 17 passed.
+- Theo phản hồi người dùng: dùng `border-2` thay vì `ring-2` để không cụt ở mép sidebar; màu cờ `⚑` chỉ là `text-[var(--color-warning)]`, không có badge tròn.
+
+### AI sai ở đâu
+
+- Ban đầu đề xuất `ring-2` cho trạng thái "đang làm"; ring vẽ ra ngoài nên bị cụt ở thành sidebar. Đổi sang `border-2` trong `box-border`.
+- Ban đầu định bọc `⚑` trong badge tròn để tăng tương phản; người dùng không muốn vòng tròn, chỉ đổi màu chữ. Đã bỏ badge.
+- Review Task 2 nhắc toggle vừa đổi tên vừa đổi `aria-pressed` có thể đọc hai lần; brief yêu cầu cả hai nên giữ, ghi nhận cho lần audit a11y sau.
+
+### Findings từ review và quyết định
+
+- Review Task 1 sạch. Accepted 2 Minor chuyển sang Task 2: assert `aside` ≥ 320px và màu cờ `rgb(180, 83, 9)`.
+- Review Task 2 sạch; không finding nào bị từ chối.
+
+### Limitations
+
+- Độ tương phản của `⚑` màu warning trên nền primary đậm thấp hơn 4.5:1; đây là lựa chọn rõ ràng của người dùng.
+- Không đổi font hay typography; chưa đối chiếu pixel parity đầy đủ với mockup (đã ghi trong plan riêng).
+
+---
+
+## 2026-11-30 12:50:32 +07:00 - Đổi design system Figma và web theo UI/UX Pro Max, cập nhật docs và kiểm chứng cuối PR #20
+
+### Prompt nguyên văn đã dùng
+
+> Công cụ UI/UX gợi ý palette tím Claymorphism cho sản phẩm giáo dục — mình loại vì mockup Figma của bạn là nguồn sự thật
+> use ui/ux to rebuild figma plugin
+>
+> Đổi design system cả Figma + web
+
+### Đã tự kiểm chứng
+
+- Đọc trọn task brief, design doc mục 6, plan, ledger tiến độ, hai brief/report của Task 1-2, `docs/MOCKUPS.md`, `AI_LOG.md`, `src/app/globals.css` và `package.json` trước khi sửa; giữ nguyên cấu trúc entry (heading `###`, separator `---`, header `##` cũ nằm ngay dưới separator mới).
+- Xác nhận nhánh `refactor/shared-layout-and-tokens`, HEAD `1e7a4cc`, working tree sạch trước khi sửa docs; Task 1 (`1e7a4cc`) đã commit, Task 2 chỉ tạo file trong `figma-plugin/` đã bị ignore.
+- Kiểm tra `CommandLine` của mọi process `node.exe` thay vì tin brief: chỉ có hai process `figma-unlimited-mcp`, **không có `next dev`**; không dừng process nào để tránh làm đứt MCP.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Full stdout/stderr kèm `EXIT=` được lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-uiux-final.txt` và đưa vào bản nháp body `C:\Users\Hello\AppData\Local\Temp\opencode\pr-uiux-body.md`.
+- `git check-ignore -v` xác nhận plugin nằm ngoài git; `git status --short` trước commit chỉ có hai file docs thuộc task này.
+- Không push, không mở PR, không merge: body mới chỉ là bản nháp trong temp theo giới hạn của subagent.
+
+### AI sai ở đâu
+
+- Task 2 ban đầu định ánh xạ `#475569 → #8B5CF6` cho mọi node kể cả `TEXT`; violet-500 trên nền trắng chỉ đạt khoảng 3.6:1, thấp hơn ngưỡng 4.5:1 của design doc mục 2. Đã sửa bằng `TEXT_KEEP`: chữ giữ `#475569`, chỉ shape lấy `#8B5CF6`, và ghi rõ quyết định này trong `MOCKUPS.md`.
+- Ban đầu mình coi gợi ý palette tím của UI/UX Pro Max là lý do để giữ nguyên palette xanh vì mockup Figma là nguồn sự thật; người dùng phủ quyết và chọn đổi cả Figma lẫn web. Đây là quyết định của người dùng, không phải lỗi tự phát hiện; đã ghi nguyên văn ở phần prompt trên.
+- Brief Task 3 gợi ý có process `next dev` cần dừng, nhưng process list thực tế chỉ có `figma-unlimited-mcp`. Nếu tin brief và kill theo tên `node` thì đã giết MCP; đã đọc `CommandLine` từng process trước khi quyết định không dừng gì.
+- Design doc [`2026-11-30-uiux-design-system-refresh-design.md`](docs/superpowers/specs/2026-11-30-uiux-design-system-refresh-design.md):3 từng ghi `chờ duyệt`; controller đã sửa thành `đã duyệt` trong commit `1f67c00`, ngoài phạm vi Task 3 ban đầu.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md) — sạch. Accepted: giữ nguyên 16 alias `--color-*` để không sửa `.tsx`, thêm `--color-foreground` cho `@theme inline`, và hex chỉ nằm ở lớp `--raw-*`. Không có finding nào bị từ chối.
+
+Review và fix Task 2 ghi tại [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md) và [`task-2-report.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-2-report.md). Accepted: Critical sửa paint chỉ đọc bằng clone thay vì gán trực tiếp; option nhận cả `#EFF6FF` lẫn `#DBEAFE`; `#475569` giữ trên `TEXT`; shadow dời sang `refactor/figma-claymorphism-effects`; rule bo góc rộng được giữ. Rejected: áp violet cho text (vi phạm tương phản 4.5:1), tự đặt giá trị shadow khi design doc không cho số liệu, tự đổi typography sang Baloo 2 / Comic Neue khi repo không kèm font, và tuyên bố frame Figma đã đổi khi chưa chạy plugin.
+
+Final whole-plan review: Critical — `--color-success = #059669` chỉ đạt 3.77:1 trên trắng, thấp hơn 4.5:1 bắt buộc dù design doc §6 ghi "đảm bảo tương phản". **Accepted** theo ruling của controller: giữ `#059669` cho `--color-accent`/fill, đổi `--color-success` thành `#047857` (5.48:1) cho chữ và badge nền success; cập nhật cùng lúc token test, bảng `MOCKUPS.md`, design doc §6 và plugin Figma. Commit `7158f548`; scoped re-review xác nhận ADDRESSED, không breakage mới. **Rejected**: giữ `#059669` cho text vì vi phạm AGENTS.md §11.
+
+- Theo yêu cầu người dùng, đã đối chiếu review với code thực tế: review nói token xong nhưng vẫn còn `text-white` và bo góc 8/12px. Đổi sang token `--color-surface`, `rounded-2xl` và `--shadow-card`; ghi rõ khác biệt trong `MOCKUPS.md`.
+
+### Limitations
+
+- Kết quả plugin Figma ban đầu **chưa kiểm chứng** do Figma MCP hết quota Starter; sau đó người dùng import `figma-plugin/apply-uiux/manifest.json`, chạy plugin trong desktop và export ảnh. Đã đối chiếu `D1-Danh-sach-e.png` (palette tím) và copy 22 ảnh đổi được sang `docs/mockups/`; `MOCKUPS.md` đã cập nhật trạng thái. Bốn ảnh stale không được copy.
+- Hiệu ứng bóng 2 lớp Claymorphism chưa có giá trị cụ thể nên không triển khai; đã dời sang nhánh `refactor/figma-claymorphism-effects`.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu dựa trên mã nguồn và bảng màu design doc mục 6.
+- Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
+
+---
+
+## 2026-11-30 11:55:42 +07:00 - Đối chiếu giao diện làm bài và kiểm chứng cuối PR #20
+
+### Prompt nguyên văn đã dùng
+
+> ✓ is not in mockup of page in question list, remove it, the indicator that the question is blue is enough for user to notice that quesstion has been answer
+> add on hover in button
+> add mock scr when student cant see test answer
+>
+> dont merge yer
+
+### Đã tự kiểm chứng
+
+- Đọc trọn `AI_LOG.md`, `task-3-brief.md`, design doc, plan, hai brief/report/review của Task 1-2, ledger tiến độ và body PR #20 hiện tại trước khi viết; giữ nguyên cấu trúc entry (`###`, `---`, header `##` cũ nằm ngay dưới separator mới).
+- Xác nhận working tree sạch trên `refactor/shared-layout-and-tokens`, HEAD `4cb8e49`; Task 1-2 đã commit và review sạch.
+- Kiểm tra process list thay vì tin brief rằng `next dev` đã tắt: vẫn còn bốn process `next dev` đang giữ file native; đã dừng đúng các process đó trước khi chạy `npm ci`.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test` (13/13), `build`, `typecheck` sau build, `test:e2e` (12/12) đều `EXIT=0`; grep hex trên `*.tsx` `EXIT=1` (không có kết quả). Full output lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-attempt-ui-final.txt` và đưa vào bản nháp body PR.
+- Không push, không mở PR, không merge: ghi body mới vào file temp thay vì gọi `gh`, theo lệnh giới hạn của subagent (ưu tiên hơn Step 3 của brief).
+
+### AI sai ở đâu
+
+- Brief Task 3 nói `next dev` "was stopped", nhưng process list cho thấy vẫn còn chạy; nếu tin brief thì `npm ci` lặp lại lỗi `EPERM` như lần trước. Đã tự kiểm tra và dừng process trước khi verify.
+- Ở Task 2, test ban đầu chỉ quét `page.locator('table')` nên sót trường hợp "Đúng"/"Sai" xuất hiện ngoài bảng; reviewer bắt và commit `4cb8e49` đổi sang quét `body`. Ghi nhận để không lặp lại.
+- Design doc `docs/superpowers/specs/2026-11-30-attempt-ui-alignment-design.md:3` từng ghi `chờ duyệt` dù plan đã được duyệt ở `bc76929`; AI tiền nhiệm bỏ sót dòng này. Trạng thái đã được sửa thành `đã duyệt` trong `dc4b513`, ngoài phạm vi task ban đầu.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-1-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-1-review.md) — sạch. Accepted: giữ `aria-label`, hover theo từng tone và `focus-visible`; không có finding nào bị từ chối.
+
+Review Task 2: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md) — sạch. Accepted Minor: quét toàn `body` thay vì `table` cho "Đúng"/"Sai" (commit `4cb8e49`) và đối chiếu props design doc thành `result`, `examTitle`, `revealAtLabel`. Rejected Minor: chép nguyên đoạn văn D6 và đưa giờ mở đáp án vào dòng mô tả; brief cho phép diễn đạt lại và thời gian đã có trong bảng trạng thái, nên không đổi copy.
+
+Review cuối attempt UI alignment: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-final-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-final-review.md), Head `dc4b513`. Fix wave: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/fix-wave-report.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/fix-wave-report.md). Accepted Important: I1 sửa nhận định về trạng thái design doc, I2 ghi rõ prompt nguyên văn được khôi phục, I3 chạy lại bộ check từ sạch và thay transcript trong body PR #20; Accepted Minor: M3 đổi đường dẫn body temp thành `pr-attempt-ui-body.md` trong plan, M2 tách `formatSubmittedAt` sang nhánh theo dõi `refactor/shared-date-helper` (chưa tạo, không sửa `ResultSummary.tsx` hay `LockedResultScreen.tsx` trong PR này). Rejected Minor: M1 đổi regex thành `/Đúng|Sai/i` vì màn hình khóa bắt buộc có cụm "Đáp án đúng chỉ mở sau…" theo design doc §6.3; regex không phân biệt hoa/thường sẽ khớp cụm đó và làm E2E fail, nên giữ assertion phân biệt hoa/thường.
+
+### Limitations
+
+- `npm test` và `npm run test:e2e` đã có script và chạy `EXIT=0`; không còn ghi "chưa kiểm chứng" như các entry cũ.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu mockup dựa trên mã nguồn và ảnh D6/S7 đã ghi trong design doc.
+- Các dòng 5-9 trong mục `Prompt nguyên văn đã dùng` là prompt nguyên văn, được khôi phục trong `dc4b513`; không còn là bản dựng lại từ brief Task 3 như ghi chú trước đó.
+- Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
+
+---
+
+## 2026-11-30 10:47:56 +07:00 - Gom layout dùng chung, cập nhật governance docs và kiểm chứng cuối
+
+### Prompt nguyên văn đã dùng
+
+> in pr 19 check if there's any component that's using same logic or layout, combine them into 1 layout and use that to avoid repetition
+> don use any # hex-color in .tsx files
+>
+>
+> wait, merge #18,19 first and if 18 and if 18 and 19 is overlap, feel free to close 18
+>
+> update docs file with current code status
+> explain why web diffrent from mockup
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ `docs/DEPLOY.md`, `docs/HANDOVER.md`, `docs/MOCKUPS.md`, design doc và `AI_LOG.md` trước khi sửa; giữ nguyên cấu trúc entry: `###` headings, `---` và header `##` trước đó nằm ngay dưới separator mới.
+- Sửa `DEPLOY.md` và `HANDOVER.md`: thay cụm "chưa có run" bằng run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; ghi merge PR #19 bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`, required checks vẫn enforce và protection khôi phục `approvals=1`, contexts `["static","test","build","e2e"]`, strict.
+- Đổi trạng thái design doc thành `đã duyệt`. Thêm mục `Trạng thái triển khai và khác biệt với web hiện tại` vào `MOCKUPS.md` ngay sau `## Phạm vi`, và thêm liên kết chéo từ `HANDOVER.md`; mọi nhận định đối chiếu được kiểm tra lại trong mã nguồn (`exams/page.tsx`, `ExamCard.tsx`, `AttemptView.tsx`, `AttemptHeader.tsx`, `QuestionNavigator.tsx`, `Timer.tsx`, `globals.css`, `exams.ts`).
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, `npm ci`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Lần đầu `npm ci` dính `EPERM`; sau khi tắt tiến trình `next dev` đang khóa file native (có sự đồng ý của người dùng), chạy lại từ đầu: `rm -rf .next` `EXIT=0`, `npm ci` `EXIT=0`, mọi lệnh kiểm tra còn lại `EXIT=0`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `C:\Users\Hello\AppData\Local\Temp\opencode\verify-clean-final.txt` và đưa vào `pr-shared-layout-body.md`.
+
+### AI sai ở đâu
+
+- Ở PR trước, AI viết rằng workflow CI "chưa từng chạy trên GitHub" và docs còn cụm "chưa có GitHub run URL". Thực tế đã có run `46122988347` với bốn job pass. Đã sửa cả `DEPLOY.md` lẫn `HANDOVER.md`, kèm link run.
+- Ở PR trước, AI gọi `npm run audit:production` dù script không tồn tại (`EXIT=1`); CI dùng trực tiếp `npm audit --omit=dev --audit-level=high` (`EXIT=0`). Không coi đây là lỗi repo; bài học là đọc script trong `package.json` trước khi gọi.
+- Khi soạn mục mockup mới, AI ban đầu định viết "aria-live timer announcements chưa được cài đặt". Đọc `Timer.tsx` thì thấy span `sr-only role="status"` đã thông báo ở 300s và 60s; đã đổi thành mô tả đúng: có thông báo sr-only, nhưng đồng hồ vẫn chạy bằng client timer và chưa có expiry do server.
+- Task 2 gặp `EPERM` khi `npm ci` do binary native bị khóa và phải fallback `npm install`; AI đã đúng khi không gọi đó là clean-state xanh. AI sai khi soạn PR body với câu "Từ trạng thái sạch (`rm -rf .next` rồi `npm ci`)" dù lệnh đó vừa fail — đã sửa thành mô tả đúng. Nguyên nhân là tiến trình `next dev` đang giữ `next-swc.win32-x64-msvc.node`; sau khi tắt theo sự đồng ý của người dùng, `npm ci` chạy sạch `EXIT=0`. Bài học: truy ngược process đang khóa file trước khi chấp nhận fallback.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-1-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-1-review.md) — sạch. Accepted: giữ header nhỏ inline trong `AppShell`, không dùng `pageTitle` vì đổi cỡ chữ; đổi `AttemptView.tsx` ngoài brief là tích hợp cần thiết (ledger `.superpowers/sdd/2026-11-30-shared-layout-and-tokens/progress.md`).
+
+Review Task 2: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md) — sạch. Accepted: cảnh báo output báo cáo chưa kiểm chứng được giải quyết bằng lần chạy sạch ở Task 4.
+
+Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md) — sạch. Accepted Minor: token nút/link chuẩn hóa padding `px-3` sang `px-4` và thêm `font-medium` trên một link; `key={index}` cho heading cố định. Không có finding nào bị từ chối trên nhánh này. Review cuối cùng do controller chạy `requesting-code-review`: [docs/reviews/2026-11-30-shared-layout.md](docs/reviews/2026-11-30-shared-layout.md). Accepted: F1 lưu file review toàn nhánh, F2 gom `pageTitle` ở sáu file kèm test chống tái lặp, F3 công bố diện tích diff vượt mục tiêu trong PR body, F4 thêm assertion `aria-current` trong hai test điều hướng, F5 đổi ngày trong `HANDOVER.md`, F6 bổ sung hai hằng vào design doc, F7 sửa cụm "ở hai nút và một liên kết" trong `MOCKUPS.md`. Không có finding nào bị từ chối. Re-review fix wave: [docs/reviews/2026-11-30-shared-layout-re-review.md](docs/reviews/2026-11-30-shared-layout-re-review.md) — F1-F7 đều ADDRESSED, không breakage mới; bộ check từ sạch ở Head `7fc72d7` đều `EXIT=0`.
+
+### Limitations
+
+- Đã push nhánh và mở PR https://github.com/khanhtung2410/test-site/pull/20 với body chứa full output; **chưa merge** theo quy trình chờ quyết định. Các bản nháp trung gian nằm trong temp.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; phần đối chiếu mockup dựa trên đọc mã nguồn và nội dung board đã ghi trong `MOCKUPS.md`.
+- Bản nháp PR đầu tiên ghi `npm ci` `EPERM` và fallback; bản cuối đã thay bằng transcript `npm ci` `EXIT=0` sau khi tắt `next dev`. Không còn dựa vào fallback cho kết luận cuối.
+
+---
+
 ## 2026-11-27 16:58:12 +07:00 - Sửa findings review cuối nhánh student mock pages
 
 ### Prompt nguyên văn đã dùng

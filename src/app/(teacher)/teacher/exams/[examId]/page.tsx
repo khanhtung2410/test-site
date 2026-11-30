@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getMockExamDetail } from '@/features/exams/mocks/teacher-exams';
 import { getMockQuestions } from '@/features/questions/mocks/questions';
 import { MockActionButton } from '@/features/teacher/components/ExamTable';
+import { pageTitle } from '@/features/shared/components/ui';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
@@ -18,8 +19,8 @@ export default async function ExamDetailPage({ params }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Chi tiết đề thi</h1>
-      <article className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
+      <h1 className={pageTitle}>Chi tiết đề thi</h1>
+      <article className="space-y-3 rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
         <h2 className="text-lg font-medium">{exam.title}</h2>
         <p className="text-sm text-[var(--color-neutral-600)]">
           {exam.durationMinutes} phút · {questions.length} câu · {exam.maxScore} điểm ·{' '}

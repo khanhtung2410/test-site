@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { pageTitle } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
 
-const button = 'min-h-[44px] rounded-lg bg-[var(--color-primary)] px-4 text-sm text-white';
+const button =
+  'min-h-[44px] rounded-2xl bg-[var(--color-primary)] px-4 text-sm text-[var(--color-surface)]';
 
 export function QuestionDetail({ question }: { question: Question }) {
   const [message, setMessage] = useState('');
@@ -12,8 +14,8 @@ export function QuestionDetail({ question }: { question: Question }) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Chi tiết câu hỏi</h1>
-      <article className="space-y-4 rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
+      <h1 className={pageTitle}>Chi tiết câu hỏi</h1>
+      <article className="space-y-4 rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
         <p className="text-base font-medium">{question.prompt}</p>
         <p className="text-sm text-[var(--color-neutral-600)]">
           Loại: {question.type} · Điểm: {question.points} · Tag: {question.tags.join(', ')}
@@ -36,7 +38,7 @@ export function QuestionDetail({ question }: { question: Question }) {
           </button>
           <Link
             href="/teacher/questions"
-            className="inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm"
+            className="inline-flex min-h-[44px] items-center rounded-2xl border px-4 text-sm"
           >
             Quay lại
           </Link>
