@@ -16,14 +16,14 @@
 - Đọc toàn bộ `docs/DEPLOY.md`, `docs/HANDOVER.md`, `docs/MOCKUPS.md`, design doc và `AI_LOG.md` trước khi sửa; giữ nguyên cấu trúc entry: `###` headings, `---` và header `##` trước đó nằm ngay dưới separator mới.
 - Sửa `DEPLOY.md` và `HANDOVER.md`: thay cụm "chưa có run" bằng run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; ghi merge PR #19 bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`, required checks vẫn enforce và protection khôi phục `approvals=1`, contexts `["static","test","build","e2e"]`, strict.
 - Đổi trạng thái design doc thành `đã duyệt`. Thêm mục `Trạng thái triển khai và khác biệt với web hiện tại` vào `MOCKUPS.md` ngay sau `## Phạm vi`, và thêm liên kết chéo từ `HANDOVER.md`; mọi nhận định đối chiếu được kiểm tra lại trong mã nguồn (`exams/page.tsx`, `ExamCard.tsx`, `AttemptView.tsx`, `AttemptHeader.tsx`, `QuestionNavigator.tsx`, `Timer.tsx`, `globals.css`, `exams.ts`).
-- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, thử `npm ci`, fallback nếu có `EPERM`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `C:\Users\Hello\AppData\Local\Temp\opencode\pr-shared-layout-body.md`.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, `npm ci`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Lần đầu `npm ci` dính `EPERM`; sau khi tắt tiến trình `next dev` đang khóa file native (có sự đồng ý của người dùng), chạy lại từ đầu: `rm -rf .next` `EXIT=0`, `npm ci` `EXIT=0`, mọi lệnh kiểm tra còn lại `EXIT=0`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `C:\Users\Hello\AppData\Local\Temp\opencode\verify-clean-final.txt` và đưa vào `pr-shared-layout-body.md`.
 
 ### AI sai ở đâu
 
 - Ở PR trước, AI viết rằng workflow CI "chưa từng chạy trên GitHub" và docs còn cụm "chưa có GitHub run URL". Thực tế đã có run `46122988347` với bốn job pass. Đã sửa cả `DEPLOY.md` lẫn `HANDOVER.md`, kèm link run.
 - Ở PR trước, AI gọi `npm run audit:production` dù script không tồn tại (`EXIT=1`); CI dùng trực tiếp `npm audit --omit=dev --audit-level=high` (`EXIT=0`). Không coi đây là lỗi repo; bài học là đọc script trong `package.json` trước khi gọi.
 - Khi soạn mục mockup mới, AI ban đầu định viết "aria-live timer announcements chưa được cài đặt". Đọc `Timer.tsx` thì thấy span `sr-only role="status"` đã thông báo ở 300s và 60s; đã đổi thành mô tả đúng: có thông báo sr-only, nhưng đồng hồ vẫn chạy bằng client timer và chưa có expiry do server.
-- Task 2 gặp `EPERM` khi `npm ci` do binary native bị khóa và phải fallback `npm install`; AI không được phép gọi đó là clean-state xanh. Task 4 thử lại `npm ci` từ trạng thái sạch và ghi nguyên output, kể cả khi vẫn lỗi.
+- Task 2 gặp `EPERM` khi `npm ci` do binary native bị khóa và phải fallback `npm install`; AI đã đúng khi không gọi đó là clean-state xanh. AI sai khi soạn PR body với câu "Từ trạng thái sạch (`rm -rf .next` rồi `npm ci`)" dù lệnh đó vừa fail — đã sửa thành mô tả đúng. Nguyên nhân là tiến trình `next dev` đang giữ `next-swc.win32-x64-msvc.node`; sau khi tắt theo sự đồng ý của người dùng, `npm ci` chạy sạch `EXIT=0`. Bài học: truy ngược process đang khóa file trước khi chấp nhận fallback.
 
 ### Findings từ review và quyết định
 
@@ -37,7 +37,7 @@ Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-rev
 
 - Không push, không mở PR, không merge; body PR chỉ là bản nháp trong temp. Final review và PR thuộc controller.
 - Không kiểm chứng pixel parity bằng browser hoặc axe; phần đối chiếu mockup dựa trên đọc mã nguồn và nội dung board đã ghi trong `MOCKUPS.md`.
-- Nếu `npm ci` vẫn dính `EPERM`, bản ghi thể hiện rõ fallback `npm install`; không tuyên bố clean install thành công.
+- Bản nháp PR đầu tiên ghi `npm ci` `EPERM` và fallback; bản cuối đã thay bằng transcript `npm ci` `EXIT=0` sau khi tắt `next dev`. Không còn dựa vào fallback cho kết luận cuối.
 
 ---
 
