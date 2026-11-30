@@ -1,3 +1,40 @@
+## 2026-11-30 22:32:36 +07:00 - Chuẩn hoá font Lexend và Source Sans 3
+
+### Prompt nguyên văn đã dùng
+
+> read mockup file, open dev server and fix code accordingly
+
+### Đã tự kiểm chứng
+
+- Đọc `docs/MOCKUPS.md`, plan và spec đã duyệt (`docs/superpowers/plans/2026-11-30-font-standardization.md`, `docs/superpowers/specs/2026-11-30-font-standardization-design.md`) trước khi sửa.
+- TDD RED trước: unit 6/13 fail (token font, thứ tự Google `@import`, rule `body`/heading, class trong 3 component) và E2E computed font fail với `system-ui, -apple-system, "Segoe UI", sans-serif`; sau khi sửa unit 13/13, focused E2E 2/2.
+- Chạy `next dev -p 3100`, mở `/teacher/questions`, `/teacher/exams?mode=create`, `/exams`, `/login` bằng browser trong app: `getComputedStyle(document.body).fontFamily` trả `"Source Sans 3", ...`, `h1` trả `Lexend, ...`, console 0 error; đã xem ảnh chụp màn hình.
+- Bộ check từ trạng thái sạch tại Head `6bdc0312638c29e666ebda5e0008e23be0427aa1`: `rm -rf .next`, `npm ci` (403 packages), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm test` (27/27), `npm run build`, `npm run typecheck` sau build, `npm run test:e2e` (68/68) đều `EXIT=0`. Output đầy đủ trong `docs/reviews/2026-11-30-superpowers.md`.
+- `npm run check:language` sạch; grep `font-mono` chỉ còn `src/features/attempts/components/Timer.tsx` (span số, cố ý giữ).
+- Review độc lập bằng skill `requesting-code-review`; mọi phát hiện được đọc lại trên source thật trước khi quyết định.
+
+### AI sai ở đâu
+
+- Regex test token ban đầu dùng cờ `s` (`/body\s*\{[^}]*font-family/s`); `tsc --noEmit` báo `TS1501: This regular expression flag is only available when targeting 'es2018' or later` ở hai dòng. Đã bỏ cờ `s` và viết lại pattern không cần dotAll.
+- Chỉ chạy E2E mới nên không thấy assertion cũ `/mono/i` ở `e2e/shared-layout.spec.ts:482`; full E2E mới lộ ra. Đã sửa thành `/Lexend/i`.
+- Script kiểm chứng gọi `run('npm ci', 'npm')` thiếu tham số nên `npm ci` fail `EXIT=1`; đã sửa thành `run('npm ci', 'npm', ['ci'])` rồi chạy lại từ đầu.
+- Đặt rule font ngoài `@layer base` làm utility Tailwind bị đè; reviewer chỉ ra, tôi viết test RED (`expected -1 to be >= 0`) rồi mới sửa, không sửa mò.
+
+### Findings từ review và quyết định
+
+- Accepted: C1, I1 (ghi giới hạn vào spec), I2, I3, I4, I5, I6, M1, M2, M3, M4, M7 — sửa trong `bd0f5b3`, `80a4858`, `6bdc031` và commit tài liệu review này trên nhánh `design/admin-teacher-antjewelry` (PR #21).
+- Rejected: M5 (assertion h1 trùng lặp — hai test giữ hai phạm vi khác nhau), M6 (tách `e2e/typography.spec.ts` — không thêm giá trị, làm suite chậm thêm).
+- Chi tiết từng mục, file:line và cách tái hiện: `docs/reviews/2026-11-30-superpowers.md`.
+
+### Limitations
+
+- E2E chỉ kiểm tra `font-family` khai báo, không chứng minh file font đã tải; repo chưa có CI nên chưa chạy được trên CI thật.
+- Chỉ kiểm tra chromium 1440x900 và Pixel 7.
+- Google Fonts `@import` runtime chưa preload nên có FOUT; CSP chưa đặt, đã ghi ở `docs/PERFORMANCE.md` và `docs/SECURITY.md`.
+- Không đổi size/line-height/weight theo board; đó là phạm vi riêng.
+
+---
+
 ## 2026-11-30 17:02:55 +07:00 - Fix wave cuối cho review nhánh design/admin-teacher-antjewelry
 
 ### Prompt nguyên văn đã dùng
