@@ -35,7 +35,7 @@ Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-rev
 
 ### Limitations
 
-- Không push, không mở PR, không merge; body PR chỉ là bản nháp trong temp. Final review và PR thuộc controller.
+- Đã push nhánh và mở PR https://github.com/khanhtung2410/test-site/pull/20 với body chứa full output; **chưa merge** theo quy trình chờ quyết định. Các bản nháp trung gian nằm trong temp.
 - Không kiểm chứng pixel parity bằng browser hoặc axe; phần đối chiếu mockup dựa trên đọc mã nguồn và nội dung board đã ghi trong `MOCKUPS.md`.
 - Bản nháp PR đầu tiên ghi `npm ci` `EPERM` và fallback; bản cuối đã thay bằng transcript `npm ci` `EXIT=0` sau khi tắt `next dev`. Không còn dựa vào fallback cho kết luận cuối.
 
