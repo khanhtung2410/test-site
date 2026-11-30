@@ -12,7 +12,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-mono text-2xl uppercase tracking-[0.08em] text-[var(--color-neutral-900)]">
+        <h1 className="font-[family-name:var(--font-heading)] text-2xl uppercase tracking-[0.08em] text-[var(--color-neutral-900)]">
           {title}
         </h1>
         {description !== undefined && (

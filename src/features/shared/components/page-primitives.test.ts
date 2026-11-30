@@ -5,7 +5,7 @@ import { PageHeader } from '@/features/shared/components/PageHeader';
 import { SectionCard } from '@/features/shared/components/SectionCard';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 
-const headingClass = ['font-mono', 'uppercase', 'tracking-[0.08em]'];
+const headingClass = ['font-[family-name:var(--font-heading)]', 'uppercase', 'tracking-[0.08em]'];
 
 describe('component dùng chung cho trang admin và giáo viên', () => {
   it('PageHeader xuất h1 có tiêu đề, mô tả và vùng actions', () => {

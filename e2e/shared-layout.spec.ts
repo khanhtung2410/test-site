@@ -1,5 +1,20 @@
 import { expect, test } from '@playwright/test';
 
+test('body dùng Source Sans 3 và heading dùng Lexend', async ({ page }) => {
+  await page.goto('/teacher/questions');
+
+  const bodyFont = await page
+    .locator('body')
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(bodyFont).toContain('Source Sans 3');
+
+  const headingFont = await page
+    .locator('h1')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(headingFont).toContain('Lexend');
+});
+
 test('/teacher/questions shows the shared teacher navigation', async ({ page }) => {
   const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
   await page.goto('/teacher/questions');

@@ -146,7 +146,7 @@ export function AppShell({
             >
               <span aria-hidden="true">☰</span>
             </button>
-            <p className="font-mono text-sm font-medium uppercase tracking-[0.08em] text-[var(--color-neutral-900)]">
+            <p className="font-[family-name:var(--font-heading)] text-sm font-medium uppercase tracking-[0.08em] text-[var(--color-neutral-900)]">
               {title}
             </p>
             <div className="ml-auto">

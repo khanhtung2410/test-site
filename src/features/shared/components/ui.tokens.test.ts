@@ -63,6 +63,38 @@ function resolvedValue(name: string): string | undefined {
   return undefined;
 }
 
+describe('token font dùng chung', () => {
+  it('khai báo font heading/body với fallback hệ thống', () => {
+    expect(css).toContain('--font-heading:');
+    expect(css).toContain('--font-body:');
+    expect(css).toContain("'Lexend'");
+    expect(css).toContain("'Source Sans 3'");
+    expect(css).toContain('system-ui');
+  });
+
+  it('nạp Google Fonts trước Tailwind', () => {
+    const google = css.indexOf('fonts.googleapis.com');
+    const tailwind = css.indexOf("@import 'tailwindcss'");
+    expect(google).toBeGreaterThanOrEqual(0);
+    expect(google).toBeLessThan(tailwind);
+  });
+
+  it('body dùng font body, heading/nav/button dùng font heading', () => {
+    expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-body\)/);
+    expect(css).toMatch(
+      /h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6,\s*nav,\s*button\s*\{[^}]*font-family:\s*var\(--font-heading\)/,
+    );
+  });
+
+  it('component admin dùng token heading thay vì font-mono', () => {
+    for (const file of ['AppShell.tsx', 'PageHeader.tsx', 'SectionCard.tsx']) {
+      const content = readFileSync(resolve(root, 'src/features/shared/components', file), 'utf8');
+      expect(content, file).not.toContain('font-mono');
+      expect(content, file).toContain('var(--font-heading)');
+    }
+  });
+});
+
 describe('token CSS dùng chung', () => {
   it('giữ lại mọi alias --color-* hiện có', () => {
     for (const alias of aliases) {

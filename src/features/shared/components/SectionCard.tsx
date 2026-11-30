@@ -20,7 +20,7 @@ export function SectionCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3">
         <h2
           id={headingId}
-          className="font-mono text-sm uppercase tracking-[0.08em] text-[var(--color-neutral-900)]"
+          className="font-[family-name:var(--font-heading)] text-sm uppercase tracking-[0.08em] text-[var(--color-neutral-900)]"
         >
           {title}
         </h2>
