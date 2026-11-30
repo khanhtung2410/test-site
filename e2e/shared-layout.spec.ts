@@ -72,9 +72,9 @@ test('/attempts/a-1/result?state=locked shows the locked answer screen', async (
   await expect(page.getByText('8/10')).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Kết quả' })).toHaveCount(0);
 
-  const tableText = (await page.locator('table').allTextContents()).join(' ');
-  expect(tableText).not.toContain('Đúng');
-  expect(tableText).not.toContain('Sai');
+  const bodyText = (await page.locator('body').allTextContents()).join(' ');
+  expect(bodyText).not.toContain('Đúng');
+  expect(bodyText).not.toContain('Sai');
 
   await expect(page.getByRole('rowheader', { name: 'Trạng thái' })).toBeVisible();
   await expect(page.getByText('Đã nộp · Điểm đã có')).toBeVisible();

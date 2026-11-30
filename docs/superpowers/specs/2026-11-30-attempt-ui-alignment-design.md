@@ -50,7 +50,7 @@ Chọn A. Hai yêu cầu đầu là chỉnh sửa trực tiếp tại `QuestionN
 
 ### 6.3. Màn hình khóa đáp án
 
-Component mới `src/features/attempts/components/LockedResultScreen.tsx`, props: `score`, `maxScore`, `submittedAt`, `revealAt`, `examTitle`. Giao diện theo D6: thẻ căn giữa, biểu tượng đồng hồ trong vòng tròn nhạt, tiêu đề "Điểm có ngay, đáp án chờ mở", đoạn giải thích nộp lúc / điểm có ngay / mở sau khi đề đóng và bật `allowReview`, bảng hai dòng "Trạng thái" = "Đã nộp · Điểm đã có" và "Mở đáp án lúc", hai nút "Xem lại bài làm" (phụ, `disabled`) và "Về danh sách đề" (chính, link `/exams`).
+Component mới `src/features/attempts/components/LockedResultScreen.tsx`, props: `result`, `examTitle`, `revealAtLabel`. Giao diện theo D6: thẻ căn giữa, biểu tượng đồng hồ trong vòng tròn nhạt, tiêu đề "Điểm có ngay, đáp án chờ mở", đoạn giải thích nộp lúc / điểm có ngay / mở sau khi đề đóng và bật `allowReview`, bảng hai dòng "Trạng thái" = "Đã nộp · Điểm đã có" và "Mở đáp án lúc", hai nút "Xem lại bài làm" (phụ, `disabled`) và "Về danh sách đề" (chính, link `/exams`).
 
 Trang `result/page.tsx`: khi `locked`, render `LockedResultScreen` thay cho cụm `ResultSummary` + `ResultTable`. Khi không locked, giữ nguyên như hiện tại.
 
