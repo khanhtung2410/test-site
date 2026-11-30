@@ -1,3 +1,74 @@
+## 2026-11-30 15:40:06 +07:00 - Task 1: component dùng chung cho redesign admin và giáo viên
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 1: shared page primitives for the admin/teacher redesign.
+>
+> ## Task Description
+>
+> Read your task brief first — it is your requirements, with the exact values to use verbatim:
+> `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-1-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Context
+>
+> Branch `design/admin-teacher-antjewelry` created from `origin/main` after PR #20 was merged. These three components will be consumed later by admin and teacher pages. The repo already has `src/features/shared/components/ui.ts` with class tokens; import from there where useful. A `next dev` server is running on 3000 — do NOT stop it.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; do NOT push, PR or merge.
+> - No `#hex` in `.tsx`; colors only via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep a11y: semantic `h1`/`h2`, `role` where needed, text labels with colour, no icon-only meaning.
+> - Do not change existing pages in this task (Task 3 will consume these).
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write a failing unit test first for the three components, run it to see it fail, implement, then run it to pass. Record RED/GREEN.
+> 2. Create `PageHeader.tsx`, `SectionCard.tsx`, `StatusBadge.tsx` with exactly the interfaces in the brief. Use `font-mono uppercase tracking-[0.08em]` for headings, `rounded-lg` for the section, token-based badge tones with text.
+> 3. Verify with `npm test`, `lint`, `typecheck`, `format:check`, `check:language`; commit with a Conventional Commits message.
+> 4. Self-review your own diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-1-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- RED: chạy unit test khi ba component chưa tồn tại, `npm test` EXIT=1, `FAIL ... Cannot find package '@/features/shared/components/PageHeader'`.
+- GREEN: sau khi implement, `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0. Mọi output được chụp bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`.
+- Kiểm tra bằng `renderToStaticMarkup`: `PageHeader` có `h1` với `font-mono uppercase tracking-[0.08em] text-2xl`, mô tả và actions; `SectionCard` có `section rounded-lg border-[var(--color-border)]` với `h2` và meta; `StatusBadge` có pill `rounded-full px-2 py-1 text-xs`, bốn tone cho bốn token khác nhau và luôn có chữ đi kèm.
+- Tự review diff: khớp đúng ba interface trong brief, không dùng hex trong `.tsx`, không đổi page/page logic nào khác.
+
+### AI sai ở đâu
+
+- Ban đầu chuyển `children` thành đối số thứ ba của `createElement` để tránh `react/no-children-prop`; React 19 lại yêu cầu `children` nằm trong props → `typecheck` EXIT=2 với ba lỗi TS2769. Sửa bằng cách đưa `children` trở lại props và chèn `eslint-disable-next-line react/no-children-prop` có chủ đích.
+- Bước đầu đặt comment disable ngay trước dòng `children:`; rule báo lỗi tại dòng `createElement`, nên kết quả là 3 error + 3 warning unused directive (`lint` EXIT=1). Đã chuyển comment lên đúng dòng gọi, `lint` EXIT=0.
+- Trong lúc sửa type của vòng lặp tone, từng viết `Record<keyof typeof toneLabels, string>` nhưng `toneLabels` không tồn tại; đổi thành `type Tone = keyof typeof tones` trước khi chạy lại check.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review riêng trong task này (parent cấm spawn subagent, kể cả reviewer); đây là tự review diff, không phải một round review chính thức.
+- Accepted: đưa eslint-disable sát dòng `createElement` để vừa thỏa rule lint vừa thỏa kiểu React 19; format lại `PageHeader.tsx` bằng Prettier.
+- Rejected: ý định đổi `vitest.config.ts` để nhận `.test.tsx` (không cần thiết, test `.ts` với `createElement` đã đủ); ý định thêm class token mới vào `ui.ts` (sẽ phá test có sẵn kỳ vọng đúng mười export).
+
+### Limitations
+
+- Không chạy `npm run build` và `npm run test:e2e`: task brief chỉ yêu cầu năm lệnh trên, và `next build` ghi đè `.next` khiến `next dev` đang chạy trên cổng 3000 nhiều khả năng bị gián đoạn.
+- Chưa áp dụng ba component vào trang nào; đúng phạm vi Task 1, Task 3 sẽ consume.
+
+---
+
 ## 2026-11-30 13:40:00 +07:00 - Khớp trang làm bài với mockup và E2E hai viewport
 
 ### Prompt nguyên văn đã dùng
