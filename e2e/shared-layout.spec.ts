@@ -532,3 +532,17 @@ test('/teacher/exams?mode=create accepts a past opensAt with a later closesAt', 
   await expect(page.getByRole('alert').filter({ hasText: 'phải là số nguyên' })).toHaveCount(0);
   await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toHaveCount(0);
 });
+
+test('/admin/users switches between mobile cards and desktop table at md', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator('table')).toHaveCount(1);
+  await expect(section.locator('table')).toBeHidden();
+  await expect(section.locator('ul')).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(section.locator('table')).toBeVisible();
+  await expect(section.locator('ul')).toBeHidden();
+});

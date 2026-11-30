@@ -43,7 +43,7 @@ export function DataTable<T>({
           </p>
         ) : (
           <>
-            <table className="w-full border-collapse text-left">
+            <table className="hidden w-full border-collapse text-left md:table">
               <thead className="bg-[var(--color-neutral-50)]">
                 <tr>
                   {headings.map((heading) => (

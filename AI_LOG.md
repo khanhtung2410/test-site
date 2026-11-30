@@ -1,3 +1,50 @@
+## 2026-11-30 16:39:04 +07:00 - Task 3 fix vòng 1: khôi phục responsive table/card
+
+### Prompt nguyên văn đã dùng
+
+> Round 1 fix for Task 3. Resume your prior work from report `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-report.md`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> ## Open finding (verbatim)
+>
+> **Important — `src/features/shared/components/DataTable.tsx:46`:** The `<table>` lost `hidden ... md:table` during the flush conversion and is now `w-full border-collapse text-left`. The mobile card `<ul>` is still `md:hidden`, so at Pixel 7 width both the multi-column table and the card list render. This changes the existing responsive table/card behavior that design §7.3 says to preserve and produces a clipped/duplicated table inside `SectionCard` `overflow-hidden`. No E2E catches it: the layout test only asserts `ul > li` visible on mobile and never asserts the table is hidden, and `toHaveCount` counts hidden DOM nodes. Fix: restore `hidden` and `md:table`, e.g. `<table className="hidden w-full border-collapse text-left md:table">`. Keep table DOM present for existing DOM-count assertions.
+>
+> Add a regression assertion in `e2e/shared-layout.spec.ts` that at Pixel 7 width the `table` is hidden and the mobile `ul` is visible, and at 1440px the table is visible and the `ul` hidden.
+>
+> ## Deferred Minors (do NOT fix): commit title wording, `routes.spec.ts` scope, children padding on empty/error views.
+>
+> ## Verification required
+>
+> - Run focused E2E (`npm run build` first if the 3100 production server needs it), plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`.
+> - Append a fix section to your report file with what changed, covering test file, commands and output.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc finding và source trước khi sửa; skill `test-driven-development` đã được load ở vòng trước và tiếp tục áp dụng: viết test regression trước, chạy RED, rồi mới sửa production code.
+- RED: `npm run test:e2e -- e2e/shared-layout.spec.ts -g switches` EXIT=1, cả chromium và pixel7 đều báo `Expected: hidden / Received: visible` cho `table` ở 412×839, đúng nguyên nhân finding.
+- GREEN: sau `npm run build` EXIT=0, cùng lệnh focused EXIT=0 với 2 passed; full `npm run test:e2e` EXIT=0 với 56 passed trên cả hai project.
+- `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0. Mọi output chụp bằng Node `spawnSync`, `encoding: 'utf8'`, `NO_COLOR=1`, kèm `EXIT=`.
+- Test mới vừa kiểm tra DOM (`toHaveCount(1)`) vừa kiểm tra hiển thị (`toBeHidden()`/`toBeVisible()`) ở hai breakpoint, nên lặp lại được lỗi `toHaveCount` bỏ qua phần tử ẩn.
+
+### AI sai ở đâu
+
+- Ở Task 3 đã đổi table từ `hidden ... md:table` sang `w-full border-collapse text-left` khi gộp vào `SectionCard flush`, làm bảng và thẻ cùng hiện trên mobile; finding này là do tự review trước đó bỏ sót responsive behavior của `<table>`.
+- Assertion ban đầu trong task trước chỉ dùng `toHaveCount(1)` cho table và `ul > li` visible, nên không phát hiện bảng bị lộ trên mobile. Sửa bằng assertion theo breakpoint ở cả hai chiều.
+
+### Findings từ tự review và quyết định
+
+- Accepted: Important duy nhất của round 1 — khôi phục `hidden md:table` cho `<table>`, giữ nguyên DOM; kèm regression test và commit riêng.
+- Rejected: ba Minor được parent yêu cầu defer (tiêu đề commit, scope `routes.spec.ts`, padding empty/error); không đụng `isActive`; không tạo review file hay spawn reviewer.
+
+### Limitations
+
+- Không chạy từ trạng thái sạch (`rm -rf .next`, `npm ci`) vì production build cần cho E2E; Task 4 vẫn là nơi làm điều này.
+- Chưa push, PR hay merge theo lệnh; `progress.md` và báo cáo Task 4 vẫn do parent cập nhật.
+
+---
+
 ## 2026-11-30 16:26:05 +07:00 - Task 3: primitives và validation cho form tạo đề
 
 ### Prompt nguyên văn đã dùng
