@@ -27,21 +27,20 @@ export function QuestionNavigator({
           const flag = flagged.includes(index);
           const label = `Câu ${index + 1}, ${current ? 'đang làm' : done ? 'đã trả lời' : 'chưa trả lời'}${flag ? ', đã đánh dấu' : ''}`;
           const tone = current
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+            ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-surface)]'
             : done
-              ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-surface)]'
-              : 'border-[var(--color-neutral-200)] bg-[var(--color-surface)]';
+              ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)]'
+              : 'border-[var(--color-neutral-200)] bg-[var(--color-surface)] hover:bg-[var(--color-primary-soft)]';
           return (
             <button
               key={question.id}
               type="button"
               aria-label={label}
               onClick={() => onSelect(index)}
-              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border text-sm font-medium ${tone}`}
+              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${tone}`}
             >
               {index + 1}
               {flag && <span aria-hidden="true">⚑</span>}
-              {done && !flag && <span aria-hidden="true">✓</span>}
             </button>
           );
         })}
