@@ -67,9 +67,12 @@ describe('token font dùng chung', () => {
   it('khai báo font heading/body với fallback hệ thống', () => {
     expect(css).toContain('--font-heading:');
     expect(css).toContain('--font-body:');
-    expect(css).toContain("'Lexend'");
-    expect(css).toContain("'Source Sans 3'");
-    expect(css).toContain('system-ui');
+    expect(declarationValue('--font-heading')).toBe(
+      "'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    );
+    expect(declarationValue('--font-body')).toBe(
+      "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    );
   });
 
   it('nạp Google Fonts trước Tailwind', () => {

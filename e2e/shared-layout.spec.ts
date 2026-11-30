@@ -13,6 +13,18 @@ test('body dùng Source Sans 3 và heading dùng Lexend', async ({ page }) => {
     .first()
     .evaluate((element) => getComputedStyle(element).fontFamily);
   expect(headingFont).toContain('Lexend');
+
+  const navFont = await page
+    .locator('nav')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(navFont).toContain('Lexend');
+
+  const buttonFont = await page
+    .locator('nav[aria-label="Chuyển đổi vai trò"] button')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(buttonFont).toContain('Lexend');
 });
 
 test('/teacher/questions shows the shared teacher navigation', async ({ page }) => {
