@@ -7,8 +7,9 @@ import { QuestionNavigator } from '@/features/attempts/components/QuestionNaviga
 import { ModalDialog } from '@/features/attempts/components/ModalDialog';
 import { QuestionOptions } from '@/features/attempts/components/QuestionOptions';
 import { SubmitDialog } from '@/features/attempts/components/SubmitDialog';
+import { Timer } from '@/features/attempts/components/Timer';
 import { getMockAttempt, getMockQuestions } from '@/features/attempts/mocks/attempts';
-import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
+import { hint, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 
 type Props = { attemptId: string; view: string };
 
@@ -16,6 +17,8 @@ const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
   'fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 md:static md:z-auto md:max-h-none md:w-80 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:p-0';
 const navButton = `${secondaryButton} disabled:opacity-50`;
+const card =
+  'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]';
 
 export function AttemptView({ attemptId, view }: Props) {
   const router = useRouter();
@@ -36,6 +39,10 @@ export function AttemptView({ attemptId, view }: Props) {
   const unanswered = questions.flatMap((item) =>
     (answers[item.id] ?? []).length ? [] : [item.index],
   );
+  const timerState = view === 'near' ? 'near' : undefined;
+  const answeredPercent = questions.length
+    ? Math.round((answered.length / questions.length) * 100)
+    : 0;
   const result = `/attempts/${attempt.id}/result`;
 
   function toggleFlag() {
@@ -77,9 +84,8 @@ export function AttemptView({ attemptId, view }: Props) {
         attempt={attempt}
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
-        timerState={view === 'near' ? 'near' : undefined}
+        timerState={timerState}
         onToggleNav={() => setNavOpen(true)}
-        onExit={() => router.push('/exams')}
         onSubmit={() => setSubmitOpen(true)}
       />
       {view === 'offline' && (
@@ -130,8 +136,7 @@ export function AttemptView({ attemptId, view }: Props) {
         </section>
         {navOpen && <div className={`${shade} z-40 md:hidden`} onClick={() => setNavOpen(false)} />}
         <aside className={`${navOpen ? 'block' : 'hidden md:block'} ${sheet}`}>
-          <div className="mb-3 flex items-center justify-between md:hidden">
-            <h2 className="font-semibold">Danh sách câu</h2>
+          <div className="mb-3 flex justify-end md:hidden">
             <button
               type="button"
               onClick={() => setNavOpen(false)}
@@ -141,7 +146,58 @@ export function AttemptView({ attemptId, view }: Props) {
               Đóng
             </button>
           </div>
+          <section className={`${card} mb-4`} aria-labelledby="timer-card-title">
+            <h2
+              id="timer-card-title"
+              className="text-xs font-semibold uppercase tracking-wide text-[var(--color-neutral-600)]"
+            >
+              THỜI GIAN CÒN LẠI
+            </h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <Timer
+                key={`sidebar-${timerState ?? 'default'}`}
+                expiresAt={attempt.expiresAt}
+                serverNow={attempt.serverNow}
+                state={timerState}
+              />
+              {view === 'near' && (
+                <span className="rounded-full bg-[var(--color-warning)]/10 px-3 py-1 text-xs font-medium text-[var(--color-warning)]">
+                  Sắp hết giờ
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-[var(--color-neutral-600)]">
+              {answered.length}/{questions.length} đã trả lời
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Tiến độ làm bài"
+              aria-valuenow={answered.length}
+              aria-valuemin={0}
+              aria-valuemax={questions.length}
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-primary-soft)]"
+            >
+              <div
+                className="h-full rounded-full bg-[var(--color-primary)]"
+                style={{ width: `${answeredPercent}%` }}
+              />
+            </div>
+          </section>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Danh sách câu</h2>
+            <span className="text-xs text-[var(--color-neutral-600)]">
+              {answered.length}/{questions.length}
+            </span>
+          </div>
+          <p className={`${hint} mb-3`}>Nhấn số để chuyển nhanh giữa các câu</p>
           {navigator}
+          <button
+            type="button"
+            onClick={() => setSubmitOpen(true)}
+            className={`${primaryButton} mt-4 w-full`}
+          >
+            Nộp bài
+          </button>
         </aside>
       </div>
       {submitOpen && (

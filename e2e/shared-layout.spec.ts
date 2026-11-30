@@ -189,3 +189,31 @@ test('/attempts/e-1 toggles the review flag on the current question', async ({ p
   );
   await expect(page.locator('button[aria-label^="Câu 3,"]')).not.toContainText('⚑');
 });
+
+test('/attempts/e-1 desktop sidebar matches the D2 attempt mockup', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/attempts/e-1?state=near');
+
+  const sidebar = page.locator('aside');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.getByText('THỜI GIAN CÒN LẠI', { exact: true })).toBeVisible();
+  await expect(sidebar.getByText('Sắp hết giờ', { exact: true })).toBeVisible();
+  await expect(sidebar.getByText(/30 đã trả lời/)).toBeVisible();
+  await expect(sidebar.getByText('Nhấn số để chuyển nhanh giữa các câu')).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'Nộp bài', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nộp bài', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Lưu & thoát' })).toHaveCount(0);
+
+  const questionButton = page
+    .locator('nav[aria-label="Danh sách câu hỏi"] button[aria-label^="Câu "]')
+    .first();
+  const radius = await questionButton.evaluate((node) => getComputedStyle(node).borderRadius);
+  expect(radius, 'question buttons use an 8px radius').toBe('8px');
+
+  const grid = page.locator('nav[aria-label="Danh sách câu hỏi"] div.grid');
+  const overflow = await grid.evaluate((node) => ({
+    scrollWidth: node.scrollWidth,
+    clientWidth: node.clientWidth,
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+});

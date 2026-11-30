@@ -12,7 +12,6 @@ export function AttemptHeader({
   saved,
   timerState,
   onToggleNav,
-  onExit,
   onSubmit,
 }: {
   attempt: Attempt;
@@ -20,7 +19,6 @@ export function AttemptHeader({
   saved: boolean;
   timerState?: string;
   onToggleNav: () => void;
-  onExit: () => void;
   onSubmit: () => void;
 }) {
   const title = getMockExam(attempt.examId)?.title ?? 'Bài làm';
@@ -52,9 +50,6 @@ export function AttemptHeader({
             <span aria-hidden="true">{saved ? '✓' : '!'}</span>
             {saved ? 'Đã lưu' : 'Chưa lưu'}
           </span>
-          <button type="button" onClick={onExit} className={secondaryButton}>
-            Lưu & thoát
-          </button>
           <button type="button" onClick={onSubmit} className={primaryButton}>
             Nộp bài
           </button>
