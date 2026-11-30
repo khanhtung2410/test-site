@@ -19,6 +19,24 @@ Tổng 22 frame trên page `Exam App · Mobile`:
 
 Wireframe ASCII trong [`SPEC.md`](SPEC.md) mục 10 là bản trình duyệt, chờ mentor duyệt. File Figma ở đây là tài liệu trực quan **tùy chọn**, không thay thế wireframe.
 
+## Trạng thái triển khai và khác biệt với web hiện tại
+
+Code hiện tại là mock UI click-through dùng mock data, chưa phải sản phẩm hoàn chỉnh. PR #17 thêm ba bộ trang cho học viên, giáo viên và admin. PR #19 thêm CI, smoke test và hạ tầng deploy (`ea129ea`). Nhánh `refactor/shared-layout-and-tokens` gom `AppShell`, `ui.ts` và `DataTable` dùng chung. Chưa có authentication thật, `prisma/schema.prisma`, database, Server Action, engine chấm điểm hay đồng hồ do server; các mục đó nằm ở giai đoạn 2–4 trong [`HANDOVER.md`](HANDOVER.md).
+
+Board Figma là thiết kế đầy đủ: 22 frame, mobile-first, kèm các trạng thái `S1`–`S7`. Code mới chỉ phủ luồng smoke/mock, nên nhiều trạng thái chỉ được biểu diễn một phần bằng query param: `?state=empty` và `?state=error` trên trang danh sách, `?state=offline`, `?state=expired`, `?state=near` trên trang làm bài và `?state=locked` trên trang kết quả. `S4` (mất mạng) chỉ là banner kèm nhãn "Chưa lưu"; chưa có hàng đợi offline hay ghi đáp án lên server. `S5` (hết giờ) chỉ là dialog mock; chưa có expiry do server. `S7` (đáp án chờ mở) chỉ là cờ `locked` truyền từ query param.
+
+Ví dụ `D1`: frame có phụ đề "Hôm nay bạn có 2 đề đang mở...", panel bên phải `Kết quả gần đây` kèm điểm, hạn "Mở đến 17:00 hôm nay" và thời điểm nộp "Nộp 09:42". Web `/exams` (`src/app/(student)/exams/page.tsx`, `src/features/shared/components/ExamCard.tsx`) chỉ hiển thị thẻ đề, nhãn số lượt và luật chấm. Các trường mock `openAt`, `closeAt` và dữ liệu kết quả gần đây chưa được đưa vào thẻ.
+
+Ví dụ `D2`: frame đưa đồng hồ, thanh tiến độ, huy hiệu `Sắp hết giờ`, navigator 30 nút và nút `Nộp bài` vào panel phải. Web (`AttemptHeader.tsx`, `QuestionNavigator.tsx`, `AttemptView.tsx`) giữ đồng hồ và điều khiển nộp bài trên header; navigator dùng lưới 5 cột trên mobile và 6 cột trên `md`; chưa có thanh tiến độ hay huy hiệu riêng. `Timer.tsx` đã có thông báo `sr-only` ở mốc 5 phút và 1 phút, nhưng đồng hồ vẫn chạy bằng client timer, không phải server.
+
+Kiểu chữ: mockup quy định Lexend cho heading và Source Sans 3 cho body; `src/app/globals.css` dùng system font stack vì repo không kèm file font. Màu: mockup có 60 shade token ở dạng cặp `-100/-800` cho trạng thái; web chỉ định nghĩa tập con biến `var(--color-*)` trong `globals.css`. File `.tsx` không được chứa hex; mọi màu đi qua biến.
+
+Màn hình admin có code (`AdminShell`, `UsersTable`) nhưng board Figma không có frame desktop tương ứng, nên không có cơ sở đối chiếu trực quan.
+
+Refactor hiện tại cố tình dùng chung một layout và token class cho nút/bảng giữa các vai trò. Điều này chuẩn hóa một vài chuỗi class, ví dụ padding nút chính từ `px-3` sang `px-4` ở hai nút; đây là gom mã có chủ đích, không phải đổi design token.
+
+Board Figma và [`SPEC.md`](SPEC.md) mục 10 vẫn là nguồn sự thật trực quan. Web sẽ tiến gần hơn ở các giai đoạn sau; tài liệu này không tuyên bố pixel parity.
+
 ## Ảnh mockup
 
 Ảnh export từ Figma desktop, lưu trong `docs/mockups/`. Đây là bản đối chiếu trực quan với wireframe trong [`SPEC.md`](SPEC.md) mục 10.

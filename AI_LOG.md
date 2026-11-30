@@ -1,3 +1,46 @@
+## 2026-11-30 10:47:56 +07:00 - Gom layout dùng chung, cập nhật governance docs và kiểm chứng cuối
+
+### Prompt nguyên văn đã dùng
+
+> in pr 19 check if there's any component that's using same logic or layout, combine them into 1 layout and use that to avoid repetition
+> don use any # hex-color in .tsx files
+>
+>
+> wait, merge #18,19 first and if 18 and if 18 and 19 is overlap, feel free to close 18
+>
+> update docs file with current code status
+> explain why web diffrent from mockup
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ `docs/DEPLOY.md`, `docs/HANDOVER.md`, `docs/MOCKUPS.md`, design doc và `AI_LOG.md` trước khi sửa; giữ nguyên cấu trúc entry: `###` headings, `---` và header `##` trước đó nằm ngay dưới separator mới.
+- Sửa `DEPLOY.md` và `HANDOVER.md`: thay cụm "chưa có run" bằng run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; ghi merge PR #19 bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`, required checks vẫn enforce và protection khôi phục `approvals=1`, contexts `["static","test","build","e2e"]`, strict.
+- Đổi trạng thái design doc thành `đã duyệt`. Thêm mục `Trạng thái triển khai và khác biệt với web hiện tại` vào `MOCKUPS.md` ngay sau `## Phạm vi`, và thêm liên kết chéo từ `HANDOVER.md`; mọi nhận định đối chiếu được kiểm tra lại trong mã nguồn (`exams/page.tsx`, `ExamCard.tsx`, `AttemptView.tsx`, `AttemptHeader.tsx`, `QuestionNavigator.tsx`, `Timer.tsx`, `globals.css`, `exams.ts`).
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, thử `npm ci`, fallback nếu có `EPERM`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `C:\Users\Hello\AppData\Local\Temp\opencode\pr-shared-layout-body.md`.
+
+### AI sai ở đâu
+
+- Ở PR trước, AI viết rằng workflow CI "chưa từng chạy trên GitHub" và docs còn cụm "chưa có GitHub run URL". Thực tế đã có run `46122988347` với bốn job pass. Đã sửa cả `DEPLOY.md` lẫn `HANDOVER.md`, kèm link run.
+- Ở PR trước, AI gọi `npm run audit:production` dù script không tồn tại (`EXIT=1`); CI dùng trực tiếp `npm audit --omit=dev --audit-level=high` (`EXIT=0`). Không coi đây là lỗi repo; bài học là đọc script trong `package.json` trước khi gọi.
+- Khi soạn mục mockup mới, AI ban đầu định viết "aria-live timer announcements chưa được cài đặt". Đọc `Timer.tsx` thì thấy span `sr-only role="status"` đã thông báo ở 300s và 60s; đã đổi thành mô tả đúng: có thông báo sr-only, nhưng đồng hồ vẫn chạy bằng client timer và chưa có expiry do server.
+- Task 2 gặp `EPERM` khi `npm ci` do binary native bị khóa và phải fallback `npm install`; AI không được phép gọi đó là clean-state xanh. Task 4 thử lại `npm ci` từ trạng thái sạch và ghi nguyên output, kể cả khi vẫn lỗi.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-1-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-1-review.md) — sạch. Accepted: giữ header nhỏ inline trong `AppShell`, không dùng `pageTitle` vì đổi cỡ chữ; đổi `AttemptView.tsx` ngoài brief là tích hợp cần thiết (ledger `.superpowers/sdd/2026-11-30-shared-layout-and-tokens/progress.md`).
+
+Review Task 2: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md) — sạch. Accepted: cảnh báo output báo cáo chưa kiểm chứng được giải quyết bằng lần chạy sạch ở Task 4.
+
+Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md) — sạch. Accepted Minor: token nút/link chuẩn hóa padding `px-3` sang `px-4` và thêm `font-medium` trên một link; `key={index}` cho heading cố định. Không có finding nào bị từ chối trên nhánh này. Review cuối cùng do controller chạy `requesting-code-review`; chưa có file review tương ứng ở thời điểm ghi entry này.
+
+### Limitations
+
+- Không push, không mở PR, không merge; body PR chỉ là bản nháp trong temp. Final review và PR thuộc controller.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; phần đối chiếu mockup dựa trên đọc mã nguồn và nội dung board đã ghi trong `MOCKUPS.md`.
+- Nếu `npm ci` vẫn dính `EPERM`, bản ghi thể hiện rõ fallback `npm install`; không tuyên bố clean install thành công.
+
+---
+
 ## 2026-11-27 16:58:12 +07:00 - Sửa findings review cuối nhánh student mock pages
 
 ### Prompt nguyên văn đã dùng

@@ -1,6 +1,6 @@
 # TRIỂN KHAI VÀ VẬN HÀNH PRODUCTION
 
-> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Hai workflow đã có nhưng chưa chạy trên GitHub.
+> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass; workflow deploy chưa chạy trên GitHub.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`PERFORMANCE.md`](PERFORMANCE.md).
 
@@ -62,9 +62,11 @@ File: `.github/workflows/ci.yml`. Chạy trên push vào `main` và mọi pull r
 
 Job `e2e` phụ thuộc `build` vì `playwright.config.ts` chạy `next start` và cần `.next` có sẵn. Job `lighthouse` chưa có; dự kiến ở giai đoạn 5 theo [`PERFORMANCE.md`](PERFORMANCE.md).
 
+Run CI đầu tiên được kiểm chứng: `46122988347` (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`), bốn job `static`, `test`, `build`, `e2e` đều pass. Đây là bằng chứng workflow CI chạy được trên GitHub; không phải bằng chứng deploy production.
+
 Branch protection trên `main` **đã bật** ngày 2026-11-26: 1 approval review, dismiss stale review, conversation resolution, branch phải up-to-date (`strict=true`), cấm force push và xóa branch, áp dụng cả admin. Required status checks **đã active** từ 2026-11-28 với `contexts=["static","test","build","e2e"]` và `strict=true`, khớp đúng bốn tên job của `ci.yml`. Trước đó API trả `contexts=[]`; payload PUT và GET kiểm chứng sau PUT được ghi nguyên văn trong [`2026-11-28-ci-deployment.md`](reviews/2026-11-28-ci-deployment.md). Các trường khác vẫn giữ nguyên: `protected=true`, `reviews=1`, `enforce_admins=true`, `force_pushes=false`.
 
-Ngoại lệ đã xảy ra: PR #7–#14 được merge với 0 review bằng quyền admin của tác giả, nên cấu hình trên không phản ánh cách các PR đó vào `main`. Mọi tuyên bố về branch protection phải nêu rõ ngoại lệ này.
+Ngoại lệ đã xảy ra: PR #7–#14 được merge với 0 review bằng quyền admin của tác giả. PR #19 cũng được merge bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z` mà không có approval. Required checks vẫn được enforce trong lần merge đó: bốn job của run `46122988347` đều pass. Sau khi merge, protection được khôi phục `approvals=1`, `contexts=["static","test","build","e2e"]`, `strict=true`. Mọi tuyên bố về branch protection phải nêu rõ các ngoại lệ này.
 
 Kiểm chứng phải chạy từ trạng thái sạch: `rm -rf .next && npm ci` rồi mới chạy bộ check. **Lịch sử:** ở HEAD `39d4c2d`, script `tsc --noEmit` trả `EXIT=2` (`TS2304: Cannot find name 'LayoutProps'`) và ESLint 10 xung đột peer. **Hiện tại:** script là `next typegen && tsc --noEmit`, ESLint đã về `^9`, Dependabot `ignore` major cho `typescript`/`eslint`. Bộ check từ trạng thái sạch đã `EXIT=0`; output đầy đủ nằm trong [`2026-11-27-mentor-document-state.md`](reviews/2026-11-27-mentor-document-state.md) mục "Bổ sung sau fix". Repo đã có `npm test` (Vitest) và `npm run test:e2e` (Playwright); kết quả kiểm chứng từ trạng thái sạch được ghi trong báo cáo thực hiện task CI.
 
@@ -175,7 +177,7 @@ Mọi dữ liệu tạo khi kiểm tra production phải được xóa ngay sau 
 |---|---|
 | Vercel project | Chưa tạo |
 | Database production | Chưa tạo |
-| `ci.yml` | Đã có bốn job `static`, `test`, `build`, `e2e`; chưa có run trên GitHub |
+| `ci.yml` | Đã có bốn job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
 | `deploy.yml` | Đã có trigger `workflow_run`; chưa có run thật |
 | `vercel.json` | Chưa có |
 | Secret cho `production` và `migration-approval` | Chưa đặt; `guard` sẽ skip deploy |

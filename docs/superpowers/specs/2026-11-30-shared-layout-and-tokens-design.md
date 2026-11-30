@@ -1,6 +1,6 @@
 # Design: Gom layout dùng chung và token màu
 
-- **Trạng thái:** chờ duyệt
+- **Trạng thái:** đã duyệt
 - **Ngày:** 2026-11-30
 - **Nhánh:** `refactor/shared-layout-and-tokens` (từ `origin/main`)
 - **Liên quan:** PR #19 đã merge (`ea129ea`); PR #18 đã đóng do trùng nội dung.
