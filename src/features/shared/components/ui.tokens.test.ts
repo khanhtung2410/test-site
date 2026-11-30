@@ -86,6 +86,14 @@ describe('token font dùng chung', () => {
     );
   });
 
+  it('quy tắc font toàn cục nằm trong @layer base để utility có thể ghi đè', () => {
+    const start = css.indexOf('@layer base');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const block = css.slice(start);
+    expect(block).toContain('font-family: var(--font-body);');
+    expect(block).toContain('font-family: var(--font-heading);');
+  });
+
   it('component admin dùng token heading thay vì font-mono', () => {
     for (const file of ['AppShell.tsx', 'PageHeader.tsx', 'SectionCard.tsx']) {
       const content = readFileSync(resolve(root, 'src/features/shared/components', file), 'utf8');

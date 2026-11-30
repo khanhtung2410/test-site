@@ -88,22 +88,24 @@
   --font-sans: var(--font-body);
 }
 
-body {
-  margin: 0;
-  background: var(--color-neutral-0);
-  color: var(--color-neutral-900);
-  font-family: var(--font-body);
-}
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-neutral-0);
+    color: var(--color-neutral-900);
+    font-family: var(--font-body);
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-nav,
-button {
-  font-family: var(--font-heading);
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  nav,
+  button {
+    font-family: var(--font-heading);
+  }
 }
 
 header {

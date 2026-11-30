@@ -479,7 +479,7 @@ test('/admin/users uses one uppercase h1 and a named table section with badges',
     return { transform: style.textTransform, font: style.fontFamily };
   });
   expect(headingStyle.transform, 'page title is uppercase').toBe('uppercase');
-  expect(headingStyle.font, 'page title uses the mono font').toMatch(/mono/i);
+  expect(headingStyle.font, 'page title uses Lexend').toMatch(/Lexend/i);
 
   const section = page.getByRole('region', { name: 'Bảng người dùng' });
   await expect(section).toBeVisible();
