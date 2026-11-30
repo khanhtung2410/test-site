@@ -50,6 +50,7 @@ test('/admin/users?state=error shows the error alert', async ({ page }) => {
 test('/attempts/a-1 navigator keeps answer status without a visual check mark', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/attempts/a-1');
 
   const buttons = page.locator('button[aria-label^="Câu "]');
@@ -216,4 +217,31 @@ test('/attempts/e-1 desktop sidebar matches the D2 attempt mockup', async ({ pag
     clientWidth: node.clientWidth,
   }));
   expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+});
+
+test('/attempts/e-1 question sheet works at Pixel 7 width', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/attempts/e-1');
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `document scrollWidth=${overflow.scrollWidth} must be <= innerWidth=${overflow.innerWidth}`,
+  ).toBeLessThanOrEqual(overflow.innerWidth);
+
+  const openButton = page.getByRole('button', { name: 'Mở danh sách câu' });
+  await expect(openButton).toBeVisible();
+  expect(await openButton.textContent()).toContain('Câu');
+
+  await openButton.click();
+
+  const navigator = page.locator('nav[aria-label="Danh sách câu hỏi"]');
+  await expect(navigator).toBeVisible();
+  await expect(navigator.locator('button[aria-label^="Câu "]')).toHaveCount(30);
+
+  await page.getByRole('button', { name: 'Đóng danh sách câu' }).click();
+  await expect(navigator).toBeHidden();
 });
