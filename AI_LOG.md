@@ -21,13 +21,15 @@
 - Task 2 ban đầu định ánh xạ `#475569 → #8B5CF6` cho mọi node kể cả `TEXT`; violet-500 trên nền trắng chỉ đạt khoảng 3.6:1, thấp hơn ngưỡng 4.5:1 của design doc mục 2. Đã sửa bằng `TEXT_KEEP`: chữ giữ `#475569`, chỉ shape lấy `#8B5CF6`, và ghi rõ quyết định này trong `MOCKUPS.md`.
 - Ban đầu mình coi gợi ý palette tím của UI/UX Pro Max là lý do để giữ nguyên palette xanh vì mockup Figma là nguồn sự thật; người dùng phủ quyết và chọn đổi cả Figma lẫn web. Đây là quyết định của người dùng, không phải lỗi tự phát hiện; đã ghi nguyên văn ở phần prompt trên.
 - Brief Task 3 gợi ý có process `next dev` cần dừng, nhưng process list thực tế chỉ có `figma-unlimited-mcp`. Nếu tin brief và kill theo tên `node` thì đã giết MCP; đã đọc `CommandLine` từng process trước khi quyết định không dừng gì.
-- Design doc [`2026-11-30-uiux-design-system-refresh-design.md`](docs/superpowers/specs/2026-11-30-uiux-design-system-refresh-design.md):3 vẫn ghi `chờ duyệt` dù commit `dce2569` mang tiêu đề approve và plan đã được thi hành. Không sửa trong task này vì nằm ngoài phạm vi brief; được ghi là concern cho controller.
+- Design doc [`2026-11-30-uiux-design-system-refresh-design.md`](docs/superpowers/specs/2026-11-30-uiux-design-system-refresh-design.md):3 từng ghi `chờ duyệt`; controller đã sửa thành `đã duyệt` trong commit `1f67c00`, ngoài phạm vi Task 3 ban đầu.
 
 ### Findings từ review và quyết định
 
 Review Task 1: [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md) — sạch. Accepted: giữ nguyên 16 alias `--color-*` để không sửa `.tsx`, thêm `--color-foreground` cho `@theme inline`, và hex chỉ nằm ở lớp `--raw-*`. Không có finding nào bị từ chối.
 
 Review và fix Task 2 ghi tại [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md) và [`task-2-report.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-2-report.md). Accepted: Critical sửa paint chỉ đọc bằng clone thay vì gán trực tiếp; option nhận cả `#EFF6FF` lẫn `#DBEAFE`; `#475569` giữ trên `TEXT`; shadow dời sang `refactor/figma-claymorphism-effects`; rule bo góc rộng được giữ. Rejected: áp violet cho text (vi phạm tương phản 4.5:1), tự đặt giá trị shadow khi design doc không cho số liệu, tự đổi typography sang Baloo 2 / Comic Neue khi repo không kèm font, và tuyên bố frame Figma đã đổi khi chưa chạy plugin.
+
+Final whole-plan review: Critical — `--color-success = #059669` chỉ đạt 3.77:1 trên trắng, thấp hơn 4.5:1 bắt buộc dù design doc §6 ghi "đảm bảo tương phản". **Accepted** theo ruling của controller: giữ `#059669` cho `--color-accent`/fill, đổi `--color-success` thành `#047857` (5.48:1) cho chữ và badge nền success; cập nhật cùng lúc token test, bảng `MOCKUPS.md`, design doc §6 và plugin Figma. Commit `7158f548`; scoped re-review xác nhận ADDRESSED, không breakage mới. **Rejected**: giữ `#059669` cho text vì vi phạm AGENTS.md §11.
 
 ### Limitations
 
