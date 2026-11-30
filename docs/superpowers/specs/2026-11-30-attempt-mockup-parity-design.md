@@ -3,7 +3,7 @@
 - **Trạng thái:** chờ duyệt
 - **Ngày:** 2026-11-30
 - **Nhánh:** `refactor/shared-layout-and-tokens` (PR #20)
-- **Bằng chứng:** ảnh `docs/mockups/D2-Lam-bai.png`, `D3-Ket-qua.png` (1440×900) so với ảnh chụp web thực tế cùng kích thước và Pixel 7 (412×915).
+- **Bằng chứng:** ảnh `docs/mockups/D2-Lam-bai.png`, `D3-Ket-qua.png` (1440×900) so với ảnh chụp web thực tế cùng kích thước và Pixel 7 (412×839 theo `devices['Pixel 7']`).
 
 ## 1. Khác biệt đã quan sát
 
