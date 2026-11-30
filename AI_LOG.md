@@ -1,3 +1,42 @@
+## 2026-11-30 13:05:00 +07:00 - Sửa lưới danh sách câu và nút đánh dấu cần xem lại
+
+### Prompt nguyên văn đã dùng
+
+> in the attemp/e-1 page in npm run dev
+> danh sach cau that include question list over flow and create a slider
+> question button is too close and clip on each other
+> question screen dont have a flag or note button to toggle need review (flag) question
+>
+> dng lam va chua tra loi co mau giong nhau
+> lag dont have same color at hero vs actual question
+> you dont need circle, just make the flag have warning color
+> border 2px make question at side clip with wall
+
+### Đã tự kiểm chứng
+
+- Đo trực tiếp trong browser ở `/attempts/e-1`, viewport 1000×700: `aside` 240px, cột lưới 33.3px, `grid.scrollWidth=251 > clientWidth=240`, nút 1 `right=788` và nút 2 `left=785` → chồng 3px. Đây là nguyên nhân của thanh trượt và nút dính nhau.
+- Task 1: đổi lưới sang `minmax(44px,1fr)` và `aside md:w-80` (320px); E2E chạy red rồi green, giữ 44px và không còn chồng.
+- Task 2: thêm state `flagged` và nút toggle `aria-pressed`; E2E red/green, full E2E 14 passed, unit 17 passed.
+- Theo phản hồi người dùng: dùng `border-2` thay vì `ring-2` để không cụt ở mép sidebar; màu cờ `⚑` chỉ là `text-[var(--color-warning)]`, không có badge tròn.
+
+### AI sai ở đâu
+
+- Ban đầu đề xuất `ring-2` cho trạng thái "đang làm"; ring vẽ ra ngoài nên bị cụt ở thành sidebar. Đổi sang `border-2` trong `box-border`.
+- Ban đầu định bọc `⚑` trong badge tròn để tăng tương phản; người dùng không muốn vòng tròn, chỉ đổi màu chữ. Đã bỏ badge.
+- Review Task 2 nhắc toggle vừa đổi tên vừa đổi `aria-pressed` có thể đọc hai lần; brief yêu cầu cả hai nên giữ, ghi nhận cho lần audit a11y sau.
+
+### Findings từ review và quyết định
+
+- Review Task 1 sạch. Accepted 2 Minor chuyển sang Task 2: assert `aside` ≥ 320px và màu cờ `rgb(180, 83, 9)`.
+- Review Task 2 sạch; không finding nào bị từ chối.
+
+### Limitations
+
+- Độ tương phản của `⚑` màu warning trên nền primary đậm thấp hơn 4.5:1; đây là lựa chọn rõ ràng của người dùng.
+- Không đổi font hay typography; chưa đối chiếu pixel parity đầy đủ với mockup (đã ghi trong plan riêng).
+
+---
+
 ## 2026-11-30 12:50:32 +07:00 - Đổi design system Figma và web theo UI/UX Pro Max, cập nhật docs và kiểm chứng cuối PR #20
 
 ### Prompt nguyên văn đã dùng
