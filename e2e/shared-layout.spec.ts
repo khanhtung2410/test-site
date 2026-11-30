@@ -16,3 +16,27 @@ test('/admin/users shows the shared admin navigation', async ({ page }) => {
   await expect(navigation.getByRole('link', { name: 'Người dùng' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
 });
+
+test('/teacher/exams shows matching desktop and mobile rows', async ({ page }) => {
+  await page.goto('/teacher/exams');
+
+  await expect(page.locator('thead th')).toHaveCount(5);
+
+  const desktopRows = await page.locator('tbody tr').count();
+  expect(desktopRows).toBeGreaterThan(0);
+  await expect(page.locator('section > ul > li')).toHaveCount(desktopRows);
+});
+
+test('/admin/users?state=empty shows the empty status', async ({ page }) => {
+  await page.goto('/admin/users?state=empty');
+
+  const status = page.getByRole('status').filter({ hasText: 'Chưa có người dùng' });
+  await expect(status).toBeVisible();
+});
+
+test('/admin/users?state=error shows the error alert', async ({ page }) => {
+  await page.goto('/admin/users?state=error');
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Không tải được dữ liệu' });
+  await expect(alert).toBeVisible();
+});

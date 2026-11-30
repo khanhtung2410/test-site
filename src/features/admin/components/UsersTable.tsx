@@ -2,16 +2,12 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { DataTable } from '@/features/shared/components/DataTable';
+import { cell, control, field, link, primaryButton } from '@/features/shared/components/ui';
 import type { UserAccount } from '@/features/shared/domain/types';
 
 type View = 'default' | 'empty' | 'error';
 type Role = UserAccount['role'];
-
-const cell = 'p-2 text-sm';
-const button = 'min-h-[44px] rounded-lg border px-3 text-sm';
-const primary = `${button} bg-[var(--color-primary)] text-white`;
-const control = 'min-h-[44px] w-full rounded-lg border px-3 text-sm';
-const field = 'flex flex-col gap-1 text-sm text-[var(--color-neutral-600)]';
 
 const roleLabel = (role: Role) =>
   role === 'ADMIN' ? 'Quản trị' : role === 'TEACHER' ? 'Giáo viên' : 'Học viên';
@@ -57,13 +53,13 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
 
   const actions = (user: UserAccount) => (
     <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={() => toggleLock(user)} className={button}>
+      <button type="button" onClick={() => toggleLock(user)} className={control}>
         {user.locked ? 'Mở khóa' : 'Khóa'}
       </button>
       <button
         type="button"
         onClick={() => setToast(`Đã đặt lại mật khẩu (mô phỏng): ${user.username}`)}
-        className={button}
+        className={control}
       >
         Đặt lại mật khẩu
       </button>
@@ -71,113 +67,92 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
   );
 
   const nameLink = (user: UserAccount) => (
-    <Link
-      href={`/admin/users/${user.id}`}
-      className="inline-flex min-h-[44px] items-center font-medium underline"
-    >
+    <Link href={`/admin/users/${user.id}`} className={link}>
       {user.name}
     </Link>
   );
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Người dùng</h1>
-        {view === 'default' && (
+    <DataTable
+      title="Người dùng"
+      actions={
+        view === 'default' ? (
           <button
             type="button"
             onClick={() => setShowCreate((shown) => !shown)}
-            className={primary}
+            className={primaryButton}
           >
             Tạo tài khoản
           </button>
-        )}
-      </div>
+        ) : null
+      }
+      headings={['Họ tên', 'Username', 'Vai trò', 'Trạng thái', 'Thao tác']}
+      rows={accounts}
+      rowKey={(user) => user.id}
+      renderCells={(user) => [
+        nameLink(user),
+        user.username,
+        roleLabel(user.role),
+        status(user.locked),
+        actions(user),
+      ]}
+      renderCard={(user) => (
+        <>
+          {nameLink(user)}
+          <p className={cell}>
+            {user.username} · {roleLabel(user.role)} · {status(user.locked)}
+          </p>
+          {actions(user)}
+        </>
+      )}
+      view={view}
+      emptyMessage="Chưa có người dùng"
+      errorMessage="Không tải được dữ liệu"
+    >
       {toast && (
         <p role="status" className="rounded-lg bg-[var(--color-primary-soft)] p-2 text-sm">
           {toast}
         </p>
       )}
-      {view !== 'default' ? (
-        <p role={view === 'error' ? 'alert' : 'status'} className={cell}>
-          {view === 'error' ? 'Không tải được dữ liệu' : 'Chưa có người dùng'}
-        </p>
-      ) : (
-        <>
-          {showCreate && (
-            <form onSubmit={create} className="flex flex-wrap gap-3 rounded-xl border p-3">
-              <label className={field}>
-                Họ tên
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                  className={control}
-                />
-              </label>
-              <label className={field}>
-                Username
-                <input
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  required
-                  className={control}
-                />
-              </label>
-              <label className={field}>
-                Vai trò
-                <select
-                  value={role}
-                  onChange={(event) => setRole(event.target.value as Role)}
-                  className={control}
-                >
-                  <option value="ADMIN">Quản trị</option>
-                  <option value="TEACHER">Giáo viên</option>
-                  <option value="STUDENT">Học viên</option>
-                </select>
-              </label>
-              <div className="flex items-end">
-                <button type="submit" className={primary}>
-                  Lưu tài khoản
-                </button>
-              </div>
-            </form>
-          )}
-          <table className="hidden w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
-            <thead className="bg-[var(--color-neutral-50)]">
-              <tr>
-                {['Họ tên', 'Username', 'Vai trò', 'Trạng thái', 'Thao tác'].map((heading) => (
-                  <th key={heading} scope="col" className={cell}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((user) => (
-                <tr key={user.id} className="border-t border-[var(--color-neutral-200)]">
-                  <td className={cell}>{nameLink(user)}</td>
-                  <td className={cell}>{user.username}</td>
-                  <td className={cell}>{roleLabel(user.role)}</td>
-                  <td className={cell}>{status(user.locked)}</td>
-                  <td className={cell}>{actions(user)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="space-y-2 md:hidden">
-            {accounts.map((user) => (
-              <li key={user.id} className="rounded-xl border border-[var(--color-neutral-200)] p-3">
-                {nameLink(user)}
-                <p className={cell}>
-                  {user.username} · {roleLabel(user.role)} · {status(user.locked)}
-                </p>
-                {actions(user)}
-              </li>
-            ))}
-          </ul>
-        </>
+      {view === 'default' && showCreate && (
+        <form onSubmit={create} className="flex flex-wrap gap-3 rounded-xl border p-3">
+          <label className={field}>
+            Họ tên
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              className={`${control} w-full`}
+            />
+          </label>
+          <label className={field}>
+            Username
+            <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
+              className={`${control} w-full`}
+            />
+          </label>
+          <label className={field}>
+            Vai trò
+            <select
+              value={role}
+              onChange={(event) => setRole(event.target.value as Role)}
+              className={`${control} w-full`}
+            >
+              <option value="ADMIN">Quản trị</option>
+              <option value="TEACHER">Giáo viên</option>
+              <option value="STUDENT">Học viên</option>
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button type="submit" className={primaryButton}>
+              Lưu tài khoản
+            </button>
+          </div>
+        </form>
       )}
-    </section>
+    </DataTable>
   );
 }

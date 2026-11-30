@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { DataTable } from '@/features/shared/components/DataTable';
+import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
 
-const cell = 'p-2 text-sm';
-const button = 'min-h-[44px] rounded-lg px-3 text-sm';
-const primary = `${button} bg-[var(--color-primary)] text-white`;
+const primary = 'min-h-[44px] rounded-lg px-3 text-sm bg-[var(--color-primary)] text-white';
 
 // Nút mô phỏng dùng chung cho thao tác không mutation thật (Sửa đề, lựa chọn).
 export function MockActionButton({ label, message }: { label: string; message: string }) {
@@ -32,65 +32,45 @@ export function ExamTable({
   exams: ExamDetail[];
   view: 'default' | 'empty' | 'error';
 }) {
-  const headings = ['Đề thi', 'Số câu', 'Điểm', 'Thời lượng', 'Trạng thái'];
   const titleLink = (exam: ExamDetail) => (
-    <Link
-      href={`/teacher/exams/${exam.id}`}
-      className="inline-flex min-h-[44px] items-center font-medium underline"
-    >
+    <Link href={`/teacher/exams/${exam.id}`} className={link}>
       {exam.title}
     </Link>
   );
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Danh sách đề thi</h1>
-        <Link href="/teacher/exams?mode=create" className={`${primary} inline-flex items-center`}>
+    <DataTable
+      title="Danh sách đề thi"
+      actions={
+        <Link
+          href="/teacher/exams?mode=create"
+          className={`${primaryButton} inline-flex items-center`}
+        >
           Tạo đề thi
         </Link>
-      </div>
-      {view !== 'default' ? (
-        <p role={view === 'error' ? 'alert' : 'status'} className={cell}>
-          {view === 'error' ? 'Không tải được dữ liệu' : 'Chưa có đề thi'}
-        </p>
-      ) : (
+      }
+      headings={['Đề thi', 'Số câu', 'Điểm', 'Thời lượng', 'Trạng thái']}
+      rows={exams}
+      rowKey={(exam) => exam.id}
+      renderCells={(exam) => [
+        titleLink(exam),
+        exam.questionIds.length,
+        exam.maxScore,
+        `${exam.durationMinutes} phút`,
+        exam.status === 'open' ? 'Đang mở' : 'Đã đóng',
+      ]}
+      renderCard={(exam) => (
         <>
-          <table className="hidden w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
-            <thead className="bg-[var(--color-neutral-50)]">
-              <tr>
-                {headings.map((heading) => (
-                  <th key={heading} scope="col" className={cell}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {exams.map((exam) => (
-                <tr key={exam.id} className="border-t border-[var(--color-neutral-200)]">
-                  <td className={cell}>{titleLink(exam)}</td>
-                  <td className={cell}>{exam.questionIds.length}</td>
-                  <td className={cell}>{exam.maxScore}</td>
-                  <td className={cell}>{exam.durationMinutes} phút</td>
-                  <td className={cell}>{exam.status === 'open' ? 'Đang mở' : 'Đã đóng'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="space-y-2 md:hidden">
-            {exams.map((exam) => (
-              <li key={exam.id} className="rounded-xl border border-[var(--color-neutral-200)] p-3">
-                {titleLink(exam)}
-                <p className={cell}>
-                  {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút
-                  · {exam.status === 'open' ? 'Đang mở' : 'Đã đóng'}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {titleLink(exam)}
+          <p className={cell}>
+            {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút ·{' '}
+            {exam.status === 'open' ? 'Đang mở' : 'Đã đóng'}
+          </p>
         </>
       )}
-    </section>
+      view={view}
+      emptyMessage="Chưa có đề thi"
+      errorMessage="Không tải được dữ liệu"
+    />
   );
 }
