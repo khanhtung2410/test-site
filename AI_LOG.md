@@ -2,11 +2,11 @@
 
 ### Prompt nguyên văn đã dùng
 
-> Remove the visual check mark from the question navigator in the attempt view.
-> Add hover feedback to the question number buttons.
-> Add a mock screen for the locked-answer case, when the student is not allowed to see the correct answers.
+> ✓ is not in mockup of page in question list, remove it, the indicator that the question is blue is enough for user to notice that quesstion has been answer
+> add on hover in button
+> add mock scr when student cant see test answer
 >
-> Do not merge.
+> dont merge yer
 
 ### Đã tự kiểm chứng
 

@@ -1,6 +1,6 @@
 # Design: Đối chiếu giao diện làm bài với mockup
 
-- **Trạng thái:** chờ duyệt
+- **Trạng thái:** đã duyệt
 - **Ngày:** 2026-11-30
 - **Nhánh:** `refactor/shared-layout-and-tokens` (PR #20)
 - **Mockup tham chiếu:** `docs/mockups/S7-ap-an-cho-mo.png`, `docs/mockups/D6-iem-co-ngay-ap-an-cho-mo.png`; `SPEC.md` FR-23, FR-26, D-11, D-19.
