@@ -16,7 +16,7 @@
 ### AI sai ở đâu
 
 - Ban đầu ghi viewport Pixel 7 là 412×915 trong design doc; kiểm tra `devices['Pixel 7']` thì thực tế là 412×839. Đã sửa trước khi implement.
-- Design doc từng lọt chữ tiếng Trung "已经"; `check:language` chặn, đã sửa thành "đã". Bài học: chạy check ngay sau khi viết doc mới.
+- Design doc từng lọt hai chữ tiếng Trung (không được phép theo rule ngôn ngữ); `check:language` chặn, đã sửa thành "đã". Bài học: chạy check ngay sau khi viết doc mới.
 - Giữ hai node `Timer` (header + card) theo phương án "thêm thay vì dời" đã duyệt; nếu audit a11y sau thấy thừa thì sẽ quyết định lại.
 
 ### Findings từ review và quyết định
