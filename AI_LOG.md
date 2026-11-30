@@ -1,3 +1,77 @@
+## 2026-11-30 15:54:18 +07:00 - Task 2: sidebar và drawer cho admin và giáo viên
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 2: change `AppShell` into an ant-jewelry style sidebar/drawer layout.
+>
+> ## Task Description
+>
+> Read your task brief first — it is your requirements, with the exact values to use verbatim:
+> `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Context
+>
+> Branch `design/admin-teacher-antjewelry`. `AppShell.tsx` is currently a server component with a horizontal nav; `TeacherShell`/`AdminShell` wrap it and pass the same props. Task 1 added shared primitives in `src/features/shared/components/`; do not modify those here. A `next dev` server is running on 3000 — do NOT stop it. Playwright uses the production build on 3100, so run `npm run build` before E2E if `.next` is stale.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; do NOT push, PR or merge.
+> - No `#hex` in `.tsx`; colors via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep `aria-label`, `aria-current`, `role`, `min-h-[44px]` and Vietnamese copy; mobile targets ≥44px.
+> - Do not change page components or admin/teacher data in this task.
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write failing E2E first as specified, run focused E2E to see it fail, implement, then run it to pass. Record RED/GREEN.
+> 2. Make `AppShell` a client component with `useState`, `usePathname`, `useEffect` (Escape closes drawer, focus returns to the open button). Sidebar fixed `w-72` on desktop, drawer with backdrop on mobile; sticky header with `RoleSwitch`; `lg:pl-72` content. Preserve props `title`, `role`, `navItems`, `navLabel`, `children`.
+> 3. Verify with focused E2E plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`; commit with a Conventional Commits message.
+> 4. Self-review your own diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- RED: sau khi thêm hai E2E mới và build production, focused E2E EXIT=1. Test desktop báo `locator('aside#app-sidebar')` không tồn tại; test mobile báo `getByRole('button', { name: 'Mở điều hướng' })` không tồn tại.
+- GREEN: sau implement và build lại, `npx playwright test e2e/shared-layout.spec.ts` EXIT=0, 28 passed trên cả hai project chromium và pixel7 (26 test cũ và mới trước khi thêm regression test query).
+- Bộ check ghi bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`: `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+- E2E mới kiểm tra sidebar `w-72` ở x=0, các link xếp dọc, `aria-current="page"` trên đúng link, màu chữ active/inactive tính từ computed style, nội dung bị đẩy sang phải từ 288px; ở 412x839 kiểm tra không tràn ngang, mở drawer, backdrop "Đóng điều hướng", Escape đóng và trả focus về nút "Mở điều hướng".
+- Regression test bổ sung: chuyển từ `/teacher/exams` sang `/teacher/exams?mode=create` bằng client navigation thì `aria-current` chuyển sang link "Tạo đề thi".
+
+### AI sai ở đâu
+
+- Đặt màu chữ active và inactive trong hai class Tailwind xung đột (`text-[var(--color-surface)]` và `text-[var(--color-primary)]`); E2E đọc computed style báo active vẫn là `rgb(255, 255, 255)`. Sửa bằng class có điều kiện: chỉ thêm một trong hai class tùy trạng thái.
+- Kiểm tra vị trí drawer ngay sau khi click nên gặp transition 200ms, nhận `x=-4.817739` thay vì 0. Sửa bằng `expect.poll` cho cả lúc mở và lúc đóng.
+- Dùng `setState` trong `useEffect` để đọc `window.location.search`; `npm run lint` EXIT=1 với `react-hooks/set-state-in-effect`. Đổi sang `useSyncExternalStore` với subscription rỗng thì lint sạch, nhưng tự review bằng test tạm thời chứng minh điều hướng chỉ đổi query không cập nhật `aria-current`. Cuối cùng đổi sang `useSearchParams()` của Next; build vẫn EXIT=0 và test tạm thời chuyển thành regression test chính thức.
+- Dùng `-g "fixed sidebar|mobile drawer"` và `-g "mobile drawer"` nhưng Playwright grep tách theo khoảng trắng nên chạy cả test không liên quan; chuyển sang chạy toàn bộ file spec để có bằng chứng đầy đủ.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review chính thức nào trong task này (parent cấm spawn subagent, kể cả reviewer); đây là tự review diff, ghi ngay tại entry này như Task 1.
+- Accepted: thêm regression test cho active link theo query; dùng `expect.poll` cho drawer có transition; tách class màu theo trạng thái active; thay `useSyncExternalStore` bằng `useSearchParams`.
+- Rejected: giữ `useSyncExternalStore` với subscription rỗng (bị stale khi chỉ đổi query, đã có test chứng minh); thêm file review riêng với Head là working tree (vi phạm quy tắc ghi SHA chính xác, và chưa có round review bằng skill).
+
+### Limitations
+
+- Không dọn `.next` rồi `npm ci` vì dev server đang chạy trên cổng 3000 và brief cấm dừng; E2E chạy trên production build vừa tạo. Parent nên chạy lại bộ check từ trạng thái sạch trước khi mở PR.
+- Chưa áp dụng `PageHeader`, `SectionCard`, `StatusBadge` vào trang admin/giáo viên; đúng phạm vi Task 2, Task 3 sẽ làm.
+- Môi trường có sẵn `FORCE_COLOR` nên Playwright in cảnh báo `NO_COLOR` bị bỏ qua; runner `spawnSync` đã gửi `NO_COLOR=1` và xóa biến `FORCE_COLOR` cho các lệnh do task này chạy.
+
+---
+
 ## 2026-11-30 15:40:06 +07:00 - Task 1: component dùng chung cho redesign admin và giáo viên
 
 ### Prompt nguyên văn đã dùng

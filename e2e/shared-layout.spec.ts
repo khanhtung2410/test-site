@@ -245,3 +245,104 @@ test('/attempts/e-1 question sheet works at Pixel 7 width', async ({ page }) => 
   await page.getByRole('button', { name: 'Đóng danh sách câu' }).click();
   await expect(navigator).toBeHidden();
 });
+
+test('/admin/users desktop uses a fixed sidebar with an active link', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin/users');
+
+  const sidebar = page.locator('aside#app-sidebar');
+  await expect(sidebar).toBeVisible();
+  const sidebarBox = await sidebar.boundingBox();
+  expect(sidebarBox, 'sidebar has a bounding box').not.toBeNull();
+  expect(sidebarBox!.x, 'sidebar sits at the left edge').toBe(0);
+  expect(sidebarBox!.width, 'sidebar uses w-72').toBe(288);
+
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
+  await expect(navigation.getByRole('link', { name: 'Người dùng' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  const linkBoxes = await navigation
+    .getByRole('link')
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+  expect(linkBoxes.length).toBeGreaterThan(1);
+  for (let index = 1; index < linkBoxes.length; index += 1) {
+    expect(linkBoxes[index]!.x, 'sidebar links stay stacked, not horizontal').toBe(linkBoxes[0]!.x);
+    expect(linkBoxes[index]!.y, 'sidebar links keep a vertical order').toBeGreaterThan(
+      linkBoxes[index - 1]!.y,
+    );
+  }
+
+  const linkColors = await navigation
+    .getByRole('link')
+    .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color));
+  expect(linkColors[0], 'active link uses primary text on surface').toBe('rgb(124, 58, 237)');
+  expect(linkColors[1], 'inactive link uses light text on the dark sidebar').toBe(
+    'rgb(255, 255, 255)',
+  );
+
+  const mainBox = await page.locator('main').boundingBox();
+  expect(mainBox, 'main content has a bounding box').not.toBeNull();
+  expect(mainBox!.x, 'content is offset by lg:pl-72').toBeGreaterThanOrEqual(288);
+});
+
+test('/admin/users mobile drawer opens, closes and restores focus', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `document scrollWidth=${overflow.scrollWidth} must be <= innerWidth=${overflow.innerWidth}`,
+  ).toBeLessThanOrEqual(overflow.innerWidth);
+
+  const openButton = page.getByRole('button', { name: 'Mở điều hướng' });
+  await expect(openButton).toBeVisible();
+  await expect(openButton).toHaveAttribute('aria-controls', 'app-sidebar');
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+
+  await openButton.click();
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'true');
+  const sidebar = page.locator('aside#app-sidebar');
+  await expect(sidebar).toBeVisible();
+  await expect.poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toBeVisible();
+
+  const openOverflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(openOverflow.scrollWidth).toBeLessThanOrEqual(openOverflow.innerWidth);
+
+  await page.keyboard.press('Escape');
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(openButton).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toHaveCount(0);
+  await expect
+    .poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x))
+    .toBeLessThan(0);
+});
+
+test('/teacher/exams marks the query link active after client navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/teacher/exams');
+  const nav = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
+  await expect(nav.getByRole('link', { name: 'Danh sách đề thi' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+  await nav.getByRole('link', { name: 'Tạo đề thi' }).click();
+  await expect(page).toHaveURL(/mode=create/);
+  await expect(nav.getByRole('link', { name: 'Tạo đề thi' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+});
