@@ -1,3 +1,43 @@
+## 2026-11-30 12:50:32 +07:00 - Đổi design system Figma và web theo UI/UX Pro Max, cập nhật docs và kiểm chứng cuối PR #20
+
+### Prompt nguyên văn đã dùng
+
+> Công cụ UI/UX gợi ý palette tím Claymorphism cho sản phẩm giáo dục — mình loại vì mockup Figma của bạn là nguồn sự thật
+> use ui/ux to rebuild figma plugin
+>
+> Đổi design system cả Figma + web
+
+### Đã tự kiểm chứng
+
+- Đọc trọn task brief, design doc mục 6, plan, ledger tiến độ, hai brief/report của Task 1-2, `docs/MOCKUPS.md`, `AI_LOG.md`, `src/app/globals.css` và `package.json` trước khi sửa; giữ nguyên cấu trúc entry (heading `###`, separator `---`, header `##` cũ nằm ngay dưới separator mới).
+- Xác nhận nhánh `refactor/shared-layout-and-tokens`, HEAD `1e7a4cc`, working tree sạch trước khi sửa docs; Task 1 (`1e7a4cc`) đã commit, Task 2 chỉ tạo file trong `figma-plugin/` đã bị ignore.
+- Kiểm tra `CommandLine` của mọi process `node.exe` thay vì tin brief: chỉ có hai process `figma-unlimited-mcp`, **không có `next dev`**; không dừng process nào để tránh làm đứt MCP.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Full stdout/stderr kèm `EXIT=` được lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-uiux-final.txt` và đưa vào bản nháp body `C:\Users\Hello\AppData\Local\Temp\opencode\pr-uiux-body.md`.
+- `git check-ignore -v` xác nhận plugin nằm ngoài git; `git status --short` trước commit chỉ có hai file docs thuộc task này.
+- Không push, không mở PR, không merge: body mới chỉ là bản nháp trong temp theo giới hạn của subagent.
+
+### AI sai ở đâu
+
+- Task 2 ban đầu định ánh xạ `#475569 → #8B5CF6` cho mọi node kể cả `TEXT`; violet-500 trên nền trắng chỉ đạt khoảng 3.6:1, thấp hơn ngưỡng 4.5:1 của design doc mục 2. Đã sửa bằng `TEXT_KEEP`: chữ giữ `#475569`, chỉ shape lấy `#8B5CF6`, và ghi rõ quyết định này trong `MOCKUPS.md`.
+- Ban đầu mình coi gợi ý palette tím của UI/UX Pro Max là lý do để giữ nguyên palette xanh vì mockup Figma là nguồn sự thật; người dùng phủ quyết và chọn đổi cả Figma lẫn web. Đây là quyết định của người dùng, không phải lỗi tự phát hiện; đã ghi nguyên văn ở phần prompt trên.
+- Brief Task 3 gợi ý có process `next dev` cần dừng, nhưng process list thực tế chỉ có `figma-unlimited-mcp`. Nếu tin brief và kill theo tên `node` thì đã giết MCP; đã đọc `CommandLine` từng process trước khi quyết định không dừng gì.
+- Design doc [`2026-11-30-uiux-design-system-refresh-design.md`](docs/superpowers/specs/2026-11-30-uiux-design-system-refresh-design.md):3 vẫn ghi `chờ duyệt` dù commit `dce2569` mang tiêu đề approve và plan đã được thi hành. Không sửa trong task này vì nằm ngoài phạm vi brief; được ghi là concern cho controller.
+
+### Findings từ review và quyết định
+
+Review Task 1: [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-1-review.md) — sạch. Accepted: giữ nguyên 16 alias `--color-*` để không sửa `.tsx`, thêm `--color-foreground` cho `@theme inline`, và hex chỉ nằm ở lớp `--raw-*`. Không có finding nào bị từ chối.
+
+Review và fix Task 2 ghi tại [`.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/progress.md) và [`task-2-report.md`](.superpowers/sdd/2026-11-30-uiux-design-system-refresh/task-2-report.md). Accepted: Critical sửa paint chỉ đọc bằng clone thay vì gán trực tiếp; option nhận cả `#EFF6FF` lẫn `#DBEAFE`; `#475569` giữ trên `TEXT`; shadow dời sang `refactor/figma-claymorphism-effects`; rule bo góc rộng được giữ. Rejected: áp violet cho text (vi phạm tương phản 4.5:1), tự đặt giá trị shadow khi design doc không cho số liệu, tự đổi typography sang Baloo 2 / Comic Neue khi repo không kèm font, và tuyên bố frame Figma đã đổi khi chưa chạy plugin.
+
+### Limitations
+
+- Kết quả trực quan của plugin trong Figma desktop là **chưa kiểm chứng**: Figma MCP hết quota Starter; người dùng phải import `figma-plugin/apply-uiux/manifest.json`, chạy plugin rồi export ảnh mới xác nhận được. `MOCKUPS.md` đã ghi rõ trạng thái này.
+- Hiệu ứng bóng 2 lớp Claymorphism chưa có giá trị cụ thể nên không triển khai; đã dời sang nhánh `refactor/figma-claymorphism-effects`.
+- Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu dựa trên mã nguồn và bảng màu design doc mục 6.
+- Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
+
+---
+
 ## 2026-11-30 11:55:42 +07:00 - Đối chiếu giao diện làm bài và kiểm chứng cuối PR #20
 
 ### Prompt nguyên văn đã dùng

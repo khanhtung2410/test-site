@@ -96,18 +96,33 @@ A-R1 và A-R9 đã xử lý: S6 dùng chung một nội dung "Không tìm thấy
 
 ## Design tokens
 
-| Nhóm | Giá trị |
-|---|---|
-| Primary / hover / soft | `#2563EB` / `#1D4ED8` / `#EFF6FF` |
-| Background / surface / border | `#F8FAFC` / `#FFFFFF` / `#E2E8F0` |
-| Foreground / muted | `#0F172A` / `#475569` |
-| Success / danger / warning (+ soft) | `#15803D` / `#B91C1C` / `#B45309` |
-| Accent | `#D97706` (warning-600) |
-| Heading | Lexend (Display 44/56, H1 24/32, H2 18/26, H3 16/24) |
-| Body | Source Sans 3 (14/22, 13/20, 12/18, 11/16) |
-| Elevation | `Exam/Card Shadow` — shadow 2 lớp cho card |
+Bảng màu mới theo design doc [`2026-11-30-uiux-design-system-refresh-design.md`](superpowers/specs/2026-11-30-uiux-design-system-refresh-design.md) mục 6, lấy từ gợi ý UI/UX Pro Max (Claymorphism, palette tím). Web đã áp dụng qua bốn lớp `--raw-* → --primitive-* → --semantic-* → --color-*` trong `src/app/globals.css`.
 
-Nguồn màu là board **Student test / Color palette** trong Figma: 60 shade token (`color-{group}-{50..900}`) cộng `color-white`. Builder tạo paint style cho từng token và dùng các cặp màu đã kiểm tra WCAG AA; không chép lại bảng tỉ lệ contrast vào đây.
+| Token web hiện tại | Giá trị cũ | Giá trị mới | Ghi chú |
+|---|---|---|---|
+| `--color-primary` | `#2563EB` | `#7C3AED` | violet-600 từ UI/UX Pro Max |
+| `--color-primary-hover` | `#1D4ED8` | `#6D28D9` | violet-700, đậm hơn khi hover |
+| `--color-primary-soft` | `#EFF6FF` | `#F5F3FF` | violet-50 |
+| `--color-secondary` | `#475569` | `#8B5CF6` | violet-500, chỉ dùng trên shape (xem ghi chú dưới bảng) |
+| `--color-accent` | `#D97706` | `#059669` | accent xanh lá từ tool |
+| `--color-success` | `#15803D` | `#059669` | cùng accent, đảm bảo tương phản |
+| `--color-error` | `#B91C1C` | `#DC2626` | destructive từ tool |
+| `--color-warning` | `#B45309` | `#B45309` | giữ để đảm bảo tương phản trên nền nhạt |
+| `--color-background` / `--color-neutral-50` | `#F8FAFC` | `#FAF5FF` | nền violet-50 |
+| `--color-surface` / `--color-neutral-0` | `#FFFFFF` | `#FFFFFF` | giữ |
+| `--color-border` / `--color-neutral-200` | `#E2E8F0` | `#EFE7FC` | border violet-100 |
+| `--color-neutral-600` | `#475569` | `#475569` | muted foreground từ tool |
+| `--color-neutral-900` | `#0F172A` | `#0F172A` | foreground từ tool |
+
+Màu phái sinh ngoài bảng: option được chọn `#DBEAFE` hoặc `#EFF6FF` → `#EDE9FE` (violet-100), chữ option `#1E40AF` → `#5B21B6` (violet-800). Hex chỉ nằm ở lớp `--raw-*` trong `globals.css` và trong mã plugin local; file `.tsx` không chứa hex.
+
+Phán quyết với `#475569`: giữ nguyên trên node `TEXT` để đạt tương phản 4.5:1; chỉ shape lấy `#8B5CF6` làm secondary.
+
+**Trạng thái Figma:** các frame trong file Figma **chưa được đổi**; palette mới chỉ áp dụng khi người dùng import và chạy plugin `apply-uiux` (`figma-plugin/apply-uiux/`) trong Figma desktop, rồi export ảnh. Vì vậy kết quả trực quan của mockup **chưa kiểm chứng** cho đến khi người dùng tự chạy plugin; Figma MCP hết quota Starter.
+
+**Hiệu ứng bóng 2 lớp Claymorphism** (design doc mục 8) chưa áp dụng: đã dời sang nhánh theo dõi `refactor/figma-claymorphism-effects` vì chưa có giá trị màu và bán kính cụ thể.
+
+Typography giữ nguyên từ board cũ: Heading Lexend (Display 44/56, H1 24/32, H2 18/26, H3 16/24); Body Source Sans 3 (14/22, 13/20, 12/18, 11/16). Code web dùng system font stack vì repo không kèm file font.
 
 Ánh xạ trạng thái:
 
