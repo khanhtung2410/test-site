@@ -1,3 +1,58 @@
+## 2026-11-30 17:02:55 +07:00 - Fix wave cuối cho review nhánh design/admin-teacher-antjewelry
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are applying ONE fix wave for the final whole-branch review of branch `design/admin-teacher-antjewelry` (no PR yet). Work from `D:\thuc tap\test-site`, HEAD `d71cb24aff261c966b9622a85a04f2b5d2295170`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> Apply all six accepted findings:
+>
+> 1. `src/features/shared/components/AppShell.tsx:70-74` — `isActive` requires `searchParams.toString() === ''` for query-less hrefs, so `?state=empty|error` leaves no nav item with `aria-current`. Fix: match pathname first, prefer an exact query match, then fall back to the query-less href when no specific item matches. Keep the existing test that expects exactly one active link on `?mode=create` passing.
+>
+> 2. `AppShell.tsx:32-63,81-83,109-115` — if the drawer is open when the viewport crosses into `lg`, the aside keeps `role="dialog"`/`aria-modal` and the window Tab trap while the backdrop is `lg:hidden`. Fix: add a `matchMedia('(min-width: 1024px)')` listener that sets `sidebarOpen` to false on entry to `lg` (clean up on unmount).
+>
+> 3. `AppShell.tsx:96` — clicking a drawer link calls only `setSidebarOpen(false)`, unlike Escape/backdrop, so focus falls to `<body>` after client navigation. Fix: also return focus to `openButtonRef.current` on link click.
+>
+> 4. `src/features/teacher/components/ExamCreateForm.tsx` — the time error is wired only to the `Đóng lúc` input even when the message is "Cần nhập cả thời gian mở và đóng". Fix: set `aria-invalid` and `aria-describedby="time-error"` on BOTH datetime inputs whenever `errors.time` is present.
+>
+> 5. `ExamCreateForm.tsx` — each error `<p role="alert">` is nested inside a `<label>` (invalid content model and pollutes the input's accessible name). Fix: move each error `<p>` outside its `<label>` while keeping the unique id and `aria-describedby`.
+>
+> 6. `src/features/shared/components/DataTable.tsx:39` — `children` is wrapped in `<div className="p-4">` even on empty/error views. Fix: render the children wrapper only in the default branch.
+>
+> ## Verification required
+>
+> - Update `e2e/shared-layout.spec.ts` with assertions covering 1-3 and 4 if practical (active link on `?state=empty`, no dialog role at lg, focus after link click, both datetime inputs marked invalid). Keep all existing tests passing across chromium 1440×900 and Pixel 7.
+> - Run `npm run build`, focused and full `npm run test:e2e`, `npm test`, `lint`, `typecheck`, `format:check`, `check:language`. A `next dev` server is NOT running; do not start one.
+> - Write a full fix report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\final-fix-report.md` with findings, covering tests, commands and output.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ ba file nguồn và file test trước khi sửa; load skill `receiving-code-review` theo đúng id và ghi vào báo cáo fix.
+- Viết bốn test E2E mới và bổ sung assertion vào hai test empty/error có sẵn, rồi chạy RED: 12 test bị fail trên cả chromium 1440×900 và Pixel 7, đúng sáu finding (active link thiếu, dialog role còn sau resize, focus không quay lại, hai input thời gian không có aria-invalid, alert nằm trong label, wrapper p-4 còn ở empty/error).
+- Sau khi sửa: `npm run build` EXIT=0; focused E2E 12/12 EXIT=0; full E2E, `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language` đều EXIT=0. Output đầy đủ nằm trong `.superpowers/sdd/2026-11-30-admin-teacher-antjewelry/final-fix-report.md`.
+- Mọi lệnh kiểm tra được chụp bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`, không dùng PowerShell redirection; mỗi block có `EXIT=`.
+
+### AI sai ở đâu
+
+- Assertion ban đầu dùng `getByRole('button', { name: 'Mở điều hướng' })` sau khi resize lên `lg`; nút bị ẩn bởi `lg:hidden` nên role query không tìm thấy. Đổi sang CSS locator `button[aria-label="Mở điều hướng"]` để vẫn đọc được thuộc tính trên phần tử ẩn.
+- Assertion active link ban đầu dùng role query trong nav; trên Pixel 7 drawer đóng nên link bị `invisible` và role query trả về rỗng. Đổi sang CSS locator `nav[aria-label="Điều hướng quản trị"] a[href="/admin/users"]`.
+
+### Findings từ review và quyết định
+
+- Accepted cả sáu finding của final review, sửa trong commit này trên nhánh `design/admin-teacher-antjewelry`; chi tiết từng finding, file:line và test bao phủ nằm trong báo cáo fix.
+- Rejected: không có finding nào bị từ chối; không mở review round mới vì đây là fix wave theo chỉ định của parent session.
+
+### Limitations
+
+- Không push, mở PR hay merge theo lệnh; parent session vẫn giữ quyết định tích hợp cuối.
+- Không chạy từ trạng thái sạch (`rm -rf .next`, `npm ci`) vì build production cần cho E2E; build được chạy lại từ source đã sửa trước khi chạy E2E.
+- Chưa kiểm tra các breakpoint ngoài chromium 1440×900 và Pixel 7.
+
+---
+
 ## 2026-11-30 15:45:00 +07:00 - Căn giữa và chống cụt checkbox tạo đề
 
 ### Prompt nguyên văn đã dùng

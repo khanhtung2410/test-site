@@ -36,13 +36,13 @@ export function DataTable<T>({
     <div className="space-y-4">
       <PageHeader title={title} actions={actions} />
       <SectionCard title={sectionTitle ?? title} flush>
-        {children !== undefined && <div className="p-4">{children}</div>}
         {view !== 'default' ? (
           <p role={view === 'error' ? 'alert' : 'status'} className="p-4 text-sm">
             {view === 'error' ? errorMessage : emptyMessage}
           </p>
         ) : (
           <>
+            {children !== undefined && <div className="p-4">{children}</div>}
             <table className="hidden w-full border-collapse text-left md:table">
               <thead className="bg-[var(--color-neutral-50)]">
                 <tr>

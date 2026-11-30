@@ -71,78 +71,92 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
       <form noValidate onSubmit={submit} className="grid gap-4 md:grid-cols-2">
         <SectionCard title="Thông tin đề thi">
           <div className="space-y-3">
-            <label className={field}>
-              Tên đề thi
-              <input
-                name="title"
-                required
-                aria-invalid={Boolean(errors.title)}
-                aria-describedby={errors.title ? 'title-error' : undefined}
-                className={`${control} w-full`}
-              />
+            <div>
+              <label className={field}>
+                Tên đề thi
+                <input
+                  name="title"
+                  required
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={errors.title ? 'title-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
               {errors.title && (
                 <p id="title-error" role="alert" className={errorText}>
                   {errors.title}
                 </p>
               )}
-            </label>
-            <label className={field}>
-              Thời lượng (phút)
-              <input
-                name="duration"
-                type="number"
-                min={1}
-                max={480}
-                step={1}
-                defaultValue={45}
-                aria-invalid={Boolean(errors.duration)}
-                aria-describedby={errors.duration ? 'duration-error' : undefined}
-                className={`${control} w-full`}
-              />
+            </div>
+            <div>
+              <label className={field}>
+                Thời lượng (phút)
+                <input
+                  name="duration"
+                  type="number"
+                  min={1}
+                  max={480}
+                  step={1}
+                  defaultValue={45}
+                  aria-invalid={Boolean(errors.duration)}
+                  aria-describedby={errors.duration ? 'duration-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
               {errors.duration && (
                 <p id="duration-error" role="alert" className={errorText}>
                   {errors.duration}
                 </p>
               )}
-            </label>
-            <label className={field}>
-              Số lượt tối đa
-              <input
-                name="attempts"
-                type="number"
-                min={1}
-                max={10}
-                step={1}
-                defaultValue={1}
-                aria-invalid={Boolean(errors.attempts)}
-                aria-describedby={errors.attempts ? 'attempts-error' : undefined}
-                className={`${control} w-full`}
-              />
+            </div>
+            <div>
+              <label className={field}>
+                Số lượt tối đa
+                <input
+                  name="attempts"
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={1}
+                  defaultValue={1}
+                  aria-invalid={Boolean(errors.attempts)}
+                  aria-describedby={errors.attempts ? 'attempts-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
               {errors.attempts && (
                 <p id="attempts-error" role="alert" className={errorText}>
                   {errors.attempts}
                 </p>
               )}
-            </label>
+            </div>
             <label className={field}>
               Mở lúc
-              <input name="opensAt" type="datetime-local" className={`${control} w-full`} />
-            </label>
-            <label className={field}>
-              Đóng lúc
               <input
-                name="closesAt"
+                name="opensAt"
                 type="datetime-local"
                 aria-invalid={Boolean(errors.time)}
                 aria-describedby={errors.time ? 'time-error' : undefined}
                 className={`${control} w-full`}
               />
+            </label>
+            <div>
+              <label className={field}>
+                Đóng lúc
+                <input
+                  name="closesAt"
+                  type="datetime-local"
+                  aria-invalid={Boolean(errors.time)}
+                  aria-describedby={errors.time ? 'time-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
               {errors.time && (
                 <p id="time-error" role="alert" className={errorText}>
                   {errors.time}
                 </p>
               )}
-            </label>
+            </div>
             <p className={hint}>
               VR-02: 2-6 đáp án; VR-03: đúng 1 hoặc nhiều; VR-04: 1-100 điểm; VR-05: 0-5 tag; VR-06:
               1-480 phút; VR-07: 1-10 lượt; VR-08: closesAt &gt; opensAt; VR-09: tối đa{' '}

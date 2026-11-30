@@ -62,6 +62,15 @@ export function AppShell({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebarOpen]);
 
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setSidebarOpen(false);
+    };
+    media.addEventListener('change', closeOnDesktop);
+    return () => media.removeEventListener('change', closeOnDesktop);
+  }, []);
+
   const closeDrawer = () => {
     setSidebarOpen(false);
     openButtonRef.current?.focus();
@@ -70,7 +79,13 @@ export function AppShell({
   const isActive = (href: string) => {
     const [path, query] = href.split('?', 2);
     if (path !== pathname) return false;
-    return query ? searchParams.toString() === query : searchParams.toString() === '';
+    const currentQuery = searchParams.toString();
+    if (query) return currentQuery === query;
+    const hasExactQueryItem = navItems.some((item) => {
+      const [itemPath, itemQuery] = item.href.split('?', 2);
+      return itemPath === pathname && Boolean(itemQuery) && currentQuery === itemQuery;
+    });
+    return !hasExactQueryItem;
   };
 
   return (
@@ -93,7 +108,10 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => setSidebarOpen(false)}
+                onClick={() => {
+                  setSidebarOpen(false);
+                  openButtonRef.current?.focus();
+                }}
                 className={`${navLink} ${
                   active
                     ? 'bg-[var(--color-surface)] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'

@@ -44,6 +44,10 @@ test('/admin/users?state=empty shows the empty status', async ({ page }) => {
 
   const status = page.getByRole('status').filter({ hasText: 'Chưa có người dùng' });
   await expect(status).toBeVisible();
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator(':scope > div.p-4')).toHaveCount(0);
+  await expect(section.locator(':scope > p.p-4')).toHaveCount(1);
 });
 
 test('/admin/users?state=error shows the error alert', async ({ page }) => {
@@ -51,6 +55,57 @@ test('/admin/users?state=error shows the error alert', async ({ page }) => {
 
   const alert = page.getByRole('alert').filter({ hasText: 'Không tải được dữ liệu' });
   await expect(alert).toBeVisible();
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator(':scope > div.p-4')).toHaveCount(0);
+  await expect(section.locator(':scope > p.p-4')).toHaveCount(1);
+});
+
+test('/admin/users?state=empty keeps the query-less nav link active', async ({ page }) => {
+  await page.goto('/admin/users?state=empty');
+  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+
+  await page.goto('/admin/users?state=error');
+  await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+});
+
+test('drawer closes and drops dialog semantics when the viewport reaches lg', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const openButton = page.locator('button[aria-label="Mở điều hướng"]');
+  const sidebar = page.locator('aside#app-sidebar');
+  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  await openButton.click();
+  await expect(sidebar).toHaveAttribute('role', 'dialog');
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar).not.toHaveAttribute('role', 'dialog');
+  await expect(sidebar).not.toHaveAttribute('aria-modal', 'true');
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toHaveCount(0);
+  await nav.getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link').first()).not.toBeFocused();
+});
+
+test('drawer link click returns focus to the open button', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/teacher/questions');
+
+  const openButton = page.locator('button[aria-label="Mở điều hướng"]');
+  await openButton.click();
+  const nav = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
+  await nav.getByRole('link', { name: 'Danh sách đề thi' }).click();
+
+  await expect(page).toHaveURL(/\/teacher\/exams$/);
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(openButton).toBeFocused();
 });
 
 test('/attempts/a-1 navigator keeps answer status without a visual check mark', async ({
@@ -504,6 +559,27 @@ test('/teacher/exams?mode=create rejects attempts outside 1-10', async ({ page }
     await expect(page.getByRole('alert').filter({ hasText: 'Số lượt tối đa' })).toBeVisible();
     await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
   }
+});
+
+test('/teacher/exams?mode=create marks both time inputs invalid when one is missing', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2026-12-01T10:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Cần nhập cả thời gian mở và đóng' });
+  await expect(alert).toBeVisible();
+  for (const input of [page.getByLabel('Mở lúc'), page.getByLabel('Đóng lúc')]) {
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAttribute('aria-describedby', 'time-error');
+  }
+  expect(await alert.evaluate((node) => node.parentElement?.tagName)).not.toBe('LABEL');
+  await expect(
+    page.locator('label').filter({ hasText: 'Cần nhập cả thời gian mở và đóng' }),
+  ).toHaveCount(0);
 });
 
 test('/teacher/exams?mode=create rejects closesAt not after opensAt', async ({ page }) => {
