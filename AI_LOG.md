@@ -20,7 +20,7 @@
 
 - Brief Task 3 nói `next dev` "was stopped", nhưng process list cho thấy vẫn còn chạy; nếu tin brief thì `npm ci` lặp lại lỗi `EPERM` như lần trước. Đã tự kiểm tra và dừng process trước khi verify.
 - Ở Task 2, test ban đầu chỉ quét `page.locator('table')` nên sót trường hợp "Đúng"/"Sai" xuất hiện ngoài bảng; reviewer bắt và commit `4cb8e49` đổi sang quét `body`. Ghi nhận để không lặp lại.
-- Design doc `docs/superpowers/specs/2026-11-30-attempt-ui-alignment-design.md:3` vẫn ghi `chờ duyệt` dù plan đã được duyệt ở `bc76929`; AI tiền nhiệm cập nhật trạng thái ở plan nhưng bỏ sót dòng này. Không sửa trong task này vì nằm ngoài phạm vi.
+- Design doc `docs/superpowers/specs/2026-11-30-attempt-ui-alignment-design.md:3` từng ghi `chờ duyệt` dù plan đã được duyệt ở `bc76929`; AI tiền nhiệm bỏ sót dòng này. Trạng thái đã được sửa thành `đã duyệt` trong `dc4b513`, ngoài phạm vi task ban đầu.
 
 ### Findings từ review và quyết định
 
@@ -28,11 +28,13 @@ Review Task 1: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-1-review.
 
 Review Task 2: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-2-review.md) — sạch. Accepted Minor: quét toàn `body` thay vì `table` cho "Đúng"/"Sai" (commit `4cb8e49`) và đối chiếu props design doc thành `result`, `examTitle`, `revealAtLabel`. Rejected Minor: chép nguyên đoạn văn D6 và đưa giờ mở đáp án vào dòng mô tả; brief cho phép diễn đạt lại và thời gian đã có trong bảng trạng thái, nên không đổi copy.
 
+Review cuối attempt UI alignment: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-final-review.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/task-final-review.md), Head `dc4b513`. Fix wave: [`.superpowers/sdd/2026-11-30-attempt-ui-alignment/fix-wave-report.md`](.superpowers/sdd/2026-11-30-attempt-ui-alignment/fix-wave-report.md). Accepted Important: I1 sửa nhận định về trạng thái design doc, I2 ghi rõ prompt nguyên văn được khôi phục, I3 chạy lại bộ check từ sạch và thay transcript trong body PR #20; Accepted Minor: M3 đổi đường dẫn body temp thành `pr-attempt-ui-body.md` trong plan, M2 tách `formatSubmittedAt` sang nhánh theo dõi `refactor/shared-date-helper` (chưa tạo, không sửa `ResultSummary.tsx` hay `LockedResultScreen.tsx` trong PR này). Rejected Minor: M1 đổi regex thành `/Đúng|Sai/i` vì màn hình khóa bắt buộc có cụm "Đáp án đúng chỉ mở sau…" theo design doc §6.3; regex không phân biệt hoa/thường sẽ khớp cụm đó và làm E2E fail, nên giữ assertion phân biệt hoa/thường.
+
 ### Limitations
 
 - `npm test` và `npm run test:e2e` đã có script và chạy `EXIT=0`; không còn ghi "chưa kiểm chứng" như các entry cũ.
 - Không kiểm chứng pixel parity bằng browser hoặc axe; đối chiếu mockup dựa trên mã nguồn và ảnh D6/S7 đã ghi trong design doc.
-- Prompt nguyên văn ở trên được dựng lại trung thực từ brief Task 3 và mục 1 của design doc vì văn bản gốc không được lưu trong file nào của repo; chỉ gồm ba yêu cầu và lệnh không merge.
+- Các dòng 5-9 trong mục `Prompt nguyên văn đã dùng` là prompt nguyên văn, được khôi phục trong `dc4b513`; không còn là bản dựng lại từ brief Task 3 như ghi chú trước đó.
 - Không push PR #20 theo lệnh subagent; body mới chỉ là bản nháp trong temp, chưa áp dụng lên PR.
 
 ---

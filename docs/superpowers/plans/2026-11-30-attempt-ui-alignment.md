@@ -92,7 +92,7 @@ Run: `npm run typecheck` — Expected: PASS.
 
 **Files:**
 - Modify: `AI_LOG.md`
-- PR body temp: `C:\Users\Hello\AppData\Local\Temp\opencode\pr-shared-layout-body.md`
+- PR body temp: `C:\Users\Hello\AppData\Local\Temp\opencode\pr-attempt-ui-body.md`
 
 **Interfaces:**
 - Consumes: kết quả Task 1-2.
