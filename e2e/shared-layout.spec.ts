@@ -64,3 +64,25 @@ test('/attempts/a-1 navigator keeps answer status without a visual check mark', 
     expect(text).not.toContain('✓');
   }
 });
+
+test('/attempts/a-1/result?state=locked shows the locked answer screen', async ({ page }) => {
+  await page.goto('/attempts/a-1/result?state=locked');
+
+  await expect(page.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' })).toBeVisible();
+  await expect(page.getByText('8/10')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Kết quả' })).toHaveCount(0);
+
+  const tableText = (await page.locator('table').allTextContents()).join(' ');
+  expect(tableText).not.toContain('Đúng');
+  expect(tableText).not.toContain('Sai');
+
+  await expect(page.getByRole('rowheader', { name: 'Trạng thái' })).toBeVisible();
+  await expect(page.getByText('Đã nộp · Điểm đã có')).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Mở đáp án lúc' })).toBeVisible();
+  await expect(page.getByText('17:00 · 26/11/2026')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xem lại bài làm' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Về danh sách đề' })).toHaveAttribute(
+    'href',
+    '/exams',
+  );
+});

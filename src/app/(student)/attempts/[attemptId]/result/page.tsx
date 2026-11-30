@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import { LockedResultScreen } from '@/features/attempts/components/LockedResultScreen';
 import { ResultSummary } from '@/features/attempts/components/ResultSummary';
 import { ResultTable } from '@/features/attempts/components/ResultTable';
 import { getMockAttempt } from '@/features/attempts/mocks/attempts';
 import { getMockResult } from '@/features/attempts/mocks/results';
+import { getMockExam } from '@/features/exams/mocks/exams';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 
 // Trang đọc params/searchParams ở server để HTML có nội dung state ngay.
@@ -28,10 +30,18 @@ export default async function ResultPage({ params, searchParams }: Props) {
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
       <StudentHeader title="Kết quả bài làm" showBack />
       <div className="mx-auto max-w-5xl px-4 py-6">
-        <div className="grid gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
-          <ResultSummary result={result} locked={locked} />
-          <ResultTable result={result} />
-        </div>
+        {locked ? (
+          <LockedResultScreen
+            result={result}
+            examTitle={getMockExam(attempt.examId)?.title ?? 'Bài làm'}
+            revealAtLabel="17:00 · 26/11/2026"
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
+            <ResultSummary result={result} locked={locked} />
+            <ResultTable result={result} />
+          </div>
+        )}
       </div>
     </main>
   );
