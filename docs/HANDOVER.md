@@ -1,6 +1,6 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-11-28
+> **Cập nhật lần cuối:** 2026-11-30
 > **Trạng thái:** Mốc 1 — tài liệu thiết kế. Đã có scaffold, mock UI cho 3 vai trò, bộ test tối thiểu và hai workflow CI/deploy trên nhánh phát triển; chưa có Prisma, authentication hay scoring. Workflow CI đã có run `46122988347` pass bốn job; workflow deploy chưa chạy trên GitHub.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 

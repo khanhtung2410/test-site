@@ -7,6 +7,9 @@ test('/teacher/questions shows the shared teacher navigation', async ({ page }) 
   await expect(navigation.getByRole('link', { name: 'Ngân hàng câu hỏi' })).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'Danh sách đề thi' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
+  await expect(
+    page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
+  ).toHaveCount(1);
 });
 
 test('/admin/users shows the shared admin navigation', async ({ page }) => {
@@ -15,6 +18,9 @@ test('/admin/users shows the shared admin navigation', async ({ page }) => {
   const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
   await expect(navigation.getByRole('link', { name: 'Người dùng' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
+  await expect(
+    page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
+  ).toHaveCount(1);
 });
 
 test('/teacher/exams shows matching desktop and mobile rows', async ({ page }) => {

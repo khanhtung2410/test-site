@@ -60,9 +60,9 @@ Kết cấu giữ nguyên như `TeacherShell`/`AdminShell` hiện tại. `Teache
 
 Đặt tại `src/features/shared/components/ui.ts`, export các hằng:
 
-- `primaryButton`, `secondaryButton`, `navLink`, `link`, `cell`, `control`, `field`, `hint`.
+- `primaryButton`, `secondaryButton`, `navLink`, `link`, `cell`, `control`, `field`, `hint`, `primaryButtonWide`, `pageTitle`.
 
-Mọi giá trị màu trong chuỗi đều là `var(--color-*)`, không có hex. Các file hiện tại import thay vì định nghĩa lại. Không đổi padding khi nó có ý nghĩa thị giác (ví dụ `px-4` so với `px-5`): dùng biến thể có hậu tố thay vì ép một giá trị chung.
+`primaryButtonWide` là biến thể nút chính rộng hơn (`px-5`); `pageTitle` là class tiêu đề dùng chung ở các trang và header. Mọi giá trị màu trong chuỗi đều là `var(--color-*)`, không có hex. Các file hiện tại import thay vì định nghĩa lại. Không đổi padding khi nó có ý nghĩa thị giác (ví dụ `px-4` so với `px-5`): dùng biến thể có hậu tố thay vì ép một giá trị chung.
 
 ### 6.3. `DataTable`
 

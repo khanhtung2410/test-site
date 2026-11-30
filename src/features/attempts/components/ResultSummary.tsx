@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getMockExam } from '@/features/exams/mocks/exams';
 import { getMockAttempt } from '@/features/attempts/mocks/attempts';
 import { mockResultStats } from '@/features/attempts/mocks/results';
-import { primaryButton } from '@/features/shared/components/ui';
+import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
 
 const card =
@@ -62,9 +62,7 @@ export function ResultSummary({ result, locked }: { result: Result; locked: bool
           <p className="text-xs text-[var(--color-neutral-600)]">Câu sai</p>
         </div>
         <div>
-          <p className="text-2xl font-semibold text-[var(--color-neutral-900)]">
-            {mockResultStats.duration}
-          </p>
+          <p className={pageTitle}>{mockResultStats.duration}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Thời gian</p>
         </div>
       </div>

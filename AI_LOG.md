@@ -31,7 +31,7 @@ Review Task 1: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-1-rev
 
 Review Task 2: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-2-review.md) — sạch. Accepted: cảnh báo output báo cáo chưa kiểm chứng được giải quyết bằng lần chạy sạch ở Task 4.
 
-Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md) — sạch. Accepted Minor: token nút/link chuẩn hóa padding `px-3` sang `px-4` và thêm `font-medium` trên một link; `key={index}` cho heading cố định. Không có finding nào bị từ chối trên nhánh này. Review cuối cùng do controller chạy `requesting-code-review`; chưa có file review tương ứng ở thời điểm ghi entry này.
+Review Task 3: [`.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md`](.superpowers/sdd/2026-11-30-shared-layout-and-tokens/task-3-review.md) — sạch. Accepted Minor: token nút/link chuẩn hóa padding `px-3` sang `px-4` và thêm `font-medium` trên một link; `key={index}` cho heading cố định. Không có finding nào bị từ chối trên nhánh này. Review cuối cùng do controller chạy `requesting-code-review`: [docs/reviews/2026-11-30-shared-layout.md](docs/reviews/2026-11-30-shared-layout.md). Accepted: F1 lưu file review toàn nhánh, F2 gom `pageTitle` ở sáu file kèm test chống tái lặp, F3 công bố diện tích diff vượt mục tiêu trong PR body, F4 thêm assertion `aria-current` trong hai test điều hướng, F5 đổi ngày trong `HANDOVER.md`, F6 bổ sung hai hằng vào design doc, F7 sửa cụm "ở hai nút và một liên kết" trong `MOCKUPS.md`. Không có finding nào bị từ chối.
 
 ### Limitations
 

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as ui from '@/features/shared/components/ui';
 
@@ -26,5 +28,16 @@ describe('module class dùng chung', () => {
 
   it('ô bảng giữ nguyên p-2 text-sm', () => {
     expect(ui.cell).toBe('p-2 text-sm');
+  });
+
+  it('không còn chuỗi tiêu đề được viết lại trong file tsx', () => {
+    const src = resolve(process.cwd(), 'src');
+    const tsxFiles = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((entry) => entry.endsWith('.tsx'))
+      .map((entry) => resolve(src, entry));
+    const duplicated = tsxFiles.filter((file) =>
+      readFileSync(file, 'utf8').includes('text-2xl font-semibold text-[var(--color-neutral-900)]'),
+    );
+    expect(duplicated).toEqual([]);
   });
 });

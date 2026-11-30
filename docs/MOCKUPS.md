@@ -33,7 +33,7 @@ Kiểu chữ: mockup quy định Lexend cho heading và Source Sans 3 cho body; 
 
 Màn hình admin có code (`AdminShell`, `UsersTable`) nhưng board Figma không có frame desktop tương ứng, nên không có cơ sở đối chiếu trực quan.
 
-Refactor hiện tại cố tình dùng chung một layout và token class cho nút/bảng giữa các vai trò. Điều này chuẩn hóa một vài chuỗi class, ví dụ padding nút chính từ `px-3` sang `px-4` ở hai nút; đây là gom mã có chủ đích, không phải đổi design token.
+Refactor hiện tại cố tình dùng chung một layout và token class cho nút/bảng giữa các vai trò. Điều này chuẩn hóa một vài chuỗi class, ví dụ padding nút chính từ `px-3` sang `px-4` ở hai nút và một liên kết; đây là gom mã có chủ đích, không phải đổi design token.
 
 Board Figma và [`SPEC.md`](SPEC.md) mục 10 vẫn là nguồn sự thật trực quan. Web sẽ tiến gần hơn ở các giai đoạn sau; tài liệu này không tuyên bố pixel parity.
 

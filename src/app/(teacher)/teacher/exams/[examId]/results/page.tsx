@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getMockExamDetail, getMockResultRows } from '@/features/exams/mocks/teacher-exams';
+import { pageTitle } from '@/features/shared/components/ui';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
@@ -19,9 +20,7 @@ export default async function ExamResultsPage({ params }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">
-        Kết quả làm bài: {exam.title}
-      </h1>
+      <h1 className={pageTitle}>Kết quả làm bài: {exam.title}</h1>
       {rows.length === 0 ? (
         <p role="status" className={cell}>
           Chưa có lượt làm bài nào cho đề này
