@@ -72,6 +72,12 @@ test('/attempts/e-1 question navigator grid fits at 1000px', async ({ page }) =>
   const grid = page.locator('nav[aria-label="Danh sách câu hỏi"] div.grid');
   await expect(grid).toBeVisible();
 
+  const aside = page.locator('aside');
+  await expect(aside).toBeVisible();
+  const asideBox = await aside.boundingBox();
+  expect(asideBox, 'navigator aside has a bounding box').not.toBeNull();
+  expect(asideBox!.width, 'navigator aside width at 1000px').toBeGreaterThanOrEqual(320);
+
   const geometry = await grid.evaluate((node) => {
     const legend = node.parentElement?.querySelector('ul');
     const legendFlag = Array.from(legend?.querySelectorAll('li') ?? [])
@@ -134,6 +140,9 @@ test('/attempts/e-1 question navigator grid fits at 1000px', async ({ page }) =>
   expect(flaggedButton!.flagColor, 'flag glyph uses the warning colour').toBe(
     geometry.legendFlagColor,
   );
+  expect(flaggedButton!.flagColor, 'flag glyph resolves to --color-warning').toBe(
+    'rgb(180, 83, 9)',
+  );
 });
 
 test('/attempts/a-1/result?state=locked shows the locked answer screen', async ({ page }) => {
@@ -156,4 +165,27 @@ test('/attempts/a-1/result?state=locked shows the locked answer screen', async (
     'href',
     '/exams',
   );
+});
+
+test('/attempts/e-1 toggles the review flag on the current question', async ({ page }) => {
+  await page.goto('/attempts/e-1');
+
+  const flagButton = page.getByRole('button', { name: 'Cần xem lại', exact: true });
+  await expect(flagButton).toBeVisible();
+  await expect(flagButton).toHaveAttribute('aria-pressed', 'false');
+
+  await flagButton.click();
+
+  const activeFlagButton = page.getByRole('button', { name: 'Đã đánh dấu', exact: true });
+  await expect(activeFlagButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('button[aria-label^="Câu 5,"]')).toContainText('⚑');
+  await expect(page.locator('button[aria-label^="Câu 3,"]')).toContainText('⚑');
+
+  await activeFlagButton.click();
+
+  await expect(page.getByRole('button', { name: 'Cần xem lại', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('button[aria-label^="Câu 3,"]')).not.toContainText('⚑');
 });

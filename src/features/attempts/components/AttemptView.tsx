@@ -22,7 +22,7 @@ export function AttemptView({ attemptId, view }: Props) {
   const attempt = getMockAttempt(attemptId);
   const [index, setIndex] = useState(attempt?.currentQuestionIndex ?? 0);
   const [answers, setAnswers] = useState<Record<string, string[]>>(attempt?.answers ?? {});
-  const flagged = [4];
+  const [flagged, setFlagged] = useState<number[]>([4]);
   const [saved, setSaved] = useState(true);
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -37,6 +37,12 @@ export function AttemptView({ attemptId, view }: Props) {
     (answers[item.id] ?? []).length ? [] : [item.index],
   );
   const result = `/attempts/${attempt.id}/result`;
+
+  function toggleFlag() {
+    setFlagged((current) =>
+      current.includes(index) ? current.filter((value) => value !== index) : [...current, index],
+    );
+  }
 
   function toggleOption(optionId: string) {
     setAnswers((current) => {
@@ -110,6 +116,15 @@ export function AttemptView({ attemptId, view }: Props) {
               className={navButton}
             >
               Câu sau
+            </button>
+            <button
+              type="button"
+              aria-pressed={flagged.includes(index)}
+              onClick={toggleFlag}
+              className={`${secondaryButton} ${flagged.includes(index) ? 'border-[var(--color-warning)] bg-[var(--color-warning)]/10 text-[var(--color-warning)]' : ''}`}
+            >
+              <span aria-hidden="true">⚑</span>
+              {flagged.includes(index) ? 'Đã đánh dấu' : 'Cần xem lại'}
             </button>
           </div>
         </section>
