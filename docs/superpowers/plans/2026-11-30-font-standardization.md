@@ -32,21 +32,21 @@
 
 **Files:**
 - Modify: `src/app/globals.css`
-- Modify: `src/features/shared/components/PageHeader.tsx`, `SectionCard.tsx`, `StatusBadge.tsx`, `AppShell.tsx`, `RoleSwitch.tsx`
+- Modify: `src/features/shared/components/PageHeader.tsx`, `SectionCard.tsx`, `AppShell.tsx` (`StatusBadge` và `RoleSwitch` không có class font nên không phải sửa)
 - Modify: `e2e/shared-layout.spec.ts`
 
-- [ ] **Step 1: Viết test failing** — E2E kiểm tra computed `fontFamily` của `body` chứa `Source Sans 3` và của `h1` chứa `Lexend`; unit/grep kiểm tra `--font-heading`/`--font-body` tồn tại và 4 component admin không còn `font-mono`. Chạy thấy FAIL.
-- [ ] **Step 2: Implement** — thêm `@import` Google Fonts trước `@import 'tailwindcss'`; thêm token font + `@theme inline`; `body`/heading dùng token; thay `font-mono` bằng class dùng token.
-- [ ] **Step 3: Chạy test** — focused E2E, `npm test`, `lint`, `typecheck`, `format:check`, `check:language` EXIT=0.
-- [ ] **Step 4: Commit** — `git commit -m "style(fonts): standardize Lexend and Source Sans 3"`.
+- [x] **Step 1: Viết test failing** — E2E kiểm tra computed `fontFamily` của `body` chứa `Source Sans 3` và của `h1` chứa `Lexend`; unit/grep kiểm tra `--font-heading`/`--font-body` tồn tại và các component admin đã sửa không còn `font-mono`. Chạy thấy FAIL.
+- [x] **Step 2: Implement** — thêm `@import` Google Fonts trước `@import 'tailwindcss'`; thêm token font + `@theme inline`; `body`/heading dùng token; thay `font-mono` bằng class dùng token.
+- [x] **Step 3: Chạy test** — focused E2E, `npm test`, `lint`, `typecheck`, `format:check`, `check:language` EXIT=0.
+- [x] **Step 4: Commit** — `git commit -m "style(fonts): standardize Lexend and Source Sans 3"`.
 
 ### Task 2: Kiểm chứng cuối và PR #21
 
 **Files:** `AI_LOG.md`
 
-- [ ] **Step 1: AI_LOG entry** với prompt nguyên văn, self-verification, AI sai, limitations.
-- [ ] **Step 2: Bộ check từ sạch** (`rm -rf .next`, `npm ci`, lint, typecheck, format:check, check:language, `npm test`, build, typecheck, `test:e2e`) kèm `EXIT=`.
-- [ ] **Step 3: Push PR #21, cập nhật body; không merge.**
+- [x] **Step 1: AI_LOG entry** với prompt nguyên văn, self-verification, AI sai, limitations.
+- [x] **Step 2: Bộ check từ sạch** (`rm -rf .next`, `npm ci`, lint, typecheck, format:check, check:language, `npm test`, build, typecheck, `test:e2e`) kèm `EXIT=`.
+- [x] **Step 3: Push PR #21, cập nhật body; không merge.**
 
 ## Execution Handoff
 
