@@ -45,7 +45,7 @@ export function DataTable<T>({
         </p>
       ) : (
         <>
-          <table className="hidden w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
+          <table className="hidden w-full border-collapse rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
             <thead className="bg-[var(--color-neutral-50)]">
               <tr>
                 {headings.map((heading) => (
@@ -71,7 +71,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               <li
                 key={rowKey(row)}
-                className="rounded-xl border border-[var(--color-neutral-200)] p-3"
+                className="rounded-2xl border border-[var(--color-neutral-200)] p-3"
               >
                 {renderCard(row)}
               </li>

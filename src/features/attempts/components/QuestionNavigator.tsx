@@ -37,7 +37,7 @@ export function QuestionNavigator({
               type="button"
               aria-label={label}
               onClick={() => onSelect(index)}
-              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${tone}`}
+              className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl border text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${tone}`}
             >
               {index + 1}
               {flag && <span aria-hidden="true">⚑</span>}

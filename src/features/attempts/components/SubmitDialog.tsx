@@ -19,7 +19,7 @@ export function SubmitDialog({
       labelledBy="submit-title"
       describedBy="submit-warning"
       onDismiss={onCancel}
-      className="w-full max-w-md rounded-xl bg-[var(--color-surface)] p-5 shadow-lg"
+      className="w-full max-w-md rounded-2xl bg-[var(--color-surface)] p-5 shadow-lg"
     >
       <h2 id="submit-title" className="text-lg font-semibold">
         Nộp bài?
@@ -33,7 +33,7 @@ export function SubmitDialog({
       <p
         id="submit-warning"
         role="alert"
-        className="mt-3 rounded-lg bg-[var(--color-primary-soft)] p-3 text-sm text-[var(--color-warning)]"
+        className="mt-3 rounded-2xl bg-[var(--color-primary-soft)] p-3 text-sm text-[var(--color-warning)]"
       >
         Sau khi nộp không sửa được đáp án. Câu nhiều đáp án đúng hết mới có điểm, không trừ điểm.
       </p>

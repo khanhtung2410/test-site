@@ -4,7 +4,7 @@ import { RoleSwitch } from '@/features/shared/components/RoleSwitch';
 import { pageTitle } from '@/features/shared/components/ui';
 
 const linkClass =
-  'inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--color-neutral-600)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
+  'inline-flex min-h-[44px] items-center rounded-2xl px-3 text-sm font-medium text-[var(--color-neutral-600)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 export function StudentHeader({ title, showBack = false }: { title: string; showBack?: boolean }) {
   return (

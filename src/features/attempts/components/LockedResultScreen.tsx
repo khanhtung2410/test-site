@@ -3,7 +3,7 @@ import { pageTitle, primaryButton, secondaryButton } from '@/features/shared/com
 import type { Result } from '@/features/shared/domain/types';
 
 const card =
-  'mx-auto max-w-xl rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-6 shadow-sm';
+  'mx-auto max-w-xl rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]';
 const cellLabel = 'px-4 py-3 font-normal text-[var(--color-neutral-600)]';
 const cellValue = 'px-4 py-3 text-right font-medium text-[var(--color-neutral-900)]';
 
@@ -52,7 +52,7 @@ export function LockedResultScreen({
         {result.score}/{result.maxScore} đã có ngay. Đáp án đúng chỉ mở sau khi đề đóng và bật{' '}
         <span className="font-medium">allowReview</span>.
       </p>
-      <div className="mt-6 overflow-hidden rounded-lg border border-[var(--color-neutral-200)] bg-[var(--color-surface)] text-left">
+      <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] text-left">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Trạng thái mở đáp án</caption>
           <tbody>

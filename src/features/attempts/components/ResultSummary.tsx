@@ -6,9 +6,9 @@ import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
 
 const card =
-  'rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-5 shadow-sm';
+  'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]';
 const reviewButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
+  'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 function formatSubmittedAt(value: string): string {
   const date = new Date(value);

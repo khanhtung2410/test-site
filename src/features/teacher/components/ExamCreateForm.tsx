@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { control, field, hint, pageTitle } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
 
-const button = 'min-h-[44px] rounded-lg px-4 text-sm';
+const button = 'min-h-[44px] rounded-2xl px-4 text-sm';
 
 export function ExamCreateForm({ questions }: { questions: Question[] }) {
   const [chosen, setChosen] = useState<string[]>([]);
@@ -32,7 +32,7 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
         }}
         className="grid gap-4 md:grid-cols-2"
       >
-        <div className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] p-4">
+        <div className="space-y-3 rounded-2xl border border-[var(--color-neutral-200)] p-4">
           <label className={field}>
             Tên đề thi
             <input name="title" required className={`${control} w-full`} />
@@ -64,13 +64,13 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
             {questions.length} câu trong ngân hàng.
           </p>
         </div>
-        <div className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] p-4">
+        <div className="space-y-3 rounded-2xl border border-[var(--color-neutral-200)] p-4">
           <fieldset className="space-y-2">
             <legend className="font-semibold text-[var(--color-neutral-900)]">Chọn câu hỏi</legend>
             {questions.map((question) => (
               <label
                 key={question.id}
-                className="flex min-h-[44px] items-start gap-3 rounded-lg border p-2 text-sm"
+                className="flex min-h-[44px] items-start gap-3 rounded-2xl border p-2 text-sm"
               >
                 <input
                   type="checkbox"
@@ -86,7 +86,10 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
           <p role="status" className="text-sm">
             Đã chọn {chosen.length}/{questions.length} câu · Tổng {points} điểm
           </p>
-          <button type="submit" className={`${button} bg-[var(--color-primary)] text-white`}>
+          <button
+            type="submit"
+            className={`${button} bg-[var(--color-primary)] text-[var(--color-surface)]`}
+          >
             Lưu đề thi
           </button>
           {message && (

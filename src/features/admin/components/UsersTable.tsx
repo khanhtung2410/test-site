@@ -110,12 +110,12 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
       errorMessage="Không tải được dữ liệu"
     >
       {toast && (
-        <p role="status" className="rounded-lg bg-[var(--color-primary-soft)] p-2 text-sm">
+        <p role="status" className="rounded-2xl bg-[var(--color-primary-soft)] p-2 text-sm">
           {toast}
         </p>
       )}
       {view === 'default' && showCreate && (
-        <form onSubmit={create} className="flex flex-wrap gap-3 rounded-xl border p-3">
+        <form onSubmit={create} className="flex flex-wrap gap-3 rounded-2xl border p-3">
           <label className={field}>
             Họ tên
             <input

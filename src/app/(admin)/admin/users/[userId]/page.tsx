@@ -20,7 +20,7 @@ export default async function UserDetailPage({ params }: Props) {
   return (
     <section className="space-y-4">
       <h1 className={pageTitle}>Chi tiết tài khoản</h1>
-      <article className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
+      <article className="space-y-3 rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
         <h2 className="text-lg font-medium">{user.name}</h2>
         <p className="text-sm text-[var(--color-neutral-600)]">Username: {user.username}</p>
         <p className="text-sm text-[var(--color-neutral-600)]">Vai trò: {role}</p>

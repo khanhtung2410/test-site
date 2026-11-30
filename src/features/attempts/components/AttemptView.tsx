@@ -79,7 +79,7 @@ export function AttemptView({ attemptId, view }: Props) {
       {view === 'offline' && (
         <div
           role="alert"
-          className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-lg border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
+          className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
         >
           <span>Không có kết nối. Thay đổi tiếp theo sẽ chưa được lưu.</span>
           <button type="button" onClick={() => setSaved(true)} className={secondaryButton}>
@@ -142,7 +142,7 @@ export function AttemptView({ attemptId, view }: Props) {
           role="alertdialog"
           labelledBy="expired-title"
           describedBy="expired-description"
-          className="w-full max-w-md rounded-xl bg-[var(--color-surface)] p-5 text-center shadow-lg"
+          className="w-full max-w-md rounded-2xl bg-[var(--color-surface)] p-5 text-center shadow-lg"
         >
           <h2 id="expired-title" className="text-lg font-semibold">
             Hết giờ làm bài

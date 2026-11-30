@@ -80,7 +80,13 @@ Board Figma và [`SPEC.md`](SPEC.md) mục 10 vẫn là nguồn sự thật tr�
 
 A-R1 và A-R9 đã xử lý: S6 dùng chung một nội dung "Không tìm thấy trang" cho mọi trường hợp (id lạ, bản ghi người khác, sai vai trò), không tiết lộ lý do; S7 hiện `8/10`. Nút "Xem lại bài làm" khi đáp án còn khóa chỉ hiện đáp án đã chọn, không hiện đúng/sai (FR-26).
 
-### Color palette
+#
+### Khác biệt giữa review và code thực tế
+
+- Review cuối của đợt đổi palette kết luận web "đã dùng token, không cần sửa `.tsx`". Thực tế `ExamTable.tsx`, `ExamCreateForm.tsx` và `QuestionDetail.tsx` vẫn dùng `text-white`, và nhiều component giữ `rounded-lg`/`rounded-xl` (8/12px) trong khi frame Figma sau plugin `apply-uiux` dùng 16/24px.Đã đổi các class đó sang token `--color-surface`, `rounded-2xl` và thêm `--shadow-card` để khớp hình dạng mockup; không đổi logic.
+- Review cũng ghi frame Figma "chưa kiểm chứng"; thực tế người dùng đã chạy plugin và export, ảnh đối chiếu cho thấy palette tím, đã copy vào `docs/mockups/`.
+
+## Color palette
 
 ![Student test color palette](mockups/Student-test-Color-palette.png)
 

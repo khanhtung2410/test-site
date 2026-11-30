@@ -26,7 +26,7 @@ export default async function ExamResultsPage({ params }: Props) {
           Chưa có lượt làm bài nào cho đề này
         </p>
       ) : (
-        <table className="w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
+        <table className="w-full border-collapse rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
           <thead className="bg-[var(--color-neutral-50)]">
             <tr>
               {['Học viên', 'Trạng thái', 'Điểm', 'Nộp lúc'].map((heading) => (

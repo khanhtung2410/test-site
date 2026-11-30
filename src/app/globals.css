@@ -75,6 +75,9 @@
   --color-neutral-200: var(--semantic-neutral-200);
   --color-neutral-600: var(--semantic-neutral-600);
   --color-neutral-900: var(--semantic-neutral-900);
+
+  /* Card shadow: hai lớp mềm theo Claymorphism, không dùng hex trực tiếp. */
+  --shadow-card: 0 2px 8px var(--color-border), 0 12px 28px var(--color-border);
 }
 
 @theme inline {

@@ -31,6 +31,8 @@ Review và fix Task 2 ghi tại [`.superpowers/sdd/2026-11-30-uiux-design-system
 
 Final whole-plan review: Critical — `--color-success = #059669` chỉ đạt 3.77:1 trên trắng, thấp hơn 4.5:1 bắt buộc dù design doc §6 ghi "đảm bảo tương phản". **Accepted** theo ruling của controller: giữ `#059669` cho `--color-accent`/fill, đổi `--color-success` thành `#047857` (5.48:1) cho chữ và badge nền success; cập nhật cùng lúc token test, bảng `MOCKUPS.md`, design doc §6 và plugin Figma. Commit `7158f548`; scoped re-review xác nhận ADDRESSED, không breakage mới. **Rejected**: giữ `#059669` cho text vì vi phạm AGENTS.md §11.
 
+- Theo yêu cầu người dùng, đã đối chiếu review với code thực tế: review nói token xong nhưng vẫn còn `text-white` và bo góc 8/12px. Đổi sang token `--color-surface`, `rounded-2xl` và `--shadow-card`; ghi rõ khác biệt trong `MOCKUPS.md`.
+
 ### Limitations
 
 - Kết quả plugin Figma ban đầu **chưa kiểm chứng** do Figma MCP hết quota Starter; sau đó người dùng import `figma-plugin/apply-uiux/manifest.json`, chạy plugin trong desktop và export ảnh. Đã đối chiếu `D1-Danh-sach-e.png` (palette tím) và copy 22 ảnh đổi được sang `docs/mockups/`; `MOCKUPS.md` đã cập nhật trạng thái. Bốn ảnh stale không được copy.

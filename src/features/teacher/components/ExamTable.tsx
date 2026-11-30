@@ -6,7 +6,8 @@ import { DataTable } from '@/features/shared/components/DataTable';
 import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
 
-const primary = 'min-h-[44px] rounded-lg px-3 text-sm bg-[var(--color-primary)] text-white';
+const primary =
+  'min-h-[44px] rounded-2xl px-3 text-sm bg-[var(--color-primary)] text-[var(--color-surface)]';
 
 // Nút mô phỏng dùng chung cho thao tác không mutation thật (Sửa đề, lựa chọn).
 export function MockActionButton({ label, message }: { label: string; message: string }) {
