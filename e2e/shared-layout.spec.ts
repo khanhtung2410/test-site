@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 test('/teacher/questions shows the shared teacher navigation', async ({ page }) => {
+  const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
   await page.goto('/teacher/questions');
+  if (isMobile) await page.getByRole('button', { name: 'Mở điều hướng' }).click();
 
   const navigation = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
   await expect(navigation.getByRole('link', { name: 'Ngân hàng câu hỏi' })).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'Danh sách đề thi' })).toBeVisible();
+  if (isMobile) await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
   await expect(
     page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
@@ -13,10 +16,13 @@ test('/teacher/questions shows the shared teacher navigation', async ({ page }) 
 });
 
 test('/admin/users shows the shared admin navigation', async ({ page }) => {
+  const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
   await page.goto('/admin/users');
+  if (isMobile) await page.getByRole('button', { name: 'Mở điều hướng' }).click();
 
   const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
   await expect(navigation.getByRole('link', { name: 'Người dùng' })).toBeVisible();
+  if (isMobile) await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
   await expect(
     page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
@@ -282,6 +288,34 @@ test('/admin/users desktop uses a fixed sidebar with an active link', async ({ p
     'rgb(255, 255, 255)',
   );
 
+  const activeLink = navigation.getByRole('link', { name: 'Người dùng' });
+  await activeLink.hover();
+  const hoverStyle = await activeLink.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const channels = (value: string) => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const luminance = (value: string) => {
+      const [red, green, blue] = channels(value);
+      const linear = [red ?? 0, green ?? 0, blue ?? 0].map((channel) => {
+        const scaled = channel / 255;
+        return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+    };
+    const foreground = luminance(style.color);
+    const background = luminance(style.backgroundColor);
+    return {
+      color: style.color,
+      background: style.backgroundColor,
+      contrast:
+        (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05),
+    };
+  });
+  expect(hoverStyle.background, 'active hover never uses primary-hover').not.toBe(
+    'rgb(109, 40, 217)',
+  );
+  expect(hoverStyle.color, 'active hover keeps primary text').toBe('rgb(124, 58, 237)');
+  expect(hoverStyle.contrast, 'active hover contrast >= 4.5:1').toBeGreaterThanOrEqual(4.5);
+
   const mainBox = await page.locator('main').boundingBox();
   expect(mainBox, 'main content has a bounding box').not.toBeNull();
   expect(mainBox!.x, 'content is offset by lg:pl-72').toBeGreaterThanOrEqual(288);
@@ -301,17 +335,30 @@ test('/admin/users mobile drawer opens, closes and restores focus', async ({ pag
   ).toBeLessThanOrEqual(overflow.innerWidth);
 
   const openButton = page.getByRole('button', { name: 'Mở điều hướng' });
+  const sidebar = page.locator('aside#app-sidebar');
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
   await expect(openButton).toBeVisible();
   await expect(openButton).toHaveAttribute('aria-controls', 'app-sidebar');
   await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar, 'closed drawer is hidden from the accessibility tree').toBeHidden();
+  await expect(navigation.getByRole('link')).toHaveCount(0);
 
   await openButton.click();
 
   await expect(openButton).toHaveAttribute('aria-expanded', 'true');
-  const sidebar = page.locator('aside#app-sidebar');
   await expect(sidebar).toBeVisible();
   await expect.poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x)).toBe(0);
   await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toBeVisible();
+  await expect(sidebar).toHaveAttribute('role', 'dialog');
+  await expect(sidebar).toHaveAttribute('aria-modal', 'true');
+  await expect(navigation.getByRole('link').first()).toBeFocused();
+  await expect(openButton).not.toBeFocused();
+
+  await navigation.getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(navigation.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link').last()).toBeFocused();
 
   const openOverflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -324,6 +371,8 @@ test('/admin/users mobile drawer opens, closes and restores focus', async ({ pag
   await expect(openButton).toHaveAttribute('aria-expanded', 'false');
   await expect(openButton).toBeFocused();
   await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toHaveCount(0);
+  await expect(sidebar).toBeHidden();
+  await expect(navigation.getByRole('link')).toHaveCount(0);
   await expect
     .poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x))
     .toBeLessThan(0);

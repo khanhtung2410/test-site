@@ -1,3 +1,50 @@
+## 2026-11-30 16:07:49 +07:00 - Task 2 fix vòng 1: tương phản hover và a11y drawer
+
+### Prompt nguyên văn đã dùng
+
+> Round 1 fix for Task 2 (AppShell sidebar/drawer). Resume your prior work from report `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-report.md`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> ## Open findings (verbatim)
+>
+> **Important 1 — `src/features/shared/components/AppShell.tsx:12,69-73`:** `sidebarLink` unconditionally includes `hover:bg-[var(--color-primary-hover)]`, while the active link uses `text-[var(--color-primary)]`. On hover the active link becomes `#7c3aed` text on `#6d28d9` background — roughly 1.25:1, far below the >=4.5:1 required by design §7.1. The E2E reads computed color without hovering, so it passed. Fix: move `hover:bg-[var(--color-primary-hover)]` into the inactive branch only; keep a light surface hover for active links.
+>
+> **Important 2 — `AppShell.tsx:58`:** `-translate-x-full` hides the closed drawer visually only; its links stay in the tab order and accessibility tree on mobile. A keyboard/screen-reader user can tab into invisible nav items. Fix: add `invisible lg:visible` or `inert` when closed, restoring visibility at `lg`.
+>
+> **Important 3 — `AppShell.tsx:81-102`:** focus is not moved into the drawer on open and is not trapped while open. Forward Tab walks through the header/RoleSwitch behind the backdrop. Required Escape/focus-return behavior is correct; fix the complementary half: focus the first drawer link (or a dedicated close button) on open, trap Tab within the aside while open, and consider `role="dialog" aria-modal="true"` with an accessible name.
+>
+> **Minor (deferred, do NOT fix in this round):** `AppShell.tsx:48-52` isActive fails for `?state=empty`/`?state=error`; recorded in ledger for final review.
+>
+> ## Verification required
+>
+> - Update `e2e/shared-layout.spec.ts` with assertions that cover the fixes: hover on the active link still yields >=4.5:1 (or at least that active link does not use the primary-hover background on hover), closed drawer links are not focusable/visible, and on open focus moves into the drawer and Tab stays inside.
+> - Run focused E2E (`npm run test:e2e -- e2e/shared-layout.spec.ts`; run `npm run build` first if the 3100 production server needs it), plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`.
+> - Append a fix section to your report file with what changed, the covering test file, commands and output, and self-review.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- `npm run build` EXIT=0 sau khi đổi class và role của drawer.
+- `npm run test:e2e -- e2e/shared-layout.spec.ts` EXIT=0, 28 passed trên chromium và pixel7; output đầy đủ được dán trong `task-2-report.md` mục fix vòng 1.
+- `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0.
+- E2E mới đọc computed style khi hover link active, tính tỉ lệ tương phản và khẳng định >=4.5:1 đồng thời không dùng `rgb(109, 40, 217)`; kiểm tra drawer đóng ẩn khỏi accessibility tree, mở thì có `role="dialog"`, `aria-modal="true"`, focus vào link đầu và Tab/Shift+Tab quay vòng trong drawer.
+- Hai test điều hướng cũ được sửa để mở drawer trên mobile rồi Escape trước khi kiểm tra RoleSwitch, vì drawer đóng giờ đúng là ẩn.
+
+### AI sai ở đâu
+
+- Đầu tiên viết assert hover background chính xác là `rgb(245, 243, 255)`; trên project pixel7 (touch emulation) `:hover` không kích hoạt nên giữ nền trắng và E2E EXIT=1. Đổi sang assert tính chất an toàn (không phải primary-hover + contrast >=4.5), vẫn đúng trên cả hai project.
+- Khi tự review phát hiện class `hover:bg-[var(--color-primary-hover)]` của link inactive bị class `hover:bg-[var(--color-primary-soft)]` trong token `navLink` ghi đè do thứ tự CSS. Dùng test tạm thời đo computed background nhận `rgb(245, 243, 255)`; thêm hậu tố `!` của Tailwind v4 (`hover:bg-[var(--color-primary-hover)]!`) thì chromium nhận `rgb(109, 40, 217)`. Test tạm thời đã xóa trước khi commit.
+- Ban đầu cân nhắc dùng `inert` cho drawer đóng; `inert` không làm `toBeVisible()` chuyển sang hidden trong Playwright và vẫn cần xử lý breakpoint, nên chọn `invisible lg:visible`.
+
+### Limitations
+
+- Minor `isActive` với `?state=empty`/`?state=error` không sửa theo đúng yêu cầu round này, nằm trong ledger cho final review.
+- Không chạy clean-state `npm ci` vì dev server trên cổng 3000 phải giữ nguyên; E2E chạy trên production build vừa tạo.
+- Không push, PR hay merge; không spawn subagent hay reviewer.
+
+---
+
 ## 2026-11-30 15:54:18 +07:00 - Task 2: sidebar và drawer cho admin và giáo viên
 
 ### Prompt nguyên văn đã dùng

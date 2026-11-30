@@ -9,7 +9,6 @@ import { navLink } from '@/features/shared/components/ui';
 type NavItem = { href: string; label: string };
 
 const sidebarId = 'app-sidebar';
-const sidebarLink = `${navLink} hover:bg-[var(--color-primary-hover)]`;
 
 export function AppShell({
   title,
@@ -26,15 +25,38 @@ export function AppShell({
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
     if (!sidebarOpen) return;
+    const aside = asideRef.current;
+    const focusable = () =>
+      Array.from(aside?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []);
+    focusable()[0]?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setSidebarOpen(false);
-      openButtonRef.current?.focus();
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+        openButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!aside?.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -54,8 +76,14 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--color-neutral-50)]">
       <aside
+        ref={asideRef}
         id={sidebarId}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-[var(--color-primary)] px-3 py-4 text-[var(--color-surface)] transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
+        role={sidebarOpen ? 'dialog' : undefined}
+        aria-modal={sidebarOpen ? true : undefined}
+        aria-label={sidebarOpen ? navLabel : undefined}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-[var(--color-primary)] px-3 py-4 text-[var(--color-surface)] transition-transform duration-200 ${
+          sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible'
+        } lg:translate-x-0`}
       >
         <nav aria-label={navLabel} className="flex flex-col gap-1">
           {navItems.map((item) => {
@@ -66,10 +94,10 @@ export function AppShell({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setSidebarOpen(false)}
-                className={`${sidebarLink} ${
+                className={`${navLink} ${
                   active
-                    ? 'bg-[var(--color-surface)] text-[var(--color-primary)]'
-                    : 'text-[var(--color-surface)]'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'
+                    : 'text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)]!'
                 }`}
               >
                 {item.label}
