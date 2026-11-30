@@ -65,6 +65,77 @@ test('/attempts/a-1 navigator keeps answer status without a visual check mark', 
   }
 });
 
+test('/attempts/e-1 question navigator grid fits at 1000px', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto('/attempts/e-1');
+
+  const grid = page.locator('nav[aria-label="Danh sách câu hỏi"] div.grid');
+  await expect(grid).toBeVisible();
+
+  const geometry = await grid.evaluate((node) => {
+    const legend = node.parentElement?.querySelector('ul');
+    const legendFlag = Array.from(legend?.querySelectorAll('li') ?? [])
+      .find((item) => item.textContent?.includes('Đã đánh dấu'))
+      ?.querySelector('span[aria-hidden="true"]');
+    return {
+      scrollWidth: node.scrollWidth,
+      clientWidth: node.clientWidth,
+      legendFlagColor: legendFlag ? getComputedStyle(legendFlag).color : null,
+      buttons: Array.from(node.querySelectorAll('button')).map((button) => {
+        const rect = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        const flag = button.querySelector('span[aria-hidden="true"]');
+        return {
+          label: button.getAttribute('aria-label') ?? '',
+          x: rect.x,
+          y: rect.y,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+          backgroundColor: style.backgroundColor,
+          borderWidth: style.borderTopWidth,
+          boxShadow: style.boxShadow,
+          flagColor: flag ? getComputedStyle(flag).color : null,
+          text: button.textContent ?? '',
+        };
+      }),
+    };
+  });
+
+  expect(
+    geometry.scrollWidth,
+    `grid scrollWidth=${geometry.scrollWidth} must be <= clientWidth=${geometry.clientWidth}`,
+  ).toBeLessThanOrEqual(geometry.clientWidth);
+  for (let index = 1; index < geometry.buttons.length; index += 1) {
+    const previous = geometry.buttons[index - 1]!;
+    const current = geometry.buttons[index]!;
+    if (Math.abs(current.y - previous.y) > 1) continue;
+    expect(current.x, `button ${index + 1} overlaps button ${index}`).toBeGreaterThanOrEqual(
+      previous.right,
+    );
+  }
+  for (const [index, button] of geometry.buttons.entries()) {
+    expect(button.width, `button ${index + 1} width`).toBeGreaterThanOrEqual(44);
+    expect(button.height, `button ${index + 1} height`).toBeGreaterThanOrEqual(44);
+  }
+
+  const currentButton = geometry.buttons.find((button) => button.label.includes('đang làm'));
+  const unansweredButton = geometry.buttons.find((button) => button.label.includes('chưa trả lời'));
+  expect(currentButton, 'current question button is present').toBeDefined();
+  expect(unansweredButton, 'unanswered question button is present').toBeDefined();
+  expect(currentButton!.borderWidth, 'current button needs a 2px border').toBe('2px');
+  expect(unansweredButton!.borderWidth, 'unanswered button keeps a 1px border').toBe('1px');
+  expect(currentButton!.boxShadow, 'question buttons must not use an outer ring').toBe('none');
+  expect(currentButton!.backgroundColor).not.toBe(unansweredButton!.backgroundColor);
+
+  const flaggedButton = geometry.buttons.find((button) => button.label.includes('đã đánh dấu'));
+  expect(flaggedButton, 'flagged question button is present').toBeDefined();
+  expect(flaggedButton!.text).toContain('⚑');
+  expect(flaggedButton!.flagColor, 'flag glyph uses the warning colour').toBe(
+    geometry.legendFlagColor,
+  );
+});
+
 test('/attempts/a-1/result?state=locked shows the locked answer screen', async ({ page }) => {
   await page.goto('/attempts/a-1/result?state=locked');
 

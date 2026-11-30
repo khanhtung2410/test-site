@@ -14,7 +14,7 @@ type Props = { attemptId: string; view: string };
 
 const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
-  'fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 md:static md:z-auto md:max-h-none md:w-60 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:p-0';
+  'fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 md:static md:z-auto md:max-h-none md:w-80 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:p-0';
 const navButton = `${secondaryButton} disabled:opacity-50`;
 
 export function AttemptView({ attemptId, view }: Props) {
