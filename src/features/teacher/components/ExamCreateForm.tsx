@@ -159,12 +159,13 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
               {questions.map((question) => (
                 <label
                   key={question.id}
-                  className="flex min-h-[44px] items-start gap-3 rounded-2xl border p-2 text-sm"
+                  className="flex min-h-[44px] items-center gap-3 rounded-2xl border p-2 text-sm"
                 >
                   <input
                     type="checkbox"
                     checked={chosen.includes(question.id)}
                     onChange={() => toggle(question.id)}
+                    className="ml-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
                   />
                   <span>
                     {question.prompt} · {question.points} điểm

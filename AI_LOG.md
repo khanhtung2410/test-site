@@ -1,3 +1,30 @@
+## 2026-11-30 15:45:00 +07:00 - Căn giữa và chống cụt checkbox tạo đề
+
+### Prompt nguyên văn đã dùng
+
+> ## UI Alignment Fix: Checkbox Clipping and Centering
+> Analysis and live fix of multiple checkbox components within `label` containers. The user reported that checkboxes (ticks) were clipped on the top and left sides and were not vertically centered relative to their associated text labels.
+
+### Đã tự kiểm chứng
+
+- Rà soát toàn bộ `.tsx`: chỉ `ExamCreateForm.tsx` có checkbox trong `label.flex.items-start`; checkbox trên `login/page.tsx` đã dùng `items-center` và kích thước cố định nên không đổi.
+- Đổi label sang `items-center`; thêm `ml-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]` cho input.
+- Thêm E2E kiểm tra `alignItems='center'`, `flexShrink='0'`, checkbox ≥20×20px; chạy 48/48 trên chromium 1440×900 và Pixel 7 412×839.
+
+### AI sai ở đâu
+
+- Báo cáo chẩn đoán gợi ý override CSS đại trà theo selector `label.flex input[type="checkbox"]`; áp dụng như vậy sẽ ảnh hưởng mọi label trong app. Đã dùng class Tailwind tại đúng component thay vì CSS toàn cục.
+
+### Findings từ review và quyết định
+
+- Không có review riêng cho thay đổi nhỏ này; E2E red/green và full check làm bằng chứng. Không finding nào bị từ chối.
+
+### Limitations
+
+- Chưa đo bằng browser ở mọi viewport ngoài 2 project E2E; vẫn dùng system font.
+
+---
+
 ## 2026-11-30 16:39:04 +07:00 - Task 3 fix vòng 1: khôi phục responsive table/card
 
 ### Prompt nguyên văn đã dùng

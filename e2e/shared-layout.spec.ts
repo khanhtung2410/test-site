@@ -546,3 +546,26 @@ test('/admin/users switches between mobile cards and desktop table at md', async
   await expect(section.locator('table')).toBeVisible();
   await expect(section.locator('ul')).toBeHidden();
 });
+
+test('/teacher/exams?mode=create keeps question checkboxes centered and unshrunk', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+
+  const checkbox = page.getByRole('checkbox').first();
+  const label = page.locator('label').filter({ has: checkbox }).first();
+  const align = await label.evaluate((node) => getComputedStyle(node).alignItems);
+  const box = await checkbox.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      shrink: style.flexShrink,
+      width: node.getBoundingClientRect().width,
+      height: node.getBoundingClientRect().height,
+    };
+  });
+
+  expect(align).toBe('center');
+  expect(box.shrink).toBe('0');
+  expect(box.width).toBeGreaterThanOrEqual(20);
+  expect(box.height).toBeGreaterThanOrEqual(20);
+});
