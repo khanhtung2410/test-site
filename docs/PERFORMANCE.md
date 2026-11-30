@@ -66,12 +66,14 @@ npx lhci autorun --collect.url=http://127.0.0.1:3000/login
 | Hạng mục | Ngân sách | Lý do |
 |---|---|---|
 | JavaScript của màn làm bài | ≤ 200 KB gzip | Điện thoại phổ thông, mạng trường học |
-| Font | ≤ 2 họ, preload font chính | Tránh nhấp nháy và tải nặng |
+| Font | ≤ 2 họ, preload font chính | Tránh nhấp nháy và tải nặng; hiện chưa preload, xem ghi chú dưới bảng |
 | Ảnh | Không có ảnh trong MVP | Câu hỏi chỉ text |
 | Thư viện UI | 0 thư viện lớn | Tailwind + HTML gốc |
 | Request khi đang làm bài | Chỉ request lưu đáp án và đồng bộ giờ | Không polling, không prefetch nội dung đề khác |
 
 Ngân sách là mục tiêu thiết kế, không phải số đo. Khi vượt, ghi lý do và cách xử lý trong PR.
+
+Font hiện tải qua Google Fonts `@import` runtime trong `globals.css` (Lexend + Source Sans 3, `display=swap`) và chưa preload, nên ngân sách preload chưa đạt. Lý do: repo không kèm file font, plan chọn `@import` để build/CI không phụ thuộc network. Cách xử lý: chấp nhận FOUT có kiểm soát ở giai đoạn mock UI; khi thêm CSP phải cho phép `style-src https://fonts.googleapis.com` và `font-src https://fonts.gstatic.com`; nếu cần bỏ FOUT, chuyển sang self-host hoặc `display=optional` ở PR riêng.
 
 ---
 

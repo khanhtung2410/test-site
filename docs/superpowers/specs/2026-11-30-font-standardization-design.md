@@ -34,10 +34,12 @@ Người dùng muốn chuẩn hóa font. Hiện web dùng system stack và một
 - `globals.css`: thêm `@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');` trước `@import 'tailwindcss';`.
 - Thêm `--font-heading: 'Lexend', system-ui, sans-serif;` và `--font-body: 'Source Sans 3', system-ui, sans-serif;` vào lớp token; ánh xạ trong `@theme inline` (`--font-sans`, `--font-heading`).
 - `body { font-family: var(--font-body); }`; `h1,h2,h3,h4,h5,h6,nav,button { font-family: var(--font-heading); }` — giữ uppercase/tracking hiện có nếu component đã có.
-- Thay class `font-mono` trong `PageHeader`, `SectionCard`, `StatusBadge`, `AppShell` bằng `font-heading` (tailwind arbitrary: `font-[var(--font-heading)]` hoặc class tuỳ biến).
+- Thay class `font-mono` trong `PageHeader`, `SectionCard`, `AppShell` bằng `font-[family-name:var(--font-heading)]`; `StatusBadge` và `RoleSwitch` không có class font nên không phải sửa, quy tắc `nav, button` lo phần còn lại. Ghi chú: `font-[var(--font-heading)]` bị Tailwind 4 hiểu là `font-weight`, nên phải dùng tiền tố `family-name:`.
+- Đặt `body` và quy tắc heading trong `@layer base` để utility Tailwind vẫn thắng khi cần (ví dụ `font-mono` cho đồng hồ).
 - Giữ fallback system nếu Google Fonts không tải được.
 
 ## 6. Kiểm chứng
 
-- Unit/E2E: computed `fontFamily` của `body` chứa `Source Sans 3`, của `h1` chứa `Lexend`; không còn class `font-mono` trong 4 component admin.
+- Unit/E2E: computed `fontFamily` của `body` chứa `Source Sans 3`, của `h1` chứa `Lexend`; không còn class `font-mono` trong các component admin đã sửa.
+- E2E chỉ kiểm tra stack khai báo và token, không khẳng định file font đã tải: CI có thể offline và việc tải font là hành vi runtime của trình duyệt. Nếu cần kiểm tra tải thật, làm ở PR có kiểm soát network.
 - Bộ check từ sạch với full output + `EXIT=`; push PR #21; không merge.
