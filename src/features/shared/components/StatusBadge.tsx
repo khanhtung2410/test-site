@@ -8,13 +8,7 @@ const toneClass = {
   neutral: 'bg-[var(--color-neutral-200)] text-[var(--color-neutral-900)]',
 } as const;
 
-export function StatusBadge({
-  tone,
-  children,
-}: {
-  tone: StatusTone;
-  children: ReactNode;
-}) {
+export function StatusBadge({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${toneClass[tone]}`}
