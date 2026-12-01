@@ -1,7 +1,7 @@
 # TRIỂN KHAI VÀ VẬN HÀNH PRODUCTION
 
-> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass; workflow deploy chưa chạy trên GitHub.
-> **Ngày:** 2026-11-26
+> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass; workflow deploy chưa chạy trên GitHub. Nền tảng dữ liệu Prisma 7 + PostgreSQL đã có cho local; chưa có database production.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
 > **Liên quan:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`PERFORMANCE.md`](PERFORMANCE.md).
 
 Tài liệu này mô tả cách đưa ứng dụng lên production **chỉ qua GitHub Actions**, cách chạy migration, rollback và dọn dữ liệu thử. Không deploy tay từ máy cá nhân.
@@ -12,12 +12,27 @@ Tài liệu này mô tả cách đưa ứng dụng lên production **chỉ qua G
 
 | Môi trường | Database | Mục đích |
 |---|---|---|
-| Local | PostgreSQL 16 trong Docker, database `exam_dev` | Phát triển |
-| Test | PostgreSQL 16, database `exam_test` | Vitest unit/integration |
-| E2E | PostgreSQL 16, database `exam_e2e` | Playwright trên production build |
+| Local | PostgreSQL 17.6 cài sẵn (hoặc Docker `postgres:16`), database `exam_dev` | Phát triển |
+| Test | PostgreSQL 17.6, database `exam_test` | Vitest unit/integration |
+| E2E | PostgreSQL 17.6, database `exam_e2e` | Playwright trên production build |
 | Production | PostgreSQL managed (Neon/Prisma Postgres/Vercel Postgres), có SSL | Người dùng thật |
 
+Ba database local được tạo bằng `npm run db:create` và áp migration bằng `npm run db:migrate:dev` (`exam_dev`) rồi `npm run db:migrate:extra` (`exam_test`, `exam_e2e`). Không dùng `prisma migrate reset` hay `--force-reset`.
+
 Không dùng SQLite ở bất kỳ môi trường nào: test đồng thời và transaction phải giống production.
+
+### 1.1. Setup local từ clone mới
+
+```bash
+npm ci
+npm run db:create      # tạo exam_dev, exam_test, exam_e2e nếu chưa có
+npm run db:generate    # sinh client vào src/generated/prisma (gitignore)
+npm run db:migrate:dev # áp migration cho exam_dev
+npm run db:migrate:extra
+npm run db:seed        # dữ liệu demo, chặn khi NODE_ENV=production
+```
+
+`npm ci` không chạy `prisma generate`; thiếu bước đó thì `npm run typecheck` đỏ vì không tìm thấy `@/generated/prisma/client`. CI cũng vì vậy có bước `npm run db:generate` trong job `static` và `build`.
 
 ---
 
@@ -55,9 +70,9 @@ File: `.github/workflows/ci.yml`. Chạy trên push vào `main` và mọi pull r
 
 | Job | Việc | Điều kiện xanh |
 |---|---|---|
-| `static` | `npm ci`, lint, typecheck, format:check, check:language, `npm audit --omit=dev --audit-level=high` | Không lỗi |
+| `static` | `npm ci`, `npm run db:generate` (với `DATABASE_URL` giả), lint, typecheck, format:check, check:language, `npm audit --omit=dev --audit-level=high` | Không lỗi |
 | `test` | `npm ci`, `npm test` (Vitest) | Toàn bộ unit pass |
-| `build` | `npm ci`, `npm run build`, upload artifact `.next` | Build thành công |
+| `build` | `npm ci`, `npm run db:generate`, `npm run build` (có `DATABASE_URL` giả), upload artifact `.next` | Build thành công |
 | `e2e` | `npm ci`, tải artifact `.next`, `npx playwright install --with-deps chromium`, `npm run test:e2e` | Toàn bộ E2E route pass |
 
 Job `e2e` phụ thuộc `build` vì `playwright.config.ts` chạy `next start` và cần `.next` có sẵn. Job `lighthouse` chưa có; dự kiến ở giai đoạn 5 theo [`PERFORMANCE.md`](PERFORMANCE.md).

@@ -104,7 +104,7 @@ Lưu ý:
 ### 3.4. Xem kết quả
 
 1. Vào **Đề thi**, mở đề, chọn **Kết quả**.
-2. Xem từng học viên: trạng thái (`Đã nộp` / `Hết giờ` / `Đang làm`), điểm, thời điểm nộp.
+2. Xem từng học viên: trạng thái (`Đã nộp` / `Quá hạn` / `Đang làm`), điểm, thời điểm nộp.
 3. Đề chưa có lượt hiện trạng thái rỗng.
 
 Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho các đề sau; điểm đã nộp giữ nguyên. Muốn xử lý ngoại lệ, ghi nhận thủ công theo quy trình của trung tâm.
@@ -133,7 +133,7 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 ### 4.3. Khi hết giờ
 
 - Đồng hồ do server quyết định; đổi giờ máy không kéo dài thời gian.
-- Hết giờ, bài tự chuyển **Hết giờ** và chỉ chấm các đáp án đã lưu trước hạn.
+- Hết giờ, bài tự chuyển **Quá hạn** và chỉ chấm các đáp án đã lưu trước hạn.
 - Đáp án gửi sau hạn bị từ chối.
 
 ### 4.4. Xem điểm

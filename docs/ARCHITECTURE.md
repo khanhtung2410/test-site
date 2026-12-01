@@ -1,7 +1,7 @@
 # KIẾN TRÚC — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** scaffold Next.js 16.4.6 đã có trong repo; Prisma, authentication, test và CI là kế hoạch giai đoạn 2.
-> **Ngày:** 2026-11-26
+> **Trạng thái:** scaffold Next.js 16.4.6 và nền tảng dữ liệu Prisma 7 + PostgreSQL đã có trong repo; authentication và việc nối UI vào database là kế hoạch giai đoạn 3.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3. Tài liệu này giải thích **cách** xây, không lặp lại **vì sao** chọn sản phẩm.
 
 ---
@@ -10,7 +10,7 @@
 
 Tài liệu này đủ để một lập trình viên khác tiếp tục dự án mà không cần hỏi lại người viết: biết code nằm ở đâu, luồng đi qua những tầng nào, chỗ nào dễ sai và test nào bảo vệ.
 
-**Giới hạn:** scaffold `package.json`, script kiểm tra và mock UI click-through cho 3 vai trò đã có trên nhánh phát triển. Prisma, authentication, test hay CI chưa có; phần còn lại của các đường dẫn feature dưới đây là đích đến của giai đoạn 2–4.
+**Giới hạn:** scaffold `package.json`, script kiểm tra, mock UI click-through cho 3 vai trò, bộ test và CI đã có trên nhánh phát triển. Schema Prisma, migration đầu, ba database local, seed demo và route `/api/health` đã có; **chưa có authentication** và **chưa trang nào đọc dữ liệu từ Prisma**. Phần còn lại của các đường dẫn feature dưới đây là đích đến của giai đoạn 3–4.
 
 ---
 
@@ -58,15 +58,16 @@ flowchart LR
 | Tailwind CSS | 4.3.3 | Mobile-first; `src/app/globals.css` chỉ giữ import Tailwind và nền/chữ tối thiểu, không font Geist; design token xem `MOCKUPS.md` |
 | ESLint | 9.x | `eslint-config-next`; major được `ignore` trong Dependabot tới khi có CI |
 | Prettier | 3.x | `format` và `format:check`; cấu hình trong `.prettierrc` |
+| Prisma | 7.10.1 | Generator `prisma-client` (không phải `prisma-client-js`), sinh TypeScript vào `src/generated/prisma` — thư mục này **gitignore**, phải chạy `npm run db:generate` sau mỗi `npm ci` |
+| Driver adapter | `@prisma/adapter-pg` 7.10.1 | Prisma 7 không dùng engine nhị phân cho PostgreSQL; client nhận `new PrismaPg({ connectionString })` |
+| PostgreSQL | 16 trở lên | Máy local đang dùng 17.6; ba database `exam_dev`, `exam_test`, `exam_e2e` |
+| Constants | `src/constants/` | Nhãn vai trò/trạng thái dùng chung, không phụ thuộc React; xem mục 4 |
 
 ### 3.2. Kế hoạch bổ sung
 
 | Thành phần | Phiên bản dự kiến | Vai trò |
 |---|---|---|
-| Prisma | 7.x | ORM, migration, seed |
-| PostgreSQL | 16 | Database cho dev, test, e2e và production |
 | Zod | 4.x | Validate input ở server |
-| bcryptjs | 3.x | Hash mật khẩu, cost 12 |
 | jose | 6.x | Ký và xác minh JWT phiên |
 | Vitest | 4.x | Unit và integration test |
 | Playwright | 1.x | E2E, quét a11y, chụp màn hình |
@@ -96,8 +97,11 @@ Quy tắc:
 
 - `src/app` chủ yếu compose feature; không gọi Prisma trực tiếp.
 - Client Component chỉ dùng khi cần state, event hoặc browser API. Màn làm bài là Client Component cho phần chọn đáp án và đồng hồ; dữ liệu vẫn do server truyền xuống.
-- Không import `@prisma/client` trong file có `"use client"`. Dùng `import "server-only"` ở query/action.
+- Không import Prisma (kể cả `@/generated/prisma/client`) trong file có `"use client"`. Dùng `import "server-only"` ở query/action.
 - Không trả nguyên Prisma object qua ranh giới server → client. Luôn map sang DTO.
+- Client Prisma chỉ được tạo trong `src/features/shared/db.ts` (singleton, có nhánh `globalThis` cho dev). `prisma/seed.ts` tạo client riêng vì file kia có `server-only`.
+- Nhãn vai trò và trạng thái đọc từ `src/constants/roles.ts` và `src/constants/statuses.ts`; không hard-code chuỗi tiếng Việt trong component. Giá trị lạ rơi về `UNKNOWN_STATUS_CONFIG` thay vì `undefined`.
+- `/api/health` là Route Handler duy nhất có mặt ở giai đoạn này: gọi `await connection()` để buộc xử lý ở request time (repo bật `cacheComponents`, `export const dynamic` đã bị bỏ), chạy `SELECT 1`, trả `200 { status: 'ok', db: 'up' }` hoặc `503 { status: 'error', db: 'down' }`. Không trả dữ liệu nghiệp vụ, không log chuỗi kết nối.
 
 ---
 

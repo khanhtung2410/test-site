@@ -4,7 +4,7 @@ Website cho trung tâm đào tạo tổ chức thi trắc nghiệm online. Giáo
 
 Repo: <https://github.com/khanhtung2410/test-site>
 
-> **Trạng thái:** scaffold Next.js 16.4.6, các script kiểm tra và các trang mock UI cho cả 3 vai trò (học viên/giáo viên/admin) đã có trên nhánh phát triển; chưa có Prisma, authentication, test hay CI. Đây là giai đoạn 2, không phải Mốc 2 theo đề (Mốc 2 là demo làm bài). Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
+> **Trạng thái:** scaffold Next.js 16.4.6, các script kiểm tra, các trang mock UI cho cả 3 vai trò (học viên/giáo viên/admin) và nền tảng dữ liệu Prisma 7 + PostgreSQL (schema, migration, seed demo) đã có trên nhánh phát triển; **chưa có authentication** và **chưa trang nào đọc dữ liệu từ Prisma** — UI vẫn dùng mock. Đây là giai đoạn 2, không phải Mốc 2 theo đề (Mốc 2 là demo làm bài). Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ---
 
@@ -41,10 +41,10 @@ Không có tự đăng ký, thanh toán, đăng nhập mạng xã hội, câu t�
 | Framework | Next.js 16.4.6 (App Router) | Giữ nguyên |
 | UI | React 19.3.1, Tailwind CSS 4.3.3 | Thiết kế mobile-first |
 | Ngôn ngữ | TypeScript 5.x strict | Giữ nguyên |
-| Database / ORM | — | Prisma 7 + PostgreSQL 16 |
+| Database / ORM | Prisma 7.10.1 (`@prisma/adapter-pg`), PostgreSQL 17.6 local | PostgreSQL managed cho production |
 | Validation | — | Zod 4 |
 | Authentication | — | JWT HS256 trong cookie `httpOnly`, bcryptjs |
-| Test | — | Vitest (unit/integration), Playwright (E2E), axe, Lighthouse CI |
+| Test | Vitest 5, Playwright, axe | Lighthouse CI |
 | Lint / Format | ESLint 9, Prettier 3 | Giữ nguyên; major được Dependabot `ignore` tới khi có CI |
 
 Ứng dụng là **một Next.js project duy nhất**: Server Components cho phần đọc, Server Actions cho mutation. Không có backend REST riêng. Kiến trúc chi tiết ở [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -53,7 +53,7 @@ Không có tự đăng ký, thanh toán, đăng nhập mạng xã hội, câu t�
 
 ## 4. Chạy local từ clone mới
 
-Yêu cầu: **Node.js 22**, **npm 10 trở lên**, **Git**, **Docker** (cho PostgreSQL). Mục 4 và 5 dùng `package.json` hiện có; database và tài khoản demo chỉ có sau giai đoạn 2.
+Yêu cầu: **Node.js 22**, **npm 10 trở lên**, **Git**, **PostgreSQL 16 trở lên** (máy đang dùng 17.6, cài sẵn hoặc chạy Docker).
 
 ```bash
 git clone https://github.com/khanhtung2410/test-site.git
@@ -63,6 +63,14 @@ npm install
 
 ### 4.1. Database local
 
+Repo dùng ba database riêng: `exam_dev` (phát triển), `exam_test` (Vitest) và `exam_e2e` (Playwright). Tạo cả ba bằng một lệnh sau khi đã điền `DATABASE_URL` ở mục 4.2:
+
+```bash
+npm run db:create
+```
+
+Nếu chưa có PostgreSQL, chạy Docker:
+
 ```bash
 docker run --name exam-postgres \
   -e POSTGRES_PASSWORD=postgres \
@@ -70,8 +78,6 @@ docker run --name exam-postgres \
   -p 5432:5432 \
   -d postgres:16
 ```
-
-Nếu đã có PostgreSQL cài sẵn, tạo database `exam_dev` và bỏ qua Docker.
 
 ### 4.2. Tạo file môi trường
 
@@ -97,13 +103,16 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 ### 4.3. Khởi tạo schema và dữ liệu mẫu
 
-Các lệnh dưới đây sẽ có ở giai đoạn 2:
+Chạy đúng thứ tự sau (migration đầu tiên đã có trong `prisma/migrations/`):
 
 ```bash
-npm run db:migrate:dev   # tạo/áp dụng migration local
-npm run db:generate      # generate Prisma Client
+npm run db:generate      # generate Prisma Client vào src/generated/prisma
+npm run db:migrate:dev   # tạo/áp dụng migration cho exam_dev
+npm run db:migrate:extra # áp migration cho exam_test và exam_e2e
 npm run db:seed          # nạp dữ liệu demo
 ```
+
+`src/generated/prisma` nằm trong `.gitignore`; sau mỗi `npm ci` phải chạy lại `npm run db:generate`, nếu không `tsc` sẽ báo thiếu module. Xem `docs/DEPLOY.md` mục môi trường.
 
 ### 4.4. Chạy dev server
 
@@ -124,7 +133,7 @@ npm run start
 
 ## 5. Tài khoản demo
 
-Sau khi chạy `npm run db:seed` (giai đoạn 2), các tài khoản demo:
+Sau khi chạy `npm run db:seed`, các tài khoản demo:
 
 | Vai trò | Tên đăng nhập | Mật khẩu |
 |---|---|---|
@@ -145,14 +154,17 @@ Sau khi chạy `npm run db:seed` (giai đoạn 2), các tài khoản demo:
 | `npm run start` | Có | Chạy bản build |
 | `npm run lint` | Có | ESLint |
 | `npm run typecheck` | Có | `next typegen && tsc --noEmit`; kiểm chứng từ clone sạch, xem `docs/DEPLOY.md` |
-| `npm test` | Kế hoạch | Vitest unit + integration |
-| `npm run test:watch` | Kế hoạch | Vitest watch |
-| `npm run test:e2e` | Kế hoạch | Playwright trên production build |
+| `npm test` | Có | Vitest unit |
+| `npm run test:watch` | Có | Vitest watch |
+| `npm run test:e2e` | Có | Playwright trên production build |
 | `npm run format` / `format:check` | Có | Prettier ghi / kiểm tra |
-| `npm run db:migrate:dev` | Kế hoạch | Tạo migration local |
-| `npm run db:migrate:deploy` | Kế hoạch | Áp dụng migration production |
-| `npm run db:generate` | Kế hoạch | Generate Prisma Client |
-| `npm run db:seed` | Kế hoạch | Dữ liệu demo local/test |
+| `npm run db:create` | Có | Tạo `exam_dev`, `exam_test`, `exam_e2e` nếu chưa có |
+| `npm run db:migrate:dev` | Có | Tạo/áp dụng migration local |
+| `npm run db:migrate:deploy` | Có | Áp dụng migration có sẵn (không tạo mới) |
+| `npm run db:migrate:extra` | Có | Áp migration cho `exam_test` và `exam_e2e` |
+| `npm run db:generate` | Có | Generate Prisma Client |
+| `npm run db:seed` | Có | Dữ liệu demo local/test |
+| `npm run db:studio` | Có | Prisma Studio |
 | `npm run db:create-admin` | Kế hoạch | Tạo admin đầu tiên cho production |
 | `npm run check:language` | Có | Kiểm tra quy tắc chữ Việt/Anh |
 | `npm run audit:production` | Kế hoạch | `npm audit --omit=dev --audit-level=high` |

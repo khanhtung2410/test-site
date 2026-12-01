@@ -11,3 +11,4 @@ figma-plugin/
 playwright-report/
 test-results/
 src/generated/
+.superpowers/
