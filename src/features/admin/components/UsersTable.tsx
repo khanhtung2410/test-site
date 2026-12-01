@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { DataTable } from '@/features/shared/components/DataTable';
+import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, control, field, link, primaryButton } from '@/features/shared/components/ui';
 import type { UserAccount } from '@/features/shared/domain/types';
 import { ROLE_OPTIONS, getRoleLabel, type Role } from '@/constants/roles';
@@ -10,12 +11,10 @@ import { getAccountStatusConfig } from '@/constants/statuses';
 
 type View = 'default' | 'empty' | 'error';
 
-const status = (locked: boolean) => (
-  <span>
-    <span aria-hidden="true">{locked ? '× ' : '✓ '}</span>
-    {getAccountStatusConfig(locked).label}
-  </span>
-);
+const status = (locked: boolean) => {
+  const config = getAccountStatusConfig(locked);
+  return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
+};
 
 export function UsersTable({ users, view }: { users: UserAccount[]; view: View }) {
   const [accounts, setAccounts] = useState(users);
@@ -73,6 +72,7 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
   return (
     <DataTable
       title="Người dùng"
+      sectionTitle="Bảng người dùng"
       actions={
         view === 'default' ? (
           <button

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 :root {
@@ -20,7 +21,8 @@
   --raw-muted: #475569;
   --raw-ink: #0f172a;
 
-  --font-stack-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Lớp 2: primitive trỏ trực tiếp tới giá trị thô. */
   --primitive-brand-soft: var(--raw-brand-50);
@@ -83,14 +85,27 @@
 @theme inline {
   --color-background: var(--semantic-background);
   --color-foreground: var(--semantic-neutral-900);
-  --font-sans: var(--font-stack-sans);
+  --font-sans: var(--font-body);
 }
 
-body {
-  margin: 0;
-  background: var(--color-neutral-0);
-  color: var(--color-neutral-900);
-  font-family: var(--font-stack-sans);
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-neutral-0);
+    color: var(--color-neutral-900);
+    font-family: var(--font-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  nav,
+  button {
+    font-family: var(--font-heading);
+  }
 }
 
 header {

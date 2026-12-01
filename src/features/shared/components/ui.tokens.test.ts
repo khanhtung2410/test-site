@@ -63,6 +63,49 @@ function resolvedValue(name: string): string | undefined {
   return undefined;
 }
 
+describe('token font dùng chung', () => {
+  it('khai báo font heading/body với fallback hệ thống', () => {
+    expect(css).toContain('--font-heading:');
+    expect(css).toContain('--font-body:');
+    expect(declarationValue('--font-heading')).toBe(
+      "'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    );
+    expect(declarationValue('--font-body')).toBe(
+      "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    );
+  });
+
+  it('nạp Google Fonts trước Tailwind', () => {
+    const google = css.indexOf('fonts.googleapis.com');
+    const tailwind = css.indexOf("@import 'tailwindcss'");
+    expect(google).toBeGreaterThanOrEqual(0);
+    expect(google).toBeLessThan(tailwind);
+  });
+
+  it('body dùng font body, heading/nav/button dùng font heading', () => {
+    expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-body\)/);
+    expect(css).toMatch(
+      /h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6,\s*nav,\s*button\s*\{[^}]*font-family:\s*var\(--font-heading\)/,
+    );
+  });
+
+  it('quy tắc font toàn cục nằm trong @layer base để utility có thể ghi đè', () => {
+    const start = css.indexOf('@layer base');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const block = css.slice(start);
+    expect(block).toContain('font-family: var(--font-body);');
+    expect(block).toContain('font-family: var(--font-heading);');
+  });
+
+  it('component admin dùng token heading thay vì font-mono', () => {
+    for (const file of ['AppShell.tsx', 'PageHeader.tsx', 'SectionCard.tsx']) {
+      const content = readFileSync(resolve(root, 'src/features/shared/components', file), 'utf8');
+      expect(content, file).not.toContain('font-mono');
+      expect(content, file).toContain('var(--font-heading)');
+    }
+  });
+});
+
 describe('token CSS dùng chung', () => {
   it('giữ lại mọi alias --color-* hiện có', () => {
     for (const alias of aliases) {

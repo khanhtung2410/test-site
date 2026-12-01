@@ -1,3 +1,38 @@
+## 2026-12-01 — Merge PR UI và cập nhật nhánh constants
+
+### Prompt nguyên văn đã dùng
+
+> if#22 is done, merge it
+>
+> 1 person project so can remove review if resonable
+>
+> D:\thuc tap\test-site you can move here if faster
+
+### Đã tự kiểm chứng
+
+- PR #22 có `static`, `test`, `build`, `e2e` thành công nhưng GitHub chặn merge vì thiếu một approval. Người dùng xác nhận cho phép override review requirement và merge.
+- `gh pr merge --admin` bị GitHub từ chối vì thiếu approval. Tôi tạm đổi required approval count từ 1 xuống 0, merge squash PR #22 tại `f5ac1b6ebc35ab2955970ed6bf7cfdc171f3280d`, rồi khôi phục approval count về 1. Actor GitHub: `khanhtung2410`. Không thay đổi required status checks.
+- Đóng PR #21 sau khi PR #22 và #23 đã mở, kèm liên kết thay thế; không xóa nhánh remote.
+- Merge `origin/main` mới vào nhánh PR #23 làm lộ conflict ở AI log và sáu consumer. Đang giữ component layout từ PR #22 và áp shared constants cho role/status/type; review sau merge và kiểm chứng cuối sẽ được ghi tại review file mới.
+- Không chuyển workspace sang D:; ổ C: còn chỗ trống và độ trễ đến từ npm registry. Dùng Prettier có sẵn tại checkout D: để kiểm tra các tài liệu sau khi `npm ci` bị gián đoạn.
+
+### AI sai ở đâu
+
+- Tôi cho rằng `gh pr merge --admin` có thể override review gate; GitHub từ chối rõ ràng. Sau đó chỉ tạm thay required approval count theo ủy quyền người dùng, merge xong đã khôi phục lại giá trị 1.
+- Tôi khởi động lại clean check dù bộ clean check đầy đủ trước đó đã đạt; `npm ci` lặp lại bị gián đoạn và làm thiếu Prettier trong `node_modules` C:. Không dùng kết quả từ lần chạy gián đoạn; sẽ kiểm tra nhánh sau khi cập nhật PR #22.
+- Tôi chưa tính tác động của việc PR #22 và #23 cùng sửa sáu consumer; merge main tạo conflict. Đang giải quyết bằng cách giữ UI mới của PR #22 và constants từ PR #23.
+
+### Findings từ review và quyết định
+
+- Accepted theo yêu cầu người dùng: merge PR #22 sau khi tạm bỏ yêu cầu approval; protection được khôi phục ngay sau merge. Người dùng xác nhận đây là dự án một người.
+- PR #23 tiếp tục mở; cần review lại phần conflict resolution và chờ CI sau cập nhật base.
+
+### Limitations
+
+- Chưa có PostgreSQL thật cho migration/seed integration test.
+- PR #23 chưa được cập nhật hoặc kiểm tra lại trên GitHub sau merge PR #22.
+
+---
 ## 2026-12-01 — Tách PR constants và Prisma khỏi PR #21
 
 ### Prompt nguyên văn đã dùng
@@ -6,27 +41,27 @@
 
 ### Đã tự kiểm chứng
 
-- PR #22 thay thế phần UI đã mở; GitHub báo các job `static`, `test`, `build`, `e2e` thành công và `REVIEW_REQUIRED`: https://github.com/khanhtung2410/test-site/pull/22.
+- PR #22 thay thế phần UI và sau đó được merge tại `f5ac1b6`; override review một lần được ghi ở entry phía trên.
 - Nhánh `feature/constants-prisma-foundation` dùng `origin/main` tại `0339e051`; phần plan, review và implementation constants/Prisma được giữ cùng nhánh.
 - Clean check đầu sau cập nhật dependency: `npm ci`, generate, lint, typecheck, unit test, format, language, build, typecheck sau build, E2E, `npm audit` và audit production đều `EXIT=0`. `npm ci` cài 549 packages trong 18 phút; toàn bộ output trong [review record](docs/reviews/2026-12-01-superpowers.md).
 - `npm audit` và `npm audit --omit=dev --audit-level=high` đều báo không có vulnerabilities sau khi override `effect` lên `3.22.1`; Prisma vẫn `7.10.1`.
-- Tự đọc lại các consumer đã giải quyết conflict và xác nhận `git diff --check` sạch. Review hiện tại ghi rõ head `b1095fbb57e6f369fa355f6701dbd2c07ca98f18`.
+- PR #23 mở tại https://github.com/khanhtung2410/test-site/pull/23; PR #21 đã đóng. Nhánh đang merge base mới sau PR #22.
 
 ### AI sai ở đâu
 
-- Phương án tách ban đầu chưa tính đủ việc một số trang dùng component từ PR UI; cherry-pick consumer bị conflict. Tôi giữ markup của `main`, chuyển consumer sang constants và loại `StatusBadge` khỏi PR này vì phần đổi còn lại chỉ là format. Không ghi đè hay làm mất thay đổi UI.
+- Phương án tách ban đầu chưa tính đủ việc một số trang dùng component từ PR UI; cherry-pick và merge main đều gây conflict. Đã giữ layout từ PR #22 đồng thời dùng constants cho nhãn.
 - Lúc đầu tôi dựa vào `npm audit fix --dry-run`, thấy lệnh force sẽ hạ Prisma xuống `6.12.0` nên chưa tìm được cách xử lý an toàn. Sau khi xác định `@prisma/config` pin `effect@3.20.0`, tôi thêm override hẹp lên `3.22.1`, chạy `npm audit fix` không force và kiểm tra lại audit sạch.
 - Skill `requesting-code-review` không có trong runtime; review split được tự thực hiện và lưu riêng, không ghi nhận là đã dùng skill đó.
 
 ### Findings từ review và quyết định
 
 - Các finding I1 và I2 được giữ trong PR constants/Prisma thay thế. I3-I5, M1, M2, M4-M6, phần timeout của M7 và M9 tiếp tục ở follow-up như đã ghi trong review gốc. M3 là thay đổi nhãn UI có chủ đích. Không bác finding nào.
-- Lượt self-review split không thêm finding mới; quyết định và phạm vi nằm trong [review record](docs/reviews/2026-12-01-superpowers.md). PR #21 chỉ đóng sau khi cả hai PR thay thế đã mở.
+- Lượt self-review split không thêm finding mới; quyết định và phạm vi nằm trong [review record](docs/reviews/2026-12-01-superpowers.md).
 
 ### Limitations
 
 - Chưa chạy integration test trên PostgreSQL thật; composite FK, CHECK constraints và index follow-up vẫn còn.
-- Chưa mở PR constants/Prisma và chưa đóng PR #21 tại thời điểm ghi entry này. Không tự merge PR; PR #22 vẫn cần review của maintainer.
+- Clean verification của phần merge PR #22 và checks CI mới của PR #23 đang chờ.
 
 ---
 ## 2026-12-01 — Sửa review constants và Prisma
@@ -69,6 +104,449 @@
 - Chưa kiểm thử kết nối PostgreSQL thật hoặc migration constraints; các mục đó được lên lịch follow-up.
 - Check clean phát hiện dependency audit issues như trên; không chạy fix tự động.
 - `receiving-code-review` không có trong runtime, nên không thể tuân thủ bước nạp skill.
+## 2026-11-30 22:32:36 +07:00 - Chuẩn hoá font Lexend và Source Sans 3
+
+### Prompt nguyên văn đã dùng
+
+> read mockup file, open dev server and fix code accordingly
+
+### Đã tự kiểm chứng
+
+- Đọc `docs/MOCKUPS.md`, plan và spec đã duyệt (`docs/superpowers/plans/2026-11-30-font-standardization.md`, `docs/superpowers/specs/2026-11-30-font-standardization-design.md`) trước khi sửa.
+- TDD RED trước: unit 6/13 fail (token font, thứ tự Google `@import`, rule `body`/heading, class trong 3 component) và E2E computed font fail với `system-ui, -apple-system, "Segoe UI", sans-serif`; sau khi sửa unit 13/13, focused E2E 2/2.
+- Chạy `next dev -p 3100`, mở `/teacher/questions`, `/teacher/exams?mode=create`, `/exams`, `/login` bằng browser trong app: `getComputedStyle(document.body).fontFamily` trả `"Source Sans 3", ...`, `h1` trả `Lexend, ...`, console 0 error; đã xem ảnh chụp màn hình.
+- Bộ check từ trạng thái sạch tại Head `6bdc0312638c29e666ebda5e0008e23be0427aa1`: `rm -rf .next`, `npm ci` (403 packages), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm test` (27/27), `npm run build`, `npm run typecheck` sau build, `npm run test:e2e` (68/68) đều `EXIT=0`. Output đầy đủ trong `docs/reviews/2026-11-30-superpowers.md`.
+- `npm run check:language` sạch; grep `font-mono` chỉ còn `src/features/attempts/components/Timer.tsx` (span số, cố ý giữ).
+- Review độc lập bằng skill `requesting-code-review`; mọi phát hiện được đọc lại trên source thật trước khi quyết định.
+
+### AI sai ở đâu
+
+- Regex test token ban đầu dùng cờ `s` (`/body\s*\{[^}]*font-family/s`); `tsc --noEmit` báo `TS1501: This regular expression flag is only available when targeting 'es2018' or later` ở hai dòng. Đã bỏ cờ `s` và viết lại pattern không cần dotAll.
+- Chỉ chạy E2E mới nên không thấy assertion cũ `/mono/i` ở `e2e/shared-layout.spec.ts:482`; full E2E mới lộ ra. Đã sửa thành `/Lexend/i`.
+- Script kiểm chứng gọi `run('npm ci', 'npm')` thiếu tham số nên `npm ci` fail `EXIT=1`; đã sửa thành `run('npm ci', 'npm', ['ci'])` rồi chạy lại từ đầu.
+- Đặt rule font ngoài `@layer base` làm utility Tailwind bị đè; reviewer chỉ ra, tôi viết test RED (`expected -1 to be >= 0`) rồi mới sửa, không sửa mò.
+
+### Findings từ review và quyết định
+
+- Accepted: C1, I1 (ghi giới hạn vào spec), I2, I3, I4, I5, I6, M1, M2, M3, M4, M7 — sửa trong `bd0f5b3`, `80a4858`, `6bdc031` và commit tài liệu review này trên nhánh `design/admin-teacher-antjewelry` (PR #21).
+- Rejected: M5 (assertion h1 trùng lặp — hai test giữ hai phạm vi khác nhau), M6 (tách `e2e/typography.spec.ts` — không thêm giá trị, làm suite chậm thêm).
+- Chi tiết từng mục, file:line và cách tái hiện: `docs/reviews/2026-11-30-superpowers.md`.
+
+### Limitations
+
+- E2E chỉ kiểm tra `font-family` khai báo, không chứng minh file font đã tải; repo chưa có CI nên chưa chạy được trên CI thật.
+- Chỉ kiểm tra chromium 1440x900 và Pixel 7.
+- Google Fonts `@import` runtime chưa preload nên có FOUT; CSP chưa đặt, đã ghi ở `docs/PERFORMANCE.md` và `docs/SECURITY.md`.
+- Không đổi size/line-height/weight theo board; đó là phạm vi riêng.
+
+---
+
+## 2026-11-30 17:02:55 +07:00 - Fix wave cuối cho review nhánh design/admin-teacher-antjewelry
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are applying ONE fix wave for the final whole-branch review of branch `design/admin-teacher-antjewelry` (no PR yet). Work from `D:\thuc tap\test-site`, HEAD `d71cb24aff261c966b9622a85a04f2b5d2295170`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> Apply all six accepted findings:
+>
+> 1. `src/features/shared/components/AppShell.tsx:70-74` — `isActive` requires `searchParams.toString() === ''` for query-less hrefs, so `?state=empty|error` leaves no nav item with `aria-current`. Fix: match pathname first, prefer an exact query match, then fall back to the query-less href when no specific item matches. Keep the existing test that expects exactly one active link on `?mode=create` passing.
+>
+> 2. `AppShell.tsx:32-63,81-83,109-115` — if the drawer is open when the viewport crosses into `lg`, the aside keeps `role="dialog"`/`aria-modal` and the window Tab trap while the backdrop is `lg:hidden`. Fix: add a `matchMedia('(min-width: 1024px)')` listener that sets `sidebarOpen` to false on entry to `lg` (clean up on unmount).
+>
+> 3. `AppShell.tsx:96` — clicking a drawer link calls only `setSidebarOpen(false)`, unlike Escape/backdrop, so focus falls to `<body>` after client navigation. Fix: also return focus to `openButtonRef.current` on link click.
+>
+> 4. `src/features/teacher/components/ExamCreateForm.tsx` — the time error is wired only to the `Đóng lúc` input even when the message is "Cần nhập cả thời gian mở và đóng". Fix: set `aria-invalid` and `aria-describedby="time-error"` on BOTH datetime inputs whenever `errors.time` is present.
+>
+> 5. `ExamCreateForm.tsx` — each error `<p role="alert">` is nested inside a `<label>` (invalid content model and pollutes the input's accessible name). Fix: move each error `<p>` outside its `<label>` while keeping the unique id and `aria-describedby`.
+>
+> 6. `src/features/shared/components/DataTable.tsx:39` — `children` is wrapped in `<div className="p-4">` even on empty/error views. Fix: render the children wrapper only in the default branch.
+>
+> ## Verification required
+>
+> - Update `e2e/shared-layout.spec.ts` with assertions covering 1-3 and 4 if practical (active link on `?state=empty`, no dialog role at lg, focus after link click, both datetime inputs marked invalid). Keep all existing tests passing across chromium 1440×900 and Pixel 7.
+> - Run `npm run build`, focused and full `npm run test:e2e`, `npm test`, `lint`, `typecheck`, `format:check`, `check:language`. A `next dev` server is NOT running; do not start one.
+> - Write a full fix report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\final-fix-report.md` with findings, covering tests, commands and output.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ ba file nguồn và file test trước khi sửa; load skill `receiving-code-review` theo đúng id và ghi vào báo cáo fix.
+- Viết bốn test E2E mới và bổ sung assertion vào hai test empty/error có sẵn, rồi chạy RED: 12 test bị fail trên cả chromium 1440×900 và Pixel 7, đúng sáu finding (active link thiếu, dialog role còn sau resize, focus không quay lại, hai input thời gian không có aria-invalid, alert nằm trong label, wrapper p-4 còn ở empty/error).
+- Sau khi sửa: `npm run build` EXIT=0; focused E2E 12/12 EXIT=0; full E2E, `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language` đều EXIT=0. Output đầy đủ nằm trong `.superpowers/sdd/2026-11-30-admin-teacher-antjewelry/final-fix-report.md`.
+- Mọi lệnh kiểm tra được chụp bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`, không dùng PowerShell redirection; mỗi block có `EXIT=`.
+
+### AI sai ở đâu
+
+- Assertion ban đầu dùng `getByRole('button', { name: 'Mở điều hướng' })` sau khi resize lên `lg`; nút bị ẩn bởi `lg:hidden` nên role query không tìm thấy. Đổi sang CSS locator `button[aria-label="Mở điều hướng"]` để vẫn đọc được thuộc tính trên phần tử ẩn.
+- Assertion active link ban đầu dùng role query trong nav; trên Pixel 7 drawer đóng nên link bị `invisible` và role query trả về rỗng. Đổi sang CSS locator `nav[aria-label="Điều hướng quản trị"] a[href="/admin/users"]`.
+
+### Findings từ review và quyết định
+
+- Accepted cả sáu finding của final review, sửa trong commit này trên nhánh `design/admin-teacher-antjewelry`; chi tiết từng finding, file:line và test bao phủ nằm trong báo cáo fix.
+- Rejected: không có finding nào bị từ chối; không mở review round mới vì đây là fix wave theo chỉ định của parent session.
+
+### Limitations
+
+- Không push, mở PR hay merge theo lệnh; parent session vẫn giữ quyết định tích hợp cuối.
+- Không chạy từ trạng thái sạch (`rm -rf .next`, `npm ci`) vì build production cần cho E2E; build được chạy lại từ source đã sửa trước khi chạy E2E.
+- Chưa kiểm tra các breakpoint ngoài chromium 1440×900 và Pixel 7.
+
+---
+
+## 2026-11-30 15:45:00 +07:00 - Căn giữa và chống cụt checkbox tạo đề
+
+### Prompt nguyên văn đã dùng
+
+> ## UI Alignment Fix: Checkbox Clipping and Centering
+> Analysis and live fix of multiple checkbox components within `label` containers. The user reported that checkboxes (ticks) were clipped on the top and left sides and were not vertically centered relative to their associated text labels.
+
+### Đã tự kiểm chứng
+
+- Rà soát toàn bộ `.tsx`: chỉ `ExamCreateForm.tsx` có checkbox trong `label.flex.items-start`; checkbox trên `login/page.tsx` đã dùng `items-center` và kích thước cố định nên không đổi.
+- Đổi label sang `items-center`; thêm `ml-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]` cho input.
+- Thêm E2E kiểm tra `alignItems='center'`, `flexShrink='0'`, checkbox ≥20×20px; chạy 48/48 trên chromium 1440×900 và Pixel 7 412×839.
+
+### AI sai ở đâu
+
+- Báo cáo chẩn đoán gợi ý override CSS đại trà theo selector `label.flex input[type="checkbox"]`; áp dụng như vậy sẽ ảnh hưởng mọi label trong app. Đã dùng class Tailwind tại đúng component thay vì CSS toàn cục.
+
+### Findings từ review và quyết định
+
+- Không có review riêng cho thay đổi nhỏ này; E2E red/green và full check làm bằng chứng. Không finding nào bị từ chối.
+
+### Limitations
+
+- Chưa đo bằng browser ở mọi viewport ngoài 2 project E2E; vẫn dùng system font.
+
+---
+
+## 2026-11-30 16:39:04 +07:00 - Task 3 fix vòng 1: khôi phục responsive table/card
+
+### Prompt nguyên văn đã dùng
+
+> Round 1 fix for Task 3. Resume your prior work from report `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-report.md`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> ## Open finding (verbatim)
+>
+> **Important — `src/features/shared/components/DataTable.tsx:46`:** The `<table>` lost `hidden ... md:table` during the flush conversion and is now `w-full border-collapse text-left`. The mobile card `<ul>` is still `md:hidden`, so at Pixel 7 width both the multi-column table and the card list render. This changes the existing responsive table/card behavior that design §7.3 says to preserve and produces a clipped/duplicated table inside `SectionCard` `overflow-hidden`. No E2E catches it: the layout test only asserts `ul > li` visible on mobile and never asserts the table is hidden, and `toHaveCount` counts hidden DOM nodes. Fix: restore `hidden` and `md:table`, e.g. `<table className="hidden w-full border-collapse text-left md:table">`. Keep table DOM present for existing DOM-count assertions.
+>
+> Add a regression assertion in `e2e/shared-layout.spec.ts` that at Pixel 7 width the `table` is hidden and the mobile `ul` is visible, and at 1440px the table is visible and the `ul` hidden.
+>
+> ## Deferred Minors (do NOT fix): commit title wording, `routes.spec.ts` scope, children padding on empty/error views.
+>
+> ## Verification required
+>
+> - Run focused E2E (`npm run build` first if the 3100 production server needs it), plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`.
+> - Append a fix section to your report file with what changed, covering test file, commands and output.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc finding và source trước khi sửa; skill `test-driven-development` đã được load ở vòng trước và tiếp tục áp dụng: viết test regression trước, chạy RED, rồi mới sửa production code.
+- RED: `npm run test:e2e -- e2e/shared-layout.spec.ts -g switches` EXIT=1, cả chromium và pixel7 đều báo `Expected: hidden / Received: visible` cho `table` ở 412×839, đúng nguyên nhân finding.
+- GREEN: sau `npm run build` EXIT=0, cùng lệnh focused EXIT=0 với 2 passed; full `npm run test:e2e` EXIT=0 với 56 passed trên cả hai project.
+- `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0. Mọi output chụp bằng Node `spawnSync`, `encoding: 'utf8'`, `NO_COLOR=1`, kèm `EXIT=`.
+- Test mới vừa kiểm tra DOM (`toHaveCount(1)`) vừa kiểm tra hiển thị (`toBeHidden()`/`toBeVisible()`) ở hai breakpoint, nên lặp lại được lỗi `toHaveCount` bỏ qua phần tử ẩn.
+
+### AI sai ở đâu
+
+- Ở Task 3 đã đổi table từ `hidden ... md:table` sang `w-full border-collapse text-left` khi gộp vào `SectionCard flush`, làm bảng và thẻ cùng hiện trên mobile; finding này là do tự review trước đó bỏ sót responsive behavior của `<table>`.
+- Assertion ban đầu trong task trước chỉ dùng `toHaveCount(1)` cho table và `ul > li` visible, nên không phát hiện bảng bị lộ trên mobile. Sửa bằng assertion theo breakpoint ở cả hai chiều.
+
+### Findings từ tự review và quyết định
+
+- Accepted: Important duy nhất của round 1 — khôi phục `hidden md:table` cho `<table>`, giữ nguyên DOM; kèm regression test và commit riêng.
+- Rejected: ba Minor được parent yêu cầu defer (tiêu đề commit, scope `routes.spec.ts`, padding empty/error); không đụng `isActive`; không tạo review file hay spawn reviewer.
+
+### Limitations
+
+- Không chạy từ trạng thái sạch (`rm -rf .next`, `npm ci`) vì production build cần cho E2E; Task 4 vẫn là nơi làm điều này.
+- Chưa push, PR hay merge theo lệnh; `progress.md` và báo cáo Task 4 vẫn do parent cập nhật.
+
+---
+
+## 2026-11-30 16:26:05 +07:00 - Task 3: primitives và validation cho form tạo đề
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 3: apply the shared page primitives to admin/teacher pages AND fix three missing validation constraints in the exam create form.
+>
+> ## Task Description
+>
+> Read your task brief first: `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Additional user requirements (must be in this task)
+>
+> The user reported that the exam duration can still be zero/negative and asked to check the open/close time constraint. Root cause in `src/features/teacher/components/ExamCreateForm.tsx`: the `duration` and `attempts` number inputs have `defaultValue` but no `min`/`max` and no submit validation; the `opensAt`/`closesAt` inputs have no validation at all. `docs/REQUIREMENTS.md` lines 152-154 define:
+> - VR-06: duration is an integer 1-480 minutes.
+> - VR-07: attempts 1-10.
+> - VR-08: `closesAt > opensAt` (opensAt may be in the past).
+>
+> Implement client-side mock validation: add `min`/`max` attributes; on submit read values from FormData, show inline `role="alert"` errors near the offending field(s), and do NOT show the success message when any validation fails. Keep it mock-only (no server/API). Add failing E2E first, run it to see FAIL, then implement, then GREEN.
+>
+> ## Carried integration notes from Task 1/2 reviews
+>
+> - Replace existing `h1` on each page instead of adding `PageHeader` beside it (avoid multiple h1).
+> - `SectionCard` needs a flush/no-padding mode (e.g. `flush?: boolean` or `bodyClassName?`) so `DataTable` does not get double padding/nested borders; also give its `<section>` an accessible name via `aria-labelledby` pointing at the generated `h2` id. These are small edits to the Task 1 component, allowed here.
+> - Deferred Minor: `isActive` in AppShell fails for `?state=empty/error`; do NOT fix here.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; no push/PR/merge.
+> - No `#hex` in `.tsx`; colors via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep `aria-label`, `role`, `min-h-[44px]`, Vietnamese copy; no logic/data/permissions/scoring/timer changes beyond the validation above.
+> - Preserve props of the existing components; only markup/validation changes.
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write failing E2E for both page layout and the three constraints, run focused E2E to see FAIL.
+> 2. Apply PageHeader/SectionCard/StatusBadge to admin/teacher pages; implement validation in ExamCreateForm; make the two small SectionCard fixes.
+> 3. Verify focused E2E, full E2E across both projects, `npm test`, `lint`, `typecheck`, `format:check`, `check:language`, `build`; commit in ONE Conventional Commit.
+> 4. Self-review your diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-3-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- Đọc toàn bộ các file liên quan trước khi sửa; skill `test-driven-development` (kèm `writing-good-tests.md`) được load theo AGENTS.md mục 10.
+- RED: sau khi thêm bảy E2E mới vào `e2e/shared-layout.spec.ts` và chạy `npm run test:e2e -- e2e/shared-layout.spec.ts` trên build cũ, 14 test mới FAIL (7 test x 2 project), 28 test cũ PASS; ví dụ h1 có `text-transform: none`, input `duration` không có `min`, và không có `role="alert"` sau submit.
+- RED vòng tự review: test "keeps the title required" FAIL trên cả hai project vì form không hiện lỗi khi tên đề trống.
+- GREEN: focused E2E 44 passed, sau đó full E2E 54 passed trên cả chromium và pixel7 (`EXIT=0`). Các lệnh `npm test` (5 file, 22 test), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build` đều `EXIT=0`. Mọi output được chụp bằng Node `spawnSync` với `encoding: 'utf8'` và `NO_COLOR=1`, kèm `EXIT=`.
+- Áp dụng `PageHeader`/`SectionCard`/`StatusBadge` vào bảng người dùng, ngân hàng câu hỏi, danh sách đề thi và các trang chi tiết; mỗi trang chỉ còn một `h1`; bảng nằm trong `section` có `h2` và `aria-labelledby`.
+- `SectionCard` có `flush?: boolean` và id `h2` sinh từ tiêu đề; `DataTable` giữ nguyên props cũ (thêm `sectionTitle?` tùy chọn) và không còn padding/border lồng nhau.
+- Form tạo đề có `min`/`max` cho duration và attempts, kiểm tra VR-06/VR-07/VR-08 khi submit qua `FormData`, hiện lỗi `role="alert"` cạnh trường, không hiện thông báo thành công khi có lỗi; vẫn giữ required cho tên đề.
+
+### AI sai ở đâu
+
+- Viết `expect(page.getByRole('alert')).toHaveCount(0)` trong test hợp lệ nhưng Next.js chèn route announcer có `<p role="alert">` rỗng, nên test báo `Received: 1` dù form đã thành công. Sửa bằng cách lọc alert theo nội dung lỗi cụ thể.
+- Khẳng định danh sách thẻ mobile (`ul > li`) `toBeVisible()` trên chromium 1440px; danh sách này bị ẩn bởi `md:hidden`. Sửa bằng rẻ nhánh theo chiều rộng: desktop kiểm tra bảng, mobile kiểm tra thẻ.
+- Thêm `min`/`max` nhưng quên rằng native constraint validation chặn submit trước khi chạy handler React; sửa bằng `noValidate` trên form, rồi tự review phát hiện `required` của tên đề bị vô hiệu hóa nên thêm test đỏ và validation tương ứng.
+- Full E2E lần đầu FAIL ở `e2e/routes.spec.ts` pixel7 do `.first()` chọn link sidebar đang ẩn (`invisible` từ commit Task 2 `416d0f3`), không phải do thay đổi của task này. Sửa bằng cách giới hạn truy vấn trong `main`; đã kiểm tra lại `git show HEAD:...AppShell.tsx` để xác nhận nguồn gốc.
+- `format:check` FAIL ở bốn file sau khi viết lại (EXIT=1); chạy Prettier `--write` cho các file đó rồi chạy lại `EXIT=0`.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review chính thức hay spawn reviewer theo lệnh của parent; đây là tự review diff, ghi trong entry này và báo cáo Task 3.
+- Accepted: hai sửa nhỏ của `SectionCard` theo carried note; `noValidate` kèm required validation cho tên đề; scope lại `routes.spec.ts` vào `main`; dùng `p-4 text-sm` thay cho hai class padding xung đột trong trạng thái empty/error.
+- Rejected: sửa `isActive` cho `?state=empty/error` (brief cấm, để final review); đưa validation lên server/Zod (brief yêu cầu mock-only); tạo file review với Head là working tree (không có round review chính thức và vi phạm quy tắc ghi SHA chính xác).
+
+### Limitations
+
+- Không dọn `.next` rồi `npm ci` vì brief yêu cầu E2E chạy trên production build; parent nên làm bước từ sạch ở Task 4.
+- Chưa push, mở PR hay merge theo yêu cầu; chưa cập nhật `progress.md` (thuộc Task 4).
+- Validation chỉ là mô phỏng phía client; chưa có server/Zod, đúng phạm vi mock. Minor `isActive` vẫn để lại cho final review.
+- Môi trường có `FORCE_COLOR` nên Playwright in cảnh báo `NO_COLOR` bị bỏ qua; runner `spawnSync` đã gửi `NO_COLOR=1` và xóa biến này cho các lệnh của task.
+
+---
+
+## 2026-11-30 16:07:49 +07:00 - Task 2 fix vòng 1: tương phản hover và a11y drawer
+
+### Prompt nguyên văn đã dùng
+
+> Round 1 fix for Task 2 (AppShell sidebar/drawer). Resume your prior work from report `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-report.md`. Do NOT push, PR or merge. Do NOT dispatch subagents.
+>
+> ## Open findings (verbatim)
+>
+> **Important 1 — `src/features/shared/components/AppShell.tsx:12,69-73`:** `sidebarLink` unconditionally includes `hover:bg-[var(--color-primary-hover)]`, while the active link uses `text-[var(--color-primary)]`. On hover the active link becomes `#7c3aed` text on `#6d28d9` background — roughly 1.25:1, far below the >=4.5:1 required by design §7.1. The E2E reads computed color without hovering, so it passed. Fix: move `hover:bg-[var(--color-primary-hover)]` into the inactive branch only; keep a light surface hover for active links.
+>
+> **Important 2 — `AppShell.tsx:58`:** `-translate-x-full` hides the closed drawer visually only; its links stay in the tab order and accessibility tree on mobile. A keyboard/screen-reader user can tab into invisible nav items. Fix: add `invisible lg:visible` or `inert` when closed, restoring visibility at `lg`.
+>
+> **Important 3 — `AppShell.tsx:81-102`:** focus is not moved into the drawer on open and is not trapped while open. Forward Tab walks through the header/RoleSwitch behind the backdrop. Required Escape/focus-return behavior is correct; fix the complementary half: focus the first drawer link (or a dedicated close button) on open, trap Tab within the aside while open, and consider `role="dialog" aria-modal="true"` with an accessible name.
+>
+> **Minor (deferred, do NOT fix in this round):** `AppShell.tsx:48-52` isActive fails for `?state=empty`/`?state=error`; recorded in ledger for final review.
+>
+> ## Verification required
+>
+> - Update `e2e/shared-layout.spec.ts` with assertions that cover the fixes: hover on the active link still yields >=4.5:1 (or at least that active link does not use the primary-hover background on hover), closed drawer links are not focusable/visible, and on open focus moves into the drawer and Tab stays inside.
+> - Run focused E2E (`npm run test:e2e -- e2e/shared-layout.spec.ts`; run `npm run build` first if the 3100 production server needs it), plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`.
+> - Append a fix section to your report file with what changed, the covering test file, commands and output, and self-review.
+> - Commit tracked changes in ONE Conventional Commit.
+>
+> Reply with ONLY: Status, commit, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- `npm run build` EXIT=0 sau khi đổi class và role của drawer.
+- `npm run test:e2e -- e2e/shared-layout.spec.ts` EXIT=0, 28 passed trên chromium và pixel7; output đầy đủ được dán trong `task-2-report.md` mục fix vòng 1.
+- `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0.
+- E2E mới đọc computed style khi hover link active, tính tỉ lệ tương phản và khẳng định >=4.5:1 đồng thời không dùng `rgb(109, 40, 217)`; kiểm tra drawer đóng ẩn khỏi accessibility tree, mở thì có `role="dialog"`, `aria-modal="true"`, focus vào link đầu và Tab/Shift+Tab quay vòng trong drawer.
+- Hai test điều hướng cũ được sửa để mở drawer trên mobile rồi Escape trước khi kiểm tra RoleSwitch, vì drawer đóng giờ đúng là ẩn.
+
+### AI sai ở đâu
+
+- Đầu tiên viết assert hover background chính xác là `rgb(245, 243, 255)`; trên project pixel7 (touch emulation) `:hover` không kích hoạt nên giữ nền trắng và E2E EXIT=1. Đổi sang assert tính chất an toàn (không phải primary-hover + contrast >=4.5), vẫn đúng trên cả hai project.
+- Khi tự review phát hiện class `hover:bg-[var(--color-primary-hover)]` của link inactive bị class `hover:bg-[var(--color-primary-soft)]` trong token `navLink` ghi đè do thứ tự CSS. Dùng test tạm thời đo computed background nhận `rgb(245, 243, 255)`; thêm hậu tố `!` của Tailwind v4 (`hover:bg-[var(--color-primary-hover)]!`) thì chromium nhận `rgb(109, 40, 217)`. Test tạm thời đã xóa trước khi commit.
+- Ban đầu cân nhắc dùng `inert` cho drawer đóng; `inert` không làm `toBeVisible()` chuyển sang hidden trong Playwright và vẫn cần xử lý breakpoint, nên chọn `invisible lg:visible`.
+
+### Limitations
+
+- Minor `isActive` với `?state=empty`/`?state=error` không sửa theo đúng yêu cầu round này, nằm trong ledger cho final review.
+- Không chạy clean-state `npm ci` vì dev server trên cổng 3000 phải giữ nguyên; E2E chạy trên production build vừa tạo.
+- Không push, PR hay merge; không spawn subagent hay reviewer.
+
+---
+
+## 2026-11-30 15:54:18 +07:00 - Task 2: sidebar và drawer cho admin và giáo viên
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 2: change `AppShell` into an ant-jewelry style sidebar/drawer layout.
+>
+> ## Task Description
+>
+> Read your task brief first — it is your requirements, with the exact values to use verbatim:
+> `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Context
+>
+> Branch `design/admin-teacher-antjewelry`. `AppShell.tsx` is currently a server component with a horizontal nav; `TeacherShell`/`AdminShell` wrap it and pass the same props. Task 1 added shared primitives in `src/features/shared/components/`; do not modify those here. A `next dev` server is running on 3000 — do NOT stop it. Playwright uses the production build on 3100, so run `npm run build` before E2E if `.next` is stale.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; do NOT push, PR or merge.
+> - No `#hex` in `.tsx`; colors via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep `aria-label`, `aria-current`, `role`, `min-h-[44px]` and Vietnamese copy; mobile targets ≥44px.
+> - Do not change page components or admin/teacher data in this task.
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write failing E2E first as specified, run focused E2E to see it fail, implement, then run it to pass. Record RED/GREEN.
+> 2. Make `AppShell` a client component with `useState`, `usePathname`, `useEffect` (Escape closes drawer, focus returns to the open button). Sidebar fixed `w-72` on desktop, drawer with backdrop on mobile; sticky header with `RoleSwitch`; `lg:pl-72` content. Preserve props `title`, `role`, `navItems`, `navLabel`, `children`.
+> 3. Verify with focused E2E plus `npm test`, `lint`, `typecheck`, `format:check`, `check:language`; commit with a Conventional Commits message.
+> 4. Self-review your own diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-2-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- RED: sau khi thêm hai E2E mới và build production, focused E2E EXIT=1. Test desktop báo `locator('aside#app-sidebar')` không tồn tại; test mobile báo `getByRole('button', { name: 'Mở điều hướng' })` không tồn tại.
+- GREEN: sau implement và build lại, `npx playwright test e2e/shared-layout.spec.ts` EXIT=0, 28 passed trên cả hai project chromium và pixel7 (26 test cũ và mới trước khi thêm regression test query).
+- Bộ check ghi bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`: `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+- E2E mới kiểm tra sidebar `w-72` ở x=0, các link xếp dọc, `aria-current="page"` trên đúng link, màu chữ active/inactive tính từ computed style, nội dung bị đẩy sang phải từ 288px; ở 412x839 kiểm tra không tràn ngang, mở drawer, backdrop "Đóng điều hướng", Escape đóng và trả focus về nút "Mở điều hướng".
+- Regression test bổ sung: chuyển từ `/teacher/exams` sang `/teacher/exams?mode=create` bằng client navigation thì `aria-current` chuyển sang link "Tạo đề thi".
+
+### AI sai ở đâu
+
+- Đặt màu chữ active và inactive trong hai class Tailwind xung đột (`text-[var(--color-surface)]` và `text-[var(--color-primary)]`); E2E đọc computed style báo active vẫn là `rgb(255, 255, 255)`. Sửa bằng class có điều kiện: chỉ thêm một trong hai class tùy trạng thái.
+- Kiểm tra vị trí drawer ngay sau khi click nên gặp transition 200ms, nhận `x=-4.817739` thay vì 0. Sửa bằng `expect.poll` cho cả lúc mở và lúc đóng.
+- Dùng `setState` trong `useEffect` để đọc `window.location.search`; `npm run lint` EXIT=1 với `react-hooks/set-state-in-effect`. Đổi sang `useSyncExternalStore` với subscription rỗng thì lint sạch, nhưng tự review bằng test tạm thời chứng minh điều hướng chỉ đổi query không cập nhật `aria-current`. Cuối cùng đổi sang `useSearchParams()` của Next; build vẫn EXIT=0 và test tạm thời chuyển thành regression test chính thức.
+- Dùng `-g "fixed sidebar|mobile drawer"` và `-g "mobile drawer"` nhưng Playwright grep tách theo khoảng trắng nên chạy cả test không liên quan; chuyển sang chạy toàn bộ file spec để có bằng chứng đầy đủ.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review chính thức nào trong task này (parent cấm spawn subagent, kể cả reviewer); đây là tự review diff, ghi ngay tại entry này như Task 1.
+- Accepted: thêm regression test cho active link theo query; dùng `expect.poll` cho drawer có transition; tách class màu theo trạng thái active; thay `useSyncExternalStore` bằng `useSearchParams`.
+- Rejected: giữ `useSyncExternalStore` với subscription rỗng (bị stale khi chỉ đổi query, đã có test chứng minh); thêm file review riêng với Head là working tree (vi phạm quy tắc ghi SHA chính xác, và chưa có round review bằng skill).
+
+### Limitations
+
+- Không dọn `.next` rồi `npm ci` vì dev server đang chạy trên cổng 3000 và brief cấm dừng; E2E chạy trên production build vừa tạo. Parent nên chạy lại bộ check từ trạng thái sạch trước khi mở PR.
+- Chưa áp dụng `PageHeader`, `SectionCard`, `StatusBadge` vào trang admin/giáo viên; đúng phạm vi Task 2, Task 3 sẽ làm.
+- Môi trường có sẵn `FORCE_COLOR` nên Playwright in cảnh báo `NO_COLOR` bị bỏ qua; runner `spawnSync` đã gửi `NO_COLOR=1` và xóa biến `FORCE_COLOR` cho các lệnh do task này chạy.
+
+---
+
+## 2026-11-30 15:40:06 +07:00 - Task 1: component dùng chung cho redesign admin và giáo viên
+
+### Prompt nguyên văn đã dùng
+
+> You are a subagent spawned by another session.
+> You are implementing Task 1: shared page primitives for the admin/teacher redesign.
+>
+> ## Task Description
+>
+> Read your task brief first — it is your requirements, with the exact values to use verbatim:
+> `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-1-brief.md`
+> Design doc: `D:\thuc tap\test-site\docs\superpowers\specs\2026-11-30-admin-teacher-antjewelry-design.md`
+>
+> ## Context
+>
+> Branch `design/admin-teacher-antjewelry` created from `origin/main` after PR #20 was merged. These three components will be consumed later by admin and teacher pages. The repo already has `src/features/shared/components/ui.ts` with class tokens; import from there where useful. A `next dev` server is running on 3000 — do NOT stop it.
+>
+> ## Global constraints
+>
+> - Work from `D:\thuc tap\test-site`; no work on `main`; do NOT push, PR or merge.
+> - No `#hex` in `.tsx`; colors only via `var(--color-*)`.
+> - Vietnamese and English letters only; `check:language` clean.
+> - Keep a11y: semantic `h1`/`h2`, `role` where needed, text labels with colour, no icon-only meaning.
+> - Do not change existing pages in this task (Task 3 will consume these).
+> - Output via Node `spawnSync`, UTF-8, `NO_COLOR=1`, with `EXIT=`.
+>
+> ## Your job
+>
+> 1. Write a failing unit test first for the three components, run it to see it fail, implement, then run it to pass. Record RED/GREEN.
+> 2. Create `PageHeader.tsx`, `SectionCard.tsx`, `StatusBadge.tsx` with exactly the interfaces in the brief. Use `font-mono uppercase tracking-[0.08em]` for headings, `rounded-lg` for the section, token-based badge tones with text.
+> 3. Verify with `npm test`, `lint`, `typecheck`, `format:check`, `check:language`; commit with a Conventional Commits message.
+> 4. Self-review your own diff and fix issues before reporting.
+>
+> ## You do not dispatch subagents
+>
+> Do all work yourself. Never spawn a subagent, especially not a reviewer.
+>
+> ## When in over your head
+>
+> STOP and report BLOCKED or NEEDS_CONTEXT with specifics.
+>
+> ## Report
+>
+> Write your full report to `D:\thuc tap\test-site\.superpowers\sdd\2026-11-30-admin-teacher-antjewelry\task-1-report.md`. Reply with ONLY: Status, commits, one-line test summary, concerns, report path. Under 15 lines.
+
+### Đã tự kiểm chứng
+
+- RED: chạy unit test khi ba component chưa tồn tại, `npm test` EXIT=1, `FAIL ... Cannot find package '@/features/shared/components/PageHeader'`.
+- GREEN: sau khi implement, `npm test` EXIT=0 (5 file, 22 test), `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0. Mọi output được chụp bằng Node `spawnSync` với `encoding: 'utf8'`, `NO_COLOR=1`.
+- Kiểm tra bằng `renderToStaticMarkup`: `PageHeader` có `h1` với `font-mono uppercase tracking-[0.08em] text-2xl`, mô tả và actions; `SectionCard` có `section rounded-lg border-[var(--color-border)]` với `h2` và meta; `StatusBadge` có pill `rounded-full px-2 py-1 text-xs`, bốn tone cho bốn token khác nhau và luôn có chữ đi kèm.
+- Tự review diff: khớp đúng ba interface trong brief, không dùng hex trong `.tsx`, không đổi page/page logic nào khác.
+
+### AI sai ở đâu
+
+- Ban đầu chuyển `children` thành đối số thứ ba của `createElement` để tránh `react/no-children-prop`; React 19 lại yêu cầu `children` nằm trong props → `typecheck` EXIT=2 với ba lỗi TS2769. Sửa bằng cách đưa `children` trở lại props và chèn `eslint-disable-next-line react/no-children-prop` có chủ đích.
+- Bước đầu đặt comment disable ngay trước dòng `children:`; rule báo lỗi tại dòng `createElement`, nên kết quả là 3 error + 3 warning unused directive (`lint` EXIT=1). Đã chuyển comment lên đúng dòng gọi, `lint` EXIT=0.
+- Trong lúc sửa type của vòng lặp tone, từng viết `Record<keyof typeof toneLabels, string>` nhưng `toneLabels` không tồn tại; đổi thành `type Tone = keyof typeof tones` trước khi chạy lại check.
+
+### Findings từ tự review và quyết định
+
+- Không chạy skill review riêng trong task này (parent cấm spawn subagent, kể cả reviewer); đây là tự review diff, không phải một round review chính thức.
+- Accepted: đưa eslint-disable sát dòng `createElement` để vừa thỏa rule lint vừa thỏa kiểu React 19; format lại `PageHeader.tsx` bằng Prettier.
+- Rejected: ý định đổi `vitest.config.ts` để nhận `.test.tsx` (không cần thiết, test `.ts` với `createElement` đã đủ); ý định thêm class token mới vào `ui.ts` (sẽ phá test có sẵn kỳ vọng đúng mười export).
+
+### Limitations
+
+- Không chạy `npm run build` và `npm run test:e2e`: task brief chỉ yêu cầu năm lệnh trên, và `next build` ghi đè `.next` khiến `next dev` đang chạy trên cổng 3000 nhiều khả năng bị gián đoạn.
+- Chưa áp dụng ba component vào trang nào; đúng phạm vi Task 1, Task 3 sẽ consume.
 
 ---
 

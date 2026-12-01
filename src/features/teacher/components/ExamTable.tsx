@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { DataTable } from '@/features/shared/components/DataTable';
+import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
 import { getExamStatusConfig } from '@/constants/statuses';
@@ -39,11 +40,15 @@ export function ExamTable({
       {exam.title}
     </Link>
   );
-  const status = (exam: ExamDetail) => getExamStatusConfig(exam.status === 'open').label;
+  const status = (exam: ExamDetail) => {
+    const config = getExamStatusConfig(exam.status === 'open');
+    return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
+  };
 
   return (
     <DataTable
       title="Danh sách đề thi"
+      sectionTitle="Bảng đề thi"
       actions={
         <Link
           href="/teacher/exams?mode=create"
@@ -66,9 +71,9 @@ export function ExamTable({
         <>
           {titleLink(exam)}
           <p className={cell}>
-            {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút ·{' '}
-            {status(exam)}
+            {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút
           </p>
+          {status(exam)}
         </>
       )}
       view={view}
