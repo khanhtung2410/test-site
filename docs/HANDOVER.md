@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-11-30
-> **Trạng thái:** Mốc 1 — tài liệu thiết kế. Đã có scaffold, mock UI cho 3 vai trò, bộ test tối thiểu và hai workflow CI/deploy trên nhánh phát triển; chưa có Prisma, authentication hay scoring. Workflow CI đã có run `46122988347` pass bốn job; workflow deploy chưa chạy trên GitHub.
+> **Cập nhật lần cuối:** 2026-12-01
+> **Trạng thái:** Mốc 1 — tài liệu thiết kế. Đã có scaffold, mock UI cho 3 vai trò, bộ test, hai workflow CI/deploy và nền tảng dữ liệu Prisma 7 + PostgreSQL (schema, migration, ba database local, seed demo, `/api/health`) trên nhánh phát triển; **chưa có authentication**, **chưa nối trang nào vào Prisma** và chưa có scoring. Workflow CI đã có run `46122988347` pass bốn job; workflow deploy chưa chạy trên GitHub.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaffold Next.js 16.4.6 kèm script `typecheck`, `format:check`, `check:language`, mock UI click-through cho học viên, giáo viên, admin, bộ test Vitest/Playwright tối thiểu và hai workflow `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` (trên nhánh phát triển). Prisma, authentication và scoring là kế hoạch giai đoạn 2; Mốc 2 theo đề là demo làm bài. CI đã có run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; deploy chưa có run.
+Repo có bộ tài liệu thiết kế cho site thi trắc nghiệm online, scaffold Next.js 16.4.6 kèm script `typecheck`, `format:check`, `check:language`, mock UI click-through cho học viên, giáo viên, admin, bộ test Vitest/Playwright và hai workflow `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` (trên nhánh phát triển). Nền tảng dữ liệu Prisma 7 + PostgreSQL 17 cũng đã có: `prisma/schema.prisma` 12 model, migration `20261201034417_init`, ba database local, seed demo và route `/api/health`; UI vẫn đọc mock, chưa có authentication và chưa có scoring. Mốc 2 theo đề là demo làm bài. CI đã có run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; deploy chưa có run.
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -42,7 +42,10 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Quy tắc agent | [`../AGENTS.md`](../AGENTS.md) | Superpowers, TDD, bằng chứng, ngôn ngữ |
 | README | [`../README.md`](../README.md) | Tổng quan, chạy local, scripts, cấu trúc |
 | Nhật ký AI | [`../AI_LOG.md`](../AI_LOG.md) | Các entry theo yêu cầu, có prompt nguyên văn và bằng chứng |
-| Mock UI | `src/app/(auth)`, `(student)`, `(teacher)`, `(admin)` | Trang click-through bằng mock data; không auth/Prisma/scoring |
+| Mock UI | `src/app/(auth)`, `(student)`, `(teacher)`, `(admin)` | Trang click-through bằng mock data; không auth/scoring, chưa đọc Prisma |
+| Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
+| Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 12 model, 3 enum; seed demo idempotent; ba database local |
+| Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Test tối thiểu | `src/**/*.test.ts`, `e2e/*.spec.ts` | Vitest và Playwright route smoke, không cần database |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
@@ -53,14 +56,16 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 ### 3.1. Giai đoạn 2 — Nền tảng
 
-- [x] Cài Vitest và Playwright; Prettier đã có. Còn lại Prisma 7, PostgreSQL 16, Zod, bcryptjs, jose.
-- [ ] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo.
-- [ ] Docker Compose cho PostgreSQL local/test/e2e.
+- [x] Cài Vitest và Playwright; Prettier đã có.
+- [x] Prisma 7.10.1 + `@prisma/adapter-pg`, PostgreSQL 17 local, bcryptjs (seed), dotenv.
+- [x] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo — migration `20261201034417_init` đã áp cho `exam_dev`, `exam_test`, `exam_e2e`.
+- [ ] Docker Compose cho PostgreSQL local/test/e2e — hiện dùng PostgreSQL cài sẵn và script `npm run db:create`.
 - [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28; run `46122988347` pass cả bốn job (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`). Job `lighthouse` còn lại ở giai đoạn 5.
 - [x] Branch protection trên `main` — cấu hình hiện vẫn là 1 approval, `enforce_admins=true`; required checks `static`, `test`, `build`, `e2e` với `strict=true` đã active từ 2026-11-28. PR #7–#14 được merge với 0 review bằng quyền admin của tác giả; PR #19 cũng được merge bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`. Required checks vẫn được enforce (bốn job của run `46122988347` pass), và protection được khôi phục `approvals=1`, `contexts=["static","test","build","e2e"]`, `strict=true`. Đây là ngoại lệ đã xảy ra, không phải trạng thái "không thể merge"; xem [`DEPLOY.md`](DEPLOY.md) mục 4 và [`2026-11-28-ci-deployment.md`](reviews/2026-11-28-ci-deployment.md).
 - [ ] Authentication: session JWT, cookie, rate limit, logout.
 - [ ] Phân quyền: `requireRole`, `assertOwn*`, 404.
 - [ ] Admin quản lý tài khoản; chặn admin cuối cùng bị khóa/hạ vai trò.
+- [ ] Nối query/action vào Prisma cho từng trang — chỉ làm sau khi có authentication, vì nối trước sẽ vi phạm K8 (phân quyền server-side).
 
 ### 3.2. Giai đoạn 3 — Làm bài
 
@@ -82,7 +87,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 - [ ] Lighthouse CI đạt ngưỡng.
 - [ ] a11y: axe 0 serious/critical; bàn phím; 360 px.
 - [x] `deploy.yml` — đã có workflow; deploy production, smoke test và link run vẫn chưa kiểm chứng vì thiếu secret và Vercel project.
-- [ ] Tài khoản demo 3 vai trò; video demo ≤ 3 phút.
+- [ ] Tài khoản demo 3 vai trò — seed đã tạo `admin`/`teacher`/`student`, nhưng chưa có trang đăng nhập thật; video demo ≤ 3 phút.
 - [ ] Cập nhật `HANDOVER.md` cuối cùng.
 
 ### 3.5. Should (sau Must)
@@ -128,6 +133,7 @@ Ngoài ra:
 | Mất đáp án khi mạng yếu | Cao | Lưu ngay, upsert, retry, chỉ báo câu chưa lưu, E2E offline |
 | Lệch giờ server/client | Trung bình | Chỉ server quyết định; đồng bộ lại khi focus |
 | Migration production làm hỏng dữ liệu | Trung bình | Migration tương thích ngược; gate duyệt; backup trước |
+| Clone mới quên `npm run db:generate` | Trung bình | Client sinh vào `src/generated/prisma` (gitignore); README/DEPLOY ghi rõ thứ tự; CI có bước generate |
 | Quá 12 PR | Trung bình | Gộp việc nhỏ; không làm Should trước Must |
 | Thiếu bằng chứng khi báo cáo | Trung bình | Quy tắc "output trước, kết luận sau" trong AGENTS và CONTRIBUTING |
 | Vercel Cron cần gói trả phí | Thấp | MVP dùng lazy sweep |
