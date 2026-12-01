@@ -1,11 +1,41 @@
 import { expect, test } from '@playwright/test';
 
-test('/teacher/questions shows the shared teacher navigation', async ({ page }) => {
+test('body dùng Source Sans 3 và heading dùng Lexend', async ({ page }) => {
   await page.goto('/teacher/questions');
+
+  const bodyFont = await page
+    .locator('body')
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(bodyFont).toContain('Source Sans 3');
+
+  const headingFont = await page
+    .locator('h1')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(headingFont).toContain('Lexend');
+
+  const navFont = await page
+    .locator('nav')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(navFont).toContain('Lexend');
+
+  const buttonFont = await page
+    .locator('nav[aria-label="Chuyển đổi vai trò"] button')
+    .first()
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(buttonFont).toContain('Lexend');
+});
+
+test('/teacher/questions shows the shared teacher navigation', async ({ page }) => {
+  const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
+  await page.goto('/teacher/questions');
+  if (isMobile) await page.getByRole('button', { name: 'Mở điều hướng' }).click();
 
   const navigation = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
   await expect(navigation.getByRole('link', { name: 'Ngân hàng câu hỏi' })).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'Danh sách đề thi' })).toBeVisible();
+  if (isMobile) await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
   await expect(
     page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
@@ -13,10 +43,13 @@ test('/teacher/questions shows the shared teacher navigation', async ({ page }) 
 });
 
 test('/admin/users shows the shared admin navigation', async ({ page }) => {
+  const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
   await page.goto('/admin/users');
+  if (isMobile) await page.getByRole('button', { name: 'Mở điều hướng' }).click();
 
   const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
   await expect(navigation.getByRole('link', { name: 'Người dùng' })).toBeVisible();
+  if (isMobile) await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeVisible();
   await expect(
     page.locator('nav[aria-label="Chuyển đổi vai trò"] button[aria-current="page"]'),
@@ -38,6 +71,10 @@ test('/admin/users?state=empty shows the empty status', async ({ page }) => {
 
   const status = page.getByRole('status').filter({ hasText: 'Chưa có người dùng' });
   await expect(status).toBeVisible();
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator(':scope > div.p-4')).toHaveCount(0);
+  await expect(section.locator(':scope > p.p-4')).toHaveCount(1);
 });
 
 test('/admin/users?state=error shows the error alert', async ({ page }) => {
@@ -45,6 +82,57 @@ test('/admin/users?state=error shows the error alert', async ({ page }) => {
 
   const alert = page.getByRole('alert').filter({ hasText: 'Không tải được dữ liệu' });
   await expect(alert).toBeVisible();
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator(':scope > div.p-4')).toHaveCount(0);
+  await expect(section.locator(':scope > p.p-4')).toHaveCount(1);
+});
+
+test('/admin/users?state=empty keeps the query-less nav link active', async ({ page }) => {
+  await page.goto('/admin/users?state=empty');
+  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+
+  await page.goto('/admin/users?state=error');
+  await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+});
+
+test('drawer closes and drops dialog semantics when the viewport reaches lg', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const openButton = page.locator('button[aria-label="Mở điều hướng"]');
+  const sidebar = page.locator('aside#app-sidebar');
+  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  await openButton.click();
+  await expect(sidebar).toHaveAttribute('role', 'dialog');
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar).not.toHaveAttribute('role', 'dialog');
+  await expect(sidebar).not.toHaveAttribute('aria-modal', 'true');
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toHaveCount(0);
+  await nav.getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link').first()).not.toBeFocused();
+});
+
+test('drawer link click returns focus to the open button', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/teacher/questions');
+
+  const openButton = page.locator('button[aria-label="Mở điều hướng"]');
+  await openButton.click();
+  const nav = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
+  await nav.getByRole('link', { name: 'Danh sách đề thi' }).click();
+
+  await expect(page).toHaveURL(/\/teacher\/exams$/);
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(openButton).toBeFocused();
 });
 
 test('/attempts/a-1 navigator keeps answer status without a visual check mark', async ({
@@ -244,4 +332,343 @@ test('/attempts/e-1 question sheet works at Pixel 7 width', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Đóng danh sách câu' }).click();
   await expect(navigator).toBeHidden();
+});
+
+test('/admin/users desktop uses a fixed sidebar with an active link', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin/users');
+
+  const sidebar = page.locator('aside#app-sidebar');
+  await expect(sidebar).toBeVisible();
+  const sidebarBox = await sidebar.boundingBox();
+  expect(sidebarBox, 'sidebar has a bounding box').not.toBeNull();
+  expect(sidebarBox!.x, 'sidebar sits at the left edge').toBe(0);
+  expect(sidebarBox!.width, 'sidebar uses w-72').toBe(288);
+
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
+  await expect(navigation.getByRole('link', { name: 'Người dùng' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  const linkBoxes = await navigation
+    .getByRole('link')
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+  expect(linkBoxes.length).toBeGreaterThan(1);
+  for (let index = 1; index < linkBoxes.length; index += 1) {
+    expect(linkBoxes[index]!.x, 'sidebar links stay stacked, not horizontal').toBe(linkBoxes[0]!.x);
+    expect(linkBoxes[index]!.y, 'sidebar links keep a vertical order').toBeGreaterThan(
+      linkBoxes[index - 1]!.y,
+    );
+  }
+
+  const linkColors = await navigation
+    .getByRole('link')
+    .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color));
+  expect(linkColors[0], 'active link uses primary text on surface').toBe('rgb(124, 58, 237)');
+  expect(linkColors[1], 'inactive link uses light text on the dark sidebar').toBe(
+    'rgb(255, 255, 255)',
+  );
+
+  const activeLink = navigation.getByRole('link', { name: 'Người dùng' });
+  await activeLink.hover();
+  const hoverStyle = await activeLink.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const channels = (value: string) => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const luminance = (value: string) => {
+      const [red, green, blue] = channels(value);
+      const linear = [red ?? 0, green ?? 0, blue ?? 0].map((channel) => {
+        const scaled = channel / 255;
+        return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+    };
+    const foreground = luminance(style.color);
+    const background = luminance(style.backgroundColor);
+    return {
+      color: style.color,
+      background: style.backgroundColor,
+      contrast:
+        (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05),
+    };
+  });
+  expect(hoverStyle.background, 'active hover never uses primary-hover').not.toBe(
+    'rgb(109, 40, 217)',
+  );
+  expect(hoverStyle.color, 'active hover keeps primary text').toBe('rgb(124, 58, 237)');
+  expect(hoverStyle.contrast, 'active hover contrast >= 4.5:1').toBeGreaterThanOrEqual(4.5);
+
+  const mainBox = await page.locator('main').boundingBox();
+  expect(mainBox, 'main content has a bounding box').not.toBeNull();
+  expect(mainBox!.x, 'content is offset by lg:pl-72').toBeGreaterThanOrEqual(288);
+});
+
+test('/admin/users mobile drawer opens, closes and restores focus', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `document scrollWidth=${overflow.scrollWidth} must be <= innerWidth=${overflow.innerWidth}`,
+  ).toBeLessThanOrEqual(overflow.innerWidth);
+
+  const openButton = page.getByRole('button', { name: 'Mở điều hướng' });
+  const sidebar = page.locator('aside#app-sidebar');
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
+  await expect(openButton).toBeVisible();
+  await expect(openButton).toHaveAttribute('aria-controls', 'app-sidebar');
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar, 'closed drawer is hidden from the accessibility tree').toBeHidden();
+  await expect(navigation.getByRole('link')).toHaveCount(0);
+
+  await openButton.click();
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'true');
+  await expect(sidebar).toBeVisible();
+  await expect.poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toBeVisible();
+  await expect(sidebar).toHaveAttribute('role', 'dialog');
+  await expect(sidebar).toHaveAttribute('aria-modal', 'true');
+  await expect(navigation.getByRole('link').first()).toBeFocused();
+  await expect(openButton).not.toBeFocused();
+
+  await navigation.getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(navigation.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link').last()).toBeFocused();
+
+  const openOverflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(openOverflow.scrollWidth).toBeLessThanOrEqual(openOverflow.innerWidth);
+
+  await page.keyboard.press('Escape');
+
+  await expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(openButton).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Đóng điều hướng' })).toHaveCount(0);
+  await expect(sidebar).toBeHidden();
+  await expect(navigation.getByRole('link')).toHaveCount(0);
+  await expect
+    .poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().x))
+    .toBeLessThan(0);
+});
+
+test('/teacher/exams marks the query link active after client navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/teacher/exams');
+  const nav = page.getByRole('navigation', { name: 'Điều hướng giáo viên' });
+  await expect(nav.getByRole('link', { name: 'Danh sách đề thi' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+  await nav.getByRole('link', { name: 'Tạo đề thi' }).click();
+  await expect(page).toHaveURL(/mode=create/);
+  await expect(nav.getByRole('link', { name: 'Tạo đề thi' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+});
+
+test('/admin/users uses one uppercase h1 and a named table section with badges', async ({
+  page,
+}) => {
+  await page.goto('/admin/users');
+
+  const heading = page.getByRole('heading', { level: 1, name: 'Người dùng', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  const headingStyle = await heading.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { transform: style.textTransform, font: style.fontFamily };
+  });
+  expect(headingStyle.transform, 'page title is uppercase').toBe('uppercase');
+  expect(headingStyle.font, 'page title uses Lexend').toMatch(/Lexend/i);
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: 'Bảng người dùng' })).toBeVisible();
+  await expect(section.locator('table')).toHaveCount(1);
+  const isMobile = (page.viewportSize()?.width ?? 0) < 768;
+  if (isMobile) {
+    await expect(section.locator('ul > li').first()).toBeVisible();
+  } else {
+    await expect(section.getByRole('table')).toBeVisible();
+  }
+
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đang dùng' }).count(),
+    'active status uses a badge with text',
+  ).toBeGreaterThan(0);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đã khóa' }).count(),
+    'locked status uses a badge with text',
+  ).toBeGreaterThan(0);
+});
+
+test('/teacher/questions uses one uppercase h1 and a named table section with badges', async ({
+  page,
+}) => {
+  await page.goto('/teacher/questions');
+
+  const heading = page.getByRole('heading', {
+    level: 1,
+    name: 'Ngân hàng câu hỏi',
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  const transform = await heading.evaluate((node) => getComputedStyle(node).textTransform);
+  expect(transform, 'page title is uppercase').toBe('uppercase');
+
+  const section = page.getByRole('region', { name: 'Bảng câu hỏi' });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: 'Bảng câu hỏi' })).toBeVisible();
+  await expect(section.locator('table')).toHaveCount(1);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đang dùng' }).count(),
+    'active status uses a badge with text',
+  ).toBeGreaterThan(0);
+  expect(
+    await section.locator('span.rounded-full').filter({ hasText: 'Đã lưu trữ' }).count(),
+    'archived status uses a badge with text',
+  ).toBeGreaterThan(0);
+});
+
+test('/teacher/exams?mode=create exposes VR-06 and VR-07 input bounds', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+
+  const duration = page.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  const attempts = page.getByRole('spinbutton', { name: 'Số lượt tối đa' });
+  await expect(duration).toHaveAttribute('min', '1');
+  await expect(duration).toHaveAttribute('max', '480');
+  await expect(attempts).toHaveAttribute('min', '1');
+  await expect(attempts).toHaveAttribute('max', '10');
+});
+
+test('/teacher/exams?mode=create keeps the title required', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Tên đề thi' })).toBeVisible();
+  await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+});
+
+test('/teacher/exams?mode=create rejects a duration outside 1-480', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  const duration = page.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+
+  for (const value of ['0', '-1', '481']) {
+    await duration.fill(value);
+    await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Thời lượng' })).toBeVisible();
+    await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+  }
+});
+
+test('/teacher/exams?mode=create rejects attempts outside 1-10', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  const attempts = page.getByRole('spinbutton', { name: 'Số lượt tối đa' });
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+
+  for (const value of ['0', '11']) {
+    await attempts.fill(value);
+    await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Số lượt tối đa' })).toBeVisible();
+    await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+  }
+});
+
+test('/teacher/exams?mode=create marks both time inputs invalid when one is missing', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2026-12-01T10:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Cần nhập cả thời gian mở và đóng' });
+  await expect(alert).toBeVisible();
+  for (const input of [page.getByLabel('Mở lúc'), page.getByLabel('Đóng lúc')]) {
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAttribute('aria-describedby', 'time-error');
+  }
+  expect(await alert.evaluate((node) => node.parentElement?.tagName)).not.toBe('LABEL');
+  await expect(
+    page.locator('label').filter({ hasText: 'Cần nhập cả thời gian mở và đóng' }),
+  ).toHaveCount(0);
+});
+
+test('/teacher/exams?mode=create rejects closesAt not after opensAt', async ({ page }) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2026-12-02T10:00');
+  await page.getByLabel('Đóng lúc').fill('2026-12-01T10:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toBeVisible();
+  await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
+});
+
+test('/teacher/exams?mode=create accepts a past opensAt with a later closesAt', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
+  await page.getByLabel('Đóng lúc').fill('2026-12-31T17:00');
+
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+
+  await expect(page.getByText(/Đã tạo đề thi \(mô phỏng\)/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'phải là số nguyên' })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toHaveCount(0);
+});
+
+test('/admin/users switches between mobile cards and desktop table at md', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/admin/users');
+
+  const section = page.getByRole('region', { name: 'Bảng người dùng' });
+  await expect(section.locator('table')).toHaveCount(1);
+  await expect(section.locator('table')).toBeHidden();
+  await expect(section.locator('ul')).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(section.locator('table')).toBeVisible();
+  await expect(section.locator('ul')).toBeHidden();
+});
+
+test('/teacher/exams?mode=create keeps question checkboxes centered and unshrunk', async ({
+  page,
+}) => {
+  await page.goto('/teacher/exams?mode=create');
+
+  const checkbox = page.getByRole('checkbox').first();
+  const label = page.locator('label').filter({ has: checkbox }).first();
+  const align = await label.evaluate((node) => getComputedStyle(node).alignItems);
+  const box = await checkbox.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      shrink: style.flexShrink,
+      width: node.getBoundingClientRect().width,
+      height: node.getBoundingClientRect().height,
+    };
+  });
+
+  expect(align).toBe('center');
+  expect(box.shrink).toBe('0');
+  expect(box.width).toBeGreaterThanOrEqual(20);
+  expect(box.height).toBeGreaterThanOrEqual(20);
 });

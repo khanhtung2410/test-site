@@ -20,7 +20,7 @@ Mobile Pixel 7: web mở danh sách câu bằng nút "Câu" trên header (bottom
 
 - Sidebar desktop có timer card, tiến độ, bộ đếm đã trả lời, dòng hướng dẫn và nút "Nộp bài".
 - Nút số câu bo ~8px nhưng vẫn giữ lưới `minmax(44px, 1fr)` nên không tràn/chồng.
-- E2E chạy ở 2 viewport: desktop 1440×900 và Pixel 7 412×915.
+- E2E chạy ở 2 viewport: desktop 1440×900 và Pixel 7 412×839 (theo `devices['Pixel 7']`).
 
 ## 3. Không làm
 

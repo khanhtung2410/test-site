@@ -48,7 +48,7 @@ Kế hoạch cấu hình trong `next.config.ts`:
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - Cookie phiên: `httpOnly`, `secure` (production), `sameSite=lax`, `path=/`, 12 giờ.
 
-CSP đầy đủ chưa đặt trong MVP vì Next.js cần nonce cho inline script; nếu thêm, làm ở PR riêng, bật report-only trước rồi mới chặn.
+CSP đầy đủ chưa đặt trong MVP vì Next.js cần nonce cho inline script; nếu thêm, làm ở PR riêng, bật report-only trước rồi mới chặn. Khi bật, phải cho phép `style-src https://fonts.googleapis.com` (Google Fonts `@import` trong `globals.css`) và `font-src https://fonts.gstatic.com`; thiếu một trong hai thì font tự rơi về fallback system mà không có lỗi hiển thị.
 
 ### 2.3. Validate và render
 

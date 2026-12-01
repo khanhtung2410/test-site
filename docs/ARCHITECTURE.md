@@ -55,7 +55,7 @@ flowchart LR
 | Next.js | 16.4.6 | App Router; đọc hướng dẫn trong `node_modules/next/dist/docs/` trước khi viết code |
 | React | 19.3.1 | Server Components mặc định |
 | TypeScript | 5.x, strict | `tsconfig.json`; script `typecheck` |
-| Tailwind CSS | 4.3.3 | Mobile-first; `src/app/globals.css` chỉ giữ import Tailwind và nền/chữ tối thiểu, không font Geist; design token xem `MOCKUPS.md` |
+| Tailwind CSS | 4.3.5 | Mobile-first; `src/app/globals.css` giữ import Tailwind, Google Fonts `@import` runtime cho Lexend/Source Sans 3, token font `--font-heading`/`--font-body` và nền/chữ tối thiểu; không font Geist; design token xem `MOCKUPS.md` |
 | ESLint | 9.x | `eslint-config-next`; major được `ignore` trong Dependabot tới khi có CI |
 | Prettier | 3.x | `format` và `format:check`; cấu hình trong `.prettierrc` |
 
