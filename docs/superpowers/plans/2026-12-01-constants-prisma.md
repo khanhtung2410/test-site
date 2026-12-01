@@ -842,7 +842,7 @@ Tự review phần conflict-resolved consumers, dependency override và tài li�
 
 Entry mới gồm prompt split nguyên văn, phần đã tự kiểm chứng, **"AI sai ở đâu"** với ví dụ cụ thể về conflict khi cherry-pick và audit dependency, findings Accepted/Rejected kèm PR hoặc nhánh follow-up, giới hạn, link tới review file. Không lặp lại các ví dụ `export const dynamic` và `"type": "module"` vì chúng thuộc entry của PR #21.
 
-- [ ] **Step 4: Mở PR constants và Prisma thay cho phần tương ứng của PR #21**
+- [x] **Step 4: Mở PR constants và Prisma thay cho phần tương ứng của PR #21**
 
 ```bash
 git push -u origin feature/constants-prisma-foundation
@@ -853,7 +853,9 @@ Body phải chứa toàn bộ output của Step 1 (mỗi lệnh kèm `EXIT=`), �
 
 Sau khi cả PR UI và PR constants/Prisma đã mở, đóng PR #21 với ghi chú liên kết hai PR thay thế; không xóa nhánh remote.
 
-- [ ] **Step 5: Báo lại người dùng**
+Đã mở PR #23, cập nhật body PR #22 để liên kết PR #23, đóng PR #21, rồi merge PR #22 theo ủy quyền người dùng. Chi tiết merge và khôi phục branch protection được ghi trong `AI_LOG.md`; PR #23 được cập nhật lên main tại commit `a439505`, bốn check GitHub đều thành công, và body UTF-8 đã được đọc lại từ GitHub.
+
+- [x] **Step 5: Báo lại người dùng**
 
 Trả lời cuối cùng gồm: link hai PR thay thế, tóm tắt thay đổi, bằng chứng check, việc chưa kiểm chứng (nếu có), và xác nhận chưa tự merge.
 

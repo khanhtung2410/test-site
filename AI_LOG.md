@@ -1,3 +1,33 @@
+## 2026-12-01 — Kiểm chứng UTF-8 và hoàn tất PR #23
+
+### Prompt nguyên văn đã dùng
+
+> D?n output ??y ?? c?a c?c l?nh d??i ??y v??o code block (kh?ng ch? ghi "pass"):
+> this is in pr body, make sure pr read utf8
+
+### Đã tự kiểm chứng
+
+- Cập nhật body PR #23 từ file UTF-8, đọc lại nội dung trên GitHub bằng `gh pr view`; chuỗi tiếng Việt mong đợi có trong body, không có replacement character hoặc chuỗi `D?n output`.
+- Regex kiểm tra ban đầu báo lỗi giả vì dấu `?` trong route query của test E2E khớp pattern mojibake. Đổi sang kiểm tra chuỗi tiếng Việt cụ thể và U+FFFD.
+- PR #23 vẫn mở tại head `a439505a56899acf6b390ab24806ed7d50da52b1`; các check GitHub `static`, `test`, `build`, `e2e` đều thành công: https://github.com/khanhtung2410/test-site/actions/runs/46609162234.
+- Tự review merge conflict-resolution; không có finding mới ngoài checklist. Full clean-check output đã được đính kèm trong body PR #23.
+- PR #22 đã merge theo ủy quyền người dùng; branch protection yêu cầu một approval đã được khôi phục. PR #23 chưa merge.
+
+### AI sai ở đâu
+
+- Regex đầu tiên coi dấu hỏi trong URL query như mojibake, dẫn đến validation fail dù file body là UTF-8 hợp lệ. Xác minh lại bằng chuỗi UTF-8 chính xác và kiểm tra replacement character trước khi cập nhật PR.
+- Entry trước ghi CI PR #23 đang chạy; GitHub xác nhận cả bốn check đã hoàn tất thành công, nên trạng thái được cập nhật theo bằng chứng mới.
+
+### Findings từ review và quyết định
+
+- Lượt self-review merge resolution không thêm finding mới. Theo yêu cầu người dùng, không giữ báo cáo review riêng cho vòng recheck này.
+
+### Limitations
+
+- Chưa chạy migration và seed integration trên PostgreSQL thật.
+- PR #23 vẫn cần review GitHub; không tự merge.
+
+---
 ## 2026-12-01 — Merge PR UI và cập nhật nhánh constants
 
 ### Prompt nguyên văn đã dùng
@@ -13,7 +43,7 @@
 - PR #22 có `static`, `test`, `build`, `e2e` thành công nhưng GitHub chặn merge vì thiếu một approval. Người dùng xác nhận cho phép override review requirement và merge.
 - `gh pr merge --admin` bị GitHub từ chối vì thiếu approval. Tôi tạm đổi required approval count từ 1 xuống 0, merge squash PR #22 tại `f5ac1b6ebc35ab2955970ed6bf7cfdc171f3280d`, rồi khôi phục approval count về 1. Actor GitHub: `khanhtung2410`. Không thay đổi required status checks.
 - Đóng PR #21 sau khi PR #22 và #23 đã mở, kèm liên kết thay thế; không xóa nhánh remote.
-- Merge `origin/main` mới vào nhánh PR #23 làm lộ conflict ở AI log và sáu consumer. Đang giữ component layout từ PR #22 và áp shared constants cho role/status/type; review sau merge và kiểm chứng cuối sẽ được ghi tại review file mới.
+- Merge `origin/main` sau PR #22 làm lộ conflict ở AI log và sáu consumer. Giữ component layout từ PR #22, áp shared constants cho role/status/type; đã push merge resolution `a439505` lên PR #23 và CI đang chạy.
 - Không chuyển workspace sang D:; ổ C: còn chỗ trống và độ trễ đến từ npm registry. Dùng Prettier có sẵn tại checkout D: để kiểm tra các tài liệu sau khi `npm ci` bị gián đoạn.
 
 ### AI sai ở đâu
@@ -25,12 +55,12 @@
 ### Findings từ review và quyết định
 
 - Accepted theo yêu cầu người dùng: merge PR #22 sau khi tạm bỏ yêu cầu approval; protection được khôi phục ngay sau merge. Người dùng xác nhận đây là dự án một người.
-- PR #23 tiếp tục mở; cần review lại phần conflict resolution và chờ CI sau cập nhật base.
+- PR #23 tiếp tục mở; merge resolution đã được tự review, không có finding mới. GitHub xác nhận bốn check thành công tại head `a439505`.
 
 ### Limitations
 
 - Chưa có PostgreSQL thật cho migration/seed integration test.
-- PR #23 chưa được cập nhật hoặc kiểm tra lại trên GitHub sau merge PR #22.
+- PR #23 vẫn cần approval; không tự merge.
 
 ---
 ## 2026-12-01 — Tách PR constants và Prisma khỏi PR #21
@@ -45,7 +75,7 @@
 - Nhánh `feature/constants-prisma-foundation` dùng `origin/main` tại `0339e051`; phần plan, review và implementation constants/Prisma được giữ cùng nhánh.
 - Clean check đầu sau cập nhật dependency: `npm ci`, generate, lint, typecheck, unit test, format, language, build, typecheck sau build, E2E, `npm audit` và audit production đều `EXIT=0`. `npm ci` cài 549 packages trong 18 phút; toàn bộ output trong [review record](docs/reviews/2026-12-01-superpowers.md).
 - `npm audit` và `npm audit --omit=dev --audit-level=high` đều báo không có vulnerabilities sau khi override `effect` lên `3.22.1`; Prisma vẫn `7.10.1`.
-- PR #23 mở tại https://github.com/khanhtung2410/test-site/pull/23; PR #21 đã đóng. Nhánh đang merge base mới sau PR #22.
+- PR #23 mở tại https://github.com/khanhtung2410/test-site/pull/23; PR #21 đã đóng. Merge base sau PR #22 đã push ở commit `a439505`; CI mới đang chạy.
 
 ### AI sai ở đâu
 
