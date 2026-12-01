@@ -1,3 +1,6 @@
+import type { Role } from '@/constants/roles';
+import type { AttemptStatus, QuestionType } from '@/constants/statuses';
+
 export interface User {
   id: string;
   name: string;
@@ -20,7 +23,7 @@ export interface Exam {
 export interface Attempt {
   id: string;
   examId: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
+  status: AttemptStatus;
   expiresAt: string;
   serverNow: string;
   currentQuestionIndex: number;
@@ -60,7 +63,7 @@ export interface QuestionOption {
 export interface Question {
   id: string;
   prompt: string;
-  type: 'SINGLE' | 'MULTI';
+  type: QuestionType;
   points: number;
   tags: string[];
   options: QuestionOption[];
@@ -90,6 +93,6 @@ export interface UserAccount {
   id: string;
   name: string;
   username: string;
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT';
+  role: Role;
   locked: boolean;
 }
