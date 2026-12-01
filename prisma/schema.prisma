@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum QuestionType {
+  SINGLE
+  MULTI
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  name               String
+  passwordHash       String
+  role               Role     @default(STUDENT)
+  locked             Boolean  @default(false)
+  sessionVersion     Int      @default(0)
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  questions Question[]
+  exams     Exam[]
+  attempts  Attempt[]
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  username  String
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([username, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Tag {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  questions QuestionTag[]
+}
+
+model Question {
+  id         String       @id @default(cuid())
+  authorId   String
+  text       String
+  type       QuestionType
+  points     Int
+  archivedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  author           User              @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  options          QuestionOption[]
+  tags             QuestionTag[]
+  exams            ExamQuestion[]
+  attemptQuestions AttemptQuestion[]
+
+  @@index([authorId])
+}
+
+model QuestionOption {
+  id         String  @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean @default(false)
+  sortOrder  Int
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model QuestionTag {
+  questionId String
+  tagId      String
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, tagId])
+}
+
+model Exam {
+  id              String   @id @default(cuid())
+  authorId        String
+  title           String
+  durationMinutes Int
+  maxAttempts     Int
+  opensAt         DateTime
+  closesAt        DateTime
+  allowReview     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  questions ExamQuestion[]
+  attempts  Attempt[]
+
+  @@index([authorId])
+  @@index([opensAt, closesAt])
+}
+
+model ExamQuestion {
+  examId     String
+  questionId String
+  sortOrder  Int
+
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([examId, questionId])
+  @@unique([examId, sortOrder])
+}
+
+model Attempt {
+  id            String        @id @default(cuid())
+  examId        String
+  studentId     String
+  attemptNumber Int
+  status        AttemptStatus @default(IN_PROGRESS)
+  seed          String
+  startedAt     DateTime
+  expiresAt     DateTime
+  submittedAt   DateTime?
+  score         Int?
+  maxScore      Int
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  exam      Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student   User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  questions AttemptQuestion[]
+  answers   AttemptAnswer[]
+
+  @@unique([examId, studentId, attemptNumber])
+  @@index([studentId, examId])
+  @@index([status, expiresAt])
+}
+
+model AttemptQuestion {
+  id               String       @id @default(cuid())
+  attemptId        String
+  sourceQuestionId String?
+  text             String
+  type             QuestionType
+  points           Int
+  sortOrder        Int
+  awardedPoints    Int?
+  isCorrect        Boolean?
+
+  attempt Attempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  source  Question?       @relation(fields: [sourceQuestionId], references: [id], onDelete: SetNull)
+  options AttemptOption[]
+  answer  AttemptAnswer?
+
+  @@unique([attemptId, sortOrder])
+  @@index([sourceQuestionId])
+}
+
+model AttemptOption {
+  id                String  @id @default(cuid())
+  attemptQuestionId String
+  sourceOptionId    String?
+  text              String
+  isCorrect         Boolean
+  sortOrder         Int
+
+  attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptQuestionId, sortOrder])
+}
+
+model AttemptAnswer {
+  id                String   @id @default(cuid())
+  attemptId         String
+  attemptQuestionId String   @unique
+  selectedOptionIds String[]
+  savedAt           DateTime @default(now())
+
+  attempt         Attempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, attemptQuestionId])
+}
