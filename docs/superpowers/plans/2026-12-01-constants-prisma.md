@@ -825,7 +825,7 @@ git commit -m "docs(db): document prisma setup and shared constants"
 - Consumes: toàn bộ thay đổi.
 - Produces: PR constants và Prisma mở, kèm output kiểm chứng đầy đủ.
 
-- [ ] **Step 1: Chạy lại toàn bộ check từ trạng thái sạch**
+- [x] **Step 1: Chạy lại toàn bộ check từ trạng thái sạch**
 
 Tạo `.superpowers/sdd/2026-12-01-prisma/clean-check.mjs` (mẫu: `.superpowers/sdd/2026-11-30-font-standardization/clean-check.mjs`) dùng `spawnSync` UTF-8, chạy tuần tự: `rm -rf .next` (Node `rmSync`), `npm ci`, `npm run db:generate`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run typecheck`, `npm run test:e2e`.
 
@@ -834,11 +834,11 @@ Expected: mọi bước `EXIT=0`; `npm test` nhiều hơn 27 test cũ; e2e 68/68
 
 Ghi chú: `npm ci` không chạy `prisma generate`; nếu quên bước generate thì typecheck sẽ đỏ — đó là lý do bước này nằm trong script.
 
-- [ ] **Step 2: Chạy vòng review**
+- [x] **Step 2: Chạy vòng review**
 
 Tự review phần conflict-resolved consumers, dependency override và tài liệu từ source thật; đối chiếu findings cũ trong `docs/reviews/2026-12-01-receiving-code-review.md`. Skill `requesting-code-review` không có trong runtime, không ghi là đã dùng. Lưu phạm vi, kết quả, giới hạn và bằng chứng vào `docs/reviews/2026-12-01-superpowers.md` theo template. Nêu rõ nếu vòng này không thêm finding mới.
 
-- [ ] **Step 3: Cập nhật `AI_LOG.md`**
+- [x] **Step 3: Cập nhật `AI_LOG.md`**
 
 Entry mới gồm prompt split nguyên văn, phần đã tự kiểm chứng, **"AI sai ở đâu"** với ví dụ cụ thể về conflict khi cherry-pick và audit dependency, findings Accepted/Rejected kèm PR hoặc nhánh follow-up, giới hạn, link tới review file. Không lặp lại các ví dụ `export const dynamic` và `"type": "module"` vì chúng thuộc entry của PR #21.
 

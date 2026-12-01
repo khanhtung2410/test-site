@@ -1,3 +1,34 @@
+## 2026-12-01 — Tách PR constants và Prisma khỏi PR #21
+
+### Prompt nguyên văn đã dùng
+
+> sp;it review into part using gh and merge the mif pr is too big (note: review and pland of skill get put in same problem pr)
+
+### Đã tự kiểm chứng
+
+- PR #22 thay thế phần UI đã mở; GitHub báo các job `static`, `test`, `build`, `e2e` thành công và `REVIEW_REQUIRED`: https://github.com/khanhtung2410/test-site/pull/22.
+- Nhánh `feature/constants-prisma-foundation` dùng `origin/main` tại `0339e051`; phần plan, review và implementation constants/Prisma được giữ cùng nhánh.
+- Clean check đầu sau cập nhật dependency: `npm ci`, generate, lint, typecheck, unit test, format, language, build, typecheck sau build, E2E, `npm audit` và audit production đều `EXIT=0`. `npm ci` cài 549 packages trong 18 phút; toàn bộ output trong [review record](docs/reviews/2026-12-01-superpowers.md).
+- `npm audit` và `npm audit --omit=dev --audit-level=high` đều báo không có vulnerabilities sau khi override `effect` lên `3.22.1`; Prisma vẫn `7.10.1`.
+- Tự đọc lại các consumer đã giải quyết conflict và xác nhận `git diff --check` sạch. Review hiện tại ghi rõ head `b1095fbb57e6f369fa355f6701dbd2c07ca98f18`.
+
+### AI sai ở đâu
+
+- Phương án tách ban đầu chưa tính đủ việc một số trang dùng component từ PR UI; cherry-pick consumer bị conflict. Tôi giữ markup của `main`, chuyển consumer sang constants và loại `StatusBadge` khỏi PR này vì phần đổi còn lại chỉ là format. Không ghi đè hay làm mất thay đổi UI.
+- Lúc đầu tôi dựa vào `npm audit fix --dry-run`, thấy lệnh force sẽ hạ Prisma xuống `6.12.0` nên chưa tìm được cách xử lý an toàn. Sau khi xác định `@prisma/config` pin `effect@3.20.0`, tôi thêm override hẹp lên `3.22.1`, chạy `npm audit fix` không force và kiểm tra lại audit sạch.
+- Skill `requesting-code-review` không có trong runtime; review split được tự thực hiện và lưu riêng, không ghi nhận là đã dùng skill đó.
+
+### Findings từ review và quyết định
+
+- Các finding I1 và I2 được giữ trong PR constants/Prisma thay thế. I3-I5, M1, M2, M4-M6, phần timeout của M7 và M9 tiếp tục ở follow-up như đã ghi trong review gốc. M3 là thay đổi nhãn UI có chủ đích. Không bác finding nào.
+- Lượt self-review split không thêm finding mới; quyết định và phạm vi nằm trong [review record](docs/reviews/2026-12-01-superpowers.md). PR #21 chỉ đóng sau khi cả hai PR thay thế đã mở.
+
+### Limitations
+
+- Chưa chạy integration test trên PostgreSQL thật; composite FK, CHECK constraints và index follow-up vẫn còn.
+- Chưa mở PR constants/Prisma và chưa đóng PR #21 tại thời điểm ghi entry này. Không tự merge PR; PR #22 vẫn cần review của maintainer.
+
+---
 ## 2026-12-01 — Sửa review constants và Prisma
 
 ### Prompt nguyên văn đã dùng
