@@ -37,6 +37,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 - `DATABASE_URL` production dùng chuỗi kết nối có SSL; không đặt ở cấp repository.
 - `.env`, `.env.local`, `.env.production.local` nằm trong `.gitignore`; chỉ `.env.example` được commit.
 - Không log mật khẩu, token, cookie, `AUTH_SECRET`, nội dung đáp án đúng.
+- `package.json` overrides `effect` của `@prisma/config` lên `3.22.1` để giữ Prisma `7.10.1` và dùng bản không còn advisory; xác minh lại bằng Prisma generation và npm audit khi cập nhật Prisma.
 
 ### 2.2. Header và cookie
 
@@ -68,12 +69,12 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 | Unit + integration | Vitest, PostgreSQL test | Kế hoạch |
 | E2E + quét rò đáp án | Playwright | Kế hoạch |
 | Accessibility | `@axe-core/playwright` | Kế hoạch |
-| Dependency audit | `npm audit --omit=dev --audit-level=high` | Kế hoạch |
+| Dependency audit | `npm audit --omit=dev --audit-level=high` | Đã kiểm tra; không phát hiện advisory |
 | Static analysis | CodeQL (JavaScript/TypeScript) | Kế hoạch |
 | Cập nhật dependency | Dependabot (npm + GitHub Actions) | Kế hoạch |
 | Secret scan | `git grep` + review trước merge | Kế hoạch |
 
-Chưa chạy scan nào tại thời điểm viết tài liệu. Khi có kết quả, ghi output/link vào PR; không ghi "đạt" nếu không có bằng chứng.
+Dependency audit đã chạy; output đầy đủ được ghi trong PR. CodeQL, secret scan và các kiểm tra còn lại chưa chạy. Khi có kết quả, ghi output/link vào PR; không ghi "đạt" nếu không có bằng chứng.
 
 ## 4. Ngoại lệ advisory
 

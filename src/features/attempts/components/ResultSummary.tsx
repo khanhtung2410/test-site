@@ -4,6 +4,7 @@ import { getMockAttempt } from '@/features/attempts/mocks/attempts';
 import { mockResultStats } from '@/features/attempts/mocks/results';
 import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
+import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]';
@@ -25,7 +26,9 @@ function examTitle(result: Result): string {
 }
 
 export function ResultSummary({ result, locked }: { result: Result; locked: boolean }) {
-  const badge = locked ? 'Điểm đã có · Chờ mở đáp án' : 'Đã nộp';
+  const badge = locked
+    ? 'Điểm đã có · Chờ mở đáp án'
+    : getAttemptStatusConfig(attemptStatus.SUBMITTED).label;
   const badgeStyle = locked
     ? 'bg-[var(--color-warning)] text-[var(--color-surface)]'
     : 'bg-[var(--color-success)] text-[var(--color-surface)]';

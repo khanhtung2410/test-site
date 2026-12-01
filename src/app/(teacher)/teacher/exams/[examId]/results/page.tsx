@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getMockExamDetail, getMockResultRows } from '@/features/exams/mocks/teacher-exams';
 import { pageTitle } from '@/features/shared/components/ui';
+import type { ResultRow } from '@/features/shared/domain/types';
+import { getAttemptStatusConfig } from '@/constants/statuses';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
@@ -15,7 +17,7 @@ export default async function ExamResultsPage({ params }: Props) {
   if (!exam) notFound();
   const rows = getMockResultRows(examId);
   const cell = 'p-2 text-sm break-words';
-  const status = (value: string) => (value === 'SUBMITTED' ? 'Đã nộp' : 'Quá hạn');
+  const status = (value: ResultRow['status']) => getAttemptStatusConfig(value).label;
   const score = (value: number | null) => (value === null ? 'Chưa có' : `${value} điểm`);
 
   return (

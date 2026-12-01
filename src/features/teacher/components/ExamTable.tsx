@@ -6,6 +6,7 @@ import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
+import { getExamStatusConfig } from '@/constants/statuses';
 
 const primary =
   'min-h-[44px] rounded-2xl px-3 text-sm bg-[var(--color-primary)] text-[var(--color-surface)]';
@@ -39,12 +40,10 @@ export function ExamTable({
       {exam.title}
     </Link>
   );
-  const status = (exam: ExamDetail) =>
-    exam.status === 'open' ? (
-      <StatusBadge tone="success">Đang mở</StatusBadge>
-    ) : (
-      <StatusBadge tone="neutral">Đã đóng</StatusBadge>
-    );
+  const status = (exam: ExamDetail) => {
+    const config = getExamStatusConfig(exam.status === 'open');
+    return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
+  };
 
   return (
     <DataTable

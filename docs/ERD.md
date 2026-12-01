@@ -1,7 +1,7 @@
 # ERD — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma chưa được tạo trong work tree.
-> **Ngày:** 2026-11-26
+> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration đầu tiên `20261201034417_init` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3 và 7.
 
 Sơ đồ dưới đây là mô hình logic cho MVP. Các entity "Should" (lớp học, import CSV) chưa có trong MVP và không nằm trong ERD này.
@@ -200,9 +200,10 @@ erDiagram
 - Bảng theo dõi import CSV nếu cần báo lỗi theo dòng.
 - Không thêm các bảng này vào migration MVP; chỉ thêm khi làm tính năng Should.
 
-### Vị trí schema dự kiến
+### Vị trí schema
 
-- `prisma/schema.prisma` — schema chung.
-- `prisma/migrations/` — migration PostgreSQL.
-- `prisma/seed.ts` — dữ liệu demo local/test.
+- `prisma/schema.prisma` — schema chung, 12 model và 3 enum; generator `prisma-client` sinh vào `src/generated/prisma` (gitignore).
+- `prisma/migrations/` — migration PostgreSQL; migration đầu là `20261201034417_init`.
+- `prisma.config.ts` — khai báo schema, thư mục migration, lệnh seed và `DATABASE_URL` cho Prisma CLI.
+- `prisma/seed.ts` — dữ liệu demo local/test, idempotent, chặn khi `NODE_ENV=production` và chỉ cho phép database `exam_dev`, `exam_test`, `exam_e2e` trên `localhost` hoặc `127.0.0.1`.
 - `prisma/seed-production.ts` — không đưa vào pipeline tự động; nếu cần dữ liệu để smoke test, tạo bằng script được review và dọn ngay sau khi kiểm tra. Không tạo tài khoản demo có mật khẩu yếu trên production.

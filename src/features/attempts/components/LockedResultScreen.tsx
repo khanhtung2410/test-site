@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { pageTitle, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
+import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
   'mx-auto max-w-xl rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]';
@@ -60,7 +61,9 @@ export function LockedResultScreen({
               <th scope="row" className={cellLabel}>
                 Trạng thái
               </th>
-              <td className={`${cellValue} text-[var(--color-warning)]`}>Đã nộp · Điểm đã có</td>
+              <td className={`${cellValue} text-[var(--color-warning)]`}>
+                {getAttemptStatusConfig(attemptStatus.SUBMITTED).label} · Điểm đã có
+              </td>
             </tr>
             <tr>
               <th scope="row" className={cellLabel}>

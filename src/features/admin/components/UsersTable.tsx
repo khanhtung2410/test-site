@@ -6,16 +6,15 @@ import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, control, field, link, primaryButton } from '@/features/shared/components/ui';
 import type { UserAccount } from '@/features/shared/domain/types';
+import { ROLE_OPTIONS, getRoleLabel, type Role } from '@/constants/roles';
+import { getAccountStatusConfig } from '@/constants/statuses';
 
 type View = 'default' | 'empty' | 'error';
-type Role = UserAccount['role'];
 
-const roleLabel = (role: Role) =>
-  role === 'ADMIN' ? 'Quản trị' : role === 'TEACHER' ? 'Giáo viên' : 'Học viên';
-
-const status = (locked: boolean) => (
-  <StatusBadge tone={locked ? 'danger' : 'success'}>{locked ? 'Đã khóa' : 'Đang dùng'}</StatusBadge>
-);
+const status = (locked: boolean) => {
+  const config = getAccountStatusConfig(locked);
+  return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
+};
 
 export function UsersTable({ users, view }: { users: UserAccount[]; view: View }) {
   const [accounts, setAccounts] = useState(users);
@@ -91,7 +90,7 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
       renderCells={(user) => [
         nameLink(user),
         user.username,
-        roleLabel(user.role),
+        getRoleLabel(user.role),
         status(user.locked),
         actions(user),
       ]}
@@ -99,7 +98,7 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
         <>
           {nameLink(user)}
           <p className={cell}>
-            {user.username} · {roleLabel(user.role)} · {status(user.locked)}
+            {user.username} · {getRoleLabel(user.role)} · {status(user.locked)}
           </p>
           {actions(user)}
         </>
@@ -140,9 +139,11 @@ export function UsersTable({ users, view }: { users: UserAccount[]; view: View }
               onChange={(event) => setRole(event.target.value as Role)}
               className={`${control} w-full`}
             >
-              <option value="ADMIN">Quản trị</option>
-              <option value="TEACHER">Giáo viên</option>
-              <option value="STUDENT">Học viên</option>
+              {ROLE_OPTIONS.map((value) => (
+                <option key={value} value={value}>
+                  {getRoleLabel(value)}
+                </option>
+              ))}
             </select>
           </label>
           <div className="flex items-end">
