@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local figma mockup plugin (not part of the app)
 /figma-plugin/
+
+# generated Prisma client
+/src/generated/
