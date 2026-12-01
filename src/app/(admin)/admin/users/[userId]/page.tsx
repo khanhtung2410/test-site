@@ -27,9 +27,7 @@ export default async function UserDetailPage({ params }: Props) {
         <p className="text-sm text-[var(--color-neutral-600)]">
           Vai trò: {getRoleLabel(user.role)}
         </p>
-        <p className="text-sm text-[var(--color-neutral-600)]">
-          Trạng thái: {statusLabel}
-        </p>
+        <p className="text-sm text-[var(--color-neutral-600)]">Trạng thái: {statusLabel}</p>
         <Link
           href="/admin/users"
           className="inline-flex min-h-[44px] items-center text-sm text-[var(--color-primary)] underline"

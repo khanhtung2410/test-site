@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Đưa nhãn vai trò/trạng thái về một nguồn duy nhất trong `src/constants/`, và dựng nền tảng dữ liệu Prisma 7 + PostgreSQL 16+ (schema, migration, ba database local, seed demo, health check) trong cùng PR #21.
+**Goal:** Đưa nhãn vai trò/trạng thái về một nguồn duy nhất trong `src/constants/`, và dựng nền tảng dữ liệu Prisma 7 + PostgreSQL 16+ (schema, migration, ba database local, seed demo, health check) trong PR constants và Prisma thay thế phần tương ứng của PR #21. Review và plan nằm cùng PR với implementation.
 
 **Architecture:** Constants là module thuần TypeScript, không phụ thuộc React hay Prisma; UI đọc label/tone từ đó. Prisma dùng generator `prisma-client` (phát sinh TypeScript vào `src/generated/prisma`, gitignore), driver adapter `@prisma/adapter-pg`, URL đọc từ `prisma.config.ts`. Một client singleton trong `src/features/shared/db.ts` được dùng bởi Route Handler `/api/health`; chưa trang nào đọc DB.
 
@@ -18,10 +18,11 @@
 - Chỉ chữ Việt/Anh trong mọi nội dung commit; `npm run check:language` phải sạch.
 - Mọi kết luận cần output đầy đủ kèm `EXIT=`; thu output bằng Node `spawnSync` với `encoding: 'utf8'`, không dùng chuyển hướng của PowerShell.
 - Không in `DATABASE_URL`, mật khẩu hay `AUTH_SECRET` ra log, tài liệu, PR.
+- Không dùng `npm audit fix --force`; giữ Prisma `7.10.1` và override `effect` của `@prisma/config` lên `3.22.1`, kiểm chứng bằng Prisma generation và npm audit.
 - Không import Prisma trong file có `"use client"`; không trả object Prisma qua ranh giới server/client.
 - Nhãn đang được E2E khẳng định phải giữ nguyên từng ký tự: `Đang dùng`, `Đã khóa`, `Đã lưu trữ`, `Đang mở`, `Đã đóng`, `Đã nộp`, `Quá hạn`.
 - Ngoại lệ chữ đã được chủ dự án duyệt: `RoleSwitch` đổi `Admin` thành `Quản trị`.
-- Nhánh làm việc: `style/font-standardization` trong worktree hiện tại; push bằng `git push origin HEAD:design/admin-teacher-antjewelry`.
+- Nhánh làm việc: `feature/constants-prisma-foundation` từ `origin/main`; push bằng `git push -u origin feature/constants-prisma-foundation`.
 
 ## Review Focus
 
@@ -813,17 +814,16 @@ git commit -m "docs(db): document prisma setup and shared constants"
 
 ---
 
-### Task 12: Kiểm chứng toàn bộ, review, cập nhật PR #21
+### Task 12: Kiểm chứng toàn bộ, review, mở PR constants và Prisma
 
 **Files:**
 - Create: `docs/reviews/2026-12-01-superpowers.md` (theo `docs/reviews/TEMPLATE.md`)
 - Modify: `AI_LOG.md` (prepend entry, giữ nguyên header `##` cũ ngay dưới `---`)
-- Modify: `docs/superpowers/specs/2026-12-01-prisma-constants-design.md` (trạng thái đã duyệt)
 - Modify: `docs/superpowers/plans/2026-12-01-constants-prisma.md` (tick các bước)
 
 **Interfaces:**
 - Consumes: toàn bộ thay đổi.
-- Produces: PR #21 cập nhật, kèm output kiểm chứng đầy đủ.
+- Produces: PR constants và Prisma mở, kèm output kiểm chứng đầy đủ.
 
 - [ ] **Step 1: Chạy lại toàn bộ check từ trạng thái sạch**
 
@@ -836,24 +836,26 @@ Ghi chú: `npm ci` không chạy `prisma generate`; nếu quên bước generate
 
 - [ ] **Step 2: Chạy vòng review**
 
-Dùng skill `requesting-code-review`, lưu toàn bộ kết quả vào `docs/reviews/2026-12-01-superpowers.md` với `file:line`, mức độ, cách tái hiện và quyết định Accepted/Rejected cho từng phát hiện. Không chấp nhận gợi ý nào mà chưa đọc lại source.
+Tự review phần conflict-resolved consumers, dependency override và tài liệu từ source thật; đối chiếu findings cũ trong `docs/reviews/2026-12-01-receiving-code-review.md`. Skill `requesting-code-review` không có trong runtime, không ghi là đã dùng. Lưu phạm vi, kết quả, giới hạn và bằng chứng vào `docs/reviews/2026-12-01-superpowers.md` theo template. Nêu rõ nếu vòng này không thêm finding mới.
 
 - [ ] **Step 3: Cập nhật `AI_LOG.md`**
 
-Entry mới gồm: prompt nguyên văn, phần đã tự kiểm chứng, **"AI sai ở đâu"** với ví dụ cụ thể (ít nhất: dự đoán sai về `export const dynamic` của Next 16.4.6, và lần đầu tưởng thiếu `"type": "module"`), các phát hiện Accepted/Rejected kèm nơi xử lý, giới hạn.
+Entry mới gồm prompt split nguyên văn, phần đã tự kiểm chứng, **"AI sai ở đâu"** với ví dụ cụ thể về conflict khi cherry-pick và audit dependency, findings Accepted/Rejected kèm PR hoặc nhánh follow-up, giới hạn, link tới review file. Không lặp lại các ví dụ `export const dynamic` và `"type": "module"` vì chúng thuộc entry của PR #21.
 
-- [ ] **Step 4: Cập nhật PR #21**
+- [ ] **Step 4: Mở PR constants và Prisma thay cho phần tương ứng của PR #21**
 
 ```bash
-git push origin HEAD:design/admin-teacher-antjewelry
-gh pr edit 21 --title "feat(admin): redesign admin and teacher shells, standardize fonts and data foundation" --body-file .superpowers/sdd/2026-12-01-prisma/pr-body.md
+git push -u origin feature/constants-prisma-foundation
+gh pr create --base main --title "feat(db): add Prisma foundation and shared constants" --body-file .superpowers/sdd/2026-12-01-prisma/pr-body.md
 ```
 
 Body phải chứa toàn bộ output của Step 1 (mỗi lệnh kèm `EXIT=`), đường dẫn spec/plan, review file, và ghi rõ "chưa nối UI vào Prisma".
 
+Sau khi cả PR UI và PR constants/Prisma đã mở, đóng PR #21 với ghi chú liên kết hai PR thay thế; không xóa nhánh remote.
+
 - [ ] **Step 5: Báo lại người dùng**
 
-Trả lời cuối cùng gồm: link PR #21, tóm tắt thay đổi, bằng chứng check, việc chưa kiểm chứng (nếu có), và xác nhận PR **chưa merge**.
+Trả lời cuối cùng gồm: link hai PR thay thế, tóm tắt thay đổi, bằng chứng check, việc chưa kiểm chứng (nếu có), và xác nhận chưa tự merge.
 
 ---
 
