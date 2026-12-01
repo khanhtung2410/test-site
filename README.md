@@ -39,7 +39,7 @@ Không có tự đăng ký, thanh toán, đăng nhập mạng xã hội, câu t�
 | Thành phần | Hiện có | Kế hoạch |
 |---|---|---|
 | Framework | Next.js 16.4.6 (App Router) | Giữ nguyên |
-| UI | React 19.3.1, Tailwind CSS 4.3.3 | Thiết kế mobile-first |
+| UI | React 19.3.1, Tailwind CSS 4.3.5 | Thiết kế mobile-first |
 | Ngôn ngữ | TypeScript 5.x strict | Giữ nguyên |
 | Database / ORM | Prisma 7.10.1 (`@prisma/adapter-pg`), PostgreSQL 17.6 local | PostgreSQL managed cho production |
 | Validation | — | Zod 4 |
@@ -113,6 +113,8 @@ npm run db:seed          # nạp dữ liệu demo
 ```
 
 `src/generated/prisma` nằm trong `.gitignore`; sau mỗi `npm ci` phải chạy lại `npm run db:generate`, nếu không `tsc` sẽ báo thiếu module. Xem `docs/DEPLOY.md` mục môi trường.
+
+`npm run db:seed` chỉ chạy với database `exam_dev`, `exam_test` hoặc `exam_e2e` trên `localhost` hoặc `127.0.0.1`; không chạy seed lên database từ xa.
 
 ### 4.4. Chạy dev server
 
@@ -212,15 +214,15 @@ Mỗi feature tự chứa `components/`, `actions/`, `queries/`, `lib/`, test đ
 
 - PostgreSQL 16 cho local, test, e2e và production. Không dùng SQLite.
 - Local: `exam_dev`; test: `exam_test`; e2e: `exam_e2e`.
-- Schema dự kiến: [`docs/ERD.md`](docs/ERD.md).
-- Migration dự kiến nằm trong `prisma/migrations/` (not-yet: Prisma chưa có); không sửa database production bằng tay.
+- Schema hiện có: [`docs/ERD.md`](docs/ERD.md) và `prisma/schema.prisma`.
+- Migration PostgreSQL có sẵn trong `prisma/migrations/`; không sửa database production bằng tay.
 - Chi tiết deploy và rollback: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
 ## 9. Kiểm thử
 
-Các lệnh có script được kiểm chứng trong entry `AI_LOG.md` ngày 2026-11-26. `npm test` và `npm run test:e2e` vẫn là kế hoạch giai đoạn 2; chưa có bằng chứng CI.
+Các lệnh dưới đây đã có script; kết quả kiểm thử phải được xác minh trên đúng commit đang xét.
 
 ```bash
 npm run lint

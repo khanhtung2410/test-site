@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { assertSafeSeedDatabase } from './seed-safety';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('Seed không chạy trên production');
@@ -9,6 +10,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL chưa được đặt');
+assertSafeSeedDatabase(connectionString);
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 

@@ -205,5 +205,5 @@ erDiagram
 - `prisma/schema.prisma` — schema chung, 12 model và 3 enum; generator `prisma-client` sinh vào `src/generated/prisma` (gitignore).
 - `prisma/migrations/` — migration PostgreSQL; migration đầu là `20261201034417_init`.
 - `prisma.config.ts` — khai báo schema, thư mục migration, lệnh seed và `DATABASE_URL` cho Prisma CLI.
-- `prisma/seed.ts` — dữ liệu demo local/test, idempotent, chặn khi `NODE_ENV=production`.
+- `prisma/seed.ts` — dữ liệu demo local/test, idempotent, chặn khi `NODE_ENV=production` và chỉ cho phép database `exam_dev`, `exam_test`, `exam_e2e` trên `localhost` hoặc `127.0.0.1`.
 - `prisma/seed-production.ts` — không đưa vào pipeline tự động; nếu cần dữ liệu để smoke test, tạo bằng script được review và dọn ngay sau khi kiểm tra. Không tạo tài khoản demo có mật khẩu yếu trên production.
