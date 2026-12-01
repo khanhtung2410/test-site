@@ -69,7 +69,7 @@ flowchart LR
 |---|---|---|
 | Zod | 4.x | Validate input ở server |
 | jose | 6.x | Ký và xác minh JWT phiên |
-| Vitest | 4.x | Unit và integration test |
+| Vitest | 5.1.2 | Unit và integration test |
 | Playwright | 1.x | E2E, quét a11y, chụp màn hình |
 | @axe-core/playwright | 4.x | Kiểm tra accessibility |
 | @lhci/cli | 0.15.x | Lighthouse CI |
@@ -99,9 +99,9 @@ Quy tắc:
 - Client Component chỉ dùng khi cần state, event hoặc browser API. Màn làm bài là Client Component cho phần chọn đáp án và đồng hồ; dữ liệu vẫn do server truyền xuống.
 - Không import Prisma (kể cả `@/generated/prisma/client`) trong file có `"use client"`. Dùng `import "server-only"` ở query/action.
 - Không trả nguyên Prisma object qua ranh giới server → client. Luôn map sang DTO.
-- Client Prisma chỉ được tạo trong `src/features/shared/db.ts` (singleton, có nhánh `globalThis` cho dev). `prisma/seed.ts` tạo client riêng vì file kia có `server-only`.
+- Client Prisma chỉ được tạo trong `src/features/shared/db.ts` (singleton, khởi tạo khi `getPrisma()` được gọi; cache bằng `globalThis` ở dev). Thiếu `DATABASE_URL` chỉ phát sinh lỗi tại lần gọi getter, để `/api/health` có thể trả `503`. `prisma/seed.ts` tạo client riêng vì file kia có `server-only` và chỉ cho phép database local trong allowlist.
 - Nhãn vai trò và trạng thái đọc từ `src/constants/roles.ts` và `src/constants/statuses.ts`; không hard-code chuỗi tiếng Việt trong component. Giá trị lạ rơi về `UNKNOWN_STATUS_CONFIG` thay vì `undefined`.
-- `/api/health` là Route Handler duy nhất có mặt ở giai đoạn này: gọi `await connection()` để buộc xử lý ở request time (repo bật `cacheComponents`, `export const dynamic` đã bị bỏ), chạy `SELECT 1`, trả `200 { status: 'ok', db: 'up' }` hoặc `503 { status: 'error', db: 'down' }`. Không trả dữ liệu nghiệp vụ, không log chuỗi kết nối.
+- `/api/health` là Route Handler duy nhất có mặt ở giai đoạn này: gọi `await connection()` để buộc xử lý ở request time (repo bật `cacheComponents`, `export const dynamic` đã bị bỏ), chạy `SELECT 1`, trả `200 { status: 'ok', db: 'up' }` hoặc `503 { status: 'error', db: 'down' }`. Không trả dữ liệu nghiệp vụ; khi lỗi chỉ log tên lỗi, không log chuỗi kết nối.
 
 ---
 
