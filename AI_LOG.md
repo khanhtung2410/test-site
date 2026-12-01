@@ -1,3 +1,46 @@
+## 2026-12-01 — Sửa review constants và Prisma
+
+### Prompt nguyên văn đã dùng
+
+> read review diff file and this and get to fixing, use superpower skill [Code Review — Constants and Prisma Foundation (PR #21).md](file:///c%3A/Users/Hello/Desktop/Code%20Review%20%E2%80%94%20Constants%20and%20Prisma%20Foundation%20%28PR%20%2321%29.md)
+>
+> wait, same pr
+>
+> delete review.diff when done
+
+### Đã tự kiểm chứng
+
+- Đọc báo cáo review và các source liên quan trong `review.diff`; đọc lại code thật trước khi nhận findings.
+- TDD RED: test health route fail khi import với `DATABASE_URL` trống vì lỗi ném tại `db.ts`; sau sửa, health và seed guard tests đạt 7/7.
+- Clean check set tại head `d06de4ee49be8cf41a32c586d17fdc76d759c35e`: `npm ci`, `npm run db:generate`, lint, typecheck, `npm test` (52/52), format, check language, build, typecheck sau build và E2E (68/68) đều `EXIT=0`. `npm ci` báo 4 lỗ hổng dependency (3 high, 1 critical); không tự sửa dependency ngoài phạm vi. Output đầy đủ nằm trong `docs/reviews/2026-12-01-receiving-code-review.md`.
+- Lỗi health check chỉ log tên lỗi; seed chỉ chấp nhận database local `exam_dev`, `exam_test`, `exam_e2e`.
+- Chi tiết findings, quyết định Accepted và follow-up: [`docs/reviews/2026-12-01-receiving-code-review.md`](docs/reviews/2026-12-01-receiving-code-review.md).
+- Không mở PR mới; tiếp tục trên nhánh hiện tại để cập nhật PR #21.
+
+### AI sai ở đâu
+
+- Ban đầu tôi tạo nhánh fix riêng trước khi xác nhận PR đích. Sau khi người dùng nói “same pr”, tôi xóa nhánh rỗng đó và giữ nguyên nhánh hiện tại; chưa có code nào bị chuyển hoặc mất.
+- Đã thử nạp `receiving-code-review` theo yêu cầu, nhưng runtime báo skill không tồn tại. Tôi không ghi nhận là đã dùng skill; review được xử lý thủ công.
+- Lần chạy RED ban đầu còn thiếu module `prisma/seed-safety.ts`; đó là test chưa có implementation, không phải lỗi runtime của helper. Sau khi thêm helper, test chạy xanh.
+- Bản output build có một ký hiệu route không thuộc chữ Việt/Anh, khiến check ngôn ngữ thất bại. Tôi ghi ký hiệu đó thành `f` trong review record và giữ nguyên các kết quả lệnh khác.
+
+### Findings từ review và quyết định
+
+- Accepted I1 và I2, sửa trong commit `d06de4e` trên PR #21.
+- Accepted I3-I5 và M1, lên lịch migration riêng trong nhánh `fix/prisma-integrity-follow-up`.
+- Accepted M2, M4-M6, phần timeout của M7 và M9; lên lịch trong nhánh `fix/prisma-review-minors`.
+- Accepted M3; mô tả thay đổi nhãn UI có chủ đích trong PR #21.
+- Accepted phần log lỗi an toàn của M7 và sửa sai phiên bản tài liệu M8 trong commit `d06de4e`.
+- Không bác finding nào. Phần chưa đánh giá và giới hạn được ghi trong biên bản review liên kết ở trên.
+
+### Limitations
+
+- Chưa kiểm thử kết nối PostgreSQL thật hoặc migration constraints; các mục đó được lên lịch follow-up.
+- Check clean phát hiện dependency audit issues như trên; không chạy fix tự động.
+- `receiving-code-review` không có trong runtime, nên không thể tuân thủ bước nạp skill.
+
+---
+
 ## 2026-11-30 13:40:00 +07:00 - Khớp trang làm bài với mockup và E2E hai viewport
 
 ### Prompt nguyên văn đã dùng
