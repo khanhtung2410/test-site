@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DataTable } from '@/features/shared/components/DataTable';
 import { cell, control, field, link } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import { QUESTION_TYPE_LABEL, getQuestionStatusConfig } from '@/constants/statuses';
 
 const button = `${control} text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]`;
 
@@ -20,7 +21,7 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
     (q) => (tag === 'all' || q.tags.includes(tag)) && q.prompt.includes(query.trim()),
   );
   const status = (q: Question) =>
-    hidden.includes(q.id) || q.archived ? 'Đã lưu trữ' : 'Đang dùng';
+    getQuestionStatusConfig(hidden.includes(q.id) || q.archived).label;
   const actions = (q: Question) => (
     <div className="flex gap-2">
       <button type="button" onClick={() => setMessage(`Sửa ${q.id}: mô phỏng`)} className={button}>
@@ -52,7 +53,7 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
       rowKey={(q) => q.id}
       renderCells={(q) => [
         titleLink(q),
-        q.type === 'MULTI' ? 'Nhiều đáp án' : 'Một đáp án',
+        QUESTION_TYPE_LABEL[q.type],
         q.tags.join(', '),
         q.points,
         status(q),

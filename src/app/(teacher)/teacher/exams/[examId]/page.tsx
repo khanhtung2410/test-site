@@ -3,6 +3,7 @@ import { getMockExamDetail } from '@/features/exams/mocks/teacher-exams';
 import { getMockQuestions } from '@/features/questions/mocks/questions';
 import { MockActionButton } from '@/features/teacher/components/ExamTable';
 import { pageTitle } from '@/features/shared/components/ui';
+import { QUESTION_TYPE_LABEL, getExamStatusConfig } from '@/constants/statuses';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
@@ -16,6 +17,7 @@ export default async function ExamDetailPage({ params }: Props) {
   const exam = getMockExamDetail(examId);
   if (!exam) notFound();
   const questions = getMockQuestions().filter((question) => exam.questionIds.includes(question.id));
+  const examStatus = getExamStatusConfig(exam.status === 'open');
 
   return (
     <section className="space-y-4">
@@ -24,7 +26,7 @@ export default async function ExamDetailPage({ params }: Props) {
         <h2 className="text-lg font-medium">{exam.title}</h2>
         <p className="text-sm text-[var(--color-neutral-600)]">
           {exam.durationMinutes} phút · {questions.length} câu · {exam.maxScore} điểm ·{' '}
-          {exam.status === 'open' ? 'Đang mở' : 'Đã đóng'}
+          {examStatus.label}
         </p>
         <p className="text-sm text-[var(--color-neutral-600)]">
           Từ <time dateTime={exam.opensAt}>{exam.opensAt.slice(0, 10)}</time> đến{' '}
@@ -34,7 +36,7 @@ export default async function ExamDetailPage({ params }: Props) {
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {questions.map((question) => (
             <li key={question.id}>
-              {question.prompt} · {question.type} · {question.points} điểm
+              {question.prompt} · {QUESTION_TYPE_LABEL[question.type]} · {question.points} điểm
             </li>
           ))}
         </ol>

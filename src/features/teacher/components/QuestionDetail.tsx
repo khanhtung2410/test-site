@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { pageTitle } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import { QUESTION_TYPE_LABEL, getQuestionStatusConfig } from '@/constants/statuses';
 
 const button =
   'min-h-[44px] rounded-2xl bg-[var(--color-primary)] px-4 text-sm text-[var(--color-surface)]';
@@ -11,6 +12,7 @@ const button =
 export function QuestionDetail({ question }: { question: Question }) {
   const [message, setMessage] = useState('');
   const inputType = question.type === 'MULTI' ? 'checkbox' : 'radio';
+  const status = getQuestionStatusConfig(question.archived);
 
   return (
     <section className="space-y-4">
@@ -18,8 +20,10 @@ export function QuestionDetail({ question }: { question: Question }) {
       <article className="space-y-4 rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4">
         <p className="text-base font-medium">{question.prompt}</p>
         <p className="text-sm text-[var(--color-neutral-600)]">
-          Loại: {question.type} · Điểm: {question.points} · Tag: {question.tags.join(', ')}
+          Loại: {QUESTION_TYPE_LABEL[question.type]} · Điểm: {question.points} · Tag:{' '}
+          {question.tags.join(', ')}
         </p>
+        <p className="text-sm text-[var(--color-neutral-600)]">Trạng thái: {status.label}</p>
         <fieldset className="space-y-2">
           <legend className="font-semibold">Đáp án</legend>
           {question.options.map(({ id, label, isCorrect }) => (

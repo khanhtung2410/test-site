@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DataTable } from '@/features/shared/components/DataTable';
 import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
+import { getExamStatusConfig } from '@/constants/statuses';
 
 const primary =
   'min-h-[44px] rounded-2xl px-3 text-sm bg-[var(--color-primary)] text-[var(--color-surface)]';
@@ -38,6 +39,7 @@ export function ExamTable({
       {exam.title}
     </Link>
   );
+  const status = (exam: ExamDetail) => getExamStatusConfig(exam.status === 'open').label;
 
   return (
     <DataTable
@@ -58,14 +60,14 @@ export function ExamTable({
         exam.questionIds.length,
         exam.maxScore,
         `${exam.durationMinutes} phút`,
-        exam.status === 'open' ? 'Đang mở' : 'Đã đóng',
+        status(exam),
       ]}
       renderCard={(exam) => (
         <>
           {titleLink(exam)}
           <p className={cell}>
             {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút ·{' '}
-            {exam.status === 'open' ? 'Đang mở' : 'Đã đóng'}
+            {status(exam)}
           </p>
         </>
       )}
