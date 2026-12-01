@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { StatusTone } from '@/constants/statuses';
 
 const toneClass = {
   success: 'bg-[var(--color-success)] text-[var(--color-surface)]',
@@ -11,7 +12,7 @@ export function StatusBadge({
   tone,
   children,
 }: {
-  tone: 'success' | 'warning' | 'danger' | 'neutral';
+  tone: StatusTone;
   children: ReactNode;
 }) {
   return (

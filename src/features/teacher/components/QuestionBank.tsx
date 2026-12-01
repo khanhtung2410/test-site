@@ -6,6 +6,7 @@ import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, control, field, link } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import { QUESTION_TYPE_LABEL, getQuestionStatusConfig } from '@/constants/statuses';
 
 const button = `${control} text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]`;
 
@@ -20,12 +21,10 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
   const visible = questions.filter(
     (q) => (tag === 'all' || q.tags.includes(tag)) && q.prompt.includes(query.trim()),
   );
-  const status = (q: Question) =>
-    hidden.includes(q.id) || q.archived ? (
-      <StatusBadge tone="warning">Đã lưu trữ</StatusBadge>
-    ) : (
-      <StatusBadge tone="success">Đang dùng</StatusBadge>
-    );
+  const status = (q: Question) => {
+    const { label, tone } = getQuestionStatusConfig(hidden.includes(q.id) || q.archived);
+    return <StatusBadge tone={tone}>{label}</StatusBadge>;
+  };
   const actions = (q: Question) => (
     <div className="flex gap-2">
       <button type="button" onClick={() => setMessage(`Sửa ${q.id}: mô phỏng`)} className={button}>
@@ -58,7 +57,7 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
       rowKey={(q) => q.id}
       renderCells={(q) => [
         titleLink(q),
-        q.type === 'MULTI' ? 'Nhiều đáp án' : 'Một đáp án',
+        QUESTION_TYPE_LABEL[q.type],
         q.tags.join(', '),
         q.points,
         status(q),
