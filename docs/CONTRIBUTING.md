@@ -68,7 +68,7 @@ test/*      ← chỉ test
 src/app/          ← route, page, layout, route handler
 src/features/     ← domain: components/, actions/, queries/, lib/, mocks/
 src/constants/    ← role, trạng thái, nhãn
-prisma/           ← schema, migrations, seed (not-yet, kế hoạch giai đoạn 2)
+prisma/           ← schema, migrations, seed
 public/           ← static assets
 docs/             ← tài liệu dự án
 ```
@@ -218,7 +218,7 @@ docs(spec): record the all-or-nothing scoring rule
 - [ ] Đã thêm entry `AI_LOG.md` nếu dùng AI.
 - [ ] Đã tự review diff.
 
-Repo hiện có script `lint`, `typecheck`, `format:check`, `check:language` và `build`; `npm test` cùng `npm run test:e2e` chưa có, ghi "chưa kiểm chứng" cho đến khi thêm script. Output kiểm chứng được dán nguyên văn vào PR, kèm `EXIT=`.
+Repo hiện có đủ script `lint`, `typecheck`, `test`, `test:e2e`, `format:check`, `check:language` và `build`; chạy toàn bộ từ trạng thái sạch (`rm -rf .next`, `npm ci`, `npm run db:generate`) trước khi mở PR. Output kiểm chứng được dán nguyên văn vào PR, kèm `EXIT=`.
 
 ### 4.2. Tiêu đề PR
 
