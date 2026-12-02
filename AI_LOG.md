@@ -1,3 +1,35 @@
+## 2026-12-02 — Tiếp tục export OpenCode cho bộ test đầy đủ
+
+### Prompt nguyên văn đã dùng
+
+> continue from the export opencode session #attachment:g
+
+### Đã tự kiểm chứng
+
+- Tiếp tục nhánh `test/full-coverage-suite` từ export session; nhánh sạch, đã fetch `origin/main`.
+- Hoàn tất Task 5: module validate đề và lọc câu hỏi, 18 test riêng và commit `20708a0`.
+- Hoàn tất Task 6: thống kê kết quả theo từng lượt, commit `2f5c4a1`.
+- Bổ sung jsdom/Testing Library, test `Timer`, test ngôn ngữ và test accessor mock; commit `18e7cd8`.
+- `npm test` tại head hiện tại: 27 file, 124 test, `EXIT=0`.
+- Bản export chỉ tiếp tục phần đã có trong kế hoạch; các task integration/E2E còn lại chưa được đánh dấu đạt.
+
+### AI sai ở đâu
+
+- Bản export cho thấy session trước bị dừng do provider limit, không phải do lỗi code; không lặp lại hay đảo commit đã tạo.
+- Không giả định Task 5–Task 17 đã hoàn tất chỉ vì plan có checkbox; tiếp tục theo từng task và ghi rõ phần nào chưa chạy.
+
+### Findings từ review và quyết định
+
+- Self-review: không có Critical hoặc Important finding mới. Task 5 giữ thứ tự validate đề và bổ sung lỗi câu hỏi qua `id="questions-error"`; Task 6 thay map thống kê nhưng không đổi Result DTO.
+- Review file: `docs/reviews/2026-12-02-superpowers.md`.
+
+### Limitations
+
+- Chưa chạy database integration thật trong phần tiếp tục này.
+- Chưa hoàn tất component test, E2E workflow và PR.
+- Chưa chạy full clean check set cuối; kết quả trước đó không được dùng thay cho gate hiện tại.
+
+---
 ## 2026-12-01 — Kiểm chứng UTF-8 và hoàn tất PR #23
 
 ### Prompt nguyên văn đã dùng

@@ -2,12 +2,17 @@ import type { Result } from '@/features/shared/domain/types';
 
 const ATTEMPT_ID = 'a-1';
 
-// Số liệu cố định theo wireframe D3: đề 30 câu, thang điểm 10.
-export const mockResultStats = {
-  correct: 8,
-  wrong: 2,
-  duration: '38:12',
+export type ResultStats = { correct: number; wrong: number; duration: string };
+
+export const mockResultStats: Record<string, ResultStats> = {
+  'a-1': { correct: 8, wrong: 2, duration: '38:12' },
+  'a-2': { correct: 4, wrong: 1, duration: '18:40' },
+  'a-3': { correct: 8, wrong: 1, duration: '52:05' },
 };
+
+export function getMockResultStats(attemptId: string): ResultStats | undefined {
+  return mockResultStats[attemptId];
+}
 
 const result: Result = {
   attemptId: ATTEMPT_ID,

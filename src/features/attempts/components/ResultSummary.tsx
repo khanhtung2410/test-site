@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { getMockExam } from '@/features/exams/mocks/exams';
 import { getMockAttempt } from '@/features/attempts/mocks/attempts';
-import { mockResultStats } from '@/features/attempts/mocks/results';
+import type { ResultStats } from '@/features/attempts/mocks/results';
 import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
+import { formatSubmittedAt } from '@/features/shared/lib/format';
 import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
@@ -11,21 +12,21 @@ const card =
 const reviewButton =
   'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
-function formatSubmittedAt(value: string): string {
-  const date = new Date(value);
-  const hours = String(date.getUTCHours()).padStart(2, '0');
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${hours}:${minutes}, ${day}/${month}/${date.getUTCFullYear()}`;
-}
-
 function examTitle(result: Result): string {
   const attempt = getMockAttempt(result.attemptId);
   return attempt ? (getMockExam(attempt.examId)?.title ?? 'Bài làm') : 'Bài làm';
 }
 
-export function ResultSummary({ result, locked }: { result: Result; locked: boolean }) {
+export function ResultSummary({
+  result,
+  locked,
+  stats,
+}: {
+  result: Result;
+  locked: boolean;
+  stats?: ResultStats;
+}) {
+  const shown = stats ?? { correct: '—', wrong: '—', duration: '—' };
   const badge = locked
     ? 'Điểm đã có · Chờ mở đáp án'
     : getAttemptStatusConfig(attemptStatus.SUBMITTED).label;
@@ -53,19 +54,15 @@ export function ResultSummary({ result, locked }: { result: Result; locked: bool
       </div>
       <div className={`${card} flex justify-around gap-2 text-center`}>
         <div>
-          <p className="text-2xl font-semibold text-[var(--color-success)]">
-            {mockResultStats.correct}
-          </p>
+          <p className="text-2xl font-semibold text-[var(--color-success)]">{shown.correct}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu đúng</p>
         </div>
         <div>
-          <p className="text-2xl font-semibold text-[var(--color-error)]">
-            {mockResultStats.wrong}
-          </p>
+          <p className="text-2xl font-semibold text-[var(--color-error)]">{shown.wrong}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu sai</p>
         </div>
         <div>
-          <p className={pageTitle}>{mockResultStats.duration}</p>
+          <p className={pageTitle}>{shown.duration}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Thời gian</p>
         </div>
       </div>

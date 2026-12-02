@@ -628,6 +628,7 @@ test('/teacher/exams?mode=create accepts a past opensAt with a later closesAt', 
   await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
   await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
   await page.getByLabel('Đóng lúc').fill('2026-12-31T17:00');
+  await page.getByRole('checkbox').first().check();
 
   await page.getByRole('button', { name: 'Lưu đề thi' }).click();
 

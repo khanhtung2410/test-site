@@ -6,6 +6,12 @@ module.exports = {
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'prisma/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'prisma/**/*.test.ts',
+      'scripts/**/*.test.ts',
+    ],
+    setupFiles: ['src/test/setup-dom.ts'],
   },
 };
