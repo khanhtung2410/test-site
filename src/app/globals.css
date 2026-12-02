@@ -1,32 +1,139 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 :root {
   color-scheme: light;
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-soft: #eff6ff;
-  --color-secondary: #475569;
-  --color-success: #15803d;
-  --color-error: #b91c1c;
-  --color-warning: #b45309;
-  --color-accent: #d97706;
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-neutral-0: #ffffff;
-  --color-neutral-50: #f8fafc;
-  --color-neutral-200: #e2e8f0;
-  --color-neutral-600: #475569;
-  --color-neutral-900: #0f172a;
+
+  /* Lớp 1: giá trị thô. Đây là nơi duy nhất được phép chứa mã hex. */
+  --raw-brand-50: #f5f3ff;
+  --raw-brand-100: #efe7fc;
+  --raw-brand-100-deep: #ede9fe;
+  --raw-brand-500: #8b5cf6;
+  --raw-brand-600: #7c3aed;
+  --raw-brand-700: #6d28d9;
+  --raw-brand-800: #5b21b6;
+  --raw-positive: #059669;
+  --raw-success: #047857;
+  --raw-destructive: #dc2626;
+  --raw-caution: #b45309;
+  --raw-canvas: #faf5ff;
+  --raw-white: #ffffff;
+  --raw-muted: #475569;
+  --raw-ink: #0f172a;
+
+  --font-heading: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Lớp 2: primitive trỏ trực tiếp tới giá trị thô. */
+  --primitive-brand-soft: var(--raw-brand-50);
+  --primitive-brand-border: var(--raw-brand-100);
+  --primitive-brand-selected: var(--raw-brand-100-deep);
+  --primitive-brand-default: var(--raw-brand-500);
+  --primitive-brand-strong: var(--raw-brand-600);
+  --primitive-brand-deep: var(--raw-brand-700);
+  --primitive-brand-ink: var(--raw-brand-800);
+  --primitive-positive: var(--raw-positive);
+  --primitive-success: var(--raw-success);
+  --primitive-destructive: var(--raw-destructive);
+  --primitive-caution: var(--raw-caution);
+  --primitive-canvas: var(--raw-canvas);
+  --primitive-surface: var(--raw-white);
+  --primitive-muted: var(--raw-muted);
+  --primitive-ink: var(--raw-ink);
+
+  /* Lớp 3: semantic gán vai trò cho primitive. */
+  --semantic-action: var(--primitive-brand-strong);
+  --semantic-action-hover: var(--primitive-brand-deep);
+  --semantic-action-soft: var(--primitive-brand-soft);
+  --semantic-support: var(--primitive-brand-default);
+  --semantic-accent: var(--primitive-positive);
+  --semantic-success: var(--primitive-success);
+  --semantic-error: var(--primitive-destructive);
+  --semantic-warning: var(--primitive-caution);
+  --semantic-background: var(--primitive-canvas);
+  --semantic-surface: var(--primitive-surface);
+  --semantic-border: var(--primitive-brand-border);
+  --semantic-neutral-0: var(--primitive-surface);
+  --semantic-neutral-50: var(--primitive-canvas);
+  --semantic-neutral-200: var(--primitive-brand-border);
+  --semantic-neutral-600: var(--primitive-muted);
+  --semantic-neutral-900: var(--primitive-ink);
+
+  /* Lớp 4: alias giữ nguyên tên cũ để không phải sửa file .tsx. */
+  --color-primary: var(--semantic-action);
+  --color-primary-hover: var(--semantic-action-hover);
+  --color-primary-soft: var(--semantic-action-soft);
+  --color-secondary: var(--semantic-support);
+  --color-accent: var(--semantic-accent);
+  --color-success: var(--semantic-success);
+  --color-error: var(--semantic-error);
+  --color-warning: var(--semantic-warning);
+  --color-background: var(--semantic-background);
+  --color-surface: var(--semantic-surface);
+  --color-border: var(--semantic-border);
+  --color-foreground: var(--semantic-neutral-900);
+  --color-neutral-0: var(--semantic-neutral-0);
+  --color-neutral-50: var(--semantic-neutral-50);
+  --color-neutral-200: var(--semantic-neutral-200);
+  --color-neutral-600: var(--semantic-neutral-600);
+  --color-neutral-900: var(--semantic-neutral-900);
+
+  /* Card shadow: hai lớp mềm theo Claymorphism, không dùng hex trực tiếp. */
+  --shadow-card: 0 2px 8px var(--color-border), 0 12px 28px var(--color-border);
 }
 
-body {
-  margin: 0;
-  background: var(--color-neutral-0);
-  color: var(--color-neutral-900);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+@theme inline {
+  --color-background: var(--semantic-background);
+  --color-foreground: var(--semantic-neutral-900);
+  --font-sans: var(--font-body);
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-neutral-0);
+    color: var(--color-neutral-900);
+    font-family: var(--font-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  nav,
+  button {
+    font-family: var(--font-heading);
+  }
+}
+
+header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+button,
+a {
+  cursor: pointer;
+}
+
+button,
+a,
+nav {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

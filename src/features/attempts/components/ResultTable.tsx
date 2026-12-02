@@ -12,7 +12,7 @@ export function ResultTable({ result }: { result: Result }) {
   return (
     <section
       aria-label="Chi tiết kết quả từng câu"
-      className="overflow-x-auto rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] shadow-sm"
+      className="overflow-x-auto rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
     >
       <table className="w-full min-w-[520px] border-collapse">
         <caption className="sr-only">Chi tiết kết quả các câu đã làm</caption>

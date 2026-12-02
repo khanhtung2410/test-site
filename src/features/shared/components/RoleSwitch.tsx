@@ -1,34 +1,35 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { getRoleLabel, type Role } from '@/constants/roles';
 
-type Role = 'student' | 'teacher' | 'admin';
+type RoleSwitchRole = 'student' | 'teacher' | 'admin';
 
-const roles: { role: Role; label: string; href: string }[] = [
-  { role: 'student', label: 'Học viên', href: '/exams' },
-  { role: 'teacher', label: 'Giáo viên', href: '/teacher/questions' },
-  { role: 'admin', label: 'Admin', href: '/admin/users' },
+const roles: { current: RoleSwitchRole; role: Role; href: string }[] = [
+  { current: 'student', role: 'STUDENT', href: '/exams' },
+  { current: 'teacher', role: 'TEACHER', href: '/teacher/questions' },
+  { current: 'admin', role: 'ADMIN', href: '/admin/users' },
 ];
 
-const base = 'min-h-[44px] rounded-lg px-3 text-sm font-medium';
+const base = 'min-h-[44px] rounded-2xl px-3 text-sm font-medium';
 const activeClass = 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]';
 const idleClass = 'text-[var(--color-neutral-600)]';
 
-export function RoleSwitch({ current }: { current: Role }) {
+export function RoleSwitch({ current }: { current: RoleSwitchRole }) {
   const router = useRouter();
 
   return (
     <nav aria-label="Chuyển đổi vai trò" className="flex flex-wrap gap-1">
-      {roles.map(({ role, label, href }) => (
+      {roles.map((item) => (
         <button
-          key={role}
+          key={item.current}
           type="button"
-          onClick={() => router.push(href)}
-          aria-current={role === current ? 'page' : undefined}
-          className={`${base} ${role === current ? activeClass : idleClass}`}
+          onClick={() => router.push(item.href)}
+          aria-current={item.current === current ? 'page' : undefined}
+          className={`${base} ${item.current === current ? activeClass : idleClass}`}
         >
-          {role === current && <span aria-hidden="true">✓ </span>}
-          {label}
+          {item.current === current && <span aria-hidden="true">✓ </span>}
+          {getRoleLabel(item.role)}
         </button>
       ))}
     </nav>

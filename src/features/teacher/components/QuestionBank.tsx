@@ -2,11 +2,18 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { DataTable } from '@/features/shared/components/DataTable';
+import { StatusBadge } from '@/features/shared/components/StatusBadge';
+import { cell, control, field, link } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import { QUESTION_TYPE_LABEL } from '@/constants/statuses';
+import {
+  collectTags,
+  filterQuestions,
+  questionStatus,
+} from '@/features/teacher/lib/question-filter';
 
-const control = 'min-h-[44px] rounded-lg border px-3 text-sm';
 const button = `${control} text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]`;
-const cell = 'p-2 text-sm';
 
 type View = 'default' | 'empty' | 'error';
 
@@ -15,12 +22,12 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
   const [tag, setTag] = useState('all');
   const [hidden, setHidden] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const tags = [...new Set(questions.flatMap((q) => q.tags))].sort();
-  const visible = questions.filter(
-    (q) => (tag === 'all' || q.tags.includes(tag)) && q.prompt.includes(query.trim()),
-  );
-  const status = (q: Question) =>
-    hidden.includes(q.id) || q.archived ? 'Đã lưu trữ' : 'Đang dùng';
+  const tags = collectTags(questions);
+  const visible = filterQuestions(questions, query, tag);
+  const status = (q: Question) => {
+    const config = questionStatus(q, hidden);
+    return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
+  };
   const actions = (q: Question) => (
     <div className="flex gap-2">
       <button type="button" onClick={() => setMessage(`Sửa ${q.id}: mô phỏng`)} className={button}>
@@ -38,91 +45,69 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
       </button>
     </div>
   );
+  const titleLink = (q: Question) => (
+    <Link href={`/teacher/questions/${q.id}`} className={link}>
+      {q.prompt}
+    </Link>
+  );
 
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Ngân hàng câu hỏi</h1>
+    <DataTable
+      title="Ngân hàng câu hỏi"
+      sectionTitle="Bảng câu hỏi"
+      headings={['Câu hỏi', 'Loại', 'Tag', 'Điểm', 'Trạng thái', 'Thao tác']}
+      rows={visible}
+      rowKey={(q) => q.id}
+      renderCells={(q) => [
+        titleLink(q),
+        QUESTION_TYPE_LABEL[q.type],
+        q.tags.join(', '),
+        q.points,
+        status(q),
+        actions(q),
+      ]}
+      renderCard={(q) => (
+        <>
+          {titleLink(q)}
+          <p className={cell}>
+            {q.tags.join(', ')} · {q.points} điểm · {status(q)}
+          </p>
+          {actions(q)}
+        </>
+      )}
+      view={view}
+      emptyMessage="Chưa có câu hỏi"
+      errorMessage="Không tải được dữ liệu"
+    >
       {message && (
         <p role="status" className={cell}>
           {message}
         </p>
       )}
-      {view !== 'default' ? (
-        <p role={view === 'error' ? 'alert' : 'status'} className={cell}>
-          {view === 'error' ? 'Không tải được dữ liệu' : 'Chưa có câu hỏi'}
-        </p>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-sm text-[var(--color-neutral-600)]">
-              Tìm kiếm
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className={control}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-[var(--color-neutral-600)]">
-              Tag
-              <select value={tag} onChange={(e) => setTag(e.target.value)} className={control}>
-                <option value="all">Tất cả</option>
-                {tags.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <table className="hidden w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] md:table">
-            <thead className="bg-[var(--color-neutral-50)]">
-              <tr>
-                {['Câu hỏi', 'Loại', 'Tag', 'Điểm', 'Trạng thái', 'Thao tác'].map((heading) => (
-                  <th key={heading} scope="col" className={cell}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((q) => (
-                <tr key={q.id} className="border-t border-[var(--color-neutral-200)]">
-                  <td className={cell}>
-                    <Link
-                      href={`/teacher/questions/${q.id}`}
-                      className="inline-flex min-h-[44px] items-center underline"
-                    >
-                      {q.prompt}
-                    </Link>
-                  </td>
-                  <td className={cell}>{q.type === 'MULTI' ? 'Nhiều đáp án' : 'Một đáp án'}</td>
-                  <td className={cell}>{q.tags.join(', ')}</td>
-                  <td className={cell}>{q.points}</td>
-                  <td className={cell}>{status(q)}</td>
-                  <td className={cell}>{actions(q)}</td>
-                </tr>
+      {view === 'default' && (
+        <div className="flex flex-wrap gap-3">
+          <label className={field}>
+            Tìm kiếm
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className={control}
+            />
+          </label>
+          <label className={field}>
+            Tag
+            <select value={tag} onChange={(e) => setTag(e.target.value)} className={control}>
+              <option value="all">Tất cả</option>
+              {tags.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
               ))}
-            </tbody>
-          </table>
-          <ul className="space-y-2 md:hidden">
-            {visible.map((q) => (
-              <li key={q.id} className="rounded-xl border border-[var(--color-neutral-200)] p-3">
-                <Link
-                  href={`/teacher/questions/${q.id}`}
-                  className="inline-flex min-h-[44px] items-center font-medium underline"
-                >
-                  {q.prompt}
-                </Link>
-                <p className={cell}>
-                  {q.tags.join(', ')} · {q.points} điểm · {status(q)}
-                </p>
-                {actions(q)}
-              </li>
-            ))}
-          </ul>
-        </>
+            </select>
+          </label>
+        </div>
       )}
-    </section>
+    </DataTable>
   );
 }

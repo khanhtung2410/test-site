@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getMockExamDetail, getMockResultRows } from '@/features/exams/mocks/teacher-exams';
+import { pageTitle } from '@/features/shared/components/ui';
+import type { ResultRow } from '@/features/shared/domain/types';
+import { getAttemptStatusConfig } from '@/constants/statuses';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
@@ -14,20 +17,18 @@ export default async function ExamResultsPage({ params }: Props) {
   if (!exam) notFound();
   const rows = getMockResultRows(examId);
   const cell = 'p-2 text-sm break-words';
-  const status = (value: string) => (value === 'SUBMITTED' ? 'Đã nộp' : 'Quá hạn');
+  const status = (value: ResultRow['status']) => getAttemptStatusConfig(value).label;
   const score = (value: number | null) => (value === null ? 'Chưa có' : `${value} điểm`);
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">
-        Kết quả làm bài: {exam.title}
-      </h1>
+      <h1 className={pageTitle}>Kết quả làm bài: {exam.title}</h1>
       {rows.length === 0 ? (
         <p role="status" className={cell}>
           Chưa có lượt làm bài nào cho đề này
         </p>
       ) : (
-        <table className="w-full border-collapse rounded-xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
+        <table className="w-full border-collapse rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
           <thead className="bg-[var(--color-neutral-50)]">
             <tr>
               {['Học viên', 'Trạng thái', 'Điểm', 'Nộp lúc'].map((heading) => (

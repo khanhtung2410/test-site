@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -43,3 +45,6 @@ next-env.d.ts
 
 # local figma mockup plugin (not part of the app)
 /figma-plugin/
+
+# generated Prisma client
+/src/generated/

@@ -1,20 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { PageHeader } from '@/features/shared/components/PageHeader';
+import { SectionCard } from '@/features/shared/components/SectionCard';
+import { control, field, hint } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import {
+  sumPoints,
+  validateExamDraft,
+  type ExamFormErrors,
+} from '@/features/teacher/lib/exam-form';
 
-const input = 'min-h-[44px] w-full rounded-lg border px-3 text-sm';
-const field = 'flex flex-col gap-1 text-sm text-[var(--color-neutral-600)]';
-const hint = 'text-xs text-[var(--color-neutral-600)]';
-const button = 'min-h-[44px] rounded-lg px-4 text-sm';
+const button = 'min-h-[44px] rounded-2xl px-4 text-sm';
+const errorText = 'text-sm text-[var(--color-error)]';
 
 export function ExamCreateForm({ questions }: { questions: Question[] }) {
   const [chosen, setChosen] = useState<string[]>([]);
+  const [errors, setErrors] = useState<ExamFormErrors>({});
   const [message, setMessage] = useState('');
-  const points = questions.reduce(
-    (sum, question) => sum + (chosen.includes(question.id) ? question.points : 0),
-    0,
-  );
+  const points = sumPoints(questions, chosen);
   const toggle = (id: string) =>
     setChosen((list) =>
       list.includes(id)
@@ -24,75 +28,173 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
           : list,
     );
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const nextErrors = validateExamDraft(
+      {
+        title: String(data.get('title') ?? ''),
+        duration: String(data.get('duration') ?? ''),
+        attempts: String(data.get('attempts') ?? ''),
+        opensAt: String(data.get('opensAt') ?? ''),
+        closesAt: String(data.get('closesAt') ?? ''),
+        questionIds: chosen,
+      },
+      questions.length,
+    );
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setMessage('');
+      return;
+    }
+    setMessage(`Đã tạo đề thi (mô phỏng): ${chosen.length} câu, ${points} điểm.`);
+  };
+
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold text-[var(--color-neutral-900)]">Tạo đề thi</h1>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          setMessage(`Đã tạo đề thi (mô phỏng): ${chosen.length} câu, ${points} điểm.`);
-        }}
-        className="grid gap-4 md:grid-cols-2"
-      >
-        <div className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] p-4">
-          <label className={field}>
-            Tên đề thi
-            <input name="title" required className={input} />
-          </label>
-          <label className={field}>
-            Thời lượng (phút)
-            <input name="duration" type="number" defaultValue={45} className={input} />
-          </label>
-          <label className={field}>
-            Số lượt tối đa
-            <input name="attempts" type="number" defaultValue={1} className={input} />
-          </label>
-          <label className={field}>
-            Mở lúc
-            <input name="opensAt" type="datetime-local" className={input} />
-          </label>
-          <label className={field}>
-            Đóng lúc
-            <input name="closesAt" type="datetime-local" className={input} />
-          </label>
-          <p className={hint}>
-            VR-02: 2-6 đáp án; VR-03: đúng 1 hoặc nhiều; VR-04: 1-100 điểm; VR-05: 0-5 tag; VR-06:
-            1-480 phút; VR-07: 1-10 lượt; VR-08: closesAt &gt; opensAt; VR-09: tối đa{' '}
-            {questions.length} câu trong ngân hàng.
-          </p>
-        </div>
-        <div className="space-y-3 rounded-xl border border-[var(--color-neutral-200)] p-4">
-          <fieldset className="space-y-2">
-            <legend className="font-semibold text-[var(--color-neutral-900)]">Chọn câu hỏi</legend>
-            {questions.map((question) => (
-              <label
-                key={question.id}
-                className="flex min-h-[44px] items-start gap-3 rounded-lg border p-2 text-sm"
-              >
+    <div className="space-y-4">
+      <PageHeader title="Tạo đề thi" />
+      <form noValidate onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+        <SectionCard title="Thông tin đề thi">
+          <div className="space-y-3">
+            <div>
+              <label className={field}>
+                Tên đề thi
                 <input
-                  type="checkbox"
-                  checked={chosen.includes(question.id)}
-                  onChange={() => toggle(question.id)}
+                  name="title"
+                  required
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={errors.title ? 'title-error' : undefined}
+                  className={`${control} w-full`}
                 />
-                <span>
-                  {question.prompt} · {question.points} điểm
-                </span>
               </label>
-            ))}
-          </fieldset>
-          <p role="status" className="text-sm">
-            Đã chọn {chosen.length}/{questions.length} câu · Tổng {points} điểm
-          </p>
-          <button type="submit" className={`${button} bg-[var(--color-primary)] text-white`}>
-            Lưu đề thi
-          </button>
-          {message && (
-            <p role="status" className="text-sm text-[var(--color-success)]">
-              {message}
+              {errors.title && (
+                <p id="title-error" role="alert" className={errorText}>
+                  {errors.title}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className={field}>
+                Thời lượng (phút)
+                <input
+                  name="duration"
+                  type="number"
+                  min={1}
+                  max={480}
+                  step={1}
+                  defaultValue={45}
+                  aria-invalid={Boolean(errors.duration)}
+                  aria-describedby={errors.duration ? 'duration-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
+              {errors.duration && (
+                <p id="duration-error" role="alert" className={errorText}>
+                  {errors.duration}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className={field}>
+                Số lượt tối đa
+                <input
+                  name="attempts"
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={1}
+                  defaultValue={1}
+                  aria-invalid={Boolean(errors.attempts)}
+                  aria-describedby={errors.attempts ? 'attempts-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
+              {errors.attempts && (
+                <p id="attempts-error" role="alert" className={errorText}>
+                  {errors.attempts}
+                </p>
+              )}
+            </div>
+            <label className={field}>
+              Mở lúc
+              <input
+                name="opensAt"
+                type="datetime-local"
+                aria-invalid={Boolean(errors.time)}
+                aria-describedby={errors.time ? 'time-error' : undefined}
+                className={`${control} w-full`}
+              />
+            </label>
+            <div>
+              <label className={field}>
+                Đóng lúc
+                <input
+                  name="closesAt"
+                  type="datetime-local"
+                  aria-invalid={Boolean(errors.time)}
+                  aria-describedby={errors.time ? 'time-error' : undefined}
+                  className={`${control} w-full`}
+                />
+              </label>
+              {errors.time && (
+                <p id="time-error" role="alert" className={errorText}>
+                  {errors.time}
+                </p>
+              )}
+            </div>
+            <p className={hint}>
+              VR-02: 2-6 đáp án; VR-03: đúng 1 hoặc nhiều; VR-04: 1-100 điểm; VR-05: 0-5 tag; VR-06:
+              1-480 phút; VR-07: 1-10 lượt; VR-08: closesAt &gt; opensAt; VR-09: tối đa{' '}
+              {questions.length} câu trong ngân hàng.
             </p>
-          )}
-        </div>
+          </div>
+        </SectionCard>
+        <SectionCard title="Chọn câu hỏi">
+          <div className="space-y-3">
+            <fieldset className="space-y-2">
+              <legend className="font-semibold text-[var(--color-neutral-900)]">
+                Chọn câu hỏi
+              </legend>
+              {questions.map((question) => (
+                <label
+                  key={question.id}
+                  className="flex min-h-[44px] items-center gap-3 rounded-2xl border p-2 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(question.id)}
+                    onChange={() => toggle(question.id)}
+                    className="ml-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                  />
+                  <span>
+                    {question.prompt} · {question.points} điểm
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {errors.questions && (
+              <p id="questions-error" role="alert" className={errorText}>
+                {errors.questions}
+              </p>
+            )}
+            <p role="status" className="text-sm">
+              Đã chọn {chosen.length}/{questions.length} câu · Tổng {points} điểm
+            </p>
+            <button
+              type="submit"
+              className={`${button} bg-[var(--color-primary)] text-[var(--color-surface)]`}
+            >
+              Lưu đề thi
+            </button>
+            {message && (
+              <p role="status" className="text-sm text-[var(--color-success)]">
+                {message}
+              </p>
+            )}
+          </div>
+        </SectionCard>
       </form>
-    </section>
+    </div>
   );
 }
