@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-02
-> **Trạng thái:** Mốc 1 đã hoàn tất; nhánh `feature/role-workflows` đang thực hiện luồng vai trò. Nhánh này có session, query/action và attempt service code, nhưng route UI vẫn dùng mock ở nhiều nơi, integration/E2E chưa xác nhận và K1–K8 chưa được nghiệm thu. Không xem các luồng này là hoàn tất cho đến khi acceptance test đạt.
+> **Cập nhật lần cuối:** 2026-12-02 (sau khi PR #25 được merge vào `origin/main` tại `d87aa95`).
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. PR #25 đã merge phần nền tảng session, role checks, query/action, scoring, attempt snapshot và offline queue; nhiều route học viên, giáo viên và admin vẫn dùng mock, integration/E2E chưa xác nhận và K1–K8 chưa được nghiệm thu. Không xem các luồng này là hoàn tất cho đến khi acceptance test đạt.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. Nhánh `feature/role-workflows` bổ sung implementation cho một phần session, role checks, queries, actions, scoring, attempt snapshot và offline storage. Tuy vậy, student attempt/result routes và một số role pages vẫn đọc mock; các test authorization, PostgreSQL concurrency và offline E2E còn thiếu. Chưa nghiệm thu K1–K8; Mốc 2 chưa đạt.
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. PR #25 (đã merge vào `origin/main` tại `d87aa95`) bổ sung implementation cho một phần session, role checks, queries, actions, scoring, attempt snapshot và offline storage. Tuy vậy, student attempt/result routes và một số role pages vẫn đọc mock; các test authorization, PostgreSQL concurrency và offline E2E còn thiếu. Chưa nghiệm thu K1–K8; Mốc 2 chưa đạt.
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -50,6 +50,11 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
 
+Ghi chú trạng thái 2026-12-02:
+
+- `origin/main` đang ở `d87aa95` (PR #25). Local `main` từng đi trước 6 commit nhưng cây file giống hệt `origin/main`; đã reset về `origin/main` để hết lệch lịch sử.
+- Đã xóa `docs/superpowers/plans/` (13 file kế hoạch đã hoàn tất) theo yêu cầu chủ dự án; `docs/superpowers/specs/` và `docs/reviews/` được giữ làm lịch sử thiết kế và review.
+
 ---
 
 ## 3. Chưa làm / tồn đọng
@@ -75,7 +80,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 - [ ] Màn làm bài: đồng hồ, chọn đáp án, tự lưu, offline indicator.
 - [ ] E2E: tải lại, mất mạng, hai tab.
 
-**Trạng thái test hiện tại:** unit/component tests có coverage cho một số helper, scoring và UI, nhưng integration PostgreSQL và E2E của attempt/auth chưa được xác nhận. Có code cho server expiry và IndexedDB queue; các trang làm bài hiện vẫn dùng mock nên K1–K8 chưa được đánh dấu đạt.
+**Trạng thái test hiện tại:** unit/component tests có coverage cho một số helper, scoring và UI, nhưng integration PostgreSQL và E2E của attempt/auth chưa được xác nhận. Có code cho server expiry và IndexedDB queue; service worker và `AttemptQueueCleanup` chưa được mount vào UI, và các trang làm bài hiện vẫn dùng mock nên K1–K8 chưa được đánh dấu đạt.
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 
@@ -89,7 +94,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 - [ ] Lighthouse CI đạt ngưỡng.
 - [ ] a11y: axe 0 serious/critical; bàn phím; 360 px.
 - [x] `deploy.yml` — đã có workflow; deploy production, smoke test và link run vẫn chưa kiểm chứng vì thiếu secret và Vercel project.
-- [ ] Tài khoản demo 3 vai trò — seed đã tạo `admin`/`teacher`/`student`, nhưng chưa có trang đăng nhập thật; video demo ≤ 3 phút.
+- [ ] Tài khoản demo 3 vai trò — seed đã tạo `admin`/`teacher`/`student`; trang `/login` đã nối `LoginForm` và `loginAction`, nhưng nút đăng xuất chưa được mount vào shell và video demo ≤ 3 phút chưa có.
 - [ ] Cập nhật `HANDOVER.md` cuối cùng.
 
 ### 3.5. Should (sau Must)
