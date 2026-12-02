@@ -87,6 +87,22 @@ jobs:
     name: e2e
     needs: build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: exam_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d exam_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/exam_e2e?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -97,6 +113,12 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Generate Prisma client
+        run: npm run db:generate
+      - name: Prepare E2E database
+        run: npm run db:migrate:deploy
+      - name: Seed E2E database
+        run: npm run db:seed
       - name: Download production build
         uses: actions/download-artifact@v4
         with:
@@ -105,4 +127,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: End to end tests
-        run: npm run test:e2e
+        run: |
+          export AUTH_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AUTH_SECRET"
+          npm run test:e2e

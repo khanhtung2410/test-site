@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { loginAsStudent } from './helpers/auth';
 
 test('body dùng Source Sans 3 và heading dùng Lexend', async ({ page }) => {
   await page.goto('/teacher/questions');
@@ -138,6 +139,7 @@ test('drawer link click returns focus to the open button', async ({ page }) => {
 test('/attempts/a-1 navigator keeps answer status without a visual check mark', async ({
   page,
 }) => {
+  await loginAsStudent(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/attempts/a-1');
 
@@ -155,6 +157,7 @@ test('/attempts/a-1 navigator keeps answer status without a visual check mark', 
 });
 
 test('/attempts/e-1 question navigator grid fits at 1000px', async ({ page }) => {
+  await loginAsStudent(page);
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.goto('/attempts/e-1');
 
@@ -235,6 +238,7 @@ test('/attempts/e-1 question navigator grid fits at 1000px', async ({ page }) =>
 });
 
 test('/attempts/a-1/result?state=locked shows the locked answer screen', async ({ page }) => {
+  await loginAsStudent(page);
   await page.goto('/attempts/a-1/result?state=locked');
 
   await expect(page.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' })).toBeVisible();
@@ -257,6 +261,7 @@ test('/attempts/a-1/result?state=locked shows the locked answer screen', async (
 });
 
 test('/attempts/e-1 toggles the review flag on the current question', async ({ page }) => {
+  await loginAsStudent(page);
   await page.goto('/attempts/e-1');
 
   const flagButton = page.getByRole('button', { name: 'Cần xem lại', exact: true });
@@ -280,6 +285,7 @@ test('/attempts/e-1 toggles the review flag on the current question', async ({ p
 });
 
 test('/attempts/e-1 desktop sidebar matches the D2 attempt mockup', async ({ page }) => {
+  await loginAsStudent(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/attempts/e-1?state=near');
 
@@ -308,6 +314,7 @@ test('/attempts/e-1 desktop sidebar matches the D2 attempt mockup', async ({ pag
 });
 
 test('/attempts/e-1 question sheet works at Pixel 7 width', async ({ page }) => {
+  await loginAsStudent(page);
   await page.setViewportSize({ width: 412, height: 839 });
   await page.goto('/attempts/e-1');
 

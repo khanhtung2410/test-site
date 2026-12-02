@@ -1,3 +1,29 @@
+## 2026-12-02 — Sửa E2E trên PR #25
+
+### Prompt nguyên văn đã dùng
+
+> also fix pr 25 check
+
+### Đã tự kiểm chứng
+
+- Đọc log CI: 16 E2E lỗi do test truy cập trang học viên khi chưa đăng nhập.
+- Thêm PostgreSQL riêng `exam_e2e` cho CI, migrate và seed dữ liệu demo trước E2E; tạo `AUTH_SECRET` tạm thời trong bước chạy test.
+- Nối trang `/login` với `LoginForm` và dùng login thật trong test các trang học viên.
+- Từ trạng thái sạch: `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run db:seed`, lint, typecheck, format check, language check và build đều `EXIT=0`.
+- E2E tập trung cho các trang attempt, danh sách đề và attempt không tồn tại: 18 test trên Chromium và Pixel 7, `EXIT=0`.
+
+### AI sai ở đâu
+
+- Ban đầu chỉ thêm thao tác đăng nhập vào E2E mà chưa phát hiện trang `/login` vẫn là giao diện mô phỏng, không gọi `loginAction`. Test không tìm thấy trường tên đăng nhập; sau khi đọc lại trang, đã nối `LoginForm` thật.
+- Lần chạy đầu với login thật dùng timeout mặc định 5 giây cho điều hướng; một số test song song hết thời gian. Tăng timeout trong helper lên 15 giây và chạy lại 18 test với hai worker; tất cả đạt.
+
+### Giới hạn
+
+- Chưa chạy toàn bộ E2E tại máy này; CI sẽ chạy cả bộ sau khi cập nhật PR.
+- Không chạy lại bộ unit test đầy đủ vì thay đổi tập trung ở CI và E2E; check `test` của PR sẽ chạy lại trên commit mới.
+- Các giới hạn K1–K8 đã ghi ở mô tả PR chưa được giải quyết bởi thay đổi này; không merge PR.
+
+---
 ## 2026-12-02 — Chuẩn bị PR luồng vai trò
 
 ### Prompt nguyên văn đã dùng
