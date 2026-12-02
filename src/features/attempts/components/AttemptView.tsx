@@ -8,6 +8,11 @@ import { ModalDialog } from '@/features/attempts/components/ModalDialog';
 import { QuestionOptions } from '@/features/attempts/components/QuestionOptions';
 import { SubmitDialog } from '@/features/attempts/components/SubmitDialog';
 import { Timer } from '@/features/attempts/components/Timer';
+import {
+  answeredPositions,
+  toggleSelection,
+  unansweredNumbers,
+} from '@/features/attempts/lib/answer-state';
 import { getMockAttempt, getMockQuestions } from '@/features/attempts/mocks/attempts';
 import { hint, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 
@@ -33,12 +38,8 @@ export function AttemptView({ attemptId, view }: Props) {
 
   const questions = getMockQuestions(attempt);
   const question = questions[index];
-  const answered = questions.flatMap((item) =>
-    (answers[item.id] ?? []).length ? [item.index - 1] : [],
-  );
-  const unanswered = questions.flatMap((item) =>
-    (answers[item.id] ?? []).length ? [] : [item.index],
-  );
+  const answered = answeredPositions(questions, answers);
+  const unanswered = unansweredNumbers(questions, answers);
   const timerState = view === 'near' ? 'near' : undefined;
   const answeredPercent = questions.length
     ? Math.round((answered.length / questions.length) * 100)
@@ -52,16 +53,10 @@ export function AttemptView({ attemptId, view }: Props) {
   }
 
   function toggleOption(optionId: string) {
-    setAnswers((current) => {
-      const old = current[question.id] ?? [];
-      const next =
-        question.type === 'single'
-          ? [optionId]
-          : old.includes(optionId)
-            ? old.filter((value) => value !== optionId)
-            : [...old, optionId];
-      return { ...current, [question.id]: next };
-    });
+    setAnswers((current) => ({
+      ...current,
+      [question.id]: toggleSelection(current[question.id] ?? [], optionId, question.type),
+    }));
     if (view === 'offline') setSaved(false);
   }
 
