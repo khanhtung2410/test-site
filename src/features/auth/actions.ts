@@ -1,0 +1,74 @@
+'use server';
+
+import { compare } from 'bcryptjs';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getRoleHome, createSession, deleteSession } from './session';
+import { getPrisma } from '@/features/shared/db';
+import { getFieldErrors, loginSchema } from '@/features/shared/validation';
+
+export type LoginState = {
+  message: string;
+  fieldErrors: Record<string, string[]>;
+};
+
+const invalidCredentials = 'Thông tin đăng nhập không đúng.';
+const rateWindowMs = 15 * 60 * 1000;
+const dummyPasswordHash = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.0Vf6iQm0Qxq1tllMqHbsP0J7sBBU4d6';
+
+export async function loginAction(
+  _previousState: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
+  const parsed = loginSchema.safeParse({
+    username: formData.get('username'),
+    password: formData.get('password'),
+  });
+  if (!parsed.success) {
+    return { message: '', fieldErrors: getFieldErrors(parsed.error) };
+  }
+
+  const { username, password } = parsed.data;
+  const requestHeaders = await headers();
+  const ip =
+    requestHeaders.get('x-real-ip') ??
+    requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    'unknown';
+  const since = new Date(Date.now() - rateWindowMs);
+  const prisma = getPrisma();
+  const [usernameFailures, ipFailures] = await Promise.all([
+    prisma.loginAttempt.count({
+      where: { username, success: false, createdAt: { gte: since } },
+    }),
+    prisma.loginAttempt.count({
+      where: { ip, success: false, createdAt: { gte: since } },
+    }),
+  ]);
+  if (usernameFailures >= 5 || ipFailures >= 20) {
+    return { message: invalidCredentials, fieldErrors: {} };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { username },
+    select: {
+      id: true,
+      role: true,
+      passwordHash: true,
+      locked: true,
+      sessionVersion: true,
+    },
+  });
+  const passwordMatches = await compare(password, user?.passwordHash ?? dummyPasswordHash);
+  const success = Boolean(user && !user.locked && passwordMatches);
+
+  await prisma.loginAttempt.create({ data: { username, ip, success } });
+  if (!success || !user) return { message: invalidCredentials, fieldErrors: {} };
+
+  await createSession({ id: user.id, sessionVersion: user.sessionVersion });
+  redirect(getRoleHome(user.role));
+}
+
+export async function logoutAction(): Promise<void> {
+  await deleteSession();
+  redirect('/login');
+}

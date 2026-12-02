@@ -2,12 +2,69 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoleSwitch } from '@/features/shared/components/RoleSwitch';
 import { navLink } from '@/features/shared/components/ui';
 import { isActiveHref, type NavItem } from '@/features/shared/lib/nav';
 
 const sidebarId = 'app-sidebar';
+
+function NavigationLinks({
+  navItems,
+  navLabel,
+  onNavigate,
+  isActive,
+}: {
+  navItems: NavItem[];
+  navLabel: string;
+  onNavigate: () => void;
+  isActive?: (item: NavItem) => boolean;
+}) {
+  return (
+    <nav aria-label={navLabel} className="flex flex-col gap-1">
+      {navItems.map((item) => {
+        const active = isActive?.(item) ?? false;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+            className={`${navLink} ${
+              active
+                ? 'bg-[var(--color-surface)] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'
+                : 'text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)]!'
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function ActiveNavigation({
+  navItems,
+  navLabel,
+  onNavigate,
+}: {
+  navItems: NavItem[];
+  navLabel: string;
+  onNavigate: () => void;
+}) {
+  const pathname = usePathname();
+  const currentSearch = useSearchParams().toString();
+
+  return (
+    <NavigationLinks
+      navItems={navItems}
+      navLabel={navLabel}
+      onNavigate={onNavigate}
+      isActive={(item) => isActiveHref(pathname, currentSearch, item.href, navItems)}
+    />
+  );
+}
 
 export function AppShell({
   title,
@@ -25,8 +82,6 @@ export function AppShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const asideRef = useRef<HTMLElement>(null);
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -75,8 +130,6 @@ export function AppShell({
     openButtonRef.current?.focus();
   };
 
-  const currentSearch = searchParams.toString();
-
   return (
     <div className="min-h-screen bg-[var(--color-neutral-50)]">
       <aside
@@ -89,29 +142,27 @@ export function AppShell({
           sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible'
         } lg:translate-x-0`}
       >
-        <nav aria-label={navLabel} className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const active = isActiveHref(pathname, currentSearch, item.href, navItems);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => {
-                  setSidebarOpen(false);
-                  openButtonRef.current?.focus();
-                }}
-                className={`${navLink} ${
-                  active
-                    ? 'bg-[var(--color-surface)] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'
-                    : 'text-[var(--color-surface)] hover:bg-[var(--color-primary-hover)]!'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Suspense
+          fallback={
+            <NavigationLinks
+              navItems={navItems}
+              navLabel={navLabel}
+              onNavigate={() => {
+                setSidebarOpen(false);
+                openButtonRef.current?.focus();
+              }}
+            />
+          }
+        >
+          <ActiveNavigation
+            navItems={navItems}
+            navLabel={navLabel}
+            onNavigate={() => {
+              setSidebarOpen(false);
+              openButtonRef.current?.focus();
+            }}
+          />
+        </Suspense>
       </aside>
       {sidebarOpen && (
         <button

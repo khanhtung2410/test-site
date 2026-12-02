@@ -141,6 +141,7 @@ model Attempt {
   submittedAt   DateTime?
   score         Int?
   maxScore      Int
+  allowReview   Boolean       @default(false)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
