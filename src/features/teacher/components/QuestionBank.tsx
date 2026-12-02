@@ -6,7 +6,12 @@ import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, control, field, link } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
-import { QUESTION_TYPE_LABEL, getQuestionStatusConfig } from '@/constants/statuses';
+import { QUESTION_TYPE_LABEL } from '@/constants/statuses';
+import {
+  collectTags,
+  filterQuestions,
+  questionStatus,
+} from '@/features/teacher/lib/question-filter';
 
 const button = `${control} text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]`;
 
@@ -17,12 +22,10 @@ export function QuestionBank({ questions, view }: { questions: Question[]; view:
   const [tag, setTag] = useState('all');
   const [hidden, setHidden] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const tags = [...new Set(questions.flatMap((q) => q.tags))].sort();
-  const visible = questions.filter(
-    (q) => (tag === 'all' || q.tags.includes(tag)) && q.prompt.includes(query.trim()),
-  );
+  const tags = collectTags(questions);
+  const visible = filterQuestions(questions, query, tag);
   const status = (q: Question) => {
-    const config = getQuestionStatusConfig(hidden.includes(q.id) || q.archived);
+    const config = questionStatus(q, hidden);
     return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
   };
   const actions = (q: Question) => (

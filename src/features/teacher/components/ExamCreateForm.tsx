@@ -5,25 +5,20 @@ import { PageHeader } from '@/features/shared/components/PageHeader';
 import { SectionCard } from '@/features/shared/components/SectionCard';
 import { control, field, hint } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
+import {
+  sumPoints,
+  validateExamDraft,
+  type ExamFormErrors,
+} from '@/features/teacher/lib/exam-form';
 
 const button = 'min-h-[44px] rounded-2xl px-4 text-sm';
 const errorText = 'text-sm text-[var(--color-error)]';
 
-type FormErrors = {
-  title?: string;
-  duration?: string;
-  attempts?: string;
-  time?: string;
-};
-
 export function ExamCreateForm({ questions }: { questions: Question[] }) {
   const [chosen, setChosen] = useState<string[]>([]);
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<ExamFormErrors>({});
   const [message, setMessage] = useState('');
-  const points = questions.reduce(
-    (sum, question) => sum + (chosen.includes(question.id) ? question.points : 0),
-    0,
-  );
+  const points = sumPoints(questions, chosen);
   const toggle = (id: string) =>
     setChosen((list) =>
       list.includes(id)
@@ -36,26 +31,17 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const duration = Number(data.get('duration'));
-    const attempts = Number(data.get('attempts'));
-    const opensAt = String(data.get('opensAt') ?? '');
-    const closesAt = String(data.get('closesAt') ?? '');
-    const nextErrors: FormErrors = {};
-
-    if (!String(data.get('title') ?? '').trim()) {
-      nextErrors.title = 'Tên đề thi là bắt buộc.';
-    }
-    if (!Number.isInteger(duration) || duration < 1 || duration > 480) {
-      nextErrors.duration = 'Thời lượng phải là số nguyên từ 1 đến 480 phút.';
-    }
-    if (!Number.isInteger(attempts) || attempts < 1 || attempts > 10) {
-      nextErrors.attempts = 'Số lượt tối đa phải là số nguyên từ 1 đến 10.';
-    }
-    if (!opensAt || !closesAt) {
-      nextErrors.time = 'Cần nhập cả thời gian mở và đóng.';
-    } else if (closesAt <= opensAt) {
-      nextErrors.time = 'Thời gian đóng phải sau thời gian mở.';
-    }
+    const nextErrors = validateExamDraft(
+      {
+        title: String(data.get('title') ?? ''),
+        duration: String(data.get('duration') ?? ''),
+        attempts: String(data.get('attempts') ?? ''),
+        opensAt: String(data.get('opensAt') ?? ''),
+        closesAt: String(data.get('closesAt') ?? ''),
+        questionIds: chosen,
+      },
+      questions.length,
+    );
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -187,6 +173,11 @@ export function ExamCreateForm({ questions }: { questions: Question[] }) {
                 </label>
               ))}
             </fieldset>
+            {errors.questions && (
+              <p id="questions-error" role="alert" className={errorText}>
+                {errors.questions}
+              </p>
+            )}
             <p role="status" className="text-sm">
               Đã chọn {chosen.length}/{questions.length} câu · Tổng {points} điểm
             </p>
