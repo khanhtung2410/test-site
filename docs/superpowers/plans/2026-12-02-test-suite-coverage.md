@@ -621,18 +621,29 @@ Ca bắt buộc:
 import { describe, expect, it } from 'vitest';
 import { findDisallowedLetters } from './check-language.mjs';
 
+// Ký tự lạ dựng từ code point: file này phải sạch theo chính bộ lọc mà nó kiểm tra.
+const han = String.fromCodePoint(0x4e2d); // U+4E2D
+const cyrillic = String.fromCodePoint(0x416); // U+0416
+const mojibakeOfD = String.fromCodePoint(0xc4); // U+00C4: byte UTF-8 cua D doc nham bang CP1252
+
 describe('findDisallowedLetters', () => {
   it('chấp nhận tiếng Việt có dấu và ASCII', () => {
     expect(findDisallowedLetters('Đề thi trắc nghiệm 2026')).toEqual([]);
   });
-  it('bắt chữ Hán, Cyrillic và mojibake', () => {
-    expect(findDisallowedLetters('Đề 中')).toEqual(['中']);
-    expect(findDisallowedLetters('Đề Ж')).toEqual(['Ж']);
-    // '©' không phải chữ cái nên regex \p{L} bỏ qua; chỉ 'Ã' bị bắt.
-    expect(findDisallowedLetters('Đề Ã©')).toEqual(['Ã']);
+  it('bắt chữ Hán và chữ Cyrillic', () => {
+    expect(findDisallowedLetters(`Đề ${han}`)).toEqual([han]);
+    expect(findDisallowedLetters(`Đề ${cyrillic}`)).toEqual([cyrillic]);
+  });
+  it('bắt mojibake nhưng cho qua chữ có dấu hợp lệ', () => {
+    expect(findDisallowedLetters(`Đề ${mojibakeOfD}`)).toEqual([mojibakeOfD]);
+    // U+00C3 và U+00A9 đều không bị bắt: U+00C3 là chữ hoa của ã (chữ Việt),
+    // U+00A9 không phải chữ cái nên regex \p{L} bỏ qua.
+    const aTilde = String.fromCodePoint(0xc3);
+    const copyright = String.fromCodePoint(0xa9);
+    expect(findDisallowedLetters(`Đề ${aTilde}${copyright}`)).toEqual([]);
   });
   it('trả theo thứ tự xuất hiện và không trùng', () => {
-    expect(findDisallowedLetters('中 Ж 中')).toEqual(['中', 'Ж']);
+    expect(findDisallowedLetters(`${han} ${cyrillic} ${han}`)).toEqual([han, cyrillic]);
   });
 });
 ```
@@ -1121,7 +1132,7 @@ Kế hoạch được đối chiếu lại với code thật ngày 2026-12-02; c
 | `AttemptView` mở ở Câu 3, không phải Câu 1 | `src/features/attempts/mocks/attempts.ts:42` đặt `currentQuestionIndex: 2`; `flagged` khởi tạo `[4]` tại `AttemptView.tsx:28` | Task 9 và Task 15 phải chọn đáp án ở Câu 3/4; navigator mới tới được Câu 1 và Câu 30 |
 | `getMockResult` chỉ alias `e-2`, `e-3` | `src/features/attempts/mocks/results.ts:89` | Bỏ khẳng định alias `e-1`; trang kết quả dùng `attempt.id` |
 | `getMockExams()` trả mảng nội bộ | `src/features/exams/mocks/exams.ts:54-56` | Không viết test khóa tham chiếu; ghi rủi ro vào `HANDOVER.md` |
-| `findDisallowedLetters` dùng `\p{L}` | `scripts/check-language.mjs:14` | `©` không bị bắt; kỳ vọng là `['Ã']` |
+| `findDisallowedLetters` dùng `\p{L}` và `ALLOWED_LETTERS` có `ã`/`Ã` | `scripts/check-language.mjs:6-16`; đã chạy thật: `'Đề Ã©'` trả `[]`, `'Ä'` (U+00C4) trả `['Ä']` | Ca mojibake dùng `Ä`, không dùng `Ã©`; ký tự lạ trong test dựng bằng `String.fromCodePoint` để file test tự nó cũng sạch |
 | `scripts/**` không nằm trong include của Vitest | `vitest.config.ts:9` | Phải thêm pattern thứ tư, nếu không test ngôn ngữ không chạy |
 | VR-09 là 1–100 câu, không trùng, không vượt ngân hàng; FR-10 từ chối đề không có câu | `docs/REQUIREMENTS.md:46,155` | Thêm kiểm 1–100 và trùng câu là đúng yêu cầu, không phải bịa luật |
 | `ResultSummary` nhận `locked` nhưng trang không truyền `true` | `src/app/(student)/attempts/[attemptId]/result/page.tsx:33-41` | Chỉ test nhánh reachable; ghi prop chết vào `HANDOVER.md` |
