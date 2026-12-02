@@ -1,0 +1,197 @@
+import 'server-only';
+import { notFound, redirect } from 'next/navigation';
+import { requireRole } from '@/features/auth/session';
+import { getPrisma } from '@/features/shared/db';
+import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
+import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
+
+async function expireElapsedAttempts(studentId: string, now: Date) {
+  const expired = await getPrisma().attempt.findMany({
+    where: { studentId, status: 'IN_PROGRESS', expiresAt: { lte: now } },
+    select: { id: true },
+  });
+  if (!expired.length) return;
+  await getPrisma().$transaction(async (transaction) => {
+    for (const attempt of expired) {
+      await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+    }
+  });
+}
+
+export async function listStudentExams() {
+  const session = await requireRole('STUDENT');
+  const now = new Date();
+  await expireElapsedAttempts(session.id, now);
+  const exams = await getPrisma().exam.findMany({
+    include: {
+      questions: { select: { question: { select: { points: true } } } },
+      attempts: {
+        where: { studentId: session.id },
+        orderBy: { attemptNumber: 'desc' },
+        select: { id: true, status: true, attemptNumber: true },
+      },
+    },
+    orderBy: [{ opensAt: 'desc' }, { title: 'asc' }],
+  });
+
+  return exams.map((exam) => {
+    const activeAttempt = exam.attempts.find((attempt) => attempt.status === 'IN_PROGRESS');
+    const latestAttempt = exam.attempts[0] ?? null;
+    return {
+      id: exam.id,
+      title: exam.title,
+      durationMinutes: exam.durationMinutes,
+      questionCount: exam.questions.length,
+      maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
+      maxAttempts: exam.maxAttempts,
+      attemptsUsed: exam.attempts.length,
+      activeAttemptId: activeAttempt?.id ?? null,
+      latestAttemptId: latestAttempt?.id ?? null,
+      latestAttemptStatus: latestAttempt?.status ?? null,
+      openAt: exam.opensAt.toISOString(),
+      closeAt: exam.closesAt.toISOString(),
+      status:
+        exam.opensAt > now
+          ? ('upcoming' as const)
+          : now < exam.closesAt
+            ? ('open' as const)
+            : ('closed' as const),
+      allowReview: exam.allowReview,
+    };
+  });
+}
+
+export async function listStudentResults() {
+  const session = await requireRole('STUDENT');
+  await expireElapsedAttempts(session.id, new Date());
+  const attempts = await getPrisma().attempt.findMany({
+    where: { studentId: session.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
+    include: { exam: { select: { title: true } } },
+    orderBy: { submittedAt: 'desc' },
+  });
+  return attempts.map((attempt) => ({
+    id: attempt.id,
+    examTitle: attempt.exam.title,
+    status: attempt.status,
+    score: attempt.score,
+    maxScore: attempt.maxScore,
+    submittedAt: attempt.submittedAt?.toISOString() ?? null,
+  }));
+}
+
+export async function getStudentAttempt(attemptId: string) {
+  const session = await requireRole('STUDENT');
+  const attempt = await getPrisma().attempt.findFirst({
+    where: { id: attemptId, studentId: session.id },
+    include: {
+      exam: { select: { title: true } },
+      questions: { orderBy: { sortOrder: 'asc' }, include: { options: true } },
+      answers: true,
+    },
+  });
+  if (!attempt) notFound();
+
+  if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
+  const now = new Date();
+  if (attempt.expiresAt <= now) {
+    await getPrisma().$transaction((transaction) =>
+      finalizeAttempt(transaction, attempt.id, 'EXPIRED', now),
+    );
+    redirect(`/attempts/${attempt.id}/result`);
+  }
+
+  const answers: Record<string, string[]> = {};
+  const savedAt: Record<string, string> = {};
+  for (const answer of attempt.answers) {
+    answers[answer.attemptQuestionId] = answer.selectedOptionIds;
+    savedAt[answer.attemptQuestionId] = answer.savedAt.toISOString();
+  }
+  return {
+    attempt: {
+      id: attempt.id,
+      examId: attempt.examId,
+      status: attempt.status,
+      expiresAt: attempt.expiresAt.toISOString(),
+      serverNow: now.toISOString(),
+      currentQuestionIndex: 0,
+      answers,
+      savedAt,
+    },
+    examTitle: attempt.exam.title,
+    questions: attempt.questions.map((question, index) => ({
+      id: question.id,
+      index: index + 1,
+      type: question.type === 'SINGLE' ? ('single' as const) : ('multiple' as const),
+      prompt: question.text,
+      points: question.points,
+      options: question.options
+        .sort((left, right) => left.sortOrder - right.sortOrder)
+        .map((option) => ({ id: option.id, label: option.text })),
+    })),
+  };
+}
+
+export async function getStudentResult(attemptId: string) {
+  const session = await requireRole('STUDENT');
+  const now = new Date();
+  const expired = await getPrisma().attempt.findFirst({
+    where: {
+      id: attemptId,
+      studentId: session.id,
+      status: 'IN_PROGRESS',
+      expiresAt: { lte: now },
+    },
+    select: { id: true },
+  });
+  if (expired) {
+    await getPrisma().$transaction((transaction) =>
+      finalizeAttempt(transaction, expired.id, 'EXPIRED', now),
+    );
+  }
+  const attempt = await getPrisma().attempt.findFirst({
+    where: { id: attemptId, studentId: session.id },
+    include: {
+      exam: { select: { title: true, closesAt: true } },
+      questions: { orderBy: { sortOrder: 'asc' }, include: { options: true, answer: true } },
+    },
+  });
+  if (!attempt || attempt.status === 'IN_PROGRESS') notFound();
+
+  const canReviewAnswers = canReviewAttempt(attempt.allowReview, attempt.exam.closesAt, new Date());
+  const breakdown = canReviewAnswers
+    ? attempt.questions.map((question) => ({
+        questionId: question.text,
+        chosen: question.options
+          .filter((option) => question.answer?.selectedOptionIds.includes(option.id))
+          .map((option) => option.text),
+        correctAnswers: question.options
+          .filter((option) => option.isCorrect)
+          .map((option) => option.text),
+        correct: question.isCorrect ?? false,
+        awarded: question.awardedPoints ?? 0,
+      }))
+    : [];
+  const correctCount = canReviewAnswers
+    ? attempt.questions.filter((question) => question.isCorrect).length
+    : null;
+
+  return {
+    attemptId: attempt.id,
+    status: attempt.status,
+    examTitle: attempt.exam.title,
+    score: attempt.score ?? 0,
+    maxScore: attempt.maxScore,
+    submittedAt: (attempt.submittedAt ?? attempt.expiresAt).toISOString(),
+    correctCount,
+    wrongCount: correctCount === null ? null : attempt.questions.length - correctCount,
+    durationSeconds: Math.max(
+      0,
+      Math.floor(
+        ((attempt.submittedAt ?? attempt.expiresAt).getTime() - attempt.startedAt.getTime()) / 1000,
+      ),
+    ),
+    revealAt: attempt.exam.closesAt.toISOString(),
+    breakdown,
+    canReviewAnswers,
+  };
+}

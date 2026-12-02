@@ -219,6 +219,7 @@ docs(spec): record the all-or-nothing scoring rule
 - [ ] Đã tự review diff.
 
 Repo hiện có đủ script `lint`, `typecheck`, `test`, `test:e2e`, `format:check`, `check:language` và `build`; chạy toàn bộ từ trạng thái sạch (`rm -rf .next`, `npm ci`, `npm run db:generate`) trước khi mở PR. Output kiểm chứng được dán nguyên văn vào PR, kèm `EXIT=`.
+CI chạy E2E với PostgreSQL riêng `exam_e2e`, migrate và seed dữ liệu demo trước khi chạy Playwright; các test màn học viên đăng nhập bằng tài khoản demo từ seed và dùng `AUTH_SECRET` tạm thời cho job.
 
 ### 4.2. Tiêu đề PR
 

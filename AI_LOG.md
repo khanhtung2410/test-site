@@ -1,3 +1,57 @@
+## 2026-12-02 — Sửa E2E trên PR #25
+
+### Prompt nguyên văn đã dùng
+
+> also fix pr 25 check
+
+### Đã tự kiểm chứng
+
+- Đọc log CI: 16 E2E lỗi do test truy cập trang học viên khi chưa đăng nhập.
+- Thêm PostgreSQL riêng `exam_e2e` cho CI, migrate và seed dữ liệu demo trước E2E; tạo `AUTH_SECRET` tạm thời trong bước chạy test.
+- Nối trang `/login` với `LoginForm` và dùng login thật trong test các trang học viên.
+- Từ trạng thái sạch: `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run db:seed`, lint, typecheck, format check, language check và build đều `EXIT=0`.
+- E2E tập trung cho các trang attempt, danh sách đề và attempt không tồn tại: 18 test trên Chromium và Pixel 7, `EXIT=0`.
+
+### AI sai ở đâu
+
+- Ban đầu chỉ thêm thao tác đăng nhập vào E2E mà chưa phát hiện trang `/login` vẫn là giao diện mô phỏng, không gọi `loginAction`. Test không tìm thấy trường tên đăng nhập; sau khi đọc lại trang, đã nối `LoginForm` thật.
+- Lần chạy đầu với login thật dùng timeout mặc định 5 giây cho điều hướng; một số test song song hết thời gian. Tăng timeout trong helper lên 15 giây và chạy lại 18 test với hai worker; tất cả đạt.
+
+### Giới hạn
+
+- Chưa chạy toàn bộ E2E tại máy này; CI run 46842169792 trên commit `641d6bc` có 68 test pass, `EXIT=0`: https://github.com/khanhtung2410/test-site/actions/runs/46842169792.
+- Không chạy lại bộ unit test đầy đủ tại máy này; check `test` của PR run 46842169792 có 31 file và 136 test pass, `EXIT=0`: https://github.com/khanhtung2410/test-site/actions/runs/46842169792.
+- Các giới hạn K1–K8 đã ghi ở mô tả PR chưa được giải quyết bởi thay đổi này; không merge PR.
+
+---
+## 2026-12-02 — Chuẩn bị PR luồng vai trò
+
+### Prompt nguyên văn đã dùng
+
+> create pr and merge
+
+### Đã tự kiểm chứng
+
+- Tạo nhánh `feature/role-workflows` từ nhánh đã cập nhật với `origin/main`.
+- Bổ sung dependency `jose`, trường `Attempt.allowReview`, tên người học động trong `StudentHeader`, và ranh giới `Suspense` cho điều hướng; chạy `npm run db:generate` và `npm run typecheck`, cả hai `EXIT=0`.
+- Test tập trung cho `StudentHeader`: 1 test pass, `EXIT=0`.
+- Clean check set: `npm run lint`, `npm run typecheck`, `npm test` (136 tests), `npm run format:check`, `npm run build` đều `EXIT=0`; `npm run test:e2e` có 16 lỗi trên 68 tests, `EXIT=1`. Full output được đưa vào PR body.
+- `npm run check:language`: `EXIT=0`.
+- Cập nhật `HANDOVER.md` và `PERMISSIONS.md` để nêu rõ implementation còn thiếu tích hợp UI và acceptance test.
+
+### AI sai ở đâu
+
+- Test component đầu tiên chạy trong môi trường Node nên thiếu `document`; sau khi chuyển sang jsdom, `RoleSwitch` cần mock router của Next.js. Bổ sung môi trường và mock, test tập trung chạy được.
+- Lần build đầu phát hiện `useSearchParams()` trong `AppShell` thiếu `Suspense` boundary tại route mới; tách điều hướng có query ra sau boundary và xác minh lại build thành công.
+- Check compile ban đầu cho thấy code session dùng `jose` nhưng dependency chưa có, và Prisma schema thiếu field snapshot `Attempt.allowReview` dù migration đã thêm field. Bổ sung dependency/schema và generate lại client.
+
+### Giới hạn
+
+- Nhiều student attempt/result routes vẫn dùng mock; server actions, query và offline storage chưa được tích hợp đầy đủ vào UI.
+- Thiếu kiểm chứng PostgreSQL concurrency, gọi trực tiếp Server Action với role sai, quét rò đáp án K1 và luồng E2E offline/expiry K2/K4. Không đánh dấu K1–K8 đạt.
+- Người dùng chọn hướng draft PR; không merge khi còn thiếu acceptance test và E2E hiện đỏ.
+
+---
 ## 2026-12-02 — Tiếp tục export OpenCode cho bộ test đầy đủ
 
 ### Prompt nguyên văn đã dùng

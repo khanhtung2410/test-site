@@ -1,6 +1,6 @@
 # MA TRẬN PHÂN QUYỀN
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Chưa có code phân quyền trong work tree.
+> **Trạng thái:** Quy tắc cho Mốc 1; implementation đang được tích hợp trên `feature/role-workflows`. Chưa nghiệm thu các test authorization và ownership.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 3 (D-02, D-09, D-15), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7.
 
@@ -54,10 +54,10 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 ## Thực thi
 
-- `src/features/auth/session.ts` — `getSession()`: xác minh JWT, đọc lại `User`, kiểm tra `locked`, `role`, `sessionVersion`.
-- `src/features/auth/require-role.ts` — `requireRole(...roles)`: chưa đăng nhập → redirect; sai vai trò → `notFound()`.
-- `src/features/shared/lib/ownership.ts` — `assertOwnQuestion`, `assertOwnExam`, `assertOwnAttempt`: kiểm tra `authorId`/`studentId`, sai → `notFound()`.
-- `src/proxy.ts` — **chỉ** kiểm tra hình thức cookie để chuyển hướng sớm. Không phải lớp phân quyền. Mọi page và Server Action phải tự gọi `requireRole`/`assertOwn*`.
+- `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; cần test thu hồi phiên và sai vai trò.
+- `src/features/questions/actions.ts`, `src/features/exams/actions.ts`, `src/features/attempts/actions.ts`, `src/features/users/actions.ts` — có một số role/ownership guards; cần test gọi trực tiếp actions và kiểm tra quyền sở hữu.
+- `src/features/*/queries.ts` — query kiểm tra vai trò và quyền sở hữu; chưa xác minh mọi route đã dùng query thay mock.
+- Chưa có `assertOwn*` helper hoặc proxy; không được dựa vào proxy làm lớp phân quyền.
 - Ẩn nút trên UI **không** phải phân quyền. Test gọi thẳng Server Action phải chứng minh điều này.
 
 ## Kiểm thử bắt buộc
@@ -69,6 +69,8 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 | `ownership.test.ts` | Giáo viên A không sửa được câu/đề của B; học viên A không xem được lượt của B |
 | `session-revocation.test.ts` | Khóa tài khoản/đổi vai trò/đặt lại mật khẩu làm phiên cũ hết hiệu lực ở request kế tiếp |
 | `last-admin.test.ts` | Không khóa/hạ vai trò admin cuối cùng |
+
+Các test bắt buộc trên chưa được xác nhận đầy đủ ở nhánh đang triển khai; không đánh dấu K8 đạt cho đến khi có output kiểm chứng.
 
 ## Điều chưa chốt
 
