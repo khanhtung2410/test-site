@@ -3,7 +3,7 @@ import { LockedResultScreen } from '@/features/attempts/components/LockedResultS
 import { ResultSummary } from '@/features/attempts/components/ResultSummary';
 import { ResultTable } from '@/features/attempts/components/ResultTable';
 import { getMockAttempt } from '@/features/attempts/mocks/attempts';
-import { getMockResult } from '@/features/attempts/mocks/results';
+import { getMockResult, getMockResultStats } from '@/features/attempts/mocks/results';
 import { getMockExam } from '@/features/exams/mocks/exams';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 
@@ -38,7 +38,11 @@ export default async function ResultPage({ params, searchParams }: Props) {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
-            <ResultSummary result={result} locked={locked} />
+            <ResultSummary
+              result={result}
+              locked={locked}
+              stats={getMockResultStats(attempt.id)}
+            />
             <ResultTable result={result} />
           </div>
         )}

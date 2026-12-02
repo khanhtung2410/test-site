@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getMockExam } from '@/features/exams/mocks/exams';
 import { getMockAttempt } from '@/features/attempts/mocks/attempts';
-import { mockResultStats } from '@/features/attempts/mocks/results';
+import type { ResultStats } from '@/features/attempts/mocks/results';
 import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
 import { formatSubmittedAt } from '@/features/shared/lib/format';
@@ -17,7 +17,16 @@ function examTitle(result: Result): string {
   return attempt ? (getMockExam(attempt.examId)?.title ?? 'Bài làm') : 'Bài làm';
 }
 
-export function ResultSummary({ result, locked }: { result: Result; locked: boolean }) {
+export function ResultSummary({
+  result,
+  locked,
+  stats,
+}: {
+  result: Result;
+  locked: boolean;
+  stats?: ResultStats;
+}) {
+  const shown = stats ?? { correct: '—', wrong: '—', duration: '—' };
   const badge = locked
     ? 'Điểm đã có · Chờ mở đáp án'
     : getAttemptStatusConfig(attemptStatus.SUBMITTED).label;
@@ -46,18 +55,18 @@ export function ResultSummary({ result, locked }: { result: Result; locked: bool
       <div className={`${card} flex justify-around gap-2 text-center`}>
         <div>
           <p className="text-2xl font-semibold text-[var(--color-success)]">
-            {mockResultStats.correct}
+            {shown.correct}
           </p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu đúng</p>
         </div>
         <div>
           <p className="text-2xl font-semibold text-[var(--color-error)]">
-            {mockResultStats.wrong}
+            {shown.wrong}
           </p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu sai</p>
         </div>
         <div>
-          <p className={pageTitle}>{mockResultStats.duration}</p>
+          <p className={pageTitle}>{shown.duration}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Thời gian</p>
         </div>
       </div>
