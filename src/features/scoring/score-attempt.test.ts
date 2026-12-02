@@ -44,12 +44,23 @@ describe('scoreAttempt', () => {
 
   it('không cộng điểm khi câu không có đáp án đúng', () => {
     const broken = { id: 'q-empty', type: 'SINGLE' as const, points: 5, correctOptionIds: [] };
-    expect(scoreAttempt([broken], { 'q-empty': [] }).score).toBe(0);
-    expect(scoreAttempt([broken], { 'q-empty': ['x'] }).score).toBe(0);
+    const empty = scoreAttempt([broken], { 'q-empty': [] });
+    const wrong = scoreAttempt([broken], { 'q-empty': ['x'] });
+
+    expect(empty.score).toBe(0);
+    expect(empty.maxScore).toBe(5);
+    expect(empty.perQuestion.get('q-empty')).toBe(false);
+    expect(wrong.score).toBe(0);
+    expect(wrong.maxScore).toBe(5);
+    expect(wrong.perQuestion.get('q-empty')).toBe(false);
   });
 
   it('so sánh theo tập hợp nên id trùng vẫn tính là một đáp án', () => {
     const dup = { id: 'q-dup', type: 'MULTI' as const, points: 3, correctOptionIds: ['a'] };
-    expect(scoreAttempt([dup], { 'q-dup': ['a', 'a'] }).score).toBe(3);
+    const result = scoreAttempt([dup], { 'q-dup': ['a', 'a'] });
+
+    expect(result.score).toBe(3);
+    expect(result.maxScore).toBe(3);
+    expect(result.perQuestion.get('q-dup')).toBe(true);
   });
 });
