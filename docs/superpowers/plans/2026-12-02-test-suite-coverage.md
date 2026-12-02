@@ -1132,7 +1132,7 @@ Kế hoạch được đối chiếu lại với code thật ngày 2026-12-02; c
 | `AttemptView` mở ở Câu 3, không phải Câu 1 | `src/features/attempts/mocks/attempts.ts:42` đặt `currentQuestionIndex: 2`; `flagged` khởi tạo `[4]` tại `AttemptView.tsx:28` | Task 9 và Task 15 phải chọn đáp án ở Câu 3/4; navigator mới tới được Câu 1 và Câu 30 |
 | `getMockResult` chỉ alias `e-2`, `e-3` | `src/features/attempts/mocks/results.ts:89` | Bỏ khẳng định alias `e-1`; trang kết quả dùng `attempt.id` |
 | `getMockExams()` trả mảng nội bộ | `src/features/exams/mocks/exams.ts:54-56` | Không viết test khóa tham chiếu; ghi rủi ro vào `HANDOVER.md` |
-| `findDisallowedLetters` dùng `\p{L}` và `ALLOWED_LETTERS` có `ã`/`Ã` | `scripts/check-language.mjs:6-16`; đã chạy thật: `'Đề Ã©'` trả `[]`, `'Ä'` (U+00C4) trả `['Ä']` | Ca mojibake dùng `Ä`, không dùng `Ã©`; ký tự lạ trong test dựng bằng `String.fromCodePoint` để file test tự nó cũng sạch |
+| `findDisallowedLetters` dùng `\p{L}` và `ALLOWED_LETTERS` có `ã`/`Ã` | `scripts/check-language.mjs:6-16`; đã chạy thật: `'Đề Ã©'` trả `[]`, U+00C4 trả `[U+00C4]` | Ca mojibake dùng U+00C4, không dùng `Ã©`; ký tự lạ trong test dựng bằng `String.fromCodePoint` để file test tự nó cũng sạch |
 | `scripts/**` không nằm trong include của Vitest | `vitest.config.ts:9` | Phải thêm pattern thứ tư, nếu không test ngôn ngữ không chạy |
 | VR-09 là 1–100 câu, không trùng, không vượt ngân hàng; FR-10 từ chối đề không có câu | `docs/REQUIREMENTS.md:46,155` | Thêm kiểm 1–100 và trùng câu là đúng yêu cầu, không phải bịa luật |
 | `ResultSummary` nhận `locked` nhưng trang không truyền `true` | `src/app/(student)/attempts/[attemptId]/result/page.tsx:33-41` | Chỉ test nhánh reachable; ghi prop chết vào `HANDOVER.md` |
