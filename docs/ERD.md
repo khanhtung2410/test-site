@@ -1,6 +1,6 @@
 # ERD — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration đầu tiên `20261201034417_init` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`.
+> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`.
 > **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3 và 7.
 

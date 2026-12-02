@@ -1,6 +1,6 @@
 # ĐẶC TẢ SẢN PHẨM — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold và mock UI cho 3 vai trò trên nhánh phát triển; chưa có Prisma, authentication, scoring hay CI.
+> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold, mock UI cho 3 vai trò, Prisma + PostgreSQL, session JWT, scoring và CI trên `main` (PR #25 tại `d87aa95`); nhiều route vẫn dùng mock và K1–K8 chưa được nghiệm thu.
 > **Ngày:** 2026-11-26
 > **Nguồn:** `Software Requirements Specification Online Multiple-Choice Exam Site.md` (SRS v0.1) và brief `de-bai-site-trac-nghiem.html`.
 > **Tài liệu liên quan:** [`REQUIREMENTS.md`](REQUIREMENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ERD.md`](ERD.md), [`PERMISSIONS.md`](PERMISSIONS.md), [`SECURITY.md`](SECURITY.md).

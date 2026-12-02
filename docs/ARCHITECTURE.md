@@ -1,6 +1,6 @@
 # KIẾN TRÚC — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** scaffold Next.js 16.4.6 và nền tảng dữ liệu Prisma 7 + PostgreSQL đã có trong repo; authentication và việc nối UI vào database là kế hoạch giai đoạn 3.
+> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT và `requireRole` đã có trong repo (PR #25); việc nối đầy đủ UI vào query/action vẫn là việc của giai đoạn 3–4.
 > **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3. Tài liệu này giải thích **cách** xây, không lặp lại **vì sao** chọn sản phẩm.
 
@@ -10,7 +10,7 @@
 
 Tài liệu này đủ để một lập trình viên khác tiếp tục dự án mà không cần hỏi lại người viết: biết code nằm ở đâu, luồng đi qua những tầng nào, chỗ nào dễ sai và test nào bảo vệ.
 
-**Giới hạn:** scaffold `package.json`, script kiểm tra, mock UI click-through cho 3 vai trò, bộ test và CI đã có trên nhánh phát triển. Schema Prisma, migration đầu, ba database local, seed demo và route `/api/health` đã có; **chưa có authentication** và **chưa trang nào đọc dữ liệu từ Prisma**. Phần còn lại của các đường dẫn feature dưới đây là đích đến của giai đoạn 3–4.
+**Giới hạn:** scaffold `package.json`, script kiểm tra, mock UI click-through cho 3 vai trò, bộ test và CI đã có trên `main`. Schema Prisma, migration, ba database local, seed demo, route `/api/health`, session JWT (`src/features/auth/session.ts`), `requireRole` và một số query/action đã có; nhiều route vẫn dùng mock và chưa có acceptance test. Phần còn lại của các đường dẫn feature dưới đây là đích đến của giai đoạn 3–4.
 
 ---
 
@@ -260,7 +260,7 @@ Thứ tự khóa (D-20): `saveAnswer` từ chối mọi ghi có `now >= expiresA
 ### 7.1. Phiên
 
 - Cookie tên `exam_session`, chứa JWT HS256 ký bằng `AUTH_SECRET`.
-- Payload: `sub` (user id), `role`, `sv` (sessionVersion), `iat`, `exp`.
+- Payload đã ký: `sub` (user id), `sv` (sessionVersion), `iat`, `exp`. Không đưa `role` hay dữ liệu hiển thị vào token; `getSession()` đọc lại User để lấy role.
 - Thuộc tính cookie: `httpOnly`, `sameSite=lax`, `secure` ở production, `path=/`, thời hạn 12 giờ.
 - `getSession()` xác minh chữ ký, sau đó **đọc lại User** và kiểm tra `locked`, `role`, `sessionVersion`. Không tin payload một mình.
 - Khóa, đổi vai trò hoặc đặt lại mật khẩu → tăng `sessionVersion`; phiên cũ bị từ chối ở request kế tiếp.
