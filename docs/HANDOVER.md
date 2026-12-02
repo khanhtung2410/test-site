@@ -46,7 +46,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 12 model, 3 enum; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
-| Test tối thiểu | `src/**/*.test.ts`, `e2e/*.spec.ts` | Vitest và Playwright route smoke, không cần database |
+| Test tối thiểu | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component, Playwright phủ route smoke; integration PostgreSQL đang bổ sung cho các ràng buộc DB |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
 
@@ -74,6 +74,8 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 - [ ] Bắt đầu/làm tiếp; snapshot; seed; xáo thứ tự.
 - [ ] Màn làm bài: đồng hồ, chọn đáp án, tự lưu, offline indicator.
 - [ ] E2E: tải lại, mất mạng, hai tab.
+
+**Trạng thái test hiện tại:** unit/component Vitest đã có 124 test cơ bản; K6/K7 có implementation và test. K2 server expiry, K4 hàng đợi offline và K8 authorization/action chưa được implement nên chưa được đánh dấu đạt. K1 chỉ mới có scan mock khi E2E attempt chưa được thêm.
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 
