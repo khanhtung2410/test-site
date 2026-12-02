@@ -38,4 +38,11 @@ describe('shuffle', () => {
     expect(shuffle([], 'seed', 'salt')).toEqual([]);
     expect(shuffle(['only'], 'seed', 'salt')).toEqual(['only']);
   });
+
+  it('giữ nguyên thứ tự đã chốt cho seed và salt cố định (K6)', () => {
+    // Golden value: đổi mảng này là đổi thứ tự của các attempt đang làm dở.
+    expect(
+      shuffle(['a', 'b', 'c', 'd', 'e'], '0123456789abcdef0123456789abcdef', 'questions'),
+    ).toEqual(['c', 'e', 'd', 'b', 'a']);
+  });
 });
