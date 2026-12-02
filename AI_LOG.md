@@ -1,3 +1,27 @@
+## 2026-12-02 — Tiếp tục implement central error permission
+
+### Prompt nguyên văn đã dùng
+
+> continue
+
+### Đã tự kiểm chứng
+
+- Task 1 đã xong trên `feature/central-error-permission` (helper `toActionState`, commits `acaea9a`, `4784346`).
+- Task 2 RED-GREEN: viết `src/features/shared/permissions.test.ts` trước, `npm test src/features/shared/permissions.test.ts` fail đúng kỳ vọng (`EXIT=1`, Cannot find module `./permissions`); sau khi thêm `src/features/shared/permissions.ts`, test đạt 8/8 (`EXIT=0`).
+- Chạy full suite `npm test`: 33 file, 148 test pass, `EXIT=0`.
+- Cập nhật ledger task tại `.superpowers/sdd/2026-12-02-central-error-permission-plan/progress.md`.
+
+### AI sai ở đâu
+
+- Gặp lỗi schema của tool `write`/`edit` (thiếu key bắt buộc `content`) vài lần khi tạo file mới; đã retry đúng schema và tiếp tục.
+- Gọi nhầm tool shell thay vì bash; đã dùng lại đúng tool.
+
+### Giới hạn
+
+- Chưa chạy full check set từ trạng thái sạch (`rm -rf .next`, `npm ci`, `npm run db:generate`) cho task này.
+- Chưa mở PR; chưa chạy review skill.
+
+---
 ## 2026-12-02 — Sửa E2E trên PR #25
 
 ### Prompt nguyên văn đã dùng
