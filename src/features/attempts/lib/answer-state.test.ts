@@ -15,11 +15,24 @@ describe('toggleSelection', () => {
     expect(toggleSelection(['a'], 'b', 'multiple')).toEqual(['a', 'b']);
     expect(toggleSelection(['a', 'b'], 'a', 'multiple')).toEqual(['b']);
   });
+  it('trả mảng mới và không sửa mảng đầu vào', () => {
+    const input = ['a'];
+    const multiple = toggleSelection(input, 'b', 'multiple');
+    const single = toggleSelection(input, 'b', 'single');
+
+    expect(input).toEqual(['a']);
+    expect(multiple).not.toBe(input);
+    expect(single).not.toBe(input);
+  });
 });
 
 describe('answeredPositions và unansweredNumbers', () => {
   it('answered trả vị trí 0-based cho navigator', () => {
     expect(answeredPositions(questions, { q1: ['a'], q3: ['b'] })).toEqual([0, 2]);
+  });
+  it('mảng rỗng vẫn tính là chưa trả lời', () => {
+    expect(answeredPositions(questions, { q1: [] })).toEqual([]);
+    expect(answeredPositions(questions, {})).toEqual([]);
   });
   it('unanswered trả số câu 1-based cho dialog', () => {
     expect(unansweredNumbers(questions, { q1: ['a'], q3: ['b'] })).toEqual([2]);
