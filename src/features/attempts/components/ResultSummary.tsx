@@ -4,21 +4,13 @@ import { getMockAttempt } from '@/features/attempts/mocks/attempts';
 import { mockResultStats } from '@/features/attempts/mocks/results';
 import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
+import { formatSubmittedAt } from '@/features/shared/lib/format';
 import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]';
 const reviewButton =
   'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
-
-function formatSubmittedAt(value: string): string {
-  const date = new Date(value);
-  const hours = String(date.getUTCHours()).padStart(2, '0');
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${hours}:${minutes}, ${day}/${month}/${date.getUTCFullYear()}`;
-}
 
 function examTitle(result: Result): string {
   const attempt = getMockAttempt(result.attemptId);

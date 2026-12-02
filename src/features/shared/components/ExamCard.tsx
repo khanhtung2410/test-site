@@ -2,6 +2,7 @@
 
 import { primaryButton } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
+import { attemptsBadge as getAttemptsBadge, canStartExam } from '@/features/shared/lib/exam-card';
 
 const SCORING_RULE = 'Câu nhiều đáp án: đúng hết mới có điểm, không trừ điểm';
 
@@ -19,13 +20,8 @@ export function ExamCard({
   onStart: () => void;
   onViewResult: () => void;
 }) {
-  const canStart = exam.status === 'open' && exam.attemptsUsed < exam.maxAttempts;
-  const attemptsBadge =
-    exam.status === 'closed'
-      ? 'Đề đã đóng'
-      : canStart
-        ? `Còn ${exam.maxAttempts - exam.attemptsUsed}/${exam.maxAttempts} lượt`
-        : `Đã dùng ${exam.attemptsUsed}/${exam.maxAttempts} lượt`;
+  const canStart = canStartExam(exam);
+  const attemptsBadge = getAttemptsBadge(exam);
 
   return (
     <article className="flex flex-col rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">

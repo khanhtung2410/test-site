@@ -1,21 +1,13 @@
 import Link from 'next/link';
 import { pageTitle, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
+import { formatSubmittedAt } from '@/features/shared/lib/format';
 import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
   'mx-auto max-w-xl rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]';
 const cellLabel = 'px-4 py-3 font-normal text-[var(--color-neutral-600)]';
 const cellValue = 'px-4 py-3 text-right font-medium text-[var(--color-neutral-900)]';
-
-function formatSubmittedAt(value: string): string {
-  const date = new Date(value);
-  const hours = String(date.getUTCHours()).padStart(2, '0');
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  return `${hours}:${minutes}, ${day}/${month}/${date.getUTCFullYear()}`;
-}
 
 export function LockedResultScreen({
   result,

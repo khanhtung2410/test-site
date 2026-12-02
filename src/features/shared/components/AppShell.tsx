@@ -5,8 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoleSwitch } from '@/features/shared/components/RoleSwitch';
 import { navLink } from '@/features/shared/components/ui';
-
-type NavItem = { href: string; label: string };
+import { isActiveHref, type NavItem } from '@/features/shared/lib/nav';
 
 const sidebarId = 'app-sidebar';
 
@@ -76,17 +75,7 @@ export function AppShell({
     openButtonRef.current?.focus();
   };
 
-  const isActive = (href: string) => {
-    const [path, query] = href.split('?', 2);
-    if (path !== pathname) return false;
-    const currentQuery = searchParams.toString();
-    if (query) return currentQuery === query;
-    const hasExactQueryItem = navItems.some((item) => {
-      const [itemPath, itemQuery] = item.href.split('?', 2);
-      return itemPath === pathname && Boolean(itemQuery) && currentQuery === itemQuery;
-    });
-    return !hasExactQueryItem;
-  };
+  const currentSearch = searchParams.toString();
 
   return (
     <div className="min-h-screen bg-[var(--color-neutral-50)]">
@@ -102,7 +91,7 @@ export function AppShell({
       >
         <nav aria-label={navLabel} className="flex flex-col gap-1">
           {navItems.map((item) => {
-            const active = isActive(item.href);
+            const active = isActiveHref(pathname, currentSearch, item.href, navItems);
             return (
               <Link
                 key={item.href}
