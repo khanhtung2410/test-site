@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Chưa có code bảo mật, chưa chạy scan nào.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25), nhưng các kiểm soát K1–K8 chưa được nghiệm thu và chưa chạy security scan nào.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 

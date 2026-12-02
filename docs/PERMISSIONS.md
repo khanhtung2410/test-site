@@ -1,6 +1,6 @@
 # MA TRẬN PHÂN QUYỀN
 
-> **Trạng thái:** Quy tắc cho Mốc 1; implementation đang được tích hợp trên `feature/role-workflows`. Chưa nghiệm thu các test authorization và ownership.
+> **Trạng thái:** Quy tắc cho Mốc 1; implementation đã merge vào `main` qua PR #25 nhưng nhiều route vẫn dùng mock. Chưa nghiệm thu các test authorization và ownership; layout admin/teacher hiện chưa gọi `requireRole`.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 3 (D-02, D-09, D-15), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7.
 

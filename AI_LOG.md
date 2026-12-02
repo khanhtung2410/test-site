@@ -1,3 +1,50 @@
+## 2026-12-02 — Đồng bộ main, dọn tài liệu và review mã hiện tại
+
+### Prompt nguyên văn đã dùng
+
+> read g.json file, fix the pr using what stated here at this worktree D:thuc tap
+> after done, delete g.json file
+>
+> update docs file to relevant status
+> fix the mismatch in main brnch
+> run full review of current code, remove docs file that is obsoleate like plan,...
+
+Prompt tiếp theo:
+
+> only check in D:\thuc tap\test-site
+
+Lựa chọn của chủ dự án qua câu hỏi làm rõ: xử lý `main` lệch bằng "Reset to origin/main"; tài liệu lỗi thời cần xóa là "Plans only" (giữ spec và review); đường dẫn `g.json` chọn "Type its path" nhưng không gửi kèm.
+
+### Đã tự kiểm chứng
+
+- File người dùng gọi là `g.json` thực tế tên `g`, là bản export session OpenCode "pr25 check failure". Đã đọc bằng script tạm, xác nhận kết luận của session: lỗi check PR #25 do môi trường (thiếu `node_modules`, thiếu `.env`, chưa `prisma generate`), không phải lỗi mã; sau khi cài đặt thì 136 test pass. Đã xóa file `g` sau khi đọc.
+- `git rev-list --left-right --count origin/main...main` cho thấy local `main` đi trước 6 commit, nhưng `git diff origin/main main` rỗng. Đã reset `main` về `origin/main` tại `d87aa95` theo xác nhận của chủ dự án.
+- Xóa `docs/superpowers/plans/` (13 file); giữ `docs/superpowers/specs/` và `docs/reviews/`.
+- Thêm `zod@4.6.7` vào `dependencies` vì `src/features/auth/session.ts` và `src/features/shared/validation.ts` import runtime; trước đó `npm ls zod --depth=0` rỗng, sau đó hiển thị dependency trực tiếp.
+- Cập nhật trạng thái hiện tại trong `README.md`, `docs/HANDOVER.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/ERD.md`, `docs/PERMISSIONS.md`, `docs/SECURITY.md`.
+- Review độc lập bằng skill `requesting-code-review`; tự đọc lại source trước khi chấp nhận từng finding. Kết quả đầy đủ: `docs/reviews/2026-12-02-requesting-code-review.md`.
+- Check set từ trạng thái sạch (xóa `.next`, `npm ci`) bằng Node `spawnSync` UTF-8, `NO_COLOR=1`: `npm ci`, `db:generate`, `lint`, `typecheck`, `test` (31 file, 136 test), `format:check`, `check:language`, `build` đều `EXIT=0`. Output đầy đủ nằm trong review file.
+
+### Findings từ review và quyết định
+
+- **Accepted, sửa trong nhánh này:** I6 thiếu dependency trực tiếp `zod`; M4 tài liệu lỗi thời.
+- **Accepted, chuyển nhánh follow-up `fix/role-workflow-ui-wiring`:** C1 layout admin/teacher chưa `requireRole`; C2 luồng làm bài thật chưa nối; C3 service worker và queue chưa mount; C4 trang giáo viên/admin còn mock; I1 header học viên dùng mock; I2 trang kết quả chưa nối DTO; I4 nút đăng xuất chưa mount; I5 xử lý `P2034` có thể trả 500; M1 `questionId` gán bằng text; M2 `submittedAt` của lượt hết hạn; M3 seed không cập nhật user demo.
+- **Rejected:** I3 dùng `closesAt` sống thay vì snapshot. Design `2026-12-01-role-workflows-design.md:31` chỉ snapshot `allowReview`; `closesAt` là cổng mở đáp án theo D-11/FR-26, không đổi điểm hay snapshot câu hỏi nên không vi phạm K5. D-19 vẫn chờ mentor xác nhận.
+
+### AI sai ở đâu
+
+- Tìm `g.json` bằng `Get-ChildItem -Filter 'g.json'` nên không thấy; file thật tên `g`, chỉ lộ ra khi xem `git status` với file untracked. Đã đọc rồi mới xóa.
+- Dùng `Get-Content` của PowerShell để xem file TSX và thấy mojibake tiếng Việt; file thực tế là UTF-8 và `check:language` đạt. Đã chuyển sang công cụ `read`, không sửa nội dung dựa trên output sai.
+- Script kiểm chứng đầu tiên gọi `spawnSync('npm.cmd', ...)` không có `shell: true`, nên cả 8 lệnh trả `EXIT=null` và không có output. Đã thêm `shell: true`, ghi `result.error` và chạy lại; lần hai mới có bằng chứng thật.
+- Ban đầu coi 6 commit local trên `main` là công việc riêng cần giữ; `git diff` rỗng chứng minh cây file giống hệt `origin/main`, nên reset không mất nội dung.
+
+### Giới hạn
+
+- Không chạy `npm run test:e2e` trong lượt này vì thay đổi chỉ là tài liệu, xóa plan và thêm dependency; máy chưa dựng PostgreSQL `exam_e2e` và server Playwright. Không dùng kết quả E2E cũ thay cho gate hiện tại.
+- Các finding Critical/Important được chuyển sang nhánh follow-up nhưng nhánh đó chưa được tạo trong lượt này; K1–K8 vẫn chưa nghiệm thu.
+- Chưa commit, chưa tạo PR, chưa deploy; chờ chủ dự án xác nhận.
+
+---
 ## 2026-12-02 — Sửa E2E trên PR #25
 
 ### Prompt nguyên văn đã dùng
