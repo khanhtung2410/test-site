@@ -63,4 +63,12 @@ describe('scoreAttempt', () => {
     expect(result.maxScore).toBe(3);
     expect(result.perQuestion.get('q-dup')).toBe(true);
   });
+
+  it('coi câu không có trong answers là chưa trả lời', () => {
+    const result = scoreAttempt([question], {});
+
+    expect(result.perQuestion.get(question.id)).toBe(false);
+    expect(result.score).toBe(0);
+    expect(result.maxScore).toBe(question.points);
+  });
 });
