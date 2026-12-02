@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getMockExamDetail,
-  getMockResultRows,
-  getMockTeacherExams,
-} from './teacher-exams';
+import { getMockExamDetail, getMockResultRows, getMockTeacherExams } from './teacher-exams';
 
 describe('teacher exam mocks', () => {
   it('trả 4 đề và hỗ trợ trạng thái rỗng', () => {

@@ -15,7 +15,9 @@ describe('findDisallowedLetters', () => {
   });
   it('bắt mojibake nhưng cho qua chữ có dấu hợp lệ', () => {
     expect(findDisallowedLetters(`Đề ${mojibakeOfD}`)).toEqual([mojibakeOfD]);
-    expect(findDisallowedLetters(`Đề ${String.fromCodePoint(0xc3)}${String.fromCodePoint(0xa9)}`)).toEqual([]);
+    expect(
+      findDisallowedLetters(`Đề ${String.fromCodePoint(0xc3)}${String.fromCodePoint(0xa9)}`),
+    ).toEqual([]);
   });
   it('trả theo thứ tự xuất hiện và không trùng', () => {
     expect(findDisallowedLetters(`${han} ${cyrillic} ${han}`)).toEqual([han, cyrillic]);

@@ -15,9 +15,7 @@ describe('validateExamDraft', () => {
     expect(validateExamDraft(valid, 5)).toEqual({});
   });
   it('chặn tiêu đề rỗng sau trim', () => {
-    expect(validateExamDraft({ ...valid, title: '   ' }, 5).title).toBe(
-      'Tên đề thi là bắt buộc.',
-    );
+    expect(validateExamDraft({ ...valid, title: '   ' }, 5).title).toBe('Tên đề thi là bắt buộc.');
   });
   it.each(['0', '481', '1.5', '', 'abc'])('chặn thời lượng %s', (duration) => {
     expect(validateExamDraft({ ...valid, duration }, 5).duration).toBe(

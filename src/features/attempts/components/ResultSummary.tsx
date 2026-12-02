@@ -54,15 +54,11 @@ export function ResultSummary({
       </div>
       <div className={`${card} flex justify-around gap-2 text-center`}>
         <div>
-          <p className="text-2xl font-semibold text-[var(--color-success)]">
-            {shown.correct}
-          </p>
+          <p className="text-2xl font-semibold text-[var(--color-success)]">{shown.correct}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu đúng</p>
         </div>
         <div>
-          <p className="text-2xl font-semibold text-[var(--color-error)]">
-            {shown.wrong}
-          </p>
+          <p className="text-2xl font-semibold text-[var(--color-error)]">{shown.wrong}</p>
           <p className="text-xs text-[var(--color-neutral-600)]">Câu sai</p>
         </div>
         <div>

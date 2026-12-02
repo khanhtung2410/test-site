@@ -8,9 +8,7 @@ describe('Timer', () => {
   afterEach(() => vi.useRealTimers());
 
   it('đếm ngược mỗi giây và dừng ở 0', () => {
-    render(
-      <Timer expiresAt="2026-11-27T08:00:02.000Z" serverNow="2026-11-27T08:00:00.000Z" />,
-    );
+    render(<Timer expiresAt="2026-11-27T08:00:02.000Z" serverNow="2026-11-27T08:00:00.000Z" />);
     expect(screen.getByRole('timer')).toHaveTextContent('00:00:02');
     act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole('timer')).toHaveTextContent('00:00:00');
@@ -19,9 +17,7 @@ describe('Timer', () => {
   });
 
   it('công bố mốc 5 phút và 1 phút qua role status', () => {
-    render(
-      <Timer expiresAt="2026-11-27T08:05:00.000Z" serverNow="2026-11-27T08:00:00.000Z" />,
-    );
+    render(<Timer expiresAt="2026-11-27T08:05:00.000Z" serverNow="2026-11-27T08:00:00.000Z" />);
     expect(screen.getByRole('status')).toHaveTextContent('Còn 5 phút');
   });
 

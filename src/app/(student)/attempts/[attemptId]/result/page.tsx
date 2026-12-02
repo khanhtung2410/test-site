@@ -38,11 +38,7 @@ export default async function ResultPage({ params, searchParams }: Props) {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
-            <ResultSummary
-              result={result}
-              locked={locked}
-              stats={getMockResultStats(attempt.id)}
-            />
+            <ResultSummary result={result} locked={locked} stats={getMockResultStats(attempt.id)} />
             <ResultTable result={result} />
           </div>
         )}

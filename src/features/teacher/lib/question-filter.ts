@@ -18,9 +18,6 @@ export function filterQuestions(
   );
 }
 
-export function questionStatus(
-  question: Question,
-  hiddenIds: readonly string[],
-): StatusConfig {
+export function questionStatus(question: Question, hiddenIds: readonly string[]): StatusConfig {
   return getQuestionStatusConfig(hiddenIds.includes(question.id) || question.archived);
 }
