@@ -19,8 +19,8 @@
 
 ### Giới hạn
 
-- Chưa chạy toàn bộ E2E tại máy này; CI sẽ chạy cả bộ sau khi cập nhật PR.
-- Không chạy lại bộ unit test đầy đủ vì thay đổi tập trung ở CI và E2E; check `test` của PR sẽ chạy lại trên commit mới.
+- Chưa chạy toàn bộ E2E tại máy này; CI run 46842169792 trên commit `641d6bc` có 68 test pass, `EXIT=0`: https://github.com/khanhtung2410/test-site/actions/runs/46842169792.
+- Không chạy lại bộ unit test đầy đủ tại máy này; check `test` của PR run 46842169792 có 31 file và 136 test pass, `EXIT=0`: https://github.com/khanhtung2410/test-site/actions/runs/46842169792.
 - Các giới hạn K1–K8 đã ghi ở mô tả PR chưa được giải quyết bởi thay đổi này; không merge PR.
 
 ---
