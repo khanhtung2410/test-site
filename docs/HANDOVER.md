@@ -47,7 +47,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 12 model, 3 enum; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Test tối thiểu | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component, Playwright phủ route smoke; integration PostgreSQL đang bổ sung cho các ràng buộc DB |
-| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
+| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; job `test` đã có service `postgres:16` / `exam_test`, env `DATABASE_URL` và bước migrate trước `npm test` từ commit `c3dffa4`; run `46122988347` là bằng chứng cũ, chưa có run xanh cho `c3dffa4` |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
 | Kiểm chứng full check | [`reviews/2026-12-03-verification-before-completion.md`](reviews/2026-12-03-verification-before-completion.md) | Output đầy đủ kèm `EXIT=` tại commit `832e5c8`; skill `verification-before-completion` |
 
@@ -66,7 +66,7 @@ Mọi output dưới đây được chụp bằng Node `spawnSync` UTF-8 với `
 | `npm run db:migrate:deploy` + `npm run db:seed` | 0 | Chạy trên `exam_e2e` sau khi dọn dữ liệu test bằng DELETE |
 | `npx playwright test --workers=2` | 1 | 55 pass, 13 fail; tất cả fail ở chromium desktop, pixel7 pass hết |
 
-Không có kết quả `npm ci` thành công trên máy này (lệnh treo ở bước reify); trạng thái sạch đạt được bằng `npm install --offline --ignore-scripts` rồi `npm run db:generate`. Chưa có CI run xanh cho commit `832e5c8`. Không xem E2E là đạt.
+Ngoài ra, với database sạch `exam_ci_verify` được tạo và migrate theo đúng đường CI, `npm test` đạt 35 file / 183 test, `EXIT=0`. Không có kết quả `npm ci` thành công trên máy này (lệnh treo ở bước reify); trạng thái sạch đạt được bằng `npm install --offline --ignore-scripts` rồi `npm run db:generate`. Chưa có CI run xanh cho commit `c3dffa4`. Không xem E2E là đạt.
 
 Ghi chú trạng thái:
 
@@ -84,7 +84,7 @@ Ghi chú trạng thái:
 - [x] Prisma 7.10.1 + `@prisma/adapter-pg`, PostgreSQL 17 local, bcryptjs (seed), dotenv.
 - [x] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo — migration `20261201034417_init` đã áp cho `exam_dev`, `exam_test`, `exam_e2e`.
 - [ ] Docker Compose cho PostgreSQL local/test/e2e — hiện dùng PostgreSQL cài sẵn và script `npm run db:create`.
-- [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28; run `46122988347` pass cả bốn job (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`). Job `lighthouse` còn lại ở giai đoạn 5.
+- [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28; run `46122988347` pass cả bốn job (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`). Commit `c3dffa4` bổ sung service postgres và bước migrate cho job `test` sau khi CI báo `DATABASE_URL chưa được đặt`; xem [`reviews/2026-12-03-systematic-debugging.md`](reviews/2026-12-03-systematic-debugging.md). Chưa có run xanh cho commit này. Job `lighthouse` còn lại ở giai đoạn 5.
 - [x] Branch protection trên `main` — cấu hình hiện vẫn là 1 approval, `enforce_admins=true`; required checks `static`, `test`, `build`, `e2e` với `strict=true` đã active từ 2026-11-28. PR #7–#14 được merge với 0 review bằng quyền admin của tác giả; PR #19 cũng được merge bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`. Required checks vẫn được enforce (bốn job của run `46122988347` pass), và protection được khôi phục `approvals=1`, `contexts=["static","test","build","e2e"]`, `strict=true`. Đây là ngoại lệ đã xảy ra, không phải trạng thái "không thể merge"; xem [`DEPLOY.md`](DEPLOY.md) mục 4 và [`2026-11-28-ci-deployment.md`](reviews/2026-11-28-ci-deployment.md).
 - [ ] Kiểm chứng authentication: session JWT, cookie, rate limit, logout và thu hồi phiên.
 - [ ] Kiểm chứng phân quyền: `requireRole`, quyền sở hữu, 404 và gọi trực tiếp Server Action.
