@@ -1,3 +1,166 @@
+## 2026-12-03 — CI test job fails without DATABASE_URL
+
+### Prompt nguyên văn đã dùng
+
+> ```
+> > test-site@0.1.0 test
+> > vitest run
+>
+>
+>  RUN  v5.1.2 /home/runner/work/test-site/test-site
+>
+>  ✓ src/features/shared/components/ui.tokens.test.ts (9 tests) 20ms
+>  ❯ src/features/attempts/lib/attempt-schema.integration.test.ts (0 test)
+>  ❯ src/features/attempts/lib/attempt-service.integration.test.ts (0 test)
+>  ✓ src/features/shared/components/page-primitives.test.ts (5 tests) 13ms
+>  ✓ src/constants/statuses.test.ts (9 tests) 7ms
+>  ✓ src/features/shared/permissions.test.ts (12 tests) 12ms
+>  ✓ src/features/shared/lib/exam-card.test.ts (9 tests) 6ms
+>  ✓ src/features/scoring/score-attempt.test.ts (9 tests) 4ms
+>  ✓ src/features/teacher/lib/exam-form.test.ts (14 tests) 10ms
+>  ✓ src/features/attempts/lib/attempt-time.test.ts (7 tests) 6ms
+>  ✓ src/features/shared/validation.test.ts (6 tests) 8ms
+>  ✓ src/features/attempts/lib/timer.test.ts (7 tests) 5ms
+>  ✓ src/features/shared/domain/types.test.ts (5 tests) 4ms
+>  ✓ src/features/attempts/lib/shuffle.test.ts (6 tests) 6ms
+>  ✓ src/features/attempts/components/Timer.test.tsx (5 tests) 67ms
+>  ✓ src/features/shared/errors.test.ts (4 tests) 6ms
+>  ✓ src/features/shared/components/ui.test.ts (6 tests) 15ms
+>  ✓ src/features/attempts/lib/answer-state.test.ts (6 tests) 6ms
+>  ✓ src/features/teacher/lib/question-filter.test.ts (4 tests) 4ms
+>  ✓ src/features/shared/lib/nav.test.ts (4 tests) 5ms
+>  ✓ src/constants/roles.test.ts (5 tests) 5ms
+>  ✓ scripts/check-language.test.ts (4 tests) 6ms
+>  ✓ prisma/seed-safety.test.ts (6 tests) 5ms
+>  ✓ src/constants/schema.test.ts (4 tests) 5ms
+>  ✓ src/features/questions/mocks/questions.test.ts (2 tests) 4ms
+>  ✓ src/features/shared/components/StudentHeader.test.tsx (1 test) 85ms
+>  ✓ src/app/api/health/route.test.ts (1 test) 45ms
+>  ✓ src/features/exams/lib/exam-status.test.ts (2 tests) 4ms
+>  ✓ src/features/attempts/mocks/attempts.test.ts (3 tests) 4ms
+>  ✓ src/features/attempts/mocks/results.test.ts (3 tests) 4ms
+>  ✓ src/features/exams/mocks/mock-accessors.test.ts (2 tests) 6ms
+>  ✓ src/features/exams/mocks/exams.test.ts (2 tests) 3ms
+>  ✓ src/features/shared/lib/format.test.ts (2 tests) 3ms
+>  ✓ src/features/users/mocks/users.test.ts (2 tests) 4ms
+>  ✓ src/features/auth/mocks/session.test.ts (1 test) 2ms
+>
+> ⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+>
+>  FAIL  src/features/attempts/lib/attempt-schema.integration.test.ts [ src/features/attempts/lib/attempt-schema.integration.test.ts ]
+> Error: DATABASE_URL chưa được đặt
+>  ❯ Module.getPrisma src/features/shared/db.ts:14:32
+>      12|
+>      13|   const connectionString = process.env.DATABASE_URL;
+>      14|   if (!connectionString) throw new Error('DATABASE_URL chưa được đặt');
+>        |                                ^
+>      15|
+>      16|   const prisma = new PrismaClient({ adapter: new PrismaPg({ connection…
+>  ❯ src/features/attempts/lib/attempt-schema.integration.test.ts:7:16
+>
+> ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+>
+>  FAIL  src/features/attempts/lib/attempt-service.integration.test.ts [ src/features/attempts/lib/attempt-service.integration.test.ts ]
+> Error: DATABASE_URL chưa được đặt
+>  ❯ Module.getPrisma src/features/shared/db.ts:14:32
+>  Test Files  2 failed | 33 passed (35)
+>       Tests  167 passed (167)
+>    Start at  15:26:20
+>       |                                ^
+>      15|
+>      16|   const prisma = new PrismaClient({ adapter: new PrismaPg({ connection…
+>  ❯ src/features/attempts/lib/attempt-service.integration.test.ts:8:16
+>
+> ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+>
+>    Duration  4.21s (setup 66%, environment 12%, transform 10%, tests 5%, worker 2%)
+>
+>     Isolate  35 workers spawned · ~129ms startup each (spawn + environment, per file)
+>              at least ~1.38s faster with isolate: false — reuses workers across files instead of one per file
+>
+>
+> Error: Error: DATABASE_URL chưa được đặt
+>  ❯ Module.getPrisma src/features/shared/db.ts:14:32
+>  ❯ src/features/attempts/lib/attempt-schema.integration.test.ts:7:16
+>
+>
+>
+> Error: Error: DATABASE_URL chưa được đặt
+>  ❯ Module.getPrisma src/features/shared/db.ts:14:32
+>  ❯ src/features/attempts/lib/attempt-service.integration.test.ts:8:16
+>
+>
+> Error: Process completed with exit code 1.
+> ```
+
+### Kiểm tra tự chứng minh
+
+- Load skill `systematic-debugging` bằng id; tái hiện lỗi bằng cách xoá `DATABASE_URL` rồi chạy một suite integration: `EXIT=1`, đúng thông báo `DATABASE_URL chưa được đặt`.
+- So sánh job `test` và `e2e` trong `.github/workflows/ci.yml`: job `e2e` có service postgres, env và migrate; job `test` không có.
+- Viết script kiểm tra một lần, chạy đỏ 4/4 trước sửa; sau sửa chạy xanh 4/4, `EXIT=0`. Parse YAML bằng `js-yaml` thấy đúng `POSTGRES_DB=exam_test`.
+- Tạo database sạch `exam_ci_verify`, chạy `db:migrate:deploy`: 3 migration áp dụng, `EXIT=0`. Chạy `npm test` trên database đó: 35 file / 183 test, `EXIT=0`. Xoá database sau khi kiểm chứng.
+- Full check sau commit `c3dffa4b7500d77199701bdd620f993683773429`: lint, typecheck, test, format:check, check:language, build đều `EXIT=0`.
+- Review file: [`docs/reviews/2026-12-03-systematic-debugging.md`](docs/reviews/2026-12-03-systematic-debugging.md).
+
+### AI sai ở đâu
+
+- Ban đầu nghĩ lỗi chỉ là thiếu biến môi trường ở bước `npm test`. Đọc lại workflow mới thấy job `test` cũng không có service PostgreSQL; nếu chỉ thêm `env` thì integration test vẫn fail vì không có server để kết nối.
+- Script kiểm tra cấu hình dùng `indexOf('  test:\n')` trên file CRLF nên trả FAIL dù đã sửa đúng. Đây là lỗi của công cụ kiểm chứng, đã chuẩn hoá CRLF về LF trong script.
+- Kiểm chứng lần đầu chỉ chạy trên database `exam_test` cũ còn bảng `AttemptTimeAdjustment` dư, nên không phát hiện `cleanup()` của `attempt-schema.integration.test.ts` vẫn xoá bảng đã bị loại. Chỉ khi tạo database sạch theo đúng đường CI thì lỗi thứ hai mới lộ ra.
+
+### Findings được nhận và từ chối
+
+- **Accepted (commit `c3dffa4`, PR #29):** phát hiện 1 — thêm service `postgres:16`, `POSTGRES_DB=exam_test`, `DATABASE_URL` ở mức job và bước migrate trước `npm test`; phát hiện 2 — bỏ câu DELETE bảng `AttemptTimeAdjustment` trong `attempt-schema.integration.test.ts`.
+- **Rejected:** phát hiện 3 — lỗi CRLF nằm ở script kiểm chứng tạm, không phải repo.
+
+### Giới hạn
+
+- Không chạy được GitHub Actions tại máy này; output trong prompt là của người dùng. Việc sửa được mô phỏng bằng cấu hình và database sạch, chưa có run CI xanh cho commit `c3dffa4`.
+- Không có test thường trực bảo vệ cấu hình job `test`; script kiểm tra nằm ở thư mục tạm.
+- Chưa sửa design spec đề xuất skip integration test khi thiếu `DATABASE_URL` trên máy dev.
+- E2E vẫn chưa đạt như đã ghi ở entry trước.
+
+---
+## 2026-12-03 — Full check va cap nhat documentation
+
+### Prompt nguyên văn đã dùng
+
+> run full check using superpoewr skill on current codfe
+> update all doc to lasted status
+
+### Kiểm tra tự chứng minh
+
+- Load skill `verification-before-completion` bằng id trước khi chạy lệnh; chạy mọi lệnh bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`, lưu stdout/stderr và `EXIT=` vào tệp, không dùng PowerShell redirection.
+- Từ trạng thái sạch: `rm -rf .next` xong; `npm ci` treo nên dùng `npm install --offline --ignore-scripts` rồi `npm run db:generate` (EXIT=0). Đây là limitation, không phải kết quả pass.
+- Bộ lệnh sau commit `832e5c8998a3f024b4c4f3d23374b7347fbfbcb5`: `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0 (35 file, 183 test), `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+- `npm run db:migrate:deploy` và `npm run db:seed` trên `exam_e2e` EXIT=0 sau khi dọn dữ liệu test bằng DELETE (không dùng reset).
+- `npx playwright test --workers=2`: EXIT=1, 55 pass / 13 fail, tất cả fail ở project chromium desktop; project pixel7 pass hết. Không báo E2E đạt.
+- Review file: [`docs/reviews/2026-12-03-verification-before-completion.md`](docs/reviews/2026-12-03-verification-before-completion.md), Head đúng SHA ở trên.
+
+### AI sai ở đâu
+
+- Lần đầu xoá model `AttemptTimeAdjustment` khỏi schema nhưng quên xoá hai trường quan hệ trong `User` và `Attempt`. `db:generate` chỉ fail khi client được sinh lại; trước đó typecheck vẫn xanh vì client cũ. Ví dụ cụ thể: `P1012 Type "AttemptTimeAdjustment" is neither a built-in type` tại `prisma/schema.prisma:42` và `:156`.
+- Viết `expireDueAttemptsForStudent` với `clock_timestamp()` dù hàm nhận tham số `now`, và nối chuỗi SQL với `studentId`. Integration test `does not expire...` trả `EXPIRED` thay vì `IN_PROGRESS`. Đã đổi sang `$executeRaw` tham số hoá và dùng `now`.
+- Đặt `submittedAt: null` cho bản ghi seed `EXPIRED`, vi phạm `attempt_state_chk`; `npm run db:seed` trả 23514. Đã đặt `submittedAt = expiresAt`.
+- Thiết kế hai fixture integration test cùng `expiresAt`, nên test đầu khoá cả hai; test sau sai. Đã đổi fixture thứ hai sang `10:35`.
+- Dùng `getPrisma() as any` trong integration test gây lint error; đã gọi trong `$transaction` để có `Prisma.TransactionClient`.
+- Gọi `spawnSync('npm', [...])` trực tiếp trên Windows làm harness treo hơn 15 phút; dùng `shell: true` thì chạy được. Đồng thời đặt `FORCE_COLOR=0` cạnh `NO_COLOR=1` khiến Node cảnh báo NO_COLOR bị bỏ qua.
+- Ghi đè file tracked `PR_BODY.md` của người khác khi chuẩn bị PR; đã `git checkout HEAD -- PR_BODY.md` để khôi phục.
+
+### Findings được nhận và từ chối
+
+- **Accepted (commit `832e5c8`, PR #29):** các phát hiện 1–7 trong review file — quan hệ schema dư, expirer bỏ qua `now` và nối SQL, migration lạc hậu, seed vi phạm check, fixture test sai, lint `as any`, format.
+- **Accepted (lên lịch nhánh `fix/e2e-chromium-timeouts`):** phát hiện 8 — 13 ca E2E chromium desktop timeout. Chưa sửa trong PR này và không được báo đạt.
+- **Rejected:** phát hiện 9 — `npm ci` treo do môi trường Windows, không phải defect repo; đã dùng `npm install --offline --ignore-scripts` và ghi rõ giới hạn.
+
+### Giới hạn
+
+- Chưa chạy lại `npm ci` thành công; không khẳng định clone mới pass từ lockfile.
+- Chưa có CI run xanh cho commit `832e5c8`; E2E tại máy này EXIT=1.
+- Chưa nghiệm thu K1–K8, chưa chạy Lighthouse, axe hay quay video demo.
+- Chưa xử lý 13 ca E2E chromium desktop timeout trong PR này.
+
+---
 ## 2026-12-03 E2E job test
 
 ### Prompt gốc

@@ -9,6 +9,20 @@ export function remainingSeconds(expiresAt: string, serverNow: string, state?: s
 }
 
 /**
+ * Giá còn lại tính từ offset máy khách để ticking hiển thị.
+ * `expiresAt` - `clientNowMs + serverOffsetMs`, làm tròn xuống, floor 0.
+ */
+export function remainingSecondsFromOffset(
+  expiresAt: string,
+  clientNowMs: number,
+  serverOffsetMs: number,
+): number {
+  const effectiveNow = clientNowMs + serverOffsetMs;
+  const delta = Date.parse(expiresAt) - effectiveNow;
+  return Number.isFinite(delta) ? Math.max(0, Math.floor(delta / 1000)) : 0;
+}
+
+/**
  * Định dạng số giây thành `HH:MM:SS`, mỗi phần tối thiểu 2 chữ số.
  */
 export function clock(value: number): string {

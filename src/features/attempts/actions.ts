@@ -62,6 +62,8 @@ export async function startAttemptAction(formData: FormData): Promise<void> {
             startedAt: now,
             expiresAt,
             maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
+            durationSeconds: exam.durationMinutes * 60,
+            windowClosesAt: exam.closesAt,
             questions: {
               create: shuffle(exam.questions, seed, 'questions').map((item, index) => ({
                 sourceQuestionId: item.questionId,

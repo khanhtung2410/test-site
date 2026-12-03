@@ -1,7 +1,7 @@
 # TRIỂN KHAI VÀ VẬN HÀNH PRODUCTION
 
-> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass; workflow deploy chưa chạy trên GitHub. Nền tảng dữ liệu Prisma 7 + PostgreSQL đã có cho local; chưa có database production.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
+> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass (bằng chứng cũ); commit `c3dffa4` bổ sung service `postgres:16` / `exam_test` cho job `test` nhưng chưa có run GitHub Actions xanh cho commit này. Workflow deploy chưa chạy trên GitHub. Nền tảng dữ liệu Prisma 7 + PostgreSQL đã có cho local; chưa có database production.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-03)
 > **Liên quan:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`PERFORMANCE.md`](PERFORMANCE.md).
 
 Tài liệu này mô tả cách đưa ứng dụng lên production **chỉ qua GitHub Actions**, cách chạy migration, rollback và dọn dữ liệu thử. Không deploy tay từ máy cá nhân.
@@ -32,7 +32,7 @@ npm run db:migrate:extra
 npm run db:seed        # dữ liệu demo, chặn khi NODE_ENV=production
 ```
 
-`npm ci` không chạy `prisma generate`; thiếu bước đó thì `npm run typecheck` đỏ vì không tìm thấy `@/generated/prisma/client`. CI cũng vì vậy có bước `npm run db:generate` trong job `static` và `build`.
+`npm ci` không chạy `prisma generate`; thiếu bước đó thì `npm run typecheck` đỏ vì không tìm thấy `@/generated/prisma/client`. CI cũng vì vậy có bước `npm run db:generate` trong job `static`, `test` và `build`. Job `test` chạy service `postgres:16` với `POSTGRES_DB=exam_test`, đặt `DATABASE_URL` ở mức job và chạy `npm run db:migrate:deploy` trước `npm test`; không dùng `prisma migrate reset`. Job `e2e` dùng database riêng `exam_e2e`. Chi tiết bằng chứng: [`reviews/2026-12-03-systematic-debugging.md`](reviews/2026-12-03-systematic-debugging.md).
 
 ---
 
