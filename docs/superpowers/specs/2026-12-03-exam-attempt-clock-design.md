@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-03  
 **Branch:** `feature/exam-attempt-clock` (from `origin/main@4581200`)  
-**Status:** Proposed (pending approval)
+**Status:** Implemented on `feature/exam-attempt-clock` (PR #29); updated 2026-12-03 after verification at commit `832e5c8`. The `AttemptTimeAdjustment` model below was removed from the schema and migration because it is outside the 12-model MVP scope; extra time is not implemented in this PR. See [`../../reviews/2026-12-03-verification-before-completion.md`](../../reviews/2026-12-03-verification-before-completion.md).
 
 ## Context
 
@@ -13,7 +13,7 @@ This design implements the two-clock model requested by the project owner with t
 - **Option A / HARD_CLOSE only.** No teacher setting. `closesAt` blocks start **and** ends running attempts.
 - **W1.** If remaining window < duration, student may still start; UI warns clearly. `expiresAt` is capped at `windowClosesAt`.
 - **A2.** Extra time is in MVP, but `expiresAt` can never exceed `windowClosesAt`.
-- **DB clock single-statement** for save/submit/expire boundary checks (`clock_timestamp()` / DB `now()` in SQL).
+- **DB clock single-statement** for save/submit/expire boundary checks, executed inside the transaction. Deviation at commit `832e5c8`: `expireDueAttemptsForStudent` binds the server-side `now` parameter instead of `clock_timestamp()` so the boundary is deterministic and testable; the value still comes from the server, never from the client.
 
 ## Goals
 
@@ -63,18 +63,9 @@ No `endPolicy` field (HARD_CLOSE is the only policy). Existing fields remain. Va
 
 Existing: `startedAt`, `expiresAt`, `submittedAt`, `status`, `seed`, `maxScore`, `allowReview`, `attemptNumber`.
 
-### AttemptTimeAdjustment (new)
+### AttemptTimeAdjustment (removed)
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | cuid | |
-| `attemptId` | FK Attempt | cascade delete with attempt cleanup policy as decided; default Restrict from Attempt not deleted in MVP |
-| `actorId` | FK User | teacher/admin actor; Restrict |
-| `secondsAdded` | Int | > 0 |
-| `reason` | String | required, trimmed, max length validated |
-| `previousExpiresAt` | DateTime | audit |
-| `newExpiresAt` | DateTime | audit |
-| `createdAt` | DateTime | |
+This model is **not in the committed schema**. It was dropped in commit `832e5c8` together with its two relation fields and its CREATE TABLE block in migration `20261203154823`, so the schema has exactly the 12 MVP models expected by `src/constants/schema.test.ts`. `Attempt.extraSeconds` remains as an informational field, but the grant-extra-time action and its audit trail are out of scope for this PR. Do not add this table back without a named follow-up and an updated ERD.
 
 ### AttemptAnswer (addition)
 
@@ -168,7 +159,7 @@ WHERE id=$attemptId AND status='IN_PROGRESS'
 RETURNING "expiresAt", "extraSeconds", "windowClosesAt";
 ```
 
-In same tx insert `AttemptTimeAdjustment` with previous/new expiresAt. If new expiresAt unchanged because already at window close, still record no-op? **No:** reject with clear message "Không thể gia hạn vượt giờ đóng đề." Do not write audit row for no-op.
+Not implemented in this PR: there is no grant-extra-time action and no audit row, because `AttemptTimeAdjustment` was removed in commit `832e5c8`. Keep the cap at `windowClosesAt`; if the action is added later, reject a no-op with "Không thể gia hạn vượt giờ đóng đề." and write the audit row in the same transaction.
 
 ## Client Behavior
 

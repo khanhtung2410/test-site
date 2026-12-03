@@ -1,3 +1,43 @@
+## 2026-12-03 — Full check va cap nhat documentation
+
+### Prompt nguyên văn đã dùng
+
+> run full check using superpoewr skill on current codfe
+> update all doc to lasted status
+
+### Kiểm tra tự chứng minh
+
+- Load skill `verification-before-completion` bằng id trước khi chạy lệnh; chạy mọi lệnh bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`, lưu stdout/stderr và `EXIT=` vào tệp, không dùng PowerShell redirection.
+- Từ trạng thái sạch: `rm -rf .next` xong; `npm ci` treo nên dùng `npm install --offline --ignore-scripts` rồi `npm run db:generate` (EXIT=0). Đây là limitation, không phải kết quả pass.
+- Bộ lệnh sau commit `832e5c8998a3f024b4c4f3d23374b7347fbfbcb5`: `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0 (35 file, 183 test), `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+- `npm run db:migrate:deploy` và `npm run db:seed` trên `exam_e2e` EXIT=0 sau khi dọn dữ liệu test bằng DELETE (không dùng reset).
+- `npx playwright test --workers=2`: EXIT=1, 55 pass / 13 fail, tất cả fail ở project chromium desktop; project pixel7 pass hết. Không báo E2E đạt.
+- Review file: [`docs/reviews/2026-12-03-verification-before-completion.md`](docs/reviews/2026-12-03-verification-before-completion.md), Head đúng SHA ở trên.
+
+### AI sai ở đâu
+
+- Lần đầu xoá model `AttemptTimeAdjustment` khỏi schema nhưng quên xoá hai trường quan hệ trong `User` và `Attempt`. `db:generate` chỉ fail khi client được sinh lại; trước đó typecheck vẫn xanh vì client cũ. Ví dụ cụ thể: `P1012 Type "AttemptTimeAdjustment" is neither a built-in type` tại `prisma/schema.prisma:42` và `:156`.
+- Viết `expireDueAttemptsForStudent` với `clock_timestamp()` dù hàm nhận tham số `now`, và nối chuỗi SQL với `studentId`. Integration test `does not expire...` trả `EXPIRED` thay vì `IN_PROGRESS`. Đã đổi sang `$executeRaw` tham số hoá và dùng `now`.
+- Đặt `submittedAt: null` cho bản ghi seed `EXPIRED`, vi phạm `attempt_state_chk`; `npm run db:seed` trả 23514. Đã đặt `submittedAt = expiresAt`.
+- Thiết kế hai fixture integration test cùng `expiresAt`, nên test đầu khoá cả hai; test sau sai. Đã đổi fixture thứ hai sang `10:35`.
+- Dùng `getPrisma() as any` trong integration test gây lint error; đã gọi trong `$transaction` để có `Prisma.TransactionClient`.
+- Gọi `spawnSync('npm', [...])` trực tiếp trên Windows làm harness treo hơn 15 phút; dùng `shell: true` thì chạy được. Đồng thời đặt `FORCE_COLOR=0` cạnh `NO_COLOR=1` khiến Node cảnh báo NO_COLOR bị bỏ qua.
+- Ghi đè file tracked `PR_BODY.md` của người khác khi chuẩn bị PR; đã `git checkout HEAD -- PR_BODY.md` để khôi phục.
+
+### Findings được nhận và từ chối
+
+- **Accepted (commit `832e5c8`, PR #29):** các phát hiện 1–7 trong review file — quan hệ schema dư, expirer bỏ qua `now` và nối SQL, migration lạc hậu, seed vi phạm check, fixture test sai, lint `as any`, format.
+- **Accepted (lên lịch nhánh `fix/e2e-chromium-timeouts`):** phát hiện 8 — 13 ca E2E chromium desktop timeout. Chưa sửa trong PR này và không được báo đạt.
+- **Rejected:** phát hiện 9 — `npm ci` treo do môi trường Windows, không phải defect repo; đã dùng `npm install --offline --ignore-scripts` và ghi rõ giới hạn.
+
+### Giới hạn
+
+- Chưa chạy lại `npm ci` thành công; không khẳng định clone mới pass từ lockfile.
+- Chưa có CI run xanh cho commit `832e5c8`; E2E tại máy này EXIT=1.
+- Chưa nghiệm thu K1–K8, chưa chạy Lighthouse, axe hay quay video demo.
+- Chưa xử lý 13 ca E2E chromium desktop timeout trong PR này.
+
+---
 ## 2026-12-03 E2E job test
 
 ### Prompt gốc

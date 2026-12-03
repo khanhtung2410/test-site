@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement HARD_CLOSE exam/attempt clocks with DB-authoritative time, frozen attempt snapshots, clientSeq offline saves, extra-time audit, and real DB-backed student attempt flow.
+**Goal:** Implement HARD_CLOSE exam/attempt clocks with DB-authoritative time, frozen attempt snapshots, clientSeq offline saves, and real DB-backed student attempt flow. Updated 2026-12-03: the extra-time audit model `AttemptTimeAdjustment` was removed in commit `832e5c8` because the MVP schema has exactly 12 models; the extra-time action and its audit rows are out of scope for PR #29.
 
 **Architecture:** Keep server decisions in `src/features/attempts/lib/*` and Server Actions; use PostgreSQL constraints + raw parameterized SQL for clock boundaries and `clientSeq` ordering. Wire student exam/attempt/result pages to real queries/actions while preserving existing UI structure. Add teacher extra-time action on exam results.
 
@@ -36,7 +36,7 @@
 ## File Structure
 
 - Create: `prisma/migrations/<timestamp>_attempt_clock_hard_close/migration.sql` — schema additions, CHECK constraints, partial unique index.
-- Modify: `prisma/schema.prisma` — Attempt/AttemptAnswer/AttemptTimeAdjustment fields and relations.
+- Modify: `prisma/schema.prisma` — Attempt/AttemptAnswer fields and relations only; no `AttemptTimeAdjustment` (removed in `832e5c8`).
 - Modify: `src/features/attempts/lib/attempt-time.ts` (+ test) — HARD_CLOSE expiry/warning pure helpers.
 - Modify: `src/features/attempts/lib/timer.ts` (+ test) — server offset remaining/clock helpers.
 - Modify: `src/features/attempts/lib/attempt-service.ts` (+ integration tests) — start/save/submit/expire/addExtraTime DB-clock logic.
@@ -79,7 +79,7 @@ Expected: FAIL because columns/constraints do not exist.
 
 - [ ] **Step 3: Implement schema + migration SQL**
 
-Add to `Attempt`: `durationSeconds Int`, `extraSeconds Int @default(0)`, `windowClosesAt DateTime`. Add to `AttemptAnswer`: `clientSeq Int @default(0)`. Add `AttemptTimeAdjustment` model with `attemptId, actorId, secondsAdded, reason, previousExpiresAt, newExpiresAt, createdAt`. Migration SQL adds CHECKs: `exam_window_chk`, `exam_duration_chk`, `attempt_expiry_chk`, `attempt_extra_seconds_chk`, `attempt_duration_seconds_chk`, `attempt_window_close_chk`, `attempt_state_chk`; and partial unique index `attempt_one_active ON "Attempt"("examId","studentId") WHERE status='IN_PROGRESS'`.
+Add to `Attempt`: `durationSeconds Int`, `extraSeconds Int @default(0)`, `windowClosesAt DateTime`. Add to `AttemptAnswer`: `clientSeq Int @default(0)`. **Do not add `AttemptTimeAdjustment`** — the model and its CREATE TABLE block were removed in commit `832e5c8` to keep exactly 12 MVP models. Migration SQL adds CHECKs: `exam_window_chk`, `exam_duration_chk`, `attempt_expiry_chk`, `attempt_extra_seconds_chk`, `attempt_duration_seconds_chk`, `attempt_window_close_chk`, `attempt_state_chk`; and partial unique index `attempt_one_active ON "Attempt"("examId","studentId") WHERE status='IN_PROGRESS'`.
 
 - [ ] **Step 4: Run migration/generate and test**
 
@@ -206,7 +206,7 @@ git commit -m "feat(attempts): save and submit with db clock and clientSeq"
 
 - [ ] **Step 1: Write failing tests**
 
-Grant extra time increases expiresAt, writes `AttemptTimeAdjustment`, never exceeds `windowClosesAt`; no-op at cap rejected with no audit row; cannot shorten; only teacher owner/admin policy as decided (default teacher owner).
+Out of scope in PR #29: the grant-extra-time action and `AttemptTimeAdjustment` audit rows were removed in commit `832e5c8`. If added in a follow-up, grant extra time must increase expiresAt without exceeding `windowClosesAt`, reject a no-op at the cap, never shorten, and use teacher-owner/admin policy as decided (default teacher owner).
 
 - [ ] **Step 2: Run red**
 

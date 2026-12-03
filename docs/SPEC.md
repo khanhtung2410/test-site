@@ -1,6 +1,6 @@
 # ĐẶC TẢ SẢN PHẨM — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold, mock UI cho 3 vai trò, Prisma + PostgreSQL, session JWT, scoring và CI trên `main` (PR #25 tại `d87aa95`); nhiều route vẫn dùng mock và K1–K8 chưa được nghiệm thu.
+> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold, mock UI cho 3 vai trò, Prisma + PostgreSQL, session JWT, scoring và CI trên `main` (PR #25 tại `d87aa95`); nhánh `feature/exam-attempt-clock` có PR #29 mở với clock hard-close và các sửa lỗi từ vòng kiểm chứng sạch tại commit `832e5c8`. Bộ check tĩnh, unit/integration và build đạt ở local; E2E chưa đạt. Nhiều route vẫn dùng mock và K1–K8 chưa được nghiệm thu. Trạng thái chi tiết và bằng chứng: [`HANDOVER.md`](HANDOVER.md) và [`reviews/2026-12-03-verification-before-completion.md`](reviews/2026-12-03-verification-before-completion.md).
 > **Ngày:** 2026-11-26
 > **Nguồn:** `Software Requirements Specification Online Multiple-Choice Exam Site.md` (SRS v0.1) và brief `de-bai-site-trac-nghiem.html`.
 > **Tài liệu liên quan:** [`REQUIREMENTS.md`](REQUIREMENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ERD.md`](ERD.md), [`PERMISSIONS.md`](PERMISSIONS.md), [`SECURITY.md`](SECURITY.md).

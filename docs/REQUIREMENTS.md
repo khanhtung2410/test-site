@@ -1,6 +1,6 @@
 # ĐẶC TẢ YÊU CẦU — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt.
+> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Việc kiểm chứng requirements bằng full check gần nhất nằm ở [`HANDOVER.md`](HANDOVER.md) mục `Trạng thái kiểm chứng 2026-12-03` và [`reviews/2026-12-03-verification-before-completion.md`](reviews/2026-12-03-verification-before-completion.md); E2E chưa đạt nên chưa nghiệm thu K1–K8.
 > **Ngày:** 2026-11-26
 > **Nguồn:** nội dung đã trích trong tài liệu này từ SRS v0.1 và brief; file gốc không nằm trong repo nên không kiểm chứng được đối chiếu trực tiếp.
 > **Quyết định sản phẩm:** xem [`SPEC.md`](SPEC.md) mục 3. Tài liệu này chỉ liệt kê yêu cầu và tiêu chí nghiệm thu, không lặp lại lý do quyết định.
@@ -200,5 +200,5 @@ Các quy tắc này áp dụng cho mọi PR, file review và báo cáo. Vi phạ
 | GOV-04 | K2–K7 làm theo TDD với commit test đỏ riêng, trước khi sửa implementation. | Commit test đỏ tách biệt; output test trước và sau trong PR. |
 | GOV-05 | Trước khi nộp mỗi mốc chạy `requesting-code-review`; kết quả lưu tại `docs/reviews/YYYY-MM-DD-<skill>.md` theo [`TEMPLATE.md`](reviews/TEMPLATE.md). | File review tồn tại; mỗi finding có `file:line`, severity và quyết định rõ ràng. |
 | GOV-06 | PR chỉ cập nhật trạng thái review thì gộp vào PR sửa lỗi tương ứng, không mở PR riêng. | PR chứa cả thay đổi và nội dung review; không có PR review-only. |
-| GOV-07 | Deploy chỉ qua pipeline `.github/workflows/deploy.yml` (not-yet: file chưa có); không deploy tay từ máy cá nhân. | Link run deploy trong PR hoặc bản ghi release. |
+| GOV-07 | Deploy chỉ qua pipeline `.github/workflows/deploy.yml`; file đã có từ PR tương ứng nhưng chưa có run deploy thật (thiếu secret và project Vercel). Không deploy tay từ máy cá nhân. | Link run deploy trong PR hoặc bản ghi release. |
 | GOV-08 | Dữ liệu thử trên production phải được dọn sau khi kiểm tra. | Output lệnh dọn hoặc bản ghi xác nhận trong PR hoặc review. |
