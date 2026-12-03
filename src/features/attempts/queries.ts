@@ -110,6 +110,7 @@ export async function getStudentAttempt(attemptId: string) {
     attempt: {
       id: attempt.id,
       examId: attempt.examId,
+      examTitle: attempt.exam.title,
       status: attempt.status,
       expiresAt: attempt.expiresAt.toISOString(),
       serverNow: now.toISOString(),
@@ -117,7 +118,6 @@ export async function getStudentAttempt(attemptId: string) {
       answers,
       savedAt,
     },
-    examTitle: attempt.exam.title,
     questions: attempt.questions.map((question, index) => ({
       id: question.id,
       index: index + 1,
