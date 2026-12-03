@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/features/shared/components/AppShell';
+import { LogoutButton } from '@/features/auth/components/LogoutButton';
 
 const navItems = [
   { href: '/admin/users', label: 'Người dùng' },
-  { href: '/admin/users/u-1', label: 'Chi tiết tài khoản' },
 ];
 
-export function AdminShell({ children, title }: { children: ReactNode; title: string }) {
+export function AdminShell({ children, title, userName }: { children: ReactNode; title: string; userName: string }) {
   return (
-    <AppShell title={title} role="admin" navLabel="Điều hướng quản trị" navItems={navItems}>
+    <AppShell title={title} navLabel="Điều hướng quản trị" navItems={navItems} userName={userName}>
       {children}
     </AppShell>
   );
