@@ -25,10 +25,6 @@ async function cleanup() {
     'DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
     `exam_${suffix}%`,
   );
-  await prisma.$executeRawUnsafe(
-    'DELETE FROM "AttemptTimeAdjustment" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
-    `exam_${suffix}%`,
-  );
   await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', `exam_${suffix}%`);
   await prisma.$executeRawUnsafe(
     'DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1',
