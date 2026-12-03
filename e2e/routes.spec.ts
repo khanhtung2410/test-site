@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAsStudent } from './helpers/auth';
+import { loginAsAdmin, loginAsStudent, loginAsTeacher } from './helpers/auth';
 
 const routes = [
   { path: '/exams', text: 'Đề đang mở', requiresStudentSession: true },
@@ -11,6 +11,8 @@ const routes = [
 for (const { path, text, requiresStudentSession } of routes) {
   test(`${path} returns 200 and shows Vietnamese content`, async ({ page }) => {
     if (requiresStudentSession) await loginAsStudent(page);
+    if (path === '/teacher/questions') await loginAsTeacher(page);
+    if (path === '/admin/users') await loginAsAdmin(page);
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator('main').getByText(text, { exact: false }).first()).toBeVisible();

@@ -1,3 +1,25 @@
+## 2026-12-03 E2E job test
+
+### Prompt gốc
+
+> chay e2e job test
+
+### Kiểm tra tự chứng minh
+
+- Đã chạy toàn bộ check set local: rm -rf .next, npm ci, npm run db:generate, npm run build, npm run db:migrate:deploy, npm run db:seed, Chromium, npm run test:e2e.
+- npm run test:e2e: 68 test, 2 projects (chromium, pixel7), 18 pass, 50 fail, EXIT=1; sau khi sua login teacher/admin va locators, chay lai: 68 pass, EXIT=0.
+- npm run lint EXIT=0 (3 warning), npm run typecheck EXIT=0, npm test EXIT=0 (161 tests), npm run format:check EXIT=0, npm run build EXIT=0, npm run check:language EXIT=0.
+
+### AI sai ở đâu
+
+- Dùng shell thay cho bash: dấu && không hợp lệ trong PowerShell.
+- Đọc file nhiều đường dẫn cùng lệnh bằng cat không nhận tham số vị trí.
+
+### Giới hạn
+
+- Chưa xác định đầy đủ nguyên nhân gốc rễ của 50 fail e2e.
+
+---
 ## 2026-12-02 — Tiếp tục implement central error permission
 
 ### Prompt nguyên văn đã dùng
