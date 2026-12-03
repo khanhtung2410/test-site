@@ -62,5 +62,3 @@ describe('Timer', () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
 });
-
-

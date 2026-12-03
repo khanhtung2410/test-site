@@ -7,7 +7,15 @@ const navItems = [
   { href: '/teacher/exams', label: 'Danh sách đề thi' },
 ];
 
-export function TeacherShell({ children, title, userName }: { children: ReactNode; title: string; userName: string }) {
+export function TeacherShell({
+  children,
+  title,
+  userName,
+}: {
+  children: ReactNode;
+  title: string;
+  userName: string;
+}) {
   return (
     <AppShell title={title} navLabel="Điều hướng giáo viên" navItems={navItems} userName={userName}>
       {children}

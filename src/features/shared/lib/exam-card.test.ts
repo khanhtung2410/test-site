@@ -32,9 +32,7 @@ describe('examActions', () => {
   });
 
   it('offers resume instead of start while an attempt is in progress', () => {
-    expect(
-      examActions({ ...base, attemptsUsed: 1, activeAttemptId: 'a-1' }),
-    ).toEqual({
+    expect(examActions({ ...base, attemptsUsed: 1, activeAttemptId: 'a-1' })).toEqual({
       canStart: false,
       resumeHref: '/attempts/a-1',
       resultHref: null,

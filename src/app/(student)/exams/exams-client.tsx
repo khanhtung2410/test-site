@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Suspense, use } from 'react';
+import { use } from 'react';
 import { getMockExams } from '@/features/exams/mocks/exams';
 import { hasMockResultForExam } from '@/features/attempts/mocks/results';
 import { ExamCard } from '@/features/shared/components/ExamCard';
