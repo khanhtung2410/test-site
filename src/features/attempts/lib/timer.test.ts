@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, remainingSeconds, timerMilestone } from './timer';
+import { clock, remainingSeconds, remainingSecondsFromOffset, timerMilestone } from './timer';
 
 describe('remainingSeconds', () => {
   it('tính chênh lệch và làm tròn xuống', () => {
@@ -12,7 +12,21 @@ describe('remainingSeconds', () => {
   });
   it('không trả số âm hoặc NaN', () => {
     expect(remainingSeconds('2026-11-27T07:00:00.000Z', '2026-11-27T08:00:00.000Z')).toBe(0);
-    expect(remainingSeconds('không-phải-ngày', '2026-11-27T08:00:00.000Z')).toBe(0);
+    expect(remainingSeconds('không-phả-i-ngày', '2026-11-27T08:00:00.000Z')).toBe(0);
+  });
+});
+
+describe('remainingSecondsFromOffset', () => {
+  it('tính remaining seconds từ client now + server offset', () => {
+    const expiresAt = '2026-11-27T08:42:13.000Z';
+    const clientNowMs = Date.parse(expiresAt) - 600_000; // 600 seconds earlier
+    expect(remainingSecondsFromOffset(expiresAt, clientNowMs, 0)).toBe(600);
+  });
+  it('không trả số âm hoặc NaN', () => {
+    const future = '2026-11-27T08:42:13.000Z';
+    const clientNowMs = Date.parse(future) - 600_000;
+    expect(remainingSecondsFromOffset('2026-11-27T07:00:00.000Z', clientNowMs, 0)).toBe(0);
+    expect(remainingSecondsFromOffset('không-phả-i-ngày', clientNowMs, 0)).toBe(0);
   });
 });
 
