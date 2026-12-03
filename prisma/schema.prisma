@@ -207,19 +207,4 @@ model AttemptAnswer {
   @@unique([attemptId, attemptQuestionId])
 }
 
-model AttemptTimeAdjustment {
-  id                String   @id @default(cuid())
-  attemptId         String
-  actorId           String
-  secondsAdded      Int
-  reason            String
-  previousExpiresAt DateTime
-  newExpiresAt      DateTime
-  createdAt         DateTime @default(now())
 
-  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  actor   User    @relation(fields: [actorId], references: [id], onDelete: Restrict)
-
-  @@index([attemptId, createdAt])
-  @@index([actorId])
-}

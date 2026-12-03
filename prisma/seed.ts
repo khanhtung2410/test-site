@@ -50,6 +50,8 @@ type SeedAttempt = {
   expiresAt: Date;
   submittedAt: Date | null;
   allowReview: boolean;
+  durationSeconds: number;
+  windowClosesAt: Date;
   questions: { questionId: string; chosen: string[] }[];
 };
 
@@ -280,20 +282,22 @@ async function seedAttempt(spec: SeedAttempt) {
   await prisma.attempt.upsert({
     where: { id: spec.id },
     update: {},
-    create: {
-      id: spec.id,
-      examId: spec.examId,
-      studentId: spec.studentId,
-      attemptNumber: spec.attemptNumber,
-      status: spec.status,
-      seed: `${spec.id}-seed`,
-      startedAt: spec.startedAt,
-      expiresAt: spec.expiresAt,
-      submittedAt: spec.submittedAt,
-      score,
-      maxScore,
-      allowReview: spec.allowReview,
-    },
+      create: {
+        id: spec.id,
+        examId: spec.examId,
+        studentId: spec.studentId,
+        attemptNumber: spec.attemptNumber,
+        status: spec.status,
+        seed: `${spec.id}-seed`,
+        startedAt: spec.startedAt,
+        expiresAt: spec.expiresAt,
+        submittedAt: spec.submittedAt,
+        score,
+        maxScore,
+        allowReview: spec.allowReview,
+        durationSeconds: spec.durationSeconds,
+        windowClosesAt: spec.windowClosesAt,
+      },
   });
 
   for (const [index, item] of snapshot.entries()) {
@@ -521,19 +525,21 @@ async function main() {
   await prisma.attempt.upsert({
     where: { id: 'seed_attempt_submitted' },
     update: {},
-    create: {
-      id: 'seed_attempt_submitted',
-      examId: 'seed_exam_mock',
-      studentId: 'seed_user_student',
-      attemptNumber: 1,
-      status: 'SUBMITTED',
-      seed: 'seed-attempt-1',
-      startedAt: demoStartedAt,
-      expiresAt: demoExpiresAt,
-      submittedAt: demoSubmittedAt,
-      score: 2,
-      maxScore: 5,
-    },
+      create: {
+        id: 'seed_attempt_submitted',
+        examId: 'seed_exam_mock',
+        studentId: 'seed_user_student',
+        attemptNumber: 1,
+        status: 'SUBMITTED',
+        seed: 'seed-attempt-1',
+        startedAt: demoStartedAt,
+        expiresAt: demoExpiresAt,
+        submittedAt: demoSubmittedAt,
+        score: 2,
+        maxScore: 5,
+        durationSeconds: 2700,
+        windowClosesAt: demoExpiresAt,
+      },
   });
 
   const submittedQuestions = [
@@ -633,6 +639,8 @@ async function main() {
       expiresAt: new Date('2026-05-10T02:20:00.000Z'),
       submittedAt: new Date('2026-05-10T02:15:00.000Z'),
       allowReview: true,
+      durationSeconds: 1200,
+      windowClosesAt: new Date('2026-05-10T02:20:00.000Z'),
       questions: [
         { questionId: 'seed_question_single', chosen: ['seed_option_single_a'] },
         {
@@ -652,6 +660,8 @@ async function main() {
       expiresAt: new Date('2026-03-03T01:30:00.000Z'),
       submittedAt: new Date('2026-03-03T01:24:00.000Z'),
       allowReview: false,
+      durationSeconds: 1800,
+      windowClosesAt: new Date('2026-03-03T01:30:00.000Z'),
       questions: [
         { questionId: 'seed_question_single', chosen: ['seed_option_single_a'] },
         {
@@ -670,6 +680,8 @@ async function main() {
       expiresAt: new Date('2026-03-04T01:30:00.000Z'),
       submittedAt: null,
       allowReview: false,
+      durationSeconds: 1800,
+      windowClosesAt: new Date('2026-03-04T01:30:00.000Z'),
       questions: [
         { questionId: 'seed_question_single', chosen: ['seed_option_single_a'] },
         { questionId: 'seed_question_multi', chosen: [] },
@@ -685,6 +697,8 @@ async function main() {
       expiresAt: new Date('2026-05-11T02:20:00.000Z'),
       submittedAt: new Date('2026-05-11T02:18:00.000Z'),
       allowReview: true,
+      durationSeconds: 1200,
+      windowClosesAt: new Date('2026-05-11T02:20:00.000Z'),
       questions: [
         { questionId: 'seed_question_single', chosen: ['seed_option_single_a'] },
         {
@@ -704,6 +718,8 @@ async function main() {
       expiresAt: new Date('2026-09-10T01:30:00.000Z'),
       submittedAt: new Date('2026-09-10T01:22:00.000Z'),
       allowReview: false,
+      durationSeconds: 1800,
+      windowClosesAt: new Date('2026-09-10T01:30:00.000Z'),
       questions: [
         { questionId: 'seed_question_single', chosen: ['seed_option_single_a'] },
         {
@@ -722,6 +738,8 @@ async function main() {
       expiresAt: new Date('2026-11-20T02:15:00.000Z'),
       submittedAt: new Date('2026-11-20T02:12:00.000Z'),
       allowReview: true,
+      durationSeconds: 900,
+      windowClosesAt: new Date('2026-11-20T02:15:00.000Z'),
       questions: [
         { questionId: 'seed_question_t2_http', chosen: ['seed_option_t2_http_a'] },
         { questionId: 'seed_question_t2_sql', chosen: ['seed_option_t2_sql_b'] },
@@ -737,6 +755,8 @@ async function main() {
       expiresAt: new Date('2026-11-21T02:20:00.000Z'),
       submittedAt: new Date('2026-11-21T02:17:00.000Z'),
       allowReview: false,
+      durationSeconds: 1200,
+      windowClosesAt: new Date('2026-11-21T02:20:00.000Z'),
       questions: [
         { questionId: 'seed_question_t3_js', chosen: ['seed_option_t3_js_a'] },
         { questionId: 'seed_question_t3_http', chosen: ['seed_option_t3_http_a'] },
