@@ -8,14 +8,16 @@ import { ExamCard } from '@/features/shared/components/ExamCard';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { primaryButtonWide } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
+import type { Session } from '@/features/auth/session';
 
-type ExamsPageProps = {
+export function ExamsClient({
+  session,
+  searchParams,
+}: {
+  session: Session;
   searchParams: Promise<{ state?: string | string[] }>;
-};
-
-export function ExamsClient({ session }: { session: any }) {
-  const searchParams = session.searchParams;
-  const { state } = use(searchParams as Promise<{ state?: string | string[] }>);
+}) {
+  const { state } = use(searchParams);
   const router = useRouter();
   const exams = getMockExams();
   const viewState = state === 'empty' || state === 'error' ? state : 'default';
@@ -40,7 +42,7 @@ export function ExamsClient({ session }: { session: any }) {
     const isEmpty = viewState === 'empty';
     return (
       <main className="min-h-screen bg-[var(--color-neutral-50)]">
-        <StudentHeader title="Xin chào, ${session.name}" userName={session.name} />
+        <StudentHeader title={`Xin chào, ${session.name}`} userName={session.name} />
         <section className="mx-auto max-w-5xl px-4 py-10 text-center">
           <p role={isEmpty ? 'status' : 'alert'} className="text-base font-medium">
             {isEmpty ? 'Chưa có đề nào' : 'Không tải được dữ liệu'}
@@ -59,7 +61,7 @@ export function ExamsClient({ session }: { session: any }) {
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
-      <StudentHeader title="Xin chào, ${session.name}" userName={session.name} />
+      <StudentHeader title={`Xin chào, ${session.name}`} userName={session.name} />
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-6">
         <section>
           <h2 className="mb-3 text-lg font-semibold text-[var(--color-neutral-900)]">Đề đang mở</h2>

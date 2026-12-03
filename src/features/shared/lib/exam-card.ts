@@ -1,5 +1,3 @@
-import type { Exam } from '@/features/shared/domain/types';
-
 export type ExamCardFacts = {
   status: 'upcoming' | 'open' | 'closed';
   attemptsUsed: number;
@@ -10,7 +8,7 @@ export type ExamCardFacts = {
 };
 
 export type ExamActionInput = {
-  status: Exam['status'];
+  status: 'upcoming' | 'open' | 'closed';
   attemptsUsed: number;
   maxAttempts: number;
   activeAttemptId: string | null;

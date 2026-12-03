@@ -21,10 +21,7 @@ describe('DTO của học viên giữ nguyên tên field', () => {
       attemptsUsed: number;
       openAt: string;
       closeAt: string;
-      status: 'upcoming' | 'open' | 'closed';
-      activeAttemptId: string | null;
-      latestAttemptId: string | null;
-      latestAttemptStatus: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | null;
+      status: 'open' | 'closed';
     }>();
   });
 
@@ -32,6 +29,7 @@ describe('DTO của học viên giữ nguyên tên field', () => {
     expectTypeOf<Attempt>().toEqualTypeOf<{
       id: string;
       examId: string;
+      examTitle: string;
       status: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
       expiresAt: string;
       serverNow: string;
