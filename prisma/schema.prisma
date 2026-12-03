@@ -36,9 +36,10 @@ model User {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  questions Question[]
-  exams     Exam[]
-  attempts  Attempt[]
+  questions             Question[]
+  exams                 Exam[]
+  attempts              Attempt[]
+  attemptTimeAdjustments AttemptTimeAdjustment[]
 }
 
 model LoginAttempt {
@@ -130,25 +131,29 @@ model ExamQuestion {
 }
 
 model Attempt {
-  id            String        @id @default(cuid())
-  examId        String
-  studentId     String
-  attemptNumber Int
-  status        AttemptStatus @default(IN_PROGRESS)
-  seed          String
-  startedAt     DateTime
-  expiresAt     DateTime
-  submittedAt   DateTime?
-  score         Int?
-  maxScore      Int
-  allowReview   Boolean       @default(false)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  examId          String
+  studentId       String
+  attemptNumber   Int
+  status          AttemptStatus @default(IN_PROGRESS)
+  seed            String
+  startedAt       DateTime
+  expiresAt       DateTime
+  submittedAt     DateTime?
+  score           Int?
+  maxScore        Int
+  allowReview     Boolean       @default(false)
+  durationSeconds Int
+  extraSeconds    Int           @default(0)
+  windowClosesAt  DateTime
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  exam      Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
-  student   User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  questions AttemptQuestion[]
-  answers   AttemptAnswer[]
+  exam            Exam                  @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student         User                  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  questions       AttemptQuestion[]
+  answers         AttemptAnswer[]
+  timeAdjustments AttemptTimeAdjustment[]
 
   @@unique([examId, studentId, attemptNumber])
   @@index([studentId, examId])
@@ -194,9 +199,27 @@ model AttemptAnswer {
   attemptQuestionId String   @unique
   selectedOptionIds String[]
   savedAt           DateTime @default(now())
+  clientSeq         Int      @default(0)
 
   attempt         Attempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
 
   @@unique([attemptId, attemptQuestionId])
+}
+
+model AttemptTimeAdjustment {
+  id                String   @id @default(cuid())
+  attemptId         String
+  actorId           String
+  secondsAdded      Int
+  reason            String
+  previousExpiresAt DateTime
+  newExpiresAt      DateTime
+  createdAt         DateTime @default(now())
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([attemptId, createdAt])
+  @@index([actorId])
 }
