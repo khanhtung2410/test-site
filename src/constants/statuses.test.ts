@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_STATUS_CONFIG,
   ATTEMPT_STATUS_CONFIG,
+  EXAM_AVAILABILITY_CONFIG,
   EXAM_STATUS_CONFIG,
   QUESTION_STATUS_CONFIG,
   QUESTION_TYPE_LABEL,
@@ -51,8 +52,9 @@ describe('nhãn tiếng Việt khớp UI hiện tại', () => {
   });
 
   it('đề thi', () => {
-    expect(getExamStatusConfig(true)).toEqual({ label: 'Đang mở', tone: 'success' });
-    expect(getExamStatusConfig(false)).toEqual({ label: 'Đã đóng', tone: 'neutral' });
+    expect(getExamStatusConfig('upcoming')).toEqual({ label: 'Sắp mở', tone: 'warning' });
+    expect(getExamStatusConfig('open')).toEqual({ label: 'Đang mở', tone: 'success' });
+    expect(getExamStatusConfig('closed')).toEqual({ label: 'Đã đóng', tone: 'neutral' });
   });
 
   it('câu hỏi', () => {
@@ -79,6 +81,7 @@ describe('nhãn tiếng Việt khớp UI hiện tại', () => {
   it('config map có đủ khóa', () => {
     expect(Object.keys(ACCOUNT_STATUS_CONFIG)).toEqual(['ACTIVE', 'LOCKED']);
     expect(Object.keys(EXAM_STATUS_CONFIG)).toEqual(['OPEN', 'CLOSED']);
+    expect(Object.keys(EXAM_AVAILABILITY_CONFIG)).toEqual(['upcoming', 'open', 'closed']);
     expect(Object.keys(QUESTION_STATUS_CONFIG)).toEqual(['ACTIVE', 'ARCHIVED']);
     expect(Object.keys(ATTEMPT_STATUS_CONFIG)).toEqual(['IN_PROGRESS', 'SUBMITTED', 'EXPIRED']);
   });

@@ -135,13 +135,18 @@ npm run start
 
 ## 5. Tài khoản demo
 
-Sau khi chạy `npm run db:seed`, các tài khoản demo:
+Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `Demo@12345`):
 
-| Vai trò | Tên đăng nhập | Mật khẩu |
+| Vai trò | Tên đăng nhập | Ghi chú |
 |---|---|---|
-| Admin | `admin` | `Demo@12345` |
-| Giáo viên | `teacher` | `Demo@12345` |
-| Học viên | `student` | `Demo@12345` |
+| Admin | `admin`, `admin2`, `admin3` | Cùng thấy toàn bộ người dùng |
+| Giáo viên | `teacher` | 6 câu hỏi, 4 đề |
+| Giáo viên | `teacher2` | 2 câu hỏi, 1 đề riêng |
+| Giáo viên | `teacher3` | 2 câu hỏi, 1 đề riêng |
+| Học viên | `student` | 2 lượt làm bài |
+| Học viên | `student2` | 3 lượt làm bài |
+| Học viên | `student3` | 3 lượt làm bài |
+| Học viên | `locked` | Tài khoản bị khóa, dùng để kiểm tra chặn đăng nhập |
 
 Đây là tài khoản demo cho local/test, **không dùng cho production**. Khi deploy, tạo tài khoản thật bằng script quản trị và đổi mật khẩu.
 

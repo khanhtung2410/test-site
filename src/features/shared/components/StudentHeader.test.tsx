@@ -12,15 +12,18 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+vi.mock('@/features/auth/components/LogoutButton', () => ({
+  LogoutButton: () => <button type="button">Đăng xuất</button>,
 }));
 
 describe('StudentHeader', () => {
-  it('displays the signed-in student name and initial', () => {
-    render(<StudentHeader title="Results" userName="Mai Nguyen" />);
+  it('shows the signed-in name, a real results link and logout', () => {
+    render(<StudentHeader title="Kết quả của tôi" userName="Mai Nguyen" />);
 
     expect(screen.getByText('Mai Nguyen')).toBeInTheDocument();
     expect(screen.getByText('M')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kết quả' })).toHaveAttribute('href', '/results');
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Chuyển đổi vai trò' })).toBeNull();
   });
 });

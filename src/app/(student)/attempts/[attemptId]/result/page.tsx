@@ -6,6 +6,7 @@ import { getMockAttempt } from '@/features/attempts/mocks/attempts';
 import { getMockResult, getMockResultStats } from '@/features/attempts/mocks/results';
 import { getMockExam } from '@/features/exams/mocks/exams';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
+import { requireRole } from '@/features/auth/session';
 
 // Trang đọc params/searchParams ở server để HTML có nội dung state ngay.
 export const instant = false;
@@ -25,10 +26,11 @@ export default async function ResultPage({ params, searchParams }: Props) {
   if (!result) notFound();
 
   const locked = state === 'locked';
+  const session = await requireRole('STUDENT');
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
-      <StudentHeader title="Kết quả bài làm" showBack />
+      <StudentHeader title="Kết quả bài làm" userName={session.name} showBack />
       <div className="mx-auto max-w-5xl px-4 py-6">
         {locked ? (
           <LockedResultScreen

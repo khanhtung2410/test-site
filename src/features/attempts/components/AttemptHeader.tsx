@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { getMockExam } from '@/features/exams/mocks/exams';
 import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Attempt } from '@/features/shared/domain/types';
 import { Timer } from './Timer';
 
 export function AttemptHeader({
   attempt,
+  examTitle,
   label,
   saved,
   timerState,
@@ -15,13 +15,14 @@ export function AttemptHeader({
   onSubmit,
 }: {
   attempt: Attempt;
+  examTitle: string;
   label: string;
   saved: boolean;
   timerState?: string;
   onToggleNav: () => void;
   onSubmit: () => void;
 }) {
-  const title = getMockExam(attempt.examId)?.title ?? 'Bài làm';
+  const title = examTitle ?? 'Bài làm';
   const badge = saved ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]';
 
   return (
@@ -62,6 +63,8 @@ export function AttemptHeader({
           expiresAt={attempt.expiresAt}
           serverNow={attempt.serverNow}
           state={timerState}
+          onNear={() => void onToggleNav}
+          onExpire={() => void onSubmit}
         />
       </div>
     </header>

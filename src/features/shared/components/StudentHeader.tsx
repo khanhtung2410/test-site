@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { mockUser } from '@/features/auth/mocks/session';
-import { RoleSwitch } from '@/features/shared/components/RoleSwitch';
+import { LogoutButton } from '@/features/auth/components/LogoutButton';
 import { pageTitle } from '@/features/shared/components/ui';
 
 const linkClass =
@@ -8,11 +7,11 @@ const linkClass =
 
 export function StudentHeader({
   title,
-  userName = mockUser.name,
+  userName,
   showBack = false,
 }: {
   title: string;
-  userName?: string;
+  userName: string;
   showBack?: boolean;
 }) {
   return (
@@ -30,9 +29,9 @@ export function StudentHeader({
           <Link href="/exams" className={linkClass}>
             Đề thi
           </Link>
-          <button type="button" disabled className={`${linkClass} opacity-60`}>
+          <Link href="/results" className={linkClass}>
             Kết quả
-          </button>
+          </Link>
         </nav>
         <div className="flex items-center gap-2 pl-1">
           <span
@@ -48,7 +47,7 @@ export function StudentHeader({
         <h1 className={pageTitle}>{title}</h1>
       </div>
       <div className="mx-auto max-w-5xl px-4 pb-3">
-        <RoleSwitch current="student" />
+        <LogoutButton />
       </div>
     </header>
   );

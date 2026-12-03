@@ -19,7 +19,7 @@ export default async function ExamDetailPage({ params }: Props) {
   const exam = getMockExamDetail(examId);
   if (!exam) notFound();
   const questions = getMockQuestions().filter((question) => exam.questionIds.includes(question.id));
-  const status = getExamStatusConfig(exam.status === 'open');
+  const status = getExamStatusConfig(exam.status);
 
   return (
     <div className="space-y-4">

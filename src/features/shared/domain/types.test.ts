@@ -29,6 +29,7 @@ describe('DTO của học viên giữ nguyên tên field', () => {
     expectTypeOf<Attempt>().toEqualTypeOf<{
       id: string;
       examId: string;
+      examTitle: string;
       status: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
       expiresAt: string;
       serverNow: string;

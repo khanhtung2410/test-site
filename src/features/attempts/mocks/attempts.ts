@@ -36,6 +36,7 @@ questions.forEach((question, n) => {
 const attempt: Attempt = {
   id: ATTEMPT_ID,
   examId: 'e-1',
+  examTitle: 'Kiểm tra giữa kỳ',
   status: 'IN_PROGRESS',
   expiresAt: '2026-11-27T08:42:13.000Z',
   serverNow: '2026-11-27T08:00:00.000Z',
@@ -48,6 +49,7 @@ function submittedAttempt(id: string, examId: string, submittedAt: string): Atte
   return {
     id,
     examId,
+    examTitle: 'Kiểm tra giữa kỳ',
     status: 'SUBMITTED',
     expiresAt: submittedAt,
     serverNow: submittedAt,

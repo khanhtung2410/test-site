@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { RoleSwitch } from '@/features/shared/components/RoleSwitch';
+import { LogoutButton } from '@/features/auth/components/LogoutButton';
 import { navLink } from '@/features/shared/components/ui';
 import { isActiveHref, type NavItem } from '@/features/shared/lib/nav';
 
@@ -68,13 +68,13 @@ function ActiveNavigation({
 
 export function AppShell({
   title,
-  role,
+  userName,
   navItems,
   navLabel,
   children,
 }: {
   title: string;
-  role: 'teacher' | 'admin';
+  userName: string;
   navItems: NavItem[];
   navLabel: string;
   children: ReactNode;
@@ -190,7 +190,7 @@ export function AppShell({
               {title}
             </p>
             <div className="ml-auto">
-              <RoleSwitch current={role} />
+              <LogoutButton />
             </div>
           </div>
         </header>

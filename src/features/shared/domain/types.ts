@@ -1,5 +1,5 @@
 import type { Role } from '@/constants/roles';
-import type { AttemptStatus, QuestionType } from '@/constants/statuses';
+import type { AttemptStatus, ExamAvailabilityStatus, QuestionType } from '@/constants/statuses';
 
 export interface User {
   id: string;
@@ -23,6 +23,7 @@ export interface Exam {
 export interface Attempt {
   id: string;
   examId: string;
+  examTitle: string;
   status: AttemptStatus;
   expiresAt: string;
   serverNow: string;
@@ -77,7 +78,7 @@ export interface ExamDetail {
   maxScore: number;
   opensAt: string;
   closesAt: string;
-  status: 'open' | 'closed';
+  status: ExamAvailabilityStatus;
   questionIds: string[];
 }
 

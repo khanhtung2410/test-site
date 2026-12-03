@@ -3,6 +3,7 @@
 import { primaryButton } from '@/features/shared/components/ui';
 import type { Exam } from '@/features/shared/domain/types';
 import { attemptsBadge as getAttemptsBadge, canStartExam } from '@/features/shared/lib/exam-card';
+import type { ExamCardFacts } from '@/features/shared/lib/exam-card';
 
 const SCORING_RULE = 'Câu nhiều đáp án: đúng hết mới có điểm, không trừ điểm';
 
@@ -20,8 +21,16 @@ export function ExamCard({
   onStart: () => void;
   onViewResult: () => void;
 }) {
-  const canStart = canStartExam(exam);
-  const attemptsBadge = getAttemptsBadge(exam);
+  const examFacts: ExamCardFacts = {
+    status: exam.status,
+    attemptsUsed: exam.attemptsUsed,
+    maxAttempts: exam.maxAttempts,
+    activeAttemptId: null,
+    latestAttemptId: null,
+    latestAttemptStatus: null,
+  };
+  const canStart = canStartExam(examFacts);
+  const attemptsBadge = getAttemptsBadge(examFacts);
 
   return (
     <article className="flex flex-col rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">

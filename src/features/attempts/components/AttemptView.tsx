@@ -73,10 +73,13 @@ export function AttemptView({ attemptId, view }: Props) {
     />
   );
 
+  const examTitle = attempt.examTitle || 'Bài làm';
+
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
       <AttemptHeader
         attempt={attempt}
+        examTitle={examTitle}
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
         timerState={timerState}
