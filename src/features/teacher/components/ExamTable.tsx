@@ -41,7 +41,7 @@ export function ExamTable({
     </Link>
   );
   const status = (exam: ExamDetail) => {
-    const config = getExamStatusConfig(exam.status === 'open');
+    const config = getExamStatusConfig(exam.status);
     return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
   };
 

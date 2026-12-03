@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Suspense, use } from 'react';
+import { requireRole, type Session } from '@/features/auth/session';
 import { getMockExams } from '@/features/exams/mocks/exams';
 import { hasMockResultForExam } from '@/features/attempts/mocks/results';
 import { ExamCard } from '@/features/shared/components/ExamCard';
@@ -13,15 +14,16 @@ type ExamsPageProps = {
   searchParams: Promise<{ state?: string | string[] }>;
 };
 
-export default function ExamsPage({ searchParams }: ExamsPageProps) {
+export default async function ExamsPage({ searchParams }: ExamsPageProps) {
+  const session = await requireRole('STUDENT');
   return (
     <Suspense fallback={<p className="p-4 text-sm">Đang tải danh sách đề...</p>}>
-      <ExamsContent searchParams={searchParams} />
+      <ExamsContent searchParams={searchParams} session={session} />
     </Suspense>
   );
 }
 
-function ExamsContent({ searchParams }: ExamsPageProps) {
+function ExamsContent({ searchParams, session }: ExamsPageProps & { session: Session }) {
   const { state } = use(searchParams);
   const router = useRouter();
   const exams = getMockExams();
@@ -47,7 +49,7 @@ function ExamsContent({ searchParams }: ExamsPageProps) {
     const isEmpty = viewState === 'empty';
     return (
       <main className="min-h-screen bg-[var(--color-neutral-50)]">
-        <StudentHeader title="Xin chào, An" />
+        <StudentHeader title="Xin chào, ${session.name}" userName={session.name} />
         <section className="mx-auto max-w-5xl px-4 py-10 text-center">
           <p role={isEmpty ? 'status' : 'alert'} className="text-base font-medium">
             {isEmpty ? 'Chưa có đề nào' : 'Không tải được dữ liệu'}
@@ -66,7 +68,7 @@ function ExamsContent({ searchParams }: ExamsPageProps) {
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
-      <StudentHeader title="Xin chào, An" />
+      <StudentHeader title="Xin chào, ${session.name}" userName={session.name} />
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-6">
         <section>
           <h2 className="mb-3 text-lg font-semibold text-[var(--color-neutral-900)]">Đề đang mở</h2>

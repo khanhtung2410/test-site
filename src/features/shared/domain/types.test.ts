@@ -21,7 +21,10 @@ describe('DTO của học viên giữ nguyên tên field', () => {
       attemptsUsed: number;
       openAt: string;
       closeAt: string;
-      status: 'open' | 'closed';
+      status: 'upcoming' | 'open' | 'closed';
+      activeAttemptId: string | null;
+      latestAttemptId: string | null;
+      latestAttemptStatus: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | null;
     }>();
   });
 

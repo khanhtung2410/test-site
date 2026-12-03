@@ -14,6 +14,8 @@ export const ACCOUNT_STATUS_CONFIG: Record<AccountStatus, StatusConfig> = {
   LOCKED: { label: 'Đã khóa', tone: 'danger' },
 };
 
+export type ExamAvailabilityStatus = 'upcoming' | 'open' | 'closed';
+
 export const examStatus = {
   OPEN: 'OPEN',
   CLOSED: 'CLOSED',
@@ -25,6 +27,16 @@ export const EXAM_STATUS_CONFIG: Record<ExamStatus, StatusConfig> = {
   OPEN: { label: 'Đang mở', tone: 'success' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 };
+
+export const EXAM_AVAILABILITY_CONFIG: Record<ExamAvailabilityStatus, StatusConfig> = {
+  upcoming: { label: 'Sắp mở', tone: 'warning' },
+  open: { label: 'Đang mở', tone: 'success' },
+  closed: { label: 'Đã đóng', tone: 'neutral' },
+};
+
+export function getExamStatusConfig(status: ExamAvailabilityStatus): StatusConfig {
+  return EXAM_AVAILABILITY_CONFIG[status];
+}
 
 export const questionStatus = {
   ACTIVE: 'ACTIVE',
@@ -92,10 +104,6 @@ export function isQuestionType(value: unknown): value is QuestionType {
 
 export function getAccountStatusConfig(locked: boolean): StatusConfig {
   return ACCOUNT_STATUS_CONFIG[locked ? accountStatus.LOCKED : accountStatus.ACTIVE];
-}
-
-export function getExamStatusConfig(open: boolean): StatusConfig {
-  return EXAM_STATUS_CONFIG[open ? examStatus.OPEN : examStatus.CLOSED];
 }
 
 export function getQuestionStatusConfig(archived: boolean): StatusConfig {
