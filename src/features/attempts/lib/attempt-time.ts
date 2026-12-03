@@ -22,10 +22,7 @@ export function getAttemptWindowWarning({
   now: Date;
 }) {
   const durationSeconds = durationMinutes * 60;
-  const remainingWindowSeconds = Math.max(
-    0,
-    (windowClosesAt.getTime() - now.getTime()) / 1000,
-  );
+  const remainingWindowSeconds = Math.max(0, (windowClosesAt.getTime() - now.getTime()) / 1000);
   const shouldWarn = remainingWindowSeconds < durationSeconds;
   return { shouldWarn, remainingWindowSeconds: Math.floor(remainingWindowSeconds) };
 }

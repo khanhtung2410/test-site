@@ -39,7 +39,6 @@ model User {
   questions             Question[]
   exams                 Exam[]
   attempts              Attempt[]
-  attemptTimeAdjustments AttemptTimeAdjustment[]
 }
 
 model LoginAttempt {
@@ -153,7 +152,6 @@ model Attempt {
   student         User                  @relation(fields: [studentId], references: [id], onDelete: Restrict)
   questions       AttemptQuestion[]
   answers         AttemptAnswer[]
-  timeAdjustments AttemptTimeAdjustment[]
 
   @@unique([examId, studentId, attemptNumber])
   @@index([studentId, examId])

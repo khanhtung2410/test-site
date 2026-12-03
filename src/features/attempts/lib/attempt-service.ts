@@ -89,11 +89,7 @@ export async function startAttempt({
           allowReview: exam.allowReview,
           startedAt,
           expiresAt,
-          maxScore:
-            exam.questions.reduce(
-              (total, item) => total + item.question.points,
-              0,
-            ) || 0,
+          maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0) || 0,
           durationSeconds,
           extraSeconds: 0,
           windowClosesAt,
@@ -113,22 +109,14 @@ export async function startAttempt({
   );
 }
 
-export async function expireDueAttemptsForStudent(
-  studentId: string,
-  now: Date,
-) {
-  const nowStr = now.toISOString();
-  const sql =
-    'UPDATE "Attempt" SET status = ' +
-    "'EXPIRED'" +
-    ', "submittedAt" = "expiresAt" WHERE "studentId" = ' +
-    "'" +
-    studentId.replace(/'/g, "''") +
-    "'" +
-    ' AND status = ' +
-    "'IN_PROGRESS'" +
-    ' AND "expiresAt" <= clock_timestamp()';
-  return await getPrisma().$executeRawUnsafe(sql);
+export async function expireDueAttemptsForStudent(studentId: string, now: Date) {
+  return await getPrisma().$executeRaw`
+    UPDATE "Attempt"
+    SET status = 'EXPIRED', "submittedAt" = "expiresAt"
+    WHERE "studentId" = ${studentId}
+      AND status = 'IN_PROGRESS'
+      AND "expiresAt" <= ${now}
+  `;
 }
 
 export async function finalizeAttempt(

@@ -19,32 +19,6 @@ ALTER COLUMN "windowClosesAt" DROP DEFAULT;
 ALTER TABLE "AttemptAnswer"
 ADD COLUMN "clientSeq" INTEGER NOT NULL DEFAULT 0;
 
--- CreateTable
-CREATE TABLE "AttemptTimeAdjustment" (
-    "id" TEXT NOT NULL,
-    "attemptId" TEXT NOT NULL,
-    "actorId" TEXT NOT NULL,
-    "secondsAdded" INTEGER NOT NULL,
-    "reason" TEXT NOT NULL,
-    "previousExpiresAt" TIMESTAMP(3) NOT NULL,
-    "newExpiresAt" TIMESTAMP(3) NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "AttemptTimeAdjustment_pkey" PRIMARY KEY ("id")
-);
-
--- CreateIndex
-CREATE INDEX "AttemptTimeAdjustment_attemptId_createdAt_idx" ON "AttemptTimeAdjustment"("attemptId", "createdAt");
-
--- CreateIndex
-CREATE INDEX "AttemptTimeAdjustment_actorId_idx" ON "AttemptTimeAdjustment"("actorId");
-
--- AddForeignKey
-ALTER TABLE "AttemptTimeAdjustment" ADD CONSTRAINT "AttemptTimeAdjustment_attemptId_fkey" FOREIGN KEY ("attemptId") REFERENCES "Attempt"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "AttemptTimeAdjustment" ADD CONSTRAINT "AttemptTimeAdjustment_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
 -- Constraints
 ALTER TABLE "Exam" ADD CONSTRAINT "exam_window_chk" CHECK ("closesAt" > "opensAt");
 ALTER TABLE "Exam" ADD CONSTRAINT "exam_duration_chk" CHECK ("durationMinutes" BETWEEN 1 AND 480);
