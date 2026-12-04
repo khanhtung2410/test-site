@@ -1,3 +1,46 @@
+## 2026-12-04 - Chung minh bao mat K8 va K1 (PR 1 va PR 2)
+
+### Prompt nguyen van da dung
+
+> Phase 1: Prove security (K8, K1)
+>
+> PR 1: Authorization test suite (M). Tests only, plus fixes for whatever they expose.
+>
+> Call every Server Action directly with the wrong role: attempts, questions, exams and users.
+> Check ownership: teacher A cannot read or edit teacher B's question or exam, and student A cannot read student B's attempt. Expect 404.
+> Session revocation: lock, role change and password reset make the old cookie fail on the next request.
+> Last-admin guard at the action boundary, with a parallel Promise.all case on PostgreSQL.
+>
+> Decide the pattern in this PR: keep requireRole plus ownership as the standard, and use can() as a test oracle that checks each action's allowed roles against the PERMISSIONS matrix. That removes the dead requirePermission, or gives it real call sites, and the mixed undocumented patterns disappear.
+>
+> PR 2: K1 answer-leak scan (M). E2E that records the HTML, RSC payload and every network response while a student does an attempt. It should cover the answers and clock API routes, error and expired responses, the result page and /results. Assert that no isCorrect or correct-option IDs appear before the exam closes.
+
+### Kiem tra tu chung minh
+
+- Xuat hien va doc lai toan bo source thuoc K8/K1 (session.ts, permissions.ts, actions/queries cua attempts/questions/exams/users, e2e helpers/spec, docs/PERMISSIONS.md, SECURITY.md, HANDOVER.md, central design spec).
+- Tao 2 nhanh tu origin/main (khong lam truc tiep tren main): `test/action-authorization-k8` va `test/k1-answer-leak-e2e`.
+- PR 1 (nhanh `test/action-authorization-k8`, worktree `worktrees/k8`):
+  - Task 1: `src/test/session-fixture.ts` + `src/features/shared/action-authorization.integration.test.ts`: goi thẳng 9 action bang tat ca vai tro, ket qua sai vai tro bi `rejects.toBe(notFoundError)` (cung sentinel voi ban ghi khong ton tai), chua dung nhat bi `redirectError`; 31/31 test chay xanh.
+  - Task 2: `src/features/shared/ownership.integration.test.ts`: giao vien A khong doc/sua ban ghi cua B; hoc vien A khong xem luot cua B; cung sentinel 404 cho "ban ghi cua nguoi khac" va "id la"; 10/10 test chay xanh.
+  - Task 3: `src/features/auth/session-revocation.integration.test.ts`: khong cookie het hieu luc sau request ke tiep khi khoa/doi vai tro/reset mat khau; session moi sau doi vai tro co role moi (role khong luu trong JWT); 3/3 test chay xanh.
+  - Task 4: case `Promise.allSettled` khoá 2 admin cuoi cung cung luc tren PostgreSQL; kiem tra khong bao duoc con 0 admin hoat hanh; sua `P2034` thoat khoi transaction tra ve ActionState; 5/5 test chay xanh.
+  - Task 5: xoa `requirePermission` khoi `src/features/shared/permissions.ts` va bo test cua no; `can()`/ma tinh duoc giu nguyen; 9/9 test chay xanh.
+- PR 2 (nhanh `test/k1-answer-leak-e2e`): chua thuc hien (plan da duoc viet).
+
+### AI sai o dau
+
+- Nhận: xoa `requirePermission` (khong giu mot guard runtime thu hai de tranh pattern nhuyen khong duoc ghi chuan); su dung thuc JWT session cho test sai vai tro (chung minh toan chuoi cookie -> getSession -> requireRole -> 404); bo marker K1 la "markers + source IDs" (khong cam toan bo id dap an duoc chon vi danh sach chuan co chinh dau va K4 echo lua chuan cu hoc vien); hieu chinh assert Task 4 de dat lai `activeAdmins === 1` (spec §6.5 cho phep mot thang thang, khong cho ca hai thang thang).
+- Tu choi: giu `requirePermission` nhu mot call-site thuc (se tao ra pattern nhuyen muon xoa); cam toan bo "id dap an duoc chon" o tat ca surface (se that oan vi option list gui den hoc vien chua chinh dau).
+- Sua loi: BOM o file test sua boi implementer (da xoa va chay lai test); mojibake chuoi tieng Viet trong diff Task 4 (da chuan hoa trong file, reviewer da xac thanh file UTF-8 sach).
+
+### Gioi han
+
+- Chua chay toan bo check set tu trang thai sach (lint/typecheck/test/format:check/check:language/build) va chua chay full `test:e2e` (con lai buoc cuoi cua Task 6).
+- E2E K1 chua viet chua chay (PR 2).
+- Chua tao PR, chua co output CI xanh.
+
+---
+
 ## 2026-12-04 - Audit docs va kiem thu rate limit / admin cuoi cung
 
 ### Prompt nguyen van da dung

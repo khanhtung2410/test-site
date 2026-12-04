@@ -55,8 +55,7 @@ Muc tieu: mot nguon su kien duy nhat cho error -> state va cho quyet dinh quyen.
 
 - Helper error **pure** (khong side effect) de test table-driven.
 - Guard permission **thin**: nhan session, goi can(), thieu quyen -> notFound().
-- Giu requireRole hien co de khong pha call-site; requirePermission dung chung
-  cho ma tran moi.
+- RequirePermission da duoc go vi khong co call-site production; can() giu nguyen lam test oracle kiem ma tran quyen; requireRole + ownership inline la pattern duy nhat tai runtime.
 
 ## What is left to the builder
 

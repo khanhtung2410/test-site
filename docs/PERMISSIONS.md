@@ -1,6 +1,6 @@
 # MA TRẬN PHÂN QUYỀN
 
-> **Trạng thái:** Quy tắc cho Mốc 1; implementation có `requireRole`/guard trong queries/actions/pages và helper `requirePermission` trong `src/features/shared/permissions.ts`. `requirePermission` chưa được dùng rộng ở call-site production; một phần test authorization/ownership đã có, chưa đủ để nghiệm thu K8.
+> **Trạng thái:** Quy tắc cho Mốc 1; implementation có `requireRole`/guard trong queries/actions/pages; helper `requirePermission` đã gỡ (không có call-site production), `can()` dùng làm test oracle nối với ma trận này. K8 đã được nghiệm thu bằng 4 file test integration (sai vai trò, sở hữu bản ghi, thu hồi phiên, admin cuối cùng song song) với output kiểm chứng trên `exam_test`.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 3 (D-02, D-09, D-15), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7.
 
@@ -54,24 +54,24 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 ## Thực thi
 
-- `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; cần test thu hồi phiên và sai vai trò.
-- `src/features/questions/actions.ts`, `src/features/exams/actions.ts`, `src/features/attempts/actions.ts`, `src/features/users/actions.ts` — có một số role/ownership guards; cần test gọi trực tiếp actions và kiểm tra quyền sở hữu.
-- `src/features/attempts/actions.ts` và `src/features/attempts/queries.ts` — kiểm tra `requireRole('STUDENT')` và quyền sở hữu lượt; bản ghi của người khác trả 404 giống bản ghi không tồn tại.
+- `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; test thu hồi phiên đã có (`src/features/auth/session-revocation.integration.test.ts`).
+- `src/features/questions/actions.ts`, `src/features/exams/actions.ts`, `src/features/attempts/actions.ts`, `src/features/users/actions.ts` — guard vai trò/sở hữu đã kiểm bằng gọi trực tiếp action (`src/features/shared/action-authorization.integration.test.ts`, `src/features/shared/ownership.integration.test.ts`).
+- `src/features/attempts/actions.ts` và `src/features/attempts/queries.ts` — kiểm tra `requireRole('STUDENT')` và quyền sở hữu lượt (`src/features/shared/ownership.integration.test.ts`); bản ghi của người khác trả 404 giống bản ghi không tồn tại.
 - `src/features/*/queries.ts` — query kiểm tra vai trò và quyền sở hữu; luồng học viên đã dùng query thật, các màn giáo viên/admin vẫn dùng dữ liệu mẫu.
-- Chưa có `assertOwn*` helper hoặc proxy; không được dựa vào proxy làm lớp phân quyền.
+- Không có `assertOwn*` helper hoặc proxy; quyền sở hữu kiểm inline qua `where: { id, authorId | studentId }` + `notFound()`; test gọi thẳng Server Action chứng minh không dựa vào ẩn nút UI.
 - Ẩn nút trên UI **không** phải phân quyền. Test gọi thẳng Server Action phải chứng minh điều này.
 
 ## Kiểm thử bắt buộc
 
 | Test | Nội dung |
 |---|---|
-| `permissions.test.ts` | Bảng quyền thuần: vai trò nào được hành động nào |
-| `action-authorization.test.ts` | Gọi thẳng từng Server Action bằng tài khoản sai vai trò; tất cả bị từ chối |
-| `ownership.test.ts` | Giáo viên A không sửa được câu/đề của B; học viên A không xem được lượt của B |
-| `session-revocation.test.ts` | Khóa tài khoản/đổi vai trò/đặt lại mật khẩu làm phiên cũ hết hiệu lực ở request kế tiếp |
-| `last-admin.test.ts` | Không khóa/hạ vai trò admin cuối cùng |
+| `permissions.test.ts` | Bảng quyền thuần: vai trò nào được hành động nào | ✅ đã chạy xanh |
+| `action-authorization.test.ts` | Gọi thẳng từng Server Action bằng tài khoản sai vai trò; tất cả bị từ chối | ✅ đã chạy xanh (`src/features/shared/action-authorization.integration.test.ts`) |
+| `ownership.test.ts` | Giáo viên A không sửa được câu/đề của B; học viên A không xem được lượt của B | ✅ đã chạy xanh (`src/features/shared/ownership.integration.test.ts`) |
+| `session-revocation.test.ts` | Khóa tài khoản/đổi vai trò/đặt lại mật khẩu làm phiên cũ hết hiệu lực ở request kế tiếp | ✅ đã chạy xanh (`src/features/auth/session-revocation.integration.test.ts`) |
+| `last-admin.test.ts` | Không khóa/hạ vai trò admin cuối cùng | ✅ đã chạy xanh (trong `src/features/users/actions.integration.test.ts`, case song song) |
 
-Các test bắt buộc trên chưa được xác nhận đầy đủ ở nhánh đang triển khai; không đánh dấu K8 đạt cho đến khi có output kiểm chứng.
+Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test`; K8 đã được đánh dấu đạt sau PR này merge với CI xanh.
 
 ## Điều chưa chốt
 

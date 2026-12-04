@@ -60,7 +60,7 @@ CSP đầy đủ chưa đặt trong MVP vì Next.js cần nonce cho inline scrip
 
 ### 2.4. Phân quyền
 
-Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action gọi `requireRole`/`assertOwn*`; 404 khi không có quyền; proxy chỉ là UX, không phải authorization.
+Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action gọi `requireRole`; quyền sở hữu kiểm inline qua `where: { id, authorId | studentId }` + `notFound()`; 404 khi không có quyền; proxy chỉ là UX, không phải authorization.
 
 ### 2.5. Dữ liệu trên thiết bị
 

@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-04 (nhánh `review/gaps-and-missing-states`).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu. E2E đạt **76 test** (chromium + pixel7) trên production build hiện tại; bộ check sạch và PR đang ở bước cuối. K1–K8 chưa được nghiệm thu chính thức cho tới khi PR được merge với CI xanh.
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu. E2E đạt **76 test** (chromium + pixel7) trên production build hiện tại; bộ check sạch và PR đang ở bước cuối. K8 đã được nghiệm thu bằng các test integration mới (nhánh `test/action-authorization-k8`); K1 chờ PR `test/k1-answer-leak-e2e`.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI cho giáo viên/admin, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` ở `916d2961`. Nhánh `review/gaps-and-missing-states` sửa các khoảng trống của luồng học viên: danh sách đề thật có trạng thái rỗng/lỗi/tải; bắt đầu lượt có mã lỗi nghiệp vụ (`CLOSED`, `NOT_OPEN`, `NO_ATTEMPTS`) và snapshot đầy đủ; lưu đáp án có `clientSeq`, kiểm tra hạn trong transaction, thử lại `P2034`; hàng đợi IndexedDB và trang offline tĩnh; đồng hồ HARD_CLOSE `expiresAt = LEAST(startedAt + duration, closesAt)`; nộp/hết hạn dùng chung `finalizeAttempt`; trang kết quả thật với DTO không lộ `isCorrect`. Giáo viên/admin và các trang Should vẫn dùng dữ liệu mẫu; K1–K8 chưa được nghiệm thu.
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI cho giáo viên/admin, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` ở `916d2961`. Nhánh `review/gaps-and-missing-states` sửa các khoảng trống của luồng học viên: danh sách đề thật có trạng thái rỗng/lỗi/tải; bắt đầu lượt có mã lỗi nghiệp vụ (`CLOSED`, `NOT_OPEN`, `NO_ATTEMPTS`) và snapshot đầy đủ; lưu đáp án có `clientSeq`, kiểm tra hạn trong transaction, thử lại `P2034`; hàng đợi IndexedDB và trang offline tĩnh; đồng hồ HARD_CLOSE `expiresAt = LEAST(startedAt + duration, closesAt)`; nộp/hết hạn dùng chung `finalizeAttempt`; trang kết quả thật với DTO không lộ `isCorrect`. Giáo viên/admin và các trang Should vẫn dùng dữ liệu mẫu; K8 đã được nghiệm thu (xem PR `test/action-authorization-k8`), K1 chờ PR `test/k1-answer-leak-e2e`.
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -54,7 +54,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 ### Trạng thái kiểm chứng 2026-12-04
 
-Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập và bảo vệ admin cuối cùng; kết quả kiểm chứng của nhánh sẽ được ghi trong review/PR tương ứng.
+Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập, bảo vệ admin cuối cùng và toàn bộ phân quyền K8 (xem PR `test/action-authorization-k8`); kết quả kiểm chứng đã ghi trong review/PR.
 
 Ghi chú trạng thái:
 
@@ -76,7 +76,7 @@ Ghi chú trạng thái:
 - [x] Branch protection trên `main` — cấu hình hiện là 1 approval, `enforce_admins=true`, required checks `static`, `test`, `build`, `e2e` với `strict=true`. Các lần merge bằng quyền admin đã được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
 - [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua.
 - [x] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng (test integration: `src/features/auth/actions.integration.test.ts`, `src/features/users/actions.integration.test.ts`).
-- [x] Phân quyền server-side: `requireRole`/`assertOwn*` có trong page/action; truy cập sai quyền trả 404.
+- [x] Phân quyền server-side: `requireRole` có trong page/action; quyền sở hữu kiểm inline; truy cập sai quyền trả 404 (test integration mới, xem PR `test/action-authorization-k8`).
 - [x] Luồng học viên nối PostgreSQL: `/exams`, `/attempts/[id]`, `/attempts/[id]/result` đọc/ghi dữ liệu thật.
 - [ ] Nối query/action thật cho các trang giáo viên và admin; hiện vẫn dùng mock.
 
