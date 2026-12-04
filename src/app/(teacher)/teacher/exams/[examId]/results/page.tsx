@@ -1,10 +1,7 @@
-import { notFound } from 'next/navigation';
-import { getMockExamDetail, getMockResultRows } from '@/features/exams/mocks/teacher-exams';
-import { pageTitle } from '@/features/shared/components/ui';
-import type { ResultRow } from '@/features/shared/domain/types';
 import { getAttemptStatusConfig } from '@/constants/statuses';
+import { getTeacherExamResults } from '@/features/exams/queries';
+import { pageTitle } from '@/features/shared/components/ui';
 
-// Trang đọc params ở server; id lạ dùng màn 404 chung.
 export const instant = false;
 
 type Props = {
@@ -13,16 +10,12 @@ type Props = {
 
 export default async function ExamResultsPage({ params }: Props) {
   const { examId } = await params;
-  const exam = getMockExamDetail(examId);
-  if (!exam) notFound();
-  const rows = getMockResultRows(examId);
+  const { examTitle, rows } = await getTeacherExamResults(examId);
   const cell = 'p-2 text-sm break-words';
-  const status = (value: ResultRow['status']) => getAttemptStatusConfig(value).label;
-  const score = (value: number | null) => (value === null ? 'Chưa có' : `${value} điểm`);
 
   return (
     <section className="space-y-4">
-      <h1 className={pageTitle}>Kết quả làm bài: {exam.title}</h1>
+      <h1 className={pageTitle}>Kết quả làm bài: {examTitle}</h1>
       {rows.length === 0 ? (
         <p role="status" className={cell}>
           Chưa có lượt làm bài nào cho đề này
@@ -40,10 +33,10 @@ export default async function ExamResultsPage({ params }: Props) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.studentName} className="border-t border-[var(--color-neutral-200)]">
+              <tr key={row.id} className="border-t border-[var(--color-neutral-200)]">
                 <td className={cell}>{row.studentName}</td>
-                <td className={cell}>{status(row.status)}</td>
-                <td className={cell}>{score(row.score)}</td>
+                <td className={cell}>{getAttemptStatusConfig(row.status).label}</td>
+                <td className={cell}>{row.score === null ? 'Chưa có' : `${row.score} điểm`}</td>
                 <td className={cell}>{row.submittedAt || '—'}</td>
               </tr>
             ))}

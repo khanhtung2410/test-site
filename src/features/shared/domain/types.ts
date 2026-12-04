@@ -109,9 +109,12 @@ export interface ExamDetail {
   closesAt: string;
   status: ExamAvailabilityStatus;
   questionIds: string[];
+  allowReview?: boolean;
+  maxAttempts?: number;
 }
 
 export interface ResultRow {
+  id: string;
   studentName: string;
   status: 'SUBMITTED' | 'EXPIRED';
   score: number | null;

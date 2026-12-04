@@ -63,7 +63,8 @@ export function getMockExamDetail(id: string): ExamDetail | undefined {
 }
 
 export function getMockResultRows(examId: string): ResultRow[] {
-  return (seeds[examId] ?? []).map(([studentName, status, score, submittedAt]) => ({
+  return (seeds[examId] ?? []).map(([studentName, status, score, submittedAt], index) => ({
+    id: `${examId}-r-${index + 1}`,
     studentName,
     status,
     score,

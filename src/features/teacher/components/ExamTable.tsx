@@ -1,40 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, link, primaryButton } from '@/features/shared/components/ui';
 import type { ExamDetail } from '@/features/shared/domain/types';
 import { getExamStatusConfig } from '@/constants/statuses';
 
-const primary =
-  'min-h-[44px] rounded-2xl px-3 text-sm bg-[var(--color-primary)] text-[var(--color-surface)]';
-
-// Nút mô phỏng dùng chung cho thao tác không mutation thật (Sửa đề, lựa chọn).
-export function MockActionButton({ label, message }: { label: string; message: string }) {
-  const [shown, setShown] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={() => setShown(true)} className={primary}>
-        {label}
-      </button>
-      {shown && (
-        <p role="status" className="text-sm text-[var(--color-primary)]">
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function ExamTable({
-  exams,
-  view,
-}: {
-  exams: ExamDetail[];
-  view: 'default' | 'empty' | 'error';
-}) {
+export function ExamTable({ exams }: { exams: ExamDetail[] }) {
+  const view = exams.length === 0 ? 'empty' : 'default';
   const titleLink = (exam: ExamDetail) => (
     <Link href={`/teacher/exams/${exam.id}`} className={link}>
       {exam.title}

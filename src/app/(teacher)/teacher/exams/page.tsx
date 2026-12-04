@@ -1,20 +1,20 @@
 import { ExamCreateForm } from '@/features/teacher/components/ExamCreateForm';
 import { ExamTable } from '@/features/teacher/components/ExamTable';
-import { getMockTeacherExams } from '@/features/exams/mocks/teacher-exams';
-import { getMockQuestions } from '@/features/questions/mocks/questions';
+import { listTeacherExams } from '@/features/exams/queries';
+import { listTeacherQuestions } from '@/features/questions/queries';
 
-// Trang đọc searchParams ở server; giá trị lạ fallback danh sách mặc định.
 export const instant = false;
 
 type Props = {
-  searchParams: Promise<{ mode?: string | string[]; state?: string | string[] }>;
+  searchParams: Promise<{ mode?: string | string[] }>;
 };
 
 export default async function ExamsPage({ searchParams }: Props) {
-  const { mode, state } = await searchParams;
-  const view = state === 'empty' || state === 'error' ? state : 'default';
+  const { mode } = await searchParams;
   if (mode === 'create') {
-    return <ExamCreateForm questions={getMockQuestions()} />;
+    const questions = await listTeacherQuestions();
+    return <ExamCreateForm questions={questions} />;
   }
-  return <ExamTable exams={getMockTeacherExams(view)} view={view} />;
+  const exams = await listTeacherExams();
+  return <ExamTable exams={exams} />;
 }

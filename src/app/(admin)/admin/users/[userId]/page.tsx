@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getMockUser } from '@/features/users/mocks/users';
+import { UserActions } from '@/features/admin/components/UserActions';
 import { PageHeader } from '@/features/shared/components/PageHeader';
 import { SectionCard } from '@/features/shared/components/SectionCard';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { getRoleLabel } from '@/constants/roles';
 import { getAccountStatusConfig } from '@/constants/statuses';
+import { getUserAccount } from '@/features/users/queries';
 
 // Trang đọc params ở server; id lạ dùng màn 404 chung, không nêu lý do.
 export const instant = false;
@@ -16,8 +16,7 @@ type Props = {
 
 export default async function UserDetailPage({ params }: Props) {
   const { userId } = await params;
-  const user = getMockUser(userId);
-  if (!user) notFound();
+  const user = await getUserAccount(userId);
   const status = getAccountStatusConfig(user.locked);
 
   return (
@@ -34,6 +33,7 @@ export default async function UserDetailPage({ params }: Props) {
             Trạng thái:
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
           </p>
+          <UserActions user={user} />
           <Link
             href="/admin/users"
             className="inline-flex min-h-[44px] items-center text-sm text-[var(--color-primary)] underline"
