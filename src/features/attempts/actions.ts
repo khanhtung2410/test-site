@@ -29,6 +29,7 @@ export async function startAttemptAction(
   _previousState: ActionState = initialActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  void _previousState;
   const session = await requireRole('STUDENT');
   const examId = formData.get('examId');
   if (typeof examId !== 'string' || !examId) {

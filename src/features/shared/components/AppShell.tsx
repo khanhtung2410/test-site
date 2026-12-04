@@ -68,7 +68,7 @@ function ActiveNavigation({
 
 export function AppShell({
   title,
-  userName,
+  userName: _userName,
   navItems,
   navLabel,
   children,
@@ -79,6 +79,7 @@ export function AppShell({
   navLabel: string;
   children: ReactNode;
 }) {
+  void _userName;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const asideRef = useRef<HTMLElement>(null);
