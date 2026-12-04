@@ -236,33 +236,33 @@ STDOUT:
 Route (app)
 ┌ ○ /
 ├ ○ /_not-found
-├ ƒ /admin/users
+├ f /admin/users
 ├   /admin/users/[userId]
 │ └ ◐ /admin/users/[userId]
-├ ƒ /api/attempts/[attemptId]/answers
-├ ƒ /api/attempts/[attemptId]/clock
-├ ƒ /api/health
+├ f /api/attempts/[attemptId]/answers
+├ f /api/attempts/[attemptId]/clock
+├ f /api/health
 ├   /attempts/[attemptId]
 │ └ ◐ /attempts/[attemptId]
 ├   /attempts/[attemptId]/result
 │ └ ◐ /attempts/[attemptId]/result
-├ ƒ /exams
+├ f /exams
 ├ ○ /login
-├ ƒ /results
-├ ƒ /teacher/exams
+├ f /results
+├ f /teacher/exams
 ├   /teacher/exams/[examId]
 │ └ ◐ /teacher/exams/[examId]
 ├   /teacher/exams/[examId]/results
 │ └ ◐ /teacher/exams/[examId]/results
-├ ƒ /teacher/questions
+├ f /teacher/questions
 ├   /teacher/questions/[questionId]
 │ └ ◐ /teacher/questions/[questionId]
-└ ƒ /teacher/questions/new
+└ f /teacher/questions/new
 
 
 ○  (Static)             prerendered as static content
 ◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
-ƒ  (Dynamic)            server-rendered on demand
+f  (Dynamic)            server-rendered on demand
 
 
 STDERR:
