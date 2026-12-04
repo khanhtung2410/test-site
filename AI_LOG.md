@@ -1,3 +1,39 @@
+## 2026-12-04 - Audit docs va kiem thu rate limit / admin cuoi cung
+
+### Prompt nguyen van da dung
+
+> read whole code base, givee me a file that tell me what have been done, what could be improve and what mising, use superpower skill
+
+> update docs with the result you just give
+> connect query to dmin and teacher workflow
+> Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng.
+
+> do a+c then b, each time pull lasted main on github, run test 1 time and then create pr, after create pr wait for pr check to pass all then make the next step
+
+> delete CODEBASE_AUDIT_2026-12-04 after done all
+
+### Kiem tra tu chung minh
+
+- Tao audit tinh `docs/CODEBASE_AUDIT_2026-12-04.md` tu ket qua explore agent + doc lai cac file chinh (`src/app/(teacher)`, `src/app/(admin)`, `src/features/auth/actions.ts`, `src/features/users/actions.ts`, `docs/HANDOVER.md`, `docs/PERMISSIONS.md`, `docs/SECURITY.md`).
+- Pull `origin/main` (da co PR #35, `247091b`) va tao nhanh `feat/auth-guards-and-audit-docs`.
+- Viet test integration truoc cho auth/admin guard: `src/features/auth/actions.integration.test.ts` (sai mat khau ghi LoginAttempt, rate limit sau 5 lan sai cung username, tai khoan bi khoa khong dang nhap du dung mat khau) va `src/features/users/actions.integration.test.ts` (khong khoa/ha quyen admin cuoi cung, khoa admin hop le tang sessionVersion, reset password tang sessionVersion).
+- Chay test muc tieu tren `exam_test`: `npx vitest run src/features/auth/actions.integration.test.ts` => 3 passed; `npx vitest run src/features/users/actions.integration.test.ts` => 4 passed.
+- Cap nhat docs: `README.md`, `docs/HANDOVER.md`, `docs/PERMISSIONS.md`, `docs/SECURITY.md` de phan anh trang thai main sau PR #35, audit, va bang chung test moi. Se xoa `docs/CODEBASE_AUDIT_2026-12-04.md` truoc khi tao PR A+C theo yeu cau.
+
+### AI sai o dau
+
+- Audit agent co the qua lac quan/qua chung chung; da doi chieu lai bang cach doc truc tiep cac page mock va permissions docs truoc khi cap nhat.
+- Da tao `docs/CODEBASE_AUDIT_2026-12-04.md` tren nhanh cu roi phai copy sang /tmp truoc khi checkout nhanh moi tu `origin/main`; neu khong se mat file.
+- Chua thuc hien phan "connect query to admin and teacher workflow" trong PR A+C vi user chon tach A+C truoc, B sau; can giu ro pham vi de tranh PR lon.
+
+### Gioi han
+
+- Chua chay full suite/CI cho nhanh A+C tai thoi diem ghi entry nay.
+- Chua xu ly wiring teacher/admin mock pages sang query thuc (phan B).
+- Chua co test truc tiep cho moi Server Action sai vai tro/sai so huu; moi chi bo sung nhom auth/login + last-admin/user actions.
+
+---
+
 ## 2026-12-04 - Triển khai luồng học viên thật theo spec
 
 ### Prompt nguyên văn đã dùng

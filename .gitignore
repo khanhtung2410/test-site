@@ -48,3 +48,6 @@ next-env.d.ts
 
 # generated Prisma client
 /src/generated/
+
+.tmp-check-ac/
+
