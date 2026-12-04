@@ -1,6 +1,12 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
+import type {
+  Attempt,
+  AttemptQuestion,
+  Result,
+  StudentExam,
+} from '@/features/shared/domain/types';
 import { getPrisma } from '@/features/shared/db';
 import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
 import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
@@ -18,7 +24,7 @@ async function expireElapsedAttempts(studentId: string, now: Date) {
   });
 }
 
-export async function listStudentExams() {
+export async function listStudentExams(): Promise<StudentExam[]> {
   const session = await requireRole('STUDENT');
   const now = new Date();
   await expireElapsedAttempts(session.id, now);
@@ -56,6 +62,8 @@ export async function listStudentExams() {
           : now < exam.closesAt
             ? ('open' as const)
             : ('closed' as const),
+      windowClosesAt: exam.closesAt.toISOString(),
+      serverNow: now.toISOString(),
       allowReview: exam.allowReview,
     };
   });
@@ -79,7 +87,9 @@ export async function listStudentResults() {
   }));
 }
 
-export async function getStudentAttempt(attemptId: string) {
+export async function getStudentAttempt(
+  attemptId: string,
+): Promise<{ attempt: Attempt; questions: AttemptQuestion[] }> {
   const session = await requireRole('STUDENT');
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
@@ -131,7 +141,7 @@ export async function getStudentAttempt(attemptId: string) {
   };
 }
 
-export async function getStudentResult(attemptId: string) {
+export async function getStudentResult(attemptId: string): Promise<Result> {
   const session = await requireRole('STUDENT');
   const now = new Date();
   const expired = await getPrisma().attempt.findFirst({
@@ -160,7 +170,8 @@ export async function getStudentResult(attemptId: string) {
   const canReviewAnswers = canReviewAttempt(attempt.allowReview, attempt.exam.closesAt, new Date());
   const breakdown = canReviewAnswers
     ? attempt.questions.map((question) => ({
-        questionId: question.text,
+        questionId: question.id,
+        prompt: question.text,
         chosen: question.options
           .filter((option) => question.answer?.selectedOptionIds.includes(option.id))
           .map((option) => option.text),

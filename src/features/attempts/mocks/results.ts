@@ -16,37 +16,53 @@ export function getMockResultStats(attemptId: string): ResultStats | undefined {
 
 const result: Result = {
   attemptId: ATTEMPT_ID,
+  status: 'SUBMITTED',
+  examTitle: 'Tin học cơ bản',
   score: 8,
   maxScore: 10,
   submittedAt: '2026-11-26T09:42:00.000Z',
+  correctCount: 4,
+  wrongCount: 1,
+  durationSeconds: 2292,
+  revealAt: '2026-11-28T00:00:00.000Z',
   breakdown: [
     {
-      questionId: 'Thủ đô của Việt Nam là thành phố nào?',
+      questionId: 'q-1',
+      prompt: 'Thủ đô của Việt Nam là thành phố nào?',
       chosen: ['Hà Nội'],
+      correctAnswers: ['Hà Nội'],
       correct: true,
       awarded: 1,
     },
     {
-      questionId: 'Sông nào dài nhất Việt Nam?',
+      questionId: 'q-2',
+      prompt: 'Sông nào dài nhất Việt Nam?',
       chosen: ['Sông Hồng'],
+      correctAnswers: ['Sông Đồng Nai'],
       correct: false,
       awarded: 0,
     },
     {
-      questionId: 'Việt Nam có bao nhiêu tỉnh thành?',
+      questionId: 'q-3',
+      prompt: 'Việt Nam có bao nhiêu tỉnh thành?',
       chosen: ['63'],
+      correctAnswers: ['63'],
       correct: true,
       awarded: 1,
     },
     {
-      questionId: 'Đà Nẵng thuộc vùng nào?',
+      questionId: 'q-4',
+      prompt: 'Đà Nẵng thuộc vùng nào?',
       chosen: ['Miền Trung'],
+      correctAnswers: ['Miền Trung'],
       correct: true,
       awarded: 1,
     },
     {
-      questionId: 'Thành phố nào là trung tâm kinh tế lớn nhất?',
+      questionId: 'q-5',
+      prompt: 'Thành phố nào là trung tâm kinh tế lớn nhất?',
       chosen: ['TP. Hồ Chí Minh'],
+      correctAnswers: ['TP. Hồ Chí Minh'],
       correct: true,
       awarded: 1,
     },
@@ -63,8 +79,10 @@ const result2: Result = {
 };
 
 const extraRows = ['Câu 6', 'Câu 7', 'Câu 8', 'Câu 9'].map((label, index) => ({
-  questionId: `${label}: chọn đáp án đúng cho nhận định sau.`,
+  questionId: `q-${index + 6}`,
+  prompt: `${label}: chọn đáp án đúng cho nhận định sau.`,
   chosen: [`Đáp án ${index + 6}`],
+  correctAnswers: [`Đáp án ${index + 6}`],
   correct: true,
   awarded: 1,
 }));
