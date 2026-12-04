@@ -18,8 +18,8 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 | T-06 | Đoán thứ tự câu/đáp án hoặc xáo ở client (K6) | Chia sẻ đáp án theo vị trí | Seed 128-bit ở server; Fisher–Yates thuần; thứ tự ổn định khi tải lại | Test hai lượt khác thứ tự; tải lại không đổi |
 | T-07 | Lợi dụng luật chấm nhiều đáp án (K7) | Điểm không công bằng | All-or-nothing, không trừ điểm; hiển thị luật trước khi làm; hàm chấm thuần | Unit test bảng đủ trường hợp |
 | T-08 | IDOR: học viên xem lượt người khác, giáo viên sửa đề người khác (K8) | Lộ dữ liệu, sửa nội dung trái phép | `requireRole` + kiểm tra sở hữu trong query/action; 404 khi sai | Test gọi thẳng action và test quyền sở hữu |
-| T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP; lỗi đăng nhập chung; bcrypt cost 12 | Test rate limit; log `LoginAttempt` |
-| T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Test session revocation khi khóa/đổi vai trò/đặt lại mật khẩu |
+| T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP; lỗi đăng nhập chung; bcrypt cost 12 | Test integration `src/features/auth/actions.integration.test.ts`; log `LoginAttempt` |
+| T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Một phần: `src/features/users/actions.integration.test.ts` xác nhận tăng `sessionVersion`; cần thêm test phiên cũ bị từ chối ở request kế tiếp |
 | T-11 | XSS qua nội dung câu hỏi/đáp án | Chiếm phiên, phá trang | Render dạng text, không `dangerouslySetInnerHTML`, không markdown; React escape mặc định | Test component với chuỗi chứa `<script>` |
 | T-12 | CSRF trên Server Action | Thao tác trái phép | Next.js kiểm tra Origin cho Server Action; cookie `sameSite=lax`; không có GET mutation | Test gọi action từ origin khác (nếu khả thi) |
 | T-13 | SQL injection | Lộ/sửa dữ liệu | Prisma parameterized; không nối chuỗi SQL; không raw query trong MVP | Review code + test input độc hại |

@@ -48,20 +48,19 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 12 model, 3 enum; migration init/review snapshot/HARD_CLOSE; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
-| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; job `test` đã có service `postgres:16` / `exam_test`, env `DATABASE_URL` và bước migrate trước `npm test` từ commit `c3dffa4`; run `46122988347` là bằng chứng cũ, chưa có run xanh cho `c3dffa4` |
+| CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chưa có secret thật, chưa deploy |
 | Kiểm chứng full check | [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md) | Output đầy đủ kèm `EXIT=` cho vòng clean-state của nhánh; skill `executing-plans` và `verification-before-completion` |
 
 ### Trạng thái kiểm chứng 2026-12-04
 
-Bộ check clean-state đã chạy ngày 2026-12-04 (xóa `.next`, `npm ci`, `db:generate`, `lint`, `typecheck`, `test`, `format:check`, `check:language`, `build`, `test:e2e`) bằng Node `spawnSync` UTF-8 với `NO_COLOR=1`. Kết quả: `lint/typecheck/test/format:check/check:language/build/test:e2e` đều `EXIT=0` (test 232/232, e2e 76/76). Output đầy đủ kèm từng dòng `EXIT=` nằm trong [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md) mục `Output kiểm chứng clean-state`; tài liệu này không chép lại để tránh hai nguồn.
+Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập và bảo vệ admin cuối cùng; kết quả kiểm chứng của nhánh sẽ được ghi trong review/PR tương ứng.
 
 Ghi chú trạng thái:
 
-- `origin/main` ở `916d2961`; nhánh làm việc `review/gaps-and-missing-states` chứa luồng học viên thật và các sửa lỗi của đợt này.
-- Đã xóa `PR_BODY.md` (theo yêu cầu chủ dự án) và ba plan đã hoàn tất trong `docs/superpowers/plans/`; `docs/superpowers/specs/` và `docs/reviews/` được giữ làm lịch sử thiết kế và review.
-- Các review cũ (`2026-12-03-*`) vẫn còn nguyên làm lịch sử; kết luận hiện hành chỉ nằm ở review ngày 2026-12-04.
-- Chưa có CI xanh cho nhánh này; E2E và integration test là bằng chứng local trên PostgreSQL thật.
+- `origin/main` hiện tại đã gồm PR #35 (`247091b`). Nhánh `feat/auth-guards-and-audit-docs` được tạo từ `origin/main` để cập nhật tài liệu audit và bổ sung kiểm thử auth/admin guards.
+- Audit tĩnh ngày 2026-12-04 đã được phản ánh vào HANDOVER/PERMISSIONS/SECURITY; file audit tạm đã xóa khỏi nhánh theo yêu cầu.
+- Review/plan/spec cũ trong `docs/reviews/` và `docs/superpowers/` giữ nguyên làm lịch sử; kết luận hiện hành lấy theo HANDOVER + review mới nhất của nhánh đang làm.
 
 ---
 
@@ -76,7 +75,7 @@ Ghi chú trạng thái:
 - [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28. Job `lighthouse` còn lại ở giai đoạn 5.
 - [x] Branch protection trên `main` — cấu hình hiện là 1 approval, `enforce_admins=true`, required checks `static`, `test`, `build`, `e2e` với `strict=true`. Các lần merge bằng quyền admin đã được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
 - [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua.
-- [ ] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng.
+- [x] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng (test integration: `src/features/auth/actions.integration.test.ts`, `src/features/users/actions.integration.test.ts`).
 - [x] Phân quyền server-side: `requireRole`/`assertOwn*` có trong page/action; truy cập sai quyền trả 404.
 - [x] Luồng học viên nối PostgreSQL: `/exams`, `/attempts/[id]`, `/attempts/[id]/result` đọc/ghi dữ liệu thật.
 - [ ] Nối query/action thật cho các trang giáo viên và admin; hiện vẫn dùng mock.

@@ -1,6 +1,6 @@
 # MA TRẬN PHÂN QUYỀN
 
-> **Trạng thái:** Quy tắc cho Mốc 1; implementation đang được tích hợp trên `feature/central-error-permission` với helper central `toActionState` và guard central `requirePermission`. Chưa tích hợp vào call-site; chưa nghiệm thu đầy đủ test authorization và ownership.
+> **Trạng thái:** Quy tắc cho Mốc 1; implementation có `requireRole`/guard trong queries/actions/pages và helper `requirePermission` trong `src/features/shared/permissions.ts`. `requirePermission` chưa được dùng rộng ở call-site production; một phần test authorization/ownership đã có, chưa đủ để nghiệm thu K8.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 3 (D-02, D-09, D-15), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7.
 

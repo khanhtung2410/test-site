@@ -4,7 +4,7 @@ Website cho trung tâm đào tạo tổ chức thi trắc nghiệm online. Giáo
 
 Repo: <https://github.com/khanhtung2410/test-site>
 
-> **Trạng thái:** scaffold Next.js 16.4.6, các script kiểm tra, nền tảng dữ liệu Prisma 7 + PostgreSQL (schema, migration, seed demo), session JWT/`requireRole` và luồng học viên thật (danh sách đề → làm bài → kết quả) trên nhánh `review/gaps-and-missing-states`; các màn giáo viên/admin vẫn dùng dữ liệu mẫu và K1–K8 chưa được nghiệm thu. Đây là giai đoạn 3–4, không phải Mốc 2 theo đề (Mốc 2 là demo làm bài). Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
+> **Trạng thái:** `main` đã có scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT/`requireRole`, và luồng học viên thật (danh sách đề → làm bài → kết quả) qua PR #35. Các màn giáo viên/admin vẫn còn mock ở một số page; K1–K8 chưa nghiệm thu chính thức; deploy production chưa kiểm chứng. Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ---
 
