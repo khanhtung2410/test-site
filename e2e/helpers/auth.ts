@@ -21,3 +21,7 @@ export async function loginAsTeacher(page: Page): Promise<void> {
 export async function loginAsAdmin(page: Page): Promise<void> {
   await login(page, 'admin', /\/admin\/users$/);
 }
+
+export async function loginAsUsername(page: Page, username: string): Promise<void> {
+  await login(page, username, /\/exams$/);
+}

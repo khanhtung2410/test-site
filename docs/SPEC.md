@@ -1,6 +1,6 @@
 # ĐẶC TẢ SẢN PHẨM — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold, mock UI cho 3 vai trò, Prisma + PostgreSQL, session JWT, scoring và CI trên `main` (PR #25 tại `d87aa95`); nhánh `feature/exam-attempt-clock` có PR #29 mở với clock hard-close và các sửa lỗi từ vòng kiểm chứng sạch tại commit `832e5c8`. Bộ check tĩnh, unit/integration và build đạt ở local; E2E chưa đạt. Nhiều route vẫn dùng mock và K1–K8 chưa được nghiệm thu. Trạng thái chi tiết và bằng chứng: [`HANDOVER.md`](HANDOVER.md) và [`reviews/2026-12-03-verification-before-completion.md`](reviews/2026-12-03-verification-before-completion.md).
+> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Đã có scaffold, Prisma + PostgreSQL, session JWT, scoring, CI trên `main` và luồng học viên thật (danh sách đề → làm bài → kết quả) trên nhánh `review/gaps-and-missing-states`. Một số màn giáo viên/admin vẫn dùng dữ liệu mẫu. Trạng thái chi tiết, việc còn lại và bằng chứng: [`HANDOVER.md`](HANDOVER.md).
 > **Ngày:** 2026-11-26
 > **Nguồn:** `Software Requirements Specification Online Multiple-Choice Exam Site.md` (SRS v0.1) và brief `de-bai-site-trac-nghiem.html`.
 > **Tài liệu liên quan:** [`REQUIREMENTS.md`](REQUIREMENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ERD.md`](ERD.md), [`PERMISSIONS.md`](PERMISSIONS.md), [`SECURITY.md`](SECURITY.md).
@@ -70,7 +70,7 @@ Các quyết định dưới đây thay cho những mục "TBD" trong SRS. Chún
 | D-04 | **Tự lưu ngay khi học viên chọn đáp án**, không chờ theo lô. | Yêu cầu K4 nhấn mạnh "ngay khi chọn"; lô ngắn làm tăng cửa sổ mất dữ liệu. | K4, FR-17 |
 | D-05 | **Tài khoản do admin tạo.** Mật khẩu tối thiểu 8 ký tự, hash bcrypt cost 12. Không có email tự đặt lại; admin đặt lại mật khẩu. Cờ `mustChangePassword` là Should. | Không có hạ tầng email trong phạm vi; admin là người quản lý tài khoản. | FR-03, FR-04 |
 | D-06 | **Hết hạn được xử lý lazy** khi lượt làm được truy cập (danh sách đề, bắt đầu, làm tiếp, lưu, nộp, xem kết quả). Không dùng cron trong MVP. | Vercel Cron tần suất phút cần gói trả phí; lazy sweep cho kết quả xác định và đủ cho quy mô trung tâm. | K2, FR-21 |
-| D-07 | **`closesAt` chỉ chặn bắt đầu.** Lượt đã bắt đầu trước giờ đóng vẫn có đủ thời lượng. | Tránh cắt bài của học viên vào muộn một cách không báo trước; quy tắc đơn giản để hiển thị. | FR-10, FR-15 |
+| D-07 | **`closesAt` chặn cả bắt đầu lẫn thời gian còn lại (HARD_CLOSE).** Lượt bắt đầu sát giờ đóng chỉ chạy tới `closesAt`: `expiresAt = LEAST(startedAt + durationMinutes, closesAt)`. | Đổi từ chính sách "chỉ chặn bắt đầu" vì chính sách cũ cho một lượt chạy qua giờ đóng, trái với nghĩa của `closesAt` và tạo hai hạn chót khác nhau trên màn hình. HARD_CLOSE giữ một hạn duy nhất, server vẫn quyết định, và học viên thấy cảnh báo trước khi bắt đầu. | FR-10, FR-15, FR-21 |
 | D-08 | **Xóa câu hỏi = lưu trữ (`archivedAt`), không xóa cứng.** Câu đã lưu trữ biến mất khỏi ngân hàng và không thêm được vào đề mới, nhưng đề cũ vẫn dùng được. | Giữ K5 và tránh làm hỏng đề đã tạo; không cần xóa dây chuyền phức tạp. | K5, FR-09 |
 | D-09 | **Admin chỉ quản lý tài khoản**, không sửa câu hỏi/đề. | Nguyên tắc quyền tối thiểu; nội dung thi thuộc giáo viên. | K8, FR-03, FR-04 |
 | D-10 | **Lưu thời gian bằng UTC; hiển thị theo `Asia/Ho_Chi_Minh` (UTC+7).** | Server Vercel chạy UTC; người dùng Việt Nam đọc giờ địa phương. | FR-10, FR-21 |
@@ -79,12 +79,12 @@ Các quyết định dưới đây thay cho những mục "TBD" trong SRS. Chún
 | D-13 | **Đang có lượt `IN_PROGRESS` thì "Bắt đầu" là làm tiếp**, không tạo lượt mới và không tính thêm lượt. | Tránh mất lượt do tải lại trang hoặc mở hai tab. | K3, K4, FR-15, FR-18 |
 | D-14 | **Phiên đăng nhập 12 giờ**, cookie `httpOnly`, `sameSite=lax`, `secure` ở production. Khóa/đổi vai trò/đặt lại mật khẩu tăng `sessionVersion` để hủy phiên ngay request kế tiếp. | Đủ dài cho một buổi thi; thu hồi được quyền khi cần. | K8, FR-01, FR-04 |
 | D-15 | **Truy cập bản ghi không có quyền trả 404**, không trả 403. Chưa đăng nhập thì chuyển về trang đăng nhập. | Không tiết lộ sự tồn tại của bản ghi; đúng yêu cầu K8. | K8, FR-05 |
-| D-16 | **Đồng hồ trên màn hình chỉ để hiển thị.** Server trả `expiresAt` và `serverNow`; client đếm ngược, đồng bộ lại khi tab được focus. | K2: đổi giờ máy, sửa JS hoặc gửi request muộn đều không kéo dài được thời gian. | K2, FR-15, FR-17 |
+| D-16 | **Đồng hồ trên màn hình chỉ để hiển thị.** Server trả `expiresAt` và `serverNow`; client đếm ngược và đồng bộ lại mỗi 30 giây, khi tab được focus hoặc khi `visibilitychange`. Khi request đồng bộ thành công, client luôn dùng giá trị server. | K2: đổi giờ máy, sửa JS hoặc gửi request muộn đều không kéo dài được thời gian. | K2, FR-15, FR-17 |
 | D-17 | **Thứ tự câu và đáp án sinh từ `seed` lưu ở server**, không xáo ở client. | K6: ổn định khi tải lại, khác nhau giữa các lượt, chấm điểm theo ID đáp án nên không phụ thuộc thứ tự. | K6, FR-15, FR-16 |
 | D-18 | **Điểm và đáp án đúng không bao giờ gửi xuống trình duyệt trong lúc làm bài.** DTO của lượt làm chỉ có nội dung câu, ID đáp án, thứ tự, thời gian còn lại. | K1: ẩn bằng CSS hoặc kiểm tra ở client là không đủ. | K1, FR-16 |
 | D-19 | **Điểm hiện ngay sau khi nộp; chỉ đáp án đúng bị khóa đến khi đề đóng và bật `allowReview`.** **Chờ mentor xác nhận.** | FR-23 là Must. Giữ điểm đến lúc đóng đề là thay đổi Must, phải xin mentor; xem lại đáp án là Should (FR-26, D-11). Mockup D6/S7 đi theo hướng này nhưng chưa có bằng chứng duyệt. | FR-23, FR-26, D-11 |
-| D-20 | **Khi chấm, chỉ tính đáp án có `savedAt < expiresAt`; `expireDueAttempts` khóa lượt trước, `saveAnswer` bị từ chối sau hạn trong cùng transaction.** | K2: request lưu có thể commit sau hạn; lọc theo thời gian lưu thực tế tránh cộng điểm sai. | K2, FR-17, FR-21, FR-22 |
-| D-21 | **Hàng đợi offline lưu trong IndexedDB theo `attemptId`, gồm lựa chọn và `currentQuestionIndex`; khôi phục khi có mạng hoặc khi tải lại. K2 thắng K4: đáp án chọn lúc offline nhưng đẩy lên sau `expiresAt` không được tính; UI phải báo "N câu chưa lưu trước khi hết giờ không được tính". Xóa hàng đợi của `attemptId` khi lượt `SUBMITTED`/`EXPIRED` hoặc khi đăng xuất.** | K4: mất mạng rồi reload sẽ mất đáp án nếu chỉ giữ trong bộ nhớ; K2: không để hàng đợi hợp thức hóa đáp án gửi muộn. Quy tắc phải hiển thị, không được là hành vi ngầm. | K2, K4, FR-17, FR-19, FR-21 |
+| D-20 | **Khi chấm, chỉ tính đáp án có `savedAt < expiresAt`; `expireDueAttempts` khóa lượt trước, `saveAnswer` bị từ chối sau hạn trong cùng transaction.** `expiresAt` đã bị chặn bởi `closesAt` (D-07) nên không có đáp án nào được tính sau giờ đóng đề. | K2: request lưu có thể commit sau hạn; lọc theo thời gian lưu thực tế tránh cộng điểm sai. | K2, FR-17, FR-21, FR-22 |
+| D-21 | **Hàng đợi offline lưu trong IndexedDB theo `attemptId`, gồm lựa chọn, `clientSeq` tăng dần và `currentQuestionIndex`; khôi phục khi có mạng hoặc khi tải lại.** Server bỏ qua bản ghi có `clientSeq` nhỏ hơn bản đã lưu nên bản đến muộn không ghi đè lựa chọn mới. K2 thắng K4: đáp án chọn lúc offline nhưng đẩy lên sau `expiresAt` không được tính; UI phải báo "N câu chưa lưu trước khi hết giờ không được tính". Xóa hàng đợi của `attemptId` khi lượt `SUBMITTED`/`EXPIRED` hoặc khi đăng xuất. | K4: mất mạng rồi reload sẽ mất đáp án nếu chỉ giữ trong bộ nhớ; K2: không để hàng đợi hợp thức hóa đáp án gửi muộn. Quy tắc phải hiển thị, không được là hành vi ngầm. | K2, K4, FR-17, FR-19, FR-21 |
 
 ---
 
@@ -147,13 +147,13 @@ Quy tắc bất biến:
 
 **Nguyên tắc:** server là nguồn thời gian duy nhất.
 
-- Khi bắt đầu, server ghi `startedAt = now()` và `expiresAt = startedAt + durationMinutes`.
-- `closesAt` chỉ được kiểm tra ở thời điểm bắt đầu. Lượt đã bắt đầu có đủ thời lượng kể cả khi vượt `closesAt`.
-- Client nhận `expiresAt` và `serverNow` (ISO 8601). Đồng hồ hiển thị = `expiresAt - serverNow - elapsedClient`, cập nhật mỗi giây.
-- Khi tab được focus lại hoặc `visibilitychange`, client gọi lại server để lấy `serverNow` và đồng bộ; nếu lệch quá 5 giây thì dùng giá trị server.
+- Khi bắt đầu, server ghi `startedAt = now()`, `windowClosesAt = exam.closesAt`, `durationSeconds = durationMinutes * 60` và `expiresAt = LEAST(startedAt + durationSeconds, windowClosesAt)` (D-07). Nếu `closesAt <= now()` thì từ chối bắt đầu; nếu thời gian còn lại ít hơn thời lượng, màn hình danh sách đề cảnh báo trước khi bấm làm bài.
+- Client nhận `expiresAt` và `serverNow` (ISO 8601). Đồng hồ hiển thị đếm ngược mỗi giây từ hai mốc đó.
+- Khi tab được focus lại, `visibilitychange`, hoặc mỗi 30 giây, client gọi endpoint clock để lấy `serverNow` và `expiresAt` mới. Request thành công thì dùng ngay giá trị server; request lỗi (mất mạng) thì giữ ước tính hiện tại và không quyết định gì ở client.
 - Mọi thao tác ghi (lưu đáp án, nộp) kiểm tra `serverNow >= expiresAt` **trong transaction**. Request đến sau hạn bị từ chối, kể cả khi client sửa giờ máy hoặc gửi tay.
 - Lượt quá hạn được chuyển `EXPIRED` và chấm điểm theo các đáp án có `savedAt < expiresAt`, tại lần truy cập kế tiếp (D-06, D-20). Các trigger: danh sách đề, bắt đầu, làm tiếp, lưu, nộp, xem kết quả của học viên, xem kết quả của giáo viên.
 - Đồng hồ không dùng `setInterval` để quyết định nộp bài; chỉ dùng để hiển thị. Việc nộp do người dùng bấm hoặc do server phát hiện quá hạn.
+- Giao dịch Serializable có thể bị PostgreSQL hủy bằng `P2034` khi có ghi đồng thời; service thử lại toàn bộ giao dịch (tối đa 5 lần, backoff tăng dần) trước khi báo lỗi, để thao tác lưu/nộp không mất vì tranh chấp kỹ thuật.
 
 ---
 
@@ -219,9 +219,9 @@ Trước khi bấm bắt đầu, học viên thấy: thời lượng, số lư�
 | Mã | Yêu cầu | Cách đáp ứng | Bằng chứng dự kiến |
 |---|---|---|---|
 | K1 | Không lộ đáp án | DTO của lượt làm không chứa `isCorrect`; query chỉ select trường được phép; Server Action lưu đáp án chỉ trả `savedAt`; không có endpoint kiểm tra đáp án | E2E đọc HTML, RSC payload và mọi response trong lúc làm bài, không tìm thấy đáp án đúng |
-| K2 | Thời gian do server | `expiresAt` do server đặt; `saveAnswer` từ chối sau hạn; chấm chỉ lấy `savedAt < expiresAt` (D-20) | Integration test fake timer tại ranh giới hạn: lưu trước hạn được tính, lưu đúng hoặc sau hạn bị từ chối |
+| K2 | Thời gian do server | `expiresAt = LEAST(startedAt + duration, closesAt)` do server đặt; `saveAnswer` và nộp từ chối sau hạn trong transaction; chấm chỉ lấy `savedAt < expiresAt` (D-07, D-20) | Integration test fake timer tại ranh giới hạn: lưu trước hạn được tính, lưu đúng hoặc sau hạn bị từ chối |
 | K3 | Trạng thái rõ ràng | State machine; update có điều kiện `status = IN_PROGRESS`; unique `(examId, studentId, attemptNumber)` | `Promise.all` hai lệnh nộp chỉ tạo một điểm; hai lệnh bắt đầu không vượt số lượt |
-| K4 | Không mất bài | Lưu ngay mỗi lần chọn; upsert theo `(attemptId, attemptQuestionId)`; hàng đợi offline lưu trong IndexedDB theo `attemptId`, gồm `currentQuestionIndex` (D-21) | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → bật mạng → đáp án và câu hiện tại còn |
+| K4 | Không mất bài | Lưu ngay mỗi lần chọn; upsert theo `(attemptId, attemptQuestionId)`; hàng đợi offline lưu trong IndexedDB theo `attemptId`, gồm lựa chọn, `clientSeq` và `currentQuestionIndex` (D-21) | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → bật mạng → đáp án và câu hiện tại còn; tải lại khi đang online cũng hiện lựa chọn còn trong hàng đợi |
 | K5 | Đề không bị sửa ngược | Snapshot câu/đáp án/điểm; chấm từ snapshot | Sửa đáp án đúng sau khi nộp không đổi điểm cũ |
 | K6 | Xáo trộn cố định | `seed` ở server; Fisher–Yates thuần; thứ tự lưu/derive từ seed | Hai lượt khác thứ tự; tải lại không đổi; điểm đúng sau xáo |
 | K7 | Luật chấm nhiều đáp án | All-or-nothing, không trừ điểm; hiển thị trước khi làm | Bảng unit test `it.each` đủ trường hợp |
@@ -279,8 +279,10 @@ Năm màn chính, thiết kế cho chiều rộng 360 px trước, mở rộng c
 
 Khi mất mạng:
 ┌──────────────────────────────────┐
-│ Mất mạng — câu 3 chưa lưu.       │
-│ Đáp án đã chọn vẫn được giữ.     │
+│ Không có kết nối. Câu trả lời    │
+│ đang chờ được lưu.      [Thử lại]│
+│ Đáp án chưa đồng bộ sẽ không được │
+│ tính nếu máy chủ nhận sau hạn.   │
 └──────────────────────────────────┘
 ```
 
@@ -298,6 +300,8 @@ Khi mất mạng:
 │ [ Về danh sách đề ]              │
 └──────────────────────────────────┘
 ```
+
+Khi đáp án còn khóa (D-19, `allowReview = false` hoặc đề chưa đóng), trang kết quả dùng màn hình "Điểm có ngay, đáp án chờ mở": điểm hiện ngay, bảng chi tiết và đáp án đúng không được trả về DTO, kèm mốc `Mở đáp án lúc`. Khi được xem lại, trang hiện bảng câu đúng/sai và đáp án đã chọn.
 
 ### 10.4. Ngân hàng câu hỏi (giáo viên)
 

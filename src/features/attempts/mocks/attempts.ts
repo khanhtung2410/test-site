@@ -41,6 +41,7 @@ const attempt: Attempt = {
   expiresAt: '2026-11-27T08:42:13.000Z',
   serverNow: '2026-11-27T08:00:00.000Z',
   currentQuestionIndex: 2,
+  lastClientSeq: 0,
   answers,
   savedAt,
 };
@@ -54,6 +55,7 @@ function submittedAttempt(id: string, examId: string, submittedAt: string): Atte
     expiresAt: submittedAt,
     serverNow: submittedAt,
     currentQuestionIndex: 0,
+    lastClientSeq: 0,
     answers: {},
     savedAt: {},
   };

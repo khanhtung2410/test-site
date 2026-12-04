@@ -30,7 +30,7 @@ describe('toActionState', () => {
     });
     const result = toActionState(error, { message: 'fallback' });
     expect(result.ok).toBe(false);
-    expect(result.message).toBe('Ten dang nhap da duoc su dung.');
+    expect(result.message).toBe('Tên đăng nhập đã được sử dụng.');
   });
 
   it('maps Prisma P2034 to concurrency message', () => {
@@ -40,7 +40,7 @@ describe('toActionState', () => {
     });
     const result = toActionState(error, { message: 'fallback' });
     expect(result.ok).toBe(false);
-    expect(result.message).toBe('Loi dong thoi, vui long thu lai.');
+    expect(result.message).toBe('Lỗi đồng thời, vui lòng thử lại.');
   });
 
   it('falls back for unknown errors', () => {

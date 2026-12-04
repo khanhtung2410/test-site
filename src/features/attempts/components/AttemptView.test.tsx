@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
+import type { ActionState } from '@/features/shared/action-state';
+
+const saveAnswerAction = vi.fn<(input: unknown) => Promise<ActionState>>();
+const submitAttemptAction = vi.fn<(attemptId: string) => Promise<ActionState>>();
+const queuedAnswers = vi.hoisted(() => ({
+  getQueuedAnswers: vi.fn(
+    async () => [] as import('@/features/attempts/lib/offline-answers').PendingAnswer[],
+  ),
+}));
+
+vi.mock('@/features/attempts/actions', () => ({
+  saveAnswerAction: (input: unknown) => saveAnswerAction(input),
+  submitAttemptAction: (attemptId: string) => submitAttemptAction(attemptId),
+}));
+
+vi.mock('@/features/attempts/lib/offline-answers', () => ({
+  cacheAttempt: vi.fn(async () => undefined),
+  savePendingAnswer: vi.fn(async () => undefined),
+  cacheAnswer: vi.fn(async () => undefined),
+  getQueuedAnswers: queuedAnswers.getQueuedAnswers,
+  removeQueuedAnswer: vi.fn(async () => undefined),
+  clearAttemptQueue: vi.fn(async () => undefined),
+  getCurrentQuestionIndex: vi.fn(async () => null),
+  saveCurrentQuestionIndex: vi.fn(async () => undefined),
+  nextClientSeq: vi.fn(() => 7),
+}));
+
+const router = { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() };
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+}));
+
+import { AttemptView } from './AttemptView';
+
+const attempt: Attempt = {
+  id: 'a1',
+  examId: 'e1',
+  examTitle: 'Đề thử',
+  status: 'IN_PROGRESS',
+  expiresAt: '2099-01-01T00:30:00.000Z',
+  serverNow: '2099-01-01T00:00:00.000Z',
+  currentQuestionIndex: 0,
+  lastClientSeq: 0,
+  answers: {},
+  savedAt: {},
+};
+
+const questions: AttemptQuestion[] = [
+  {
+    id: 'q1',
+    index: 1,
+    type: 'single',
+    prompt: 'Câu một',
+    points: 5,
+    options: [
+      { id: 'o1', label: 'Đáp án A' },
+      { id: 'o2', label: 'Đáp án B' },
+    ],
+  },
+  {
+    id: 'q2',
+    index: 2,
+    type: 'single',
+    prompt: 'Câu hai',
+    points: 5,
+    options: [{ id: 'o3', label: 'Đáp án C' }],
+  },
+];
+
+const savedStatus = () => screen.getByRole('status', { name: 'Trạng thái lưu' });
+
+function deferred() {
+  let resolve!: (value: ActionState) => void;
+  const promise = new Promise<ActionState>((innerResolve) => {
+    resolve = innerResolve;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  saveAnswerAction.mockReset();
+  submitAttemptAction.mockReset();
+  queuedAnswers.getQueuedAnswers.mockReset();
+  queuedAnswers.getQueuedAnswers.mockResolvedValue([]);
+  router.refresh.mockReset();
+  router.push.mockReset();
+  router.replace.mockReset();
+});
+
+describe('AttemptView', () => {
+  it('gửi lựa chọn lên server với clientSeq và báo đã lưu khi thành công', async () => {
+    const pending = deferred();
+    saveAnswerAction.mockReturnValue(pending.promise);
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    fireEvent.click(screen.getByLabelText('Đáp án A'));
+
+    await waitFor(() =>
+      expect(saveAnswerAction).toHaveBeenCalledWith({
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o1'],
+        clientSeq: 7,
+      }),
+    );
+    expect(savedStatus()).toHaveTextContent('Chưa lưu');
+
+    pending.resolve({ ok: true, message: 'Đã lưu.', fieldErrors: {} });
+
+    await waitFor(() => expect(savedStatus()).toHaveTextContent('Đã lưu'));
+  });
+
+  it('giữ trạng thái chưa lưu và báo lỗi khi server từ chối', async () => {
+    saveAnswerAction.mockResolvedValue({
+      ok: false,
+      message: 'Đáp án không hợp lệ.',
+      fieldErrors: {},
+    });
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    fireEvent.click(screen.getByLabelText('Đáp án A'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đáp án không hợp lệ.');
+    expect(savedStatus()).toHaveTextContent('Chưa lưu');
+  });
+
+  it('nộp bài qua server action rồi chuyển sang trang kết quả', async () => {
+    submitAttemptAction.mockResolvedValue({
+      ok: true,
+      terminal: true,
+      message: 'Bài làm đã được nộp.',
+      fieldErrors: {},
+    });
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Nộp bài' })[0]);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Nộp bài' }));
+
+    await waitFor(() => expect(submitAttemptAction).toHaveBeenCalledWith('a1'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+  });
+
+  it('chuyển sang trang kết quả khi đồng hồ server báo đã quá hạn', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        serverNow: '2099-01-01T00:31:00.000Z',
+        expiresAt: '2099-01-01T00:30:00.000Z',
+        status: 'IN_PROGRESS',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} />);
+
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+      expect(router.replace).toHaveBeenCalledTimes(1);
+      expect(router.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('hiển thị lựa chọn đang chờ trong hàng đợi sau khi tải lại trang', async () => {
+    queuedAnswers.getQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o2'],
+        clientSeq: 3,
+        savedAt: '2099-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    await waitFor(() => expect(screen.getByLabelText('Đáp án B')).toBeChecked());
+    expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
+  });
+});

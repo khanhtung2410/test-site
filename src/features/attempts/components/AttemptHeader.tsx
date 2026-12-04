@@ -10,17 +10,21 @@ export function AttemptHeader({
   examTitle,
   label,
   saved,
+  serverNow,
   timerState,
   onToggleNav,
   onSubmit,
+  onTimeUp,
 }: {
   attempt: Attempt;
   examTitle: string;
   label: string;
   saved: boolean;
+  serverNow: string;
   timerState?: string;
   onToggleNav: () => void;
   onSubmit: () => void;
+  onTimeUp: () => void;
 }) {
   const title = examTitle ?? 'Bài làm';
   const badge = saved ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]';
@@ -46,6 +50,7 @@ export function AttemptHeader({
           </button>
           <span
             role="status"
+            aria-label="Trạng thái lưu"
             className={`inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[var(--color-primary-soft)] px-3 text-sm font-medium ${badge}`}
           >
             <span aria-hidden="true">{saved ? '✓' : '!'}</span>
@@ -59,12 +64,12 @@ export function AttemptHeader({
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pb-3 text-sm">
         <span className="font-medium">{label}</span>
         <Timer
-          key={timerState ?? 'default'}
+          key={serverNow}
           expiresAt={attempt.expiresAt}
-          serverNow={attempt.serverNow}
+          serverNow={serverNow}
           state={timerState}
           onNear={() => void onToggleNav}
-          onExpire={() => void onSubmit}
+          onExpire={onTimeUp}
         />
       </div>
     </header>

@@ -11,3 +11,16 @@ export function formatSubmittedAt(value: string): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   return `${hours}:${minutes}, ${day}/${month}/${date.getUTCFullYear()}`;
 }
+
+/**
+ * Định dạng số giây thành cụm phút/giây dễ đọc.
+ * Giá trị âm hoặc không hữu hạn được kẹp về 0.
+ */
+export function formatDuration(totalSeconds: number): string {
+  const seconds = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  if (minutes === 0) return `${remainder} giây`;
+  if (remainder === 0) return `${minutes} phút`;
+  return `${minutes} phút ${remainder} giây`;
+}

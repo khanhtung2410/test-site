@@ -28,6 +28,8 @@ export interface Attempt {
   expiresAt: string;
   serverNow: string;
   currentQuestionIndex: number;
+  /** Số thứ tự lớn nhất máy chủ đã nhận cho bài làm này, dùng làm mốc cho clientSeq. */
+  lastClientSeq: number;
   answers: Record<string, string[]>;
   savedAt: Record<string, string>;
 }
@@ -41,14 +43,41 @@ export interface AttemptQuestion {
   options: { id: string; label: string }[];
 }
 
+export interface StudentExam {
+  id: string;
+  title: string;
+  durationMinutes: number;
+  questionCount: number;
+  maxScore: number;
+  maxAttempts: number;
+  attemptsUsed: number;
+  activeAttemptId: string | null;
+  latestAttemptId: string | null;
+  latestAttemptStatus: AttemptStatus | null;
+  openAt: string;
+  closeAt: string;
+  status: ExamAvailabilityStatus;
+  windowClosesAt: string;
+  serverNow: string;
+  allowReview: boolean;
+}
+
 export interface Result {
   attemptId: string;
+  status: 'SUBMITTED' | 'EXPIRED';
+  examTitle: string;
   score: number;
   maxScore: number;
   submittedAt: string;
+  correctCount: number | null;
+  wrongCount: number | null;
+  durationSeconds: number;
+  revealAt: string;
   breakdown: {
     questionId: string;
+    prompt: string;
     chosen: string[];
+    correctAnswers: string[];
     correct: boolean;
     awarded: number;
   }[];

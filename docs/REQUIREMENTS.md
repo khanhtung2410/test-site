@@ -1,6 +1,6 @@
 # ĐẶC TẢ YÊU CẦU — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Việc kiểm chứng requirements bằng full check gần nhất nằm ở [`HANDOVER.md`](HANDOVER.md) mục `Trạng thái kiểm chứng 2026-12-03` và [`reviews/2026-12-03-verification-before-completion.md`](reviews/2026-12-03-verification-before-completion.md); E2E chưa đạt nên chưa nghiệm thu K1–K8.
+> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Luồng học viên thật (danh sách đề → làm bài → kết quả) đã nối PostgreSQL trên nhánh `review/gaps-and-missing-states`; các màn giáo viên/admin còn dùng dữ liệu mẫu. Việc kiểm chứng bằng full check gần nhất nằm ở [`HANDOVER.md`](HANDOVER.md) mục `Trạng thái kiểm chứng`; K1–K8 chưa được nghiệm thu cho tới khi có bộ check sạch và E2E xanh.
 > **Ngày:** 2026-11-26
 > **Nguồn:** nội dung đã trích trong tài liệu này từ SRS v0.1 và brief; file gốc không nằm trong repo nên không kiểm chứng được đối chiếu trực tiếp.
 > **Quyết định sản phẩm:** xem [`SPEC.md`](SPEC.md) mục 3. Tài liệu này chỉ liệt kê yêu cầu và tiêu chí nghiệm thu, không lặp lại lý do quyết định.
@@ -57,7 +57,7 @@
 | FR-16 | Hiển thị lượt làm không có đáp án đúng (K1, K6). | ID lượt | Câu hỏi và đáp án theo thứ tự đã lưu; thời gian còn lại | Lượt `IN_PROGRESS`; thuộc học viên | Không | Trong lúc làm, đáp án đúng không có trong HTML, RSC payload hoặc bất kỳ response mạng nào (E2E quét). Thứ tự không đổi sau khi tải lại. |
 | FR-17 | Lưu đáp án (K2, K4). | ID lượt, ID câu, (các) ID đáp án đã chọn | Xác nhận đã lưu | Lượt `IN_PROGRESS` và trước hạn | Đáp án được lưu ở server | Lưu sau hạn bị từ chối, kể cả khi đổi giờ máy hoặc gửi request giả (test fake timer). Chọn lại ghi đè đáp án cũ. |
 | FR-18 | Làm tiếp lượt dở (K4). | ID lượt | Đáp án đã lưu và thời gian còn lại đúng | Lượt `IN_PROGRESS` | Không | Sau khi tải lại hoặc đóng/mở tab, đáp án đã chọn và thời gian do server tính được khôi phục. |
-| FR-19 | Báo câu chưa lưu khi mất mạng (K4). | Mất kết nối | Chỉ báo từng câu chưa lưu | Lượt `IN_PROGRESS` | Đáp án được giữ trong IndexedDB theo `attemptId`, gồm `currentQuestionIndex`, và lưu lại khi có mạng | Khi offline, UI đánh dấu câu chưa lưu. E2E: `setOffline(true)` → chọn đáp án → reload khi vẫn offline → bật mạng → đáp án và câu hiện tại còn. Nếu bật mạng sau `expiresAt`, đáp án đó không được tính (K2 thắng K4, D-21) và UI báo rõ; xóa hàng đợi khi lượt kết thúc hoặc đăng xuất. |
+| FR-19 | Báo câu chưa lưu khi mất mạng (K4). | Mất kết nối | Chỉ báo từng câu chưa lưu | Lượt `IN_PROGRESS` | Đáp án được giữ trong IndexedDB theo `attemptId`, gồm lựa chọn, `clientSeq` và `currentQuestionIndex`, và được đẩy lên khi có mạng | Khi offline, UI đánh dấu câu chưa lưu. E2E: `setOffline(true)` → chọn đáp án → reload khi vẫn offline → bật mạng → đáp án và câu hiện tại còn, và bản ghi `AttemptAnswer` có trong PostgreSQL. Nếu bật mạng sau `expiresAt`, đáp án đó không được tính (K2 thắng K4, D-21) và UI báo rõ; xóa hàng đợi khi lượt kết thúc hoặc đăng xuất. |
 | FR-20 | Nộp bài (K3). | ID lượt | Điểm cuối | Lượt `IN_PROGRESS` | `SUBMITTED`; chấm đúng một lần | Nộp lặp hoặc nộp ở hai tab cùng lúc (`Promise.all`) chỉ tạo một bản ghi điểm. Nộp trên lượt `SUBMITTED`/`EXPIRED` không tạo điểm mới. |
 | FR-21 | Hết hạn lượt làm (K2, K3). | Thời gian server | Lượt `EXPIRED` | Lượt `IN_PROGRESS` quá `expiresAt` | Chỉ đáp án lưu trước hạn được chấm | Lượt quá hạn chuyển `EXPIRED` ở lần truy cập kế tiếp và được chấm theo đáp án đã lưu. Chỉ có chuyển `IN_PROGRESS` → `SUBMITTED` hoặc `EXPIRED`. |
 | FR-22 | Chấm điểm lượt làm (K5, K7). | Snapshot và đáp án đã lưu | Điểm | Lượt đã nộp hoặc hết hạn | Điểm được lưu trên lượt | Chấm là hàm thuần dùng snapshot, không bị ảnh hưởng bởi sửa câu hỏi sau đó. Unit test bảng phủ: không chọn, đúng hết, thiếu đáp án đúng, thừa đáp án sai, sai hết. Luật nhiều đáp án: đúng hết mới có điểm, không trừ điểm. |
@@ -124,8 +124,8 @@ HTTPS giữa trình duyệt và server. Không có tích hợp email, SMS hay th
 |---|---|
 | BR-01 | Số lượt đã dùng = số bản ghi `Attempt` của cặp (đề, học viên), gồm `SUBMITTED` và `EXPIRED`. |
 | BR-02 | Đang có lượt `IN_PROGRESS` thì Bắt đầu trả về lượt đó; không tạo lượt mới, không tính thêm lượt. |
-| BR-03 | `closesAt` chỉ chặn bắt đầu. Lượt đã bắt đầu có đủ `durationMinutes`. |
-| BR-04 | `expiresAt = startedAt + durationMinutes`, do server đặt. Hết hạn xử lý lazy khi truy cập. |
+| BR-03 | `closesAt` chặn cả bắt đầu lẫn thời gian còn lại (HARD_CLOSE). Lượt bắt đầu sát giờ đóng chỉ chạy tới `closesAt`. |
+| BR-04 | `expiresAt = LEAST(startedAt + durationSeconds, windowClosesAt)`, do server đặt. Hết hạn xử lý lazy khi truy cập. |
 | BR-05 | Nội dung câu, đáp án, điểm và thứ tự được chụp vào lượt làm khi bắt đầu. Chấm điểm dùng bản chụp. |
 | BR-06 | Xóa câu hỏi là lưu trữ. Câu lưu trữ không vào đề mới; đề cũ vẫn dùng. |
 | BR-07 | Không chấm lại bài đã nộp. Sửa câu hỏi không đổi điểm cũ. |
@@ -167,7 +167,7 @@ HTTPS giữa trình duyệt và server. Không có tích hợp email, SMS hay th
 | K1 | FR-16 | NFR-01 | E2E quét HTML, RSC payload và network response |
 | K2 | FR-15, FR-17, FR-21 | NFR-02 | Test fake timer: lưu sau hạn bị từ chối; quá hạn chuyển `EXPIRED` và chấm phần đã lưu |
 | K3 | FR-15, FR-20, FR-21 | NFR-04 | Test DB thật với `Promise.all` cho bắt đầu và nộp |
-| K4 | FR-17, FR-18, FR-19 | NFR-05 | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → online; thêm ca online sau `expiresAt` (D-21) |
+| K4 | FR-17, FR-18, FR-19 | NFR-05 | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → online; kiểm tra `AttemptAnswer` trong PostgreSQL; thêm ca online sau `expiresAt` (D-21) |
 | K5 | FR-08, FR-09, FR-15, FR-22 | NFR-06 | Test sửa/xóa câu hỏi sau khi nộp; điểm không đổi |
 | K6 | FR-15, FR-16 | NFR-11 | Test hai lượt khác thứ tự; tải lại không đổi; chấm đúng sau xáo |
 | K7 | FR-13, FR-22 | NFR-11 | Unit test bảng `it.each` đủ trường hợp |

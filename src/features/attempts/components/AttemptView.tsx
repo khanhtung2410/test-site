@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { notFound, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { saveAnswerAction, submitAttemptAction } from '@/features/attempts/actions';
 import { AttemptHeader } from '@/features/attempts/components/AttemptHeader';
 import { QuestionNavigator } from '@/features/attempts/components/QuestionNavigator';
 import { ModalDialog } from '@/features/attempts/components/ModalDialog';
@@ -13,10 +14,20 @@ import {
   toggleSelection,
   unansweredNumbers,
 } from '@/features/attempts/lib/answer-state';
-import { getMockAttempt, getMockQuestions } from '@/features/attempts/mocks/attempts';
+import {
+  cacheAttempt,
+  clearAttemptQueue,
+  getCurrentQuestionIndex,
+  getQueuedAnswers,
+  nextClientSeq,
+  removeQueuedAnswer,
+  saveCurrentQuestionIndex,
+  savePendingAnswer,
+} from '@/features/attempts/lib/offline-answers';
 import { hint, primaryButton, secondaryButton } from '@/features/shared/components/ui';
+import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 
-type Props = { attemptId: string; view: string };
+type Props = { attempt: Attempt; questions: AttemptQuestion[] };
 
 const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
@@ -25,26 +36,234 @@ const navButton = `${secondaryButton} disabled:opacity-50`;
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]';
 
-export function AttemptView({ attemptId, view }: Props) {
+export function AttemptView({ attempt, questions }: Props) {
   const router = useRouter();
-  const attempt = getMockAttempt(attemptId);
-  const [index, setIndex] = useState(attempt?.currentQuestionIndex ?? 0);
-  const [answers, setAnswers] = useState<Record<string, string[]>>(attempt?.answers ?? {});
-  const [flagged, setFlagged] = useState<number[]>([4]);
-  const [saved, setSaved] = useState(true);
+  const [index, setIndex] = useState(() =>
+    Math.min(Math.max(attempt.currentQuestionIndex, 0), Math.max(questions.length - 1, 0)),
+  );
+  const [answers, setAnswers] = useState<Record<string, string[]>>(attempt.answers);
+  const [flagged, setFlagged] = useState<number[]>([]);
+  const [savedByQuestion, setSavedByQuestion] = useState<Record<string, boolean>>({});
+  const [offline, setOffline] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [terminalMessage, setTerminalMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  if (!attempt) notFound();
+  const [serverNow, setServerNow] = useState(attempt.serverNow);
 
-  const questions = getMockQuestions(attempt);
+  const indexRef = useRef(index);
+  const flushRef = useRef<() => void>(() => {});
+  const flushingRef = useRef(false);
+  const flushPendingRef = useRef(false);
+  const checkClockRef = useRef<() => void>(() => {});
+  const clockInFlightRef = useRef(false);
+  const navigatingRef = useRef(false);
+
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+
+  const result = `/attempts/${attempt.id}/result`;
   const question = questions[index];
   const answered = answeredPositions(questions, answers);
   const unanswered = unansweredNumbers(questions, answers);
-  const timerState = view === 'near' ? 'near' : undefined;
   const answeredPercent = questions.length
     ? Math.round((answered.length / questions.length) * 100)
     : 0;
-  const result = `/attempts/${attempt.id}/result`;
+  const saved = questions.every((item) => savedByQuestion[item.id] !== false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function runFlush() {
+      let queued;
+      try {
+        queued = await getQueuedAnswers(attempt.id);
+      } catch {
+        return;
+      }
+      queued.sort((left, right) => left.clientSeq - right.clientSeq);
+      for (let position = 0; position < queued.length; position += 1) {
+        const item = queued[position];
+        try {
+          const response = await fetch(`/api/attempts/${attempt.id}/answers`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              questionId: item.questionId,
+              optionIds: item.optionIds,
+              clientSeq: item.clientSeq,
+            }),
+          });
+          if (response.status === 404) return;
+          const body = (await response.json()) as { status?: string };
+          if (body.status === 'accepted' || body.status === 'stale') {
+            await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
+            if (!cancelled) {
+              setSavedByQuestion((current) => ({ ...current, [item.questionId]: true }));
+            }
+            continue;
+          }
+          if (body.status === 'terminal') {
+            await clearAttemptQueue(attempt.id).catch(() => undefined);
+            if (!cancelled) {
+              const unsaved = queued.length - position;
+              setTerminalMessage(`${unsaved} câu chưa lưu trước khi hết giờ không được tính.`);
+            }
+            return;
+          }
+          if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
+          return;
+        } catch {
+          if (!cancelled) setOffline(true);
+          return;
+        }
+      }
+      if (!cancelled) setOffline(false);
+    }
+
+    // Chỉ một lần đẩy hàng đợi chạy tại một thời điểm; nếu có yêu cầu mới trong lúc
+    // đang chạy thì chạy lại một lần nữa để không bỏ sót đáp án (K4).
+    async function flushQueue() {
+      if (flushingRef.current) {
+        flushPendingRef.current = true;
+        return;
+      }
+      flushingRef.current = true;
+      try {
+        await runFlush();
+      } finally {
+        flushingRef.current = false;
+        if (flushPendingRef.current) {
+          flushPendingRef.current = false;
+          void flushQueue();
+        }
+      }
+    }
+
+    flushRef.current = () => void flushQueue();
+
+    async function boot() {
+      try {
+        await cacheAttempt(attempt, attempt.examTitle, questions);
+        const stored = await getCurrentQuestionIndex(attempt.id);
+        if (!cancelled && stored !== null && stored >= 0 && stored < questions.length) {
+          setIndex(stored);
+        }
+      } catch {
+        // IndexedDB không khả dụng: vẫn làm bài bình thường qua server.
+      }
+      // Đáp án chờ trong hàng đợi là lựa chọn mới nhất của máy này, hiển thị lại
+      // ngay cả khi máy chủ chưa xác nhận (K4: tải lại không mất đáp án).
+      try {
+        const queued = await getQueuedAnswers(attempt.id);
+        if (!cancelled && queued.length) {
+          const latest = new Map<string, string[]>();
+          for (const item of [...queued].sort((left, right) => left.clientSeq - right.clientSeq)) {
+            latest.set(item.questionId, item.optionIds);
+          }
+          setAnswers((current) => {
+            const merged = { ...current };
+            for (const [questionId, optionIds] of latest) merged[questionId] = optionIds;
+            return merged;
+          });
+        }
+      } catch {
+        // Không đọc được hàng đợi: giữ đáp án máy chủ đã trả về.
+      }
+      await flushQueue();
+    }
+
+    void boot();
+    window.addEventListener('online', flushQueue);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', flushQueue);
+    };
+  }, [attempt, attempt.id, questions]);
+
+  useEffect(() => {
+    void saveCurrentQuestionIndex(attempt.id, index).catch(() => undefined);
+  }, [attempt.id, index]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let expiryTimer: number | undefined;
+
+    function clearExpiryTimer() {
+      if (expiryTimer !== undefined) {
+        window.clearTimeout(expiryTimer);
+        expiryTimer = undefined;
+      }
+    }
+
+    // Hẹn đồng bộ đúng sau mốc hết hạn báo bởi server, cộng biên 1,5 giây để
+    // server chắc chắn đã qua hạn. Không dựa vào nhịp 30 giây để chuyển trang.
+    function scheduleExpiryCheck(expiresAt: string, serverNow: string) {
+      clearExpiryTimer();
+      const untilExpiry = Date.parse(expiresAt) - Date.parse(serverNow);
+      if (!Number.isFinite(untilExpiry)) return;
+      expiryTimer = window.setTimeout(() => void resyncClock(), Math.max(untilExpiry, 0) + 1_500);
+    }
+
+    async function resyncClock() {
+      // Mỗi lần đồng hồ đếm về 0, cả hai Timer có thể gọi kiểm tra cùng lúc.
+      // Chỉ một request và một lần điều hướng được chạy để tránh vòng lặp
+      // replace() hủy lẫn nhau (K2: điều hướng không quyết định thay server).
+      if (cancelled || navigatingRef.current || clockInFlightRef.current) return;
+      clockInFlightRef.current = true;
+      try {
+        const response = await fetch(`/api/attempts/${attempt.id}/clock`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          serverNow?: string;
+          expiresAt?: string;
+          status?: string;
+        };
+        if (cancelled || !data.serverNow || !data.expiresAt) return;
+        setServerNow(data.serverNow);
+        if (
+          data.status !== 'IN_PROGRESS' ||
+          Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
+        ) {
+          // Lượt đã hết hạn theo đồng hồ server. Điều hướng thẳng sang trang kết quả:
+          // `router.refresh()` không xử lý redirect phát ra trong RSC của trang đã
+          // tải một phần nên trình duyệt sẽ đứng nguyên (K2: server vẫn quyết định
+          // trạng thái, trang kết quả tự chốt lượt nếu cần).
+          navigatingRef.current = true;
+          clearExpiryTimer();
+          router.replace(`/attempts/${attempt.id}/result`);
+          return;
+        }
+        scheduleExpiryCheck(data.expiresAt, data.serverNow);
+      } catch {
+        // Mất mạng: giữ đồng hồ hiển thị hiện tại, không quyết định gì ở client.
+      } finally {
+        clockInFlightRef.current = false;
+      }
+    }
+
+    void resyncClock();
+    checkClockRef.current = () => void resyncClock();
+    const tick = window.setInterval(() => void resyncClock(), 30_000);
+    const onFocus = () => void resyncClock();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void resyncClock();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      checkClockRef.current = () => {};
+      window.clearInterval(tick);
+      clearExpiryTimer();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [attempt.id, router]);
 
   function toggleFlag() {
     setFlagged((current) =>
@@ -52,12 +271,69 @@ export function AttemptView({ attemptId, view }: Props) {
     );
   }
 
+  async function persist(questionId: string, optionIds: string[], clientSeq: number) {
+    setSavedByQuestion((current) => ({ ...current, [questionId]: false }));
+    setErrorMessage('');
+    try {
+      await savePendingAnswer(
+        {
+          attemptId: attempt.id,
+          questionId,
+          optionIds,
+          clientSeq,
+          savedAt: new Date().toISOString(),
+        },
+        indexRef.current,
+      );
+    } catch {
+      // Không ghi được IndexedDB: vẫn thử lưu qua server.
+    }
+    try {
+      const state = await saveAnswerAction({
+        attemptId: attempt.id,
+        questionId,
+        optionIds,
+        clientSeq,
+      });
+      if (state.ok) {
+        setOffline(false);
+        setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
+        await removeQueuedAnswer(attempt.id, questionId).catch(() => undefined);
+        return;
+      }
+      if (state.terminal) {
+        await clearAttemptQueue(attempt.id).catch(() => undefined);
+        setTerminalMessage(state.message || 'Bài làm đã kết thúc.');
+        return;
+      }
+      setErrorMessage(state.message);
+    } catch {
+      setOffline(true);
+    }
+  }
+
   function toggleOption(optionId: string) {
-    setAnswers((current) => ({
-      ...current,
-      [question.id]: toggleSelection(current[question.id] ?? [], optionId, question.type),
-    }));
-    if (view === 'offline') setSaved(false);
+    const next = toggleSelection(answers[question.id] ?? [], optionId, question.type);
+    setAnswers((current) => ({ ...current, [question.id]: next }));
+    void persist(question.id, next, nextClientSeq(attempt.lastClientSeq));
+  }
+
+  async function submit() {
+    setSubmitting(true);
+    setSubmitOpen(false);
+    try {
+      const state = await submitAttemptAction(attempt.id);
+      if (state.ok || state.terminal) {
+        await clearAttemptQueue(attempt.id).catch(() => undefined);
+        router.replace(result);
+        return;
+      }
+      setErrorMessage(state.message);
+    } catch {
+      setErrorMessage('Không nộp được bài. Kiểm tra kết nối và thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const navigator = (
@@ -73,29 +349,36 @@ export function AttemptView({ attemptId, view }: Props) {
     />
   );
 
-  const examTitle = attempt.examTitle || 'Bài làm';
-
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
       <AttemptHeader
         attempt={attempt}
-        examTitle={examTitle}
+        examTitle={attempt.examTitle}
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
-        timerState={timerState}
+        serverNow={serverNow}
         onToggleNav={() => setNavOpen(true)}
         onSubmit={() => setSubmitOpen(true)}
+        onTimeUp={() => checkClockRef.current()}
       />
-      {view === 'offline' && (
+      {offline && (
         <div
           role="alert"
           className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
         >
-          <span>Không có kết nối. Thay đổi tiếp theo sẽ chưa được lưu.</span>
-          <button type="button" onClick={() => setSaved(true)} className={secondaryButton}>
+          <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
+          <button type="button" onClick={() => flushRef.current()} className={secondaryButton}>
             Thử lại
           </button>
         </div>
+      )}
+      {!offline && errorMessage && (
+        <p
+          role="alert"
+          className="mx-auto mt-4 max-w-6xl rounded-2xl border border-[var(--color-error)] bg-[var(--color-surface)] px-4 py-2 text-sm text-[var(--color-error)]"
+        >
+          {errorMessage}
+        </p>
       )}
       <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
         <section className="min-w-0 flex-1">
@@ -153,16 +436,11 @@ export function AttemptView({ attemptId, view }: Props) {
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Timer
-                key={`sidebar-${timerState ?? 'default'}`}
+                key={serverNow}
                 expiresAt={attempt.expiresAt}
-                serverNow={attempt.serverNow}
-                state={timerState}
+                serverNow={serverNow}
+                onExpire={() => checkClockRef.current()}
               />
-              {view === 'near' && (
-                <span className="rounded-full bg-[var(--color-warning)]/10 px-3 py-1 text-xs font-medium text-[var(--color-warning)]">
-                  Sắp hết giờ
-                </span>
-              )}
             </div>
             <p className="mt-2 text-xs text-[var(--color-neutral-600)]">
               {answered.length}/{questions.length} đã trả lời
@@ -203,10 +481,15 @@ export function AttemptView({ attemptId, view }: Props) {
           unansweredCount={unanswered.length}
           unansweredNumbers={unanswered}
           onCancel={() => setSubmitOpen(false)}
-          onSubmit={() => router.push(result)}
+          onSubmit={() => void submit()}
         />
       )}
-      {view === 'expired' && (
+      {submitting && (
+        <p role="status" className="sr-only">
+          Đang nộp bài...
+        </p>
+      )}
+      {terminalMessage && (
         <ModalDialog
           role="alertdialog"
           labelledBy="expired-title"
@@ -217,11 +500,11 @@ export function AttemptView({ attemptId, view }: Props) {
             Hết giờ làm bài
           </h2>
           <p id="expired-description" className="mt-2 text-sm text-[var(--color-neutral-600)]">
-            Thời gian đã kết thúc. Bài làm đã được ghi nhận.
+            {terminalMessage}
           </p>
           <button
             type="button"
-            onClick={() => router.push(result)}
+            onClick={() => router.replace(result)}
             className={`${primaryButton} mt-5`}
           >
             Xem kết quả

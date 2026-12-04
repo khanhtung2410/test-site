@@ -1,7 +1,7 @@
 # ERD — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
+> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`; migration `20261203154823_attempt_clock_hard_close` thêm cột đồng hồ HARD_CLOSE và `clientSeq` (áp dụng qua `db:migrate:deploy`).
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-04)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3 và 7.
 
 Sơ đồ dưới đây là mô hình logic cho MVP. Các entity "Should" (lớp học, import CSV) chưa có trong MVP và không nằm trong ERD này.
@@ -86,9 +86,13 @@ erDiagram
         String seed
         DateTime startedAt
         DateTime expiresAt
+        DateTime windowClosesAt "HARD_CLOSE: expiresAt <= windowClosesAt"
+        Int durationSeconds
+        Int extraSeconds "default 0"
         DateTime submittedAt "nullable"
         Int score "nullable"
         Int maxScore
+        Boolean allowReview
         DateTime createdAt
         DateTime updatedAt
     }
@@ -119,6 +123,7 @@ erDiagram
         String attemptId FK
         String attemptQuestionId FK
         String selectedOptionIds "String[]"
+        Int clientSeq "default 0, chan ban ghi cu den muon"
         DateTime savedAt
     }
 
@@ -153,6 +158,12 @@ erDiagram
 | `AttemptQuestion` unique `(attemptId, sortOrder)` | Thứ tự câu trong lượt xác định |
 | `AttemptOption` unique `(attemptQuestionId, sortOrder)` | Thứ tự đáp án trong câu xác định |
 | `AttemptAnswer` unique `(attemptId, attemptQuestionId)` | Mỗi câu chỉ có một bản ghi đáp án, upsert ghi đè |
+| `Exam` check `closesAt > opensAt` (`exam_window_chk`) | Khung giờ hợp lệ ở tầng DB |
+| `Exam` check `durationMinutes BETWEEN 1 AND 480` (`exam_duration_chk`) | Khớp VR-06 |
+| `Attempt` check `expiresAt > startedAt` (`attempt_expiry_chk`) | Lượt luôn có thời gian dương |
+| `Attempt` check `extraSeconds >= 0` (`attempt_extra_seconds_chk`) | Không giảm thời gian bằng số âm |
+| `Attempt` check `durationSeconds > 0` (`attempt_duration_seconds_chk`) | Thời lượng snapshot hợp lệ |
+| `Attempt` check `expiresAt <= windowClosesAt` (`attempt_window_close_chk`) | HARD_CLOSE (D-07) được DB bảo đảm |
 
 ### Index
 
@@ -189,7 +200,8 @@ erDiagram
 ### Thời gian và điểm
 
 - Tất cả `DateTime` lưu UTC.
-- `Attempt.startedAt`, `expiresAt`, `submittedAt` do server đặt.
+- `Attempt.startedAt`, `expiresAt`, `windowClosesAt`, `submittedAt` do server đặt.
+- `expiresAt = LEAST(startedAt + durationSeconds, windowClosesAt)`; `durationSeconds = durationMinutes * 60` được chụp khi bắt đầu (D-07).
 - `Attempt.score` là số nguyên, `null` khi chưa chấm.
 - `Attempt.maxScore` là tổng điểm snapshot tại thời điểm bắt đầu, không đổi nếu đề bị sửa sau đó.
 - `Attempt.attemptNumber` bắt đầu từ 1, tăng theo số lượt đã dùng.

@@ -3,7 +3,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { getPrisma } from '@/features/shared/db';
-import { startAttempt, expireDueAttemptsForStudent, finalizeAttempt } from './attempt-service';
+import {
+  startAttempt,
+  expireDueAttemptsForStudent,
+  finalizeAttempt,
+  saveAnswer,
+} from './attempt-service';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -18,13 +23,24 @@ function ids(name: string) {
 }
 
 async function cleanup() {
-  await prisma.$executeRawUnsafe('DELETE FROM "AttemptAnswer"');
-  await prisma.$executeRawUnsafe('DELETE FROM "AttemptQuestion"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Attempt"');
-  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Question"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Exam"');
-  await prisma.$executeRawUnsafe('DELETE FROM "User"');
+  const pattern = '%' + suffix + '%';
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "QuestionOption" WHERE "questionId" IN (SELECT id FROM "Question" WHERE id LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id LIKE $1', pattern);
 }
 
 function q(s: string) {
@@ -68,7 +84,7 @@ async function insertUser(teacherUsername: string, studentUsername: string, nowI
   );
 }
 
-async function insertExam(examId: string, authorId: string, closesAt: Date) {
+async function insertExam(examId: string, authorId: string, closesAt: Date, withQuestion = true) {
   await prisma.exam.create({
     data: {
       id: examId,
@@ -82,6 +98,82 @@ async function insertExam(examId: string, authorId: string, closesAt: Date) {
       updatedAt: new Date('2026-12-03T00:00:00.000Z'),
     },
   });
+  if (!withQuestion) return;
+
+  const questionId = 'question_' + examId;
+  await prisma.question.create({
+    data: {
+      id: questionId,
+      authorId,
+      text: 'Câu hỏi mặc định',
+      type: 'SINGLE',
+      points: 5,
+      createdAt: new Date('2026-12-03T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-03T00:00:00.000Z'),
+      options: {
+        create: [{ text: 'Đúng', isCorrect: true, sortOrder: 0 }],
+      },
+    },
+  });
+  await prisma.examQuestion.create({
+    data: { examId, questionId, sortOrder: 0 },
+  });
+}
+
+async function insertSnapshotQuestion(
+  attemptId: string,
+  questionId: string,
+  correctOptionId: string,
+  wrongOptionId: string,
+  points = 5,
+) {
+  await prisma.attemptQuestion.create({
+    data: {
+      id: questionId,
+      attemptId,
+      text: 'Câu hỏi gốc',
+      type: 'SINGLE',
+      points,
+      sortOrder: 0,
+      options: {
+        create: [
+          { id: correctOptionId, text: 'Đúng', isCorrect: true, sortOrder: 0 },
+          { id: wrongOptionId, text: 'Sai', isCorrect: false, sortOrder: 1 },
+        ],
+      },
+    },
+  });
+}
+
+async function seedExamWithQuestion(name: string, closesAt: Date, now: Date) {
+  const base = ids(name);
+  const authorId = 'user_' + suffix + '_teacher';
+  const studentId = 'user_' + suffix + '_student';
+  const questionId = 'question_' + suffix + '_' + name;
+  const correctOptionId = 'option_' + suffix + '_' + name + '_correct';
+  const wrongOptionId = 'option_' + suffix + '_' + name + '_wrong';
+  await insertExam(base.examId, authorId, closesAt, false);
+  await prisma.question.create({
+    data: {
+      id: questionId,
+      authorId,
+      text: 'Câu hỏi nguồn',
+      type: 'SINGLE',
+      points: 5,
+      createdAt: now,
+      updatedAt: now,
+      options: {
+        create: [
+          { id: correctOptionId, text: 'Đúng', isCorrect: true, sortOrder: 0 },
+          { id: wrongOptionId, text: 'Sai', isCorrect: false, sortOrder: 1 },
+        ],
+      },
+    },
+  });
+  await prisma.examQuestion.create({
+    data: { examId: base.examId, questionId, sortOrder: 0 },
+  });
+  return { examId: base.examId, studentId, questionId, correctOptionId, wrongOptionId };
 }
 
 async function insertAttempt(
@@ -313,6 +405,278 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         select: { status: true },
       });
       expect(attempt?.status).toBe('IN_PROGRESS');
+    });
+  });
+
+  describe('late submit, expiry scoring and snapshot (C3, I3, K5)', () => {
+    const studentId = 'user_' + suffix + '_student';
+
+    it('late submit finalizes as EXPIRED with submittedAt == expiresAt', async () => {
+      const examId = 'exam_late_submit_' + suffix;
+      const attemptId = 'attempt_late_submit_' + suffix;
+      await insertExam(examId, 'user_' + suffix + '_teacher', new Date('2026-12-03T10:30:00.000Z'));
+      await insertAttempt(
+        attemptId,
+        examId,
+        studentId,
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+        '2026-12-03T10:30:00.000Z',
+      );
+      await insertSnapshotQuestion(
+        attemptId,
+        'question_late_' + suffix,
+        'option_late_correct_' + suffix,
+        'option_late_wrong_' + suffix,
+      );
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId,
+          attemptQuestionId: 'question_late_' + suffix,
+          selectedOptionIds: ['option_late_correct_' + suffix],
+          savedAt: new Date('2026-12-03T10:19:00.000Z'),
+        },
+      });
+
+      const result = await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(transaction, attemptId, 'SUBMITTED', new Date('2026-12-03T10:31:00.000Z')),
+      );
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: attemptId },
+        select: { status: true, submittedAt: true, expiresAt: true, score: true },
+      });
+      const question = await getPrisma().attemptQuestion.findUnique({
+        where: { id: 'question_late_' + suffix },
+        select: { isCorrect: true, awardedPoints: true },
+      });
+      expect(result).toBe('EXPIRED');
+      expect(attempt?.status).toBe('EXPIRED');
+      expect(attempt?.submittedAt).toEqual(attempt?.expiresAt);
+      expect(attempt?.score).toBe(5);
+      expect(question).toEqual({ isCorrect: true, awardedPoints: 5 });
+    });
+
+    it('expireDueAttemptsForStudent scores saved answers', async () => {
+      const examId = 'exam_expire_score_' + suffix;
+      const attemptId = 'attempt_expire_score_' + suffix;
+      await insertExam(examId, 'user_' + suffix + '_teacher', new Date('2026-12-03T10:30:00.000Z'));
+      await insertAttempt(
+        attemptId,
+        examId,
+        studentId,
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+        '2026-12-03T10:30:00.000Z',
+      );
+      await insertSnapshotQuestion(
+        attemptId,
+        'question_expire_score_' + suffix,
+        'option_expire_correct_' + suffix,
+        'option_expire_wrong_' + suffix,
+      );
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId,
+          attemptQuestionId: 'question_expire_score_' + suffix,
+          selectedOptionIds: ['option_expire_correct_' + suffix],
+          savedAt: new Date('2026-12-03T10:19:00.000Z'),
+        },
+      });
+
+      await expireDueAttemptsForStudent(studentId, new Date('2026-12-03T10:25:00.000Z'));
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: attemptId },
+        select: { status: true, score: true },
+      });
+      const question = await getPrisma().attemptQuestion.findUnique({
+        where: { id: 'question_expire_score_' + suffix },
+        select: { isCorrect: true, awardedPoints: true },
+      });
+      expect(attempt).toEqual({ status: 'EXPIRED', score: 5 });
+      expect(question).toEqual({ isCorrect: true, awardedPoints: 5 });
+    });
+
+    it('startAttempt creates snapshot rows and scoring ignores later question edits', async () => {
+      const now = new Date('2026-12-03T10:15:00.000Z');
+      const seeded = await seedExamWithQuestion(
+        'snapshot',
+        new Date('2026-12-03T10:45:00.000Z'),
+        now,
+      );
+
+      const started = await startAttempt({ examId: seeded.examId, studentId, now });
+      expect(started.questions).toHaveLength(1);
+      expect(started.questions[0].options).toHaveLength(2);
+      const snapshotQuestion = started.questions[0];
+      const snapshotCorrect = snapshotQuestion.options.find((option) => option.isCorrect);
+      expect(snapshotCorrect).toBeDefined();
+
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId: started.id,
+          attemptQuestionId: snapshotQuestion.id,
+          selectedOptionIds: [snapshotCorrect!.id],
+          savedAt: new Date('2026-12-03T10:16:00.000Z'),
+        },
+      });
+      await prisma.question.update({
+        where: { id: seeded.questionId },
+        data: { text: 'Câu hỏi đã bị sửa' },
+      });
+      await prisma.questionOption.update({
+        where: { id: seeded.correctOptionId },
+        data: { isCorrect: false },
+      });
+
+      const result = await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(transaction, started.id, 'SUBMITTED', new Date('2026-12-03T10:20:00.000Z')),
+      );
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: started.id },
+        select: { score: true },
+      });
+      const snapshot = await getPrisma().attemptQuestion.findUnique({
+        where: { id: snapshotQuestion.id },
+        select: { text: true, isCorrect: true, awardedPoints: true },
+      });
+      expect(result).toBe('SUBMITTED');
+      expect(attempt?.score).toBe(5);
+      expect(snapshot).toEqual({
+        text: 'Câu hỏi nguồn',
+        isCorrect: true,
+        awardedPoints: 5,
+      });
+    });
+
+    it('parallel starts keep exactly one active attempt', async () => {
+      const now = new Date('2026-12-03T10:15:00.000Z');
+      const seeded = await seedExamWithQuestion(
+        'parallel_real',
+        new Date('2026-12-03T10:45:00.000Z'),
+        now,
+      );
+
+      const results = await Promise.allSettled([
+        startAttempt({ examId: seeded.examId, studentId, now }),
+        startAttempt({ examId: seeded.examId, studentId, now }),
+      ]);
+
+      const count = await prisma.attempt.count({
+        where: { examId: seeded.examId, studentId },
+      });
+      const fulfilled = results.filter((result) => result.status === 'fulfilled');
+      expect(count).toBe(1);
+      expect(fulfilled.length).toBeGreaterThanOrEqual(1);
+      const idsSeen = new Set(
+        fulfilled.map(
+          (result) =>
+            (result as PromiseFulfilledResult<Awaited<ReturnType<typeof startAttempt>>>).value.id,
+        ),
+      );
+      expect(idsSeen.size).toBe(1);
+    });
+  });
+
+  describe('saveAnswer (K2, K4)', () => {
+    const studentId = 'user_' + suffix + '_student';
+
+    async function seedForSave(name: string, startedAtIso: string, expiresAtIso: string) {
+      const examId = 'exam_save_' + name + '_' + suffix;
+      const attemptId = 'attempt_save_' + name + '_' + suffix;
+      const questionId = 'question_save_' + name + '_' + suffix;
+      const correct = 'option_save_correct_' + name + '_' + suffix;
+      const wrong = 'option_save_wrong_' + name + '_' + suffix;
+      await insertExam(examId, 'user_' + suffix + '_teacher', new Date('2026-12-03T10:30:00.000Z'));
+      await insertAttempt(
+        attemptId,
+        examId,
+        studentId,
+        startedAtIso,
+        expiresAtIso,
+        '2026-12-03T10:30:00.000Z',
+      );
+      await insertSnapshotQuestion(attemptId, questionId, correct, wrong);
+      return { attemptId, questionId, correct, wrong };
+    }
+
+    it('trả terminal và không ghi đáp án khi đã quá expiresAt', async () => {
+      const seeded = await seedForSave(
+        'late',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:15:30.000Z',
+      );
+
+      const result = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 1,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: seeded.attemptId },
+        select: { status: true },
+      });
+      expect(result).toBe('terminal');
+      expect(attempt?.status).toBe('EXPIRED');
+      expect(
+        await getPrisma().attemptAnswer.count({ where: { attemptId: seeded.attemptId } }),
+      ).toBe(0);
+    });
+
+    it('bỏ qua clientSeq cũ và giữ đáp án mới hơn', async () => {
+      const seeded = await seedForSave(
+        'seq',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const newer = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 5,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const older = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 3,
+        now: new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true },
+      });
+      expect(newer).toBe('saved');
+      expect(older).toBe('stale');
+      expect(answer).toEqual({ selectedOptionIds: [seeded.correct], clientSeq: 5 });
+    });
+
+    it('trả invalid khi chọn đáp án không thuộc câu hỏi', async () => {
+      const seeded = await seedForSave(
+        'invalid',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const result = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: ['option-khac'],
+        clientSeq: 1,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+
+      expect(result).toBe('invalid');
     });
   });
 });

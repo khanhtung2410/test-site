@@ -10,7 +10,7 @@
 
 Tài liệu này đủ để một lập trình viên khác tiếp tục dự án mà không cần hỏi lại người viết: biết code nằm ở đâu, luồng đi qua những tầng nào, chỗ nào dễ sai và test nào bảo vệ.
 
-**Giới hạn:** scaffold `package.json`, script kiểm tra, mock UI click-through cho 3 vai trò, bộ test và CI đã có trên `main`. Schema Prisma, migration, ba database local, seed demo, route `/api/health`, session JWT (`src/features/auth/session.ts`), `requireRole` và một số query/action đã có; nhiều route vẫn dùng mock và chưa có acceptance test. Phần còn lại của các đường dẫn feature dưới đây là đích đến của giai đoạn 3–4.
+**Giới hạn:** scaffold `package.json`, script kiểm tra, bộ test và CI đã có trên `main`. Schema Prisma, migration, ba database local, seed demo, route `/api/health`, session JWT (`src/features/auth/session.ts`), `requireRole`, `runSerializable` và luồng học viên thật (danh sách đề → làm bài → kết quả) đã có. Các màn giáo viên và admin vẫn dùng dữ liệu mẫu, và K1–K8 chưa được nghiệm thu; trạng thái hiện tại ở [`HANDOVER.md`](HANDOVER.md).
 
 ---
 
@@ -198,22 +198,30 @@ sequenceDiagram
     participant B as Browser
     participant A as saveAnswer
     participant DB as PostgreSQL
-    B->>A: attemptId, questionId, optionIds[]
+    B->>A: attemptId, questionId, optionIds[], clientSeq
     A->>A: requireRole("STUDENT") + Zod
-    A->>DB: BEGIN
+    A->>DB: BEGIN (Serializable)
     A->>DB: đọc Attempt + AttemptQuestion (kèm quyền sở hữu)
     alt serverNow >= expiresAt
         A->>DB: chuyển EXPIRED + chấm điểm
-        A-->>B: 409 EXPIRED
+        A-->>B: { status: "terminal" }
     else còn hạn
         A->>A: kiểm tra optionIds thuộc câu
-        A->>DB: upsert AttemptAnswer (attemptId, attemptQuestionId)
-        A-->>B: { savedAt }
+        A->>DB: upsert AttemptAnswer (attemptId, attemptQuestionId, clientSeq)
+        A-->>B: { status: "accepted" } hoặc { status: "stale" }
     end
     A->>DB: COMMIT
 ```
 
-`saveAnswer` **không** trả đáp án đúng, không trả điểm. Chỉ trả `savedAt` và trạng thái lượt.
+`saveAnswer` **không** trả đáp án đúng, không trả điểm. Kết quả là một trong `saved | stale | terminal | invalid | not-found`. Browser nhận `accepted | stale | terminal | invalid`; `not-found` trả 404 giống mọi trường hợp không có quyền. Bản ghi có `clientSeq` nhỏ hơn bản đã lưu bị bỏ qua (`stale`), nên request đến muộn không ghi đè lựa chọn mới.
+
+Hàng đợi offline (D-21):
+
+- `AttemptView` ghi mỗi lựa chọn vào IndexedDB (`answers`) kèm `clientSeq` tăng dần và `currentQuestionIndex`, rồi mới gọi Server Action.
+- Khi mất mạng, UI hiện cảnh báo và giữ hàng đợi. Khi có mạng lại hoặc tải lại trang, `AttemptView` đẩy hàng đợi qua `POST /api/attempts/[attemptId]/answers` theo thứ tự `clientSeq`, chỉ một lần đẩy chạy tại một thời điểm; đáp án đã lưu được xóa khỏi hàng đợi.
+- `clientSeq` là bộ đếm logic, không phải mili giây; `nextClientSeq(floor)` nhận mốc lớn nhất server đã nhận (`Attempt.lastClientSeq`) để lần tải lại không sinh số nhỏ hơn.
+- Trang offline tĩnh `public/offline-attempt.html` + `offline-attempt.js` được service worker phục vụ khi điều hướng `/attempts/[id]` thất bại; trang này đọc snapshot trong IndexedDB và tự nạp lại khi có sự kiện `online`.
+- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED` hoặc khi đăng xuất.
 
 ### 6.4. Nộp bài
 
@@ -224,24 +232,25 @@ sequenceDiagram
     participant DB as PostgreSQL
     B->>A: attemptId
     A->>A: requireRole("STUDENT")
-    A->>DB: BEGIN; expireDueAttempts() khóa lượt quá hạn trước
-    A->>DB: đọc Attempt + snapshot; chỉ lấy answers có savedAt < expiresAt
+    A->>DB: BEGIN (Serializable), expireDueAttemptsForStudent() khóa lượt quá hạn trước
+    A->>DB: đọc Attempt + snapshot, chỉ lấy answers có savedAt < expiresAt
     alt status != IN_PROGRESS
         A-->>B: trả điểm đã có (idempotent)
     else còn hạn
         A->>A: scoreAttempt(snapshot, answersLoc)
         A->>DB: updateMany WHERE id AND status=IN_PROGRESS
-        A->>DB: ghi awardedPoints/isCorrect cho từng câu
+        A->>DB: ghi awardedPoints/isCorrect cho từng câu, submittedAt = now
         A-->>B: score, SUBMITTED
     else quá hạn
         A->>A: scoreAttempt(snapshot, answersLoc)
         A->>DB: updateMany WHERE id AND status=IN_PROGRESS → EXPIRED
+        A->>DB: ghi awardedPoints/isCorrect, submittedAt = expiresAt
         A-->>B: score, EXPIRED
     end
     A->>DB: COMMIT
 ```
 
-`updateMany` có điều kiện trạng thái là trọng tài: chỉ một request thắng. Request thua đọc lại kết quả, không ghi điểm lần hai.
+`updateMany` có điều kiện trạng thái là trọng tài: chỉ một request thắng. Request thua đọc lại kết quả, không ghi điểm lần hai. `finalizeAttempt` là hàm dùng chung cho nộp, hết hạn và quét hết hạn, nên chỉ có một đoạn code quyết định `SUBMITTED`/`EXPIRED` và `submittedAt`.
 
 Thứ tự khóa (D-20): `saveAnswer` từ chối mọi ghi có `now >= expiresAt` trong cùng transaction; `expireDueAttempts` chạy trước khi chấm. Bộ lọc chấm điểm là `savedAt < expiresAt`, kể cả khi transaction lưu commit sau hạn. Bắt buộc có integration test fake timer tại ranh giới `expiresAt`: lưu ngay trước hạn được tính, lưu đúng hoặc sau hạn bị từ chối và không vào điểm.
 
@@ -293,13 +302,14 @@ Chi tiết ở [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: admin quản lý 
 |---|---|---|
 | `Exam.opensAt`, `Exam.closesAt` | PostgreSQL, UTC | Giáo viên nhập giờ địa phương, server đổi sang UTC |
 | `Attempt.startedAt` | PostgreSQL, UTC | Server khi bắt đầu |
-| `Attempt.expiresAt` | PostgreSQL, UTC | Server: `startedAt + durationMinutes` |
-| `serverNow` gửi client | Không lưu | Server mỗi lần render |
+| `Attempt.durationSeconds`, `windowClosesAt` | PostgreSQL | Server chụp từ đề khi bắt đầu |
+| `Attempt.expiresAt` | PostgreSQL, UTC | Server: `LEAST(startedAt + durationSeconds, windowClosesAt)` |
+| `serverNow` gửi client | Không lưu | Server mỗi lần render và mỗi lần gọi `/api/attempts/[id]/clock` |
 | Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow`, tick mỗi giây |
 
 - Không dùng giờ client để quyết định hạn.
-- Khi tab focus lại: gọi `getAttemptClock(attemptId)` để lấy `serverNow` mới; nếu lệch > 5 giây, cập nhật.
-- Hết hạn xử lý lazy (D-06). Hàm `expireDueAttempts(examId?, studentId?)` chạy trong transaction trước các thao tác đọc/ghi liên quan.
+- Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi thì giữ ước tính hiện tại.
+- Hết hạn xử lý lazy (D-06). Hàm `expireDueAttemptsForStudent(studentId, now)` chạy trước các thao tác đọc/ghi liên quan; `finalizeAttempt` dùng chung cho nộp và hết hạn.
 
 ---
 
@@ -352,11 +362,12 @@ export function scoreAttempt(
 
 | Thao tác | Cơ chế | Lỗi cần xử lý |
 |---|---|---|
-| Bắt đầu | `$transaction` isolation `Serializable`, retry một lần khi `P2034`; unique `(examId, studentId, attemptNumber)` | `P2002` → đọc lại lượt đã thắng |
-| Lưu đáp án | `upsert` theo `(attemptId, attemptQuestionId)`; kiểm tra hạn trong transaction | Hết hạn → chuyển `EXPIRED`, trả 409 |
-| Nộp | `updateMany` với `status = IN_PROGRESS`; chỉ bên thắng ghi điểm | Bên thua đọc lại điểm, không ghi |
-| Hết hạn | Cùng guard `updateMany` như nộp | Bên thua bỏ qua |
+| Bắt đầu | `$transaction` isolation `Serializable`; `runSerializable` thử lại `P2034` tối đa 5 lần với backoff; unique `(examId, studentId, attemptNumber)` | `P2002` → đọc lại lượt đã thắng |
+| Lưu đáp án | `$transaction` Serializable + `runSerializable`; upsert theo `(attemptId, attemptQuestionId)`; kiểm tra hạn trong transaction; bỏ qua `clientSeq` nhỏ hơn | Hết hạn → `terminal`; câu/đáp án sai → `invalid`; tranh chấp kỹ thuật được thử lại thay vì trả lỗi |
+| Nộp / hết hạn | `finalizeAttempt` dùng `updateMany` với `status = IN_PROGRESS`; chỉ bên thắng ghi điểm | Bên thua đọc lại điểm, không ghi |
 | Khóa tài khoản | `update` + tăng `sessionVersion` | Không có race đáng kể |
+
+`runSerializable` là điểm duy nhất xử lý `P2034`. Nếu PostgreSQL hủy giao dịch vì ghi đồng thời, toàn bộ giao dịch được chạy lại; đây là lý do một lần chọn đáp án không bị mất khi có hai tab hoặc khi hàng đợi offline được đẩy lên cùng lúc.
 
 Không dùng khóa trong bộ nhớ. Mọi thứ dựa trên database để đúng khi Vercel scale nhiều instance.
 
@@ -395,11 +406,11 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ## 13. Chưa có / chưa làm
 
-- Chưa có Prisma schema, migration hay seed.
-- Chưa có authentication, session, rate limit.
-- Chưa có CI, test, Lighthouse.
+- Prisma schema, migration, seed, authentication/session và CI đã có; xem [`HANDOVER.md`](HANDOVER.md) để biết trạng thái kiểm chứng thật.
+- Luồng học viên (danh sách đề → làm bài → kết quả) đã nối PostgreSQL. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu.
 - Chưa có deploy production; chưa có URL.
-- Chưa có import CSV, thống kê câu, lớp học, xem lại bài (Should).
+- Chưa có import CSV, thống kê câu, lớp học (Should).
+- Xem lại bài kèm đáp án đúng đã có ở mức DTO/trang kết quả khi `allowReview` và đề đã đóng; chưa có màn hình xem lại đầy đủ.
 - Chưa có cron; nếu chủ dự án muốn quét hết hạn nền, thêm Route Handler + Vercel Cron ở phiên bản sau.
 
 ---

@@ -1,96 +1,54 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { Prisma } from '@/generated/prisma/client';
 import { requireRole } from '@/features/auth/session';
-import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
-import { getAttemptExpiresAt } from '@/features/attempts/lib/attempt-time';
-import { shuffle } from '@/features/attempts/lib/shuffle';
+import {
+  ATTEMPT_SERIALIZABLE_OPTIONS,
+  AttemptStartError,
+  finalizeAttempt,
+  runSerializable,
+  saveAnswer,
+  startAttempt,
+} from '@/features/attempts/lib/attempt-service';
+import type { AttemptStartErrorCode } from '@/features/attempts/lib/attempt-service';
+import { initialActionState } from '@/features/shared/action-state';
 import type { ActionState } from '@/features/shared/action-state';
 import { getPrisma } from '@/features/shared/db';
+import { toActionState } from '@/features/shared/errors';
 import { answerSchema, getFieldErrors } from '@/features/shared/validation';
 
-export async function startAttemptAction(formData: FormData): Promise<void> {
+const START_FAILURE_MESSAGE: Record<Exclude<AttemptStartErrorCode, 'NOT_FOUND'>, string> = {
+  NOT_OPEN: 'Đề chưa mở, vui lòng quay lại khi đến giờ.',
+  CLOSED: 'Đề đã đóng, không thể bắt đầu làm bài.',
+  NO_ATTEMPTS: 'Bạn đã dùng hết số lượt làm bài của đề này.',
+};
+
+export async function startAttemptAction(
+  _previousState: ActionState = initialActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const session = await requireRole('STUDENT');
   const examId = formData.get('examId');
-  if (typeof examId !== 'string' || !examId) notFound();
+  if (typeof examId !== 'string' || !examId) {
+    return { ...initialActionState, message: 'Thiếu mã đề.' };
+  }
 
   let attemptId: string;
   try {
-    attemptId = await getPrisma().$transaction(
-      async (transaction) => {
-        const now = new Date();
-        const exam = await transaction.exam.findUnique({
-          where: { id: examId },
-          include: {
-            questions: {
-              orderBy: { sortOrder: 'asc' },
-              include: { question: { include: { options: true } } },
-            },
-            attempts: {
-              where: { studentId: session.id, status: 'IN_PROGRESS' },
-              select: { id: true, expiresAt: true },
-              take: 1,
-            },
-          },
-        });
-        if (!exam) notFound();
-        const current = exam.attempts[0];
-        if (current && current.expiresAt > now) return current.id;
-        if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', now);
-        if (exam.opensAt > now || exam.closesAt <= now || exam.questions.length === 0) notFound();
-
-        const count = await transaction.attempt.count({
-          where: { examId, studentId: session.id },
-        });
-        if (count >= exam.maxAttempts) {
-          if (current) return current.id;
-          notFound();
-        }
-
-        const seed = randomBytes(16).toString('hex');
-        const expiresAt = getAttemptExpiresAt(now, exam.durationMinutes);
-        const attempt = await transaction.attempt.create({
-          data: {
-            examId,
-            studentId: session.id,
-            attemptNumber: count + 1,
-            seed,
-            allowReview: exam.allowReview,
-            startedAt: now,
-            expiresAt,
-            maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
-            durationSeconds: exam.durationMinutes * 60,
-            windowClosesAt: exam.closesAt,
-            questions: {
-              create: shuffle(exam.questions, seed, 'questions').map((item, index) => ({
-                sourceQuestionId: item.questionId,
-                text: item.question.text,
-                type: item.question.type,
-                points: item.question.points,
-                sortOrder: index,
-                options: {
-                  create: shuffle(item.question.options, seed, item.questionId).map(
-                    (option, optionIndex) => ({
-                      sourceOptionId: option.id,
-                      text: option.text,
-                      isCorrect: option.isCorrect,
-                      sortOrder: optionIndex,
-                    }),
-                  ),
-                },
-              })),
-            },
-          },
-          select: { id: true },
-        });
-        return attempt.id;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    const attempt = await startAttempt({ examId, studentId: session.id, now: new Date() });
+    attemptId = attempt.id;
   } catch (error) {
+    if (error instanceof AttemptStartError) {
+      if (error.code === 'NOT_FOUND') notFound();
+      return {
+        ok: false,
+        code: error.code,
+        message: START_FAILURE_MESSAGE[error.code],
+        fieldErrors: {},
+      };
+    }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       (error.code === 'P2002' || error.code === 'P2034')
@@ -99,10 +57,10 @@ export async function startAttemptAction(formData: FormData): Promise<void> {
         where: { examId, studentId: session.id, status: 'IN_PROGRESS' },
         select: { id: true },
       });
-      if (current) attemptId = current.id;
-      else throw error;
+      if (!current) return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
+      attemptId = current.id;
     } else {
-      throw error;
+      return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
     }
   }
 
@@ -120,55 +78,16 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
     };
   }
 
-  const result = await getPrisma().$transaction(
-    async (transaction) => {
-      const now = new Date();
-      const attempt = await transaction.attempt.findFirst({
-        where: { id: parsed.data.attemptId, studentId: session.id },
-        include: {
-          questions: { where: { id: parsed.data.questionId }, include: { options: true } },
-        },
-      });
-      if (!attempt) notFound();
-      if (attempt.status !== 'IN_PROGRESS') return 'terminal';
-      if (attempt.expiresAt <= now) {
-        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-        return 'terminal';
-      }
-      const active = await transaction.attempt.updateMany({
-        where: {
-          id: attempt.id,
-          status: 'IN_PROGRESS',
-          expiresAt: { gt: now },
-        },
-        data: { updatedAt: now },
-      });
-      if (!active.count) return 'terminal';
+  const result = await saveAnswer({
+    attemptId: parsed.data.attemptId,
+    questionId: parsed.data.questionId,
+    optionIds: parsed.data.optionIds,
+    clientSeq: parsed.data.clientSeq,
+    studentId: session.id,
+    now: new Date(),
+  });
 
-      const question = attempt.questions[0];
-      if (!question) notFound();
-      const optionIds = new Set(question.options.map((option) => option.id));
-      if (
-        parsed.data.optionIds.some((optionId) => !optionIds.has(optionId)) ||
-        (question.type === 'SINGLE' && parsed.data.optionIds.length > 1)
-      ) {
-        return 'invalid';
-      }
-      await transaction.attemptAnswer.upsert({
-        where: { attemptQuestionId: question.id },
-        create: {
-          attemptId: attempt.id,
-          attemptQuestionId: question.id,
-          selectedOptionIds: parsed.data.optionIds,
-          savedAt: now,
-        },
-        update: { selectedOptionIds: parsed.data.optionIds, savedAt: now },
-      });
-      return 'saved';
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
-
+  if (result === 'not-found') notFound();
   if (result === 'terminal') {
     revalidatePath(`/attempts/${parsed.data.attemptId}/result`);
     return { ok: false, terminal: true, message: 'Bài làm đã kết thúc.', fieldErrors: {} };
@@ -181,8 +100,8 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
 
 export async function submitAttemptAction(attemptId: string): Promise<ActionState> {
   const session = await requireRole('STUDENT');
-  const status = await getPrisma().$transaction(
-    async (transaction) => {
+  const status = await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
       const now = new Date();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId: session.id },
@@ -191,8 +110,7 @@ export async function submitAttemptAction(attemptId: string): Promise<ActionStat
       if (!attempt) notFound();
       if (attempt.status !== 'IN_PROGRESS') return attempt.status;
       return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
   if (!status) notFound();
   revalidatePath(`/attempts/${attemptId}/result`);

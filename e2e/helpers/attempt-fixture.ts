@@ -1,0 +1,268 @@
+import { hashSync } from 'bcryptjs';
+import { Client } from 'pg';
+
+const DEMO_PASSWORD = 'Demo@12345';
+
+let clientPromise: Promise<Client> | undefined;
+
+function getClient(): Promise<Client> {
+  if (!clientPromise) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error('DATABASE_URL chưa được đặt cho E2E');
+    const client = new Client({ connectionString });
+    clientPromise = client.connect().then(() => client);
+  }
+  return clientPromise;
+}
+
+type SeedOptions = {
+  questionCount?: number;
+  answeredCount?: number;
+  expiresInSeconds?: number;
+  durationMinutes?: number;
+  allowReview?: boolean;
+  status?: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED';
+  submittedAt?: Date;
+  startedAt?: Date;
+  opensAt?: Date;
+  expiresAt?: Date;
+  closesAt?: Date;
+  score?: number;
+  title?: string;
+  withAttempt?: boolean;
+};
+
+export type AttemptFixture = {
+  studentUsername: string;
+  examId: string;
+  examTitle: string;
+  attemptId: string | null;
+  questionIds: string[];
+  optionIdsByQuestion: string[][];
+  attemptOptionIdsByQuestion: string[][];
+  attemptQuestionIds: string[];
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * Đọc đáp án đã lưu thật trong PostgreSQL theo câu gốc, dùng cho bằng chứng K4.
+ * Trả về danh sách id của AttemptOption đã lưu, hoặc null khi chưa có bản ghi.
+ */
+export async function readSavedOptions(
+  attemptId: string,
+  attemptQuestionId: string,
+): Promise<string[] | null> {
+  const client = await getClient();
+  const result = await client.query<{ selectedOptionIds: string[] }>(
+    'SELECT "selectedOptionIds" FROM "AttemptAnswer" WHERE "attemptId" = $1 AND "attemptQuestionId" = $2',
+    [attemptId, attemptQuestionId],
+  );
+  return result.rows[0]?.selectedOptionIds ?? null;
+}
+
+function tag(): string {
+  return `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function optionText(questionIndex: number, optionIndex: number): string {
+  return `Đáp án ${questionIndex + 1}-${String.fromCharCode(65 + optionIndex)}`;
+}
+
+export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFixture> {
+  const client = await getClient();
+  const id = tag();
+  const questionCount = options.questionCount ?? 2;
+  const answeredCount = Math.min(options.answeredCount ?? 0, questionCount);
+  const status = options.status ?? 'IN_PROGRESS';
+  const now = new Date();
+  const startedAt = options.startedAt ?? new Date(now.getTime() - 60_000);
+  const expiresAt =
+    options.expiresAt ?? new Date(now.getTime() + (options.expiresInSeconds ?? 1800) * 1000);
+  const durationMinutes = options.durationMinutes ?? 30;
+  const points = 5;
+  const closesAt = options.closesAt ?? new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  const timestamp = now.toISOString();
+
+  const teacherId = `e2e_teacher_${id}`;
+  const studentId = `e2e_student_${id}`;
+  const studentUsername = `student_${id}`;
+  const examId = `e2e_exam_${id}`;
+  const examTitle = options.title ?? `Đề E2E ${id}`;
+  const attemptId = options.withAttempt === false ? null : `e2e_attempt_${id}`;
+  const questionIds: string[] = [];
+  const optionIdsByQuestion: string[][] = [];
+  const attemptQuestionIds: string[] = [];
+  const attemptOptionIdsByQuestion: string[][] = [];
+
+  const passwordHash = hashSync(DEMO_PASSWORD, 4);
+  await client.query(
+    'INSERT INTO "User" (id, username, name, "passwordHash", role, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7), ($8,$9,$10,$11,$12,$6,$7)',
+    [
+      teacherId,
+      `teacher_${id}`,
+      'Giáo viên E2E',
+      passwordHash,
+      'TEACHER',
+      timestamp,
+      timestamp,
+      studentId,
+      studentUsername,
+      'Học viên E2E',
+      passwordHash,
+      'STUDENT',
+    ],
+  );
+
+  const questions = Array.from({ length: questionCount }, (_, questionIndex) => {
+    const questionId = `e2e_q_${id}_${questionIndex}`;
+    questionIds.push(questionId);
+    const optionIds = [0, 1].map((optionIndex) => `e2e_o_${id}_${questionIndex}_${optionIndex}`);
+    optionIdsByQuestion.push(optionIds);
+    return {
+      questionId,
+      optionIds,
+      text: `Câu hỏi E2E ${questionIndex + 1}`,
+    };
+  });
+
+  await client.query(
+    'INSERT INTO "Exam" (id, "authorId", title, "durationMinutes", "maxAttempts", "opensAt", "closesAt", "allowReview", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [
+      examId,
+      teacherId,
+      examTitle,
+      durationMinutes,
+      2,
+      (options.opensAt ?? new Date(now.getTime() - 60 * 60 * 1000)).toISOString(),
+      closesAt.toISOString(),
+      options.allowReview ?? false,
+      timestamp,
+      timestamp,
+    ],
+  );
+
+  for (const [questionIndex, question] of questions.entries()) {
+    await client.query(
+      'INSERT INTO "Question" (id, "authorId", text, type, points, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [question.questionId, teacherId, question.text, 'SINGLE', points, timestamp, timestamp],
+    );
+    for (const [optionIndex, optionId] of question.optionIds.entries()) {
+      await client.query(
+        'INSERT INTO "QuestionOption" (id, "questionId", text, "isCorrect", "sortOrder") VALUES ($1,$2,$3,$4,$5)',
+        [
+          optionId,
+          question.questionId,
+          optionText(questionIndex, optionIndex),
+          optionIndex === 0,
+          optionIndex,
+        ],
+      );
+    }
+    await client.query(
+      'INSERT INTO "ExamQuestion" ("examId", "questionId", "sortOrder") VALUES ($1,$2,$3)',
+      [examId, question.questionId, questionIndex],
+    );
+  }
+
+  if (attemptId) {
+    const submittedAt =
+      status === 'IN_PROGRESS'
+        ? null
+        : (options.submittedAt ?? new Date(expiresAt.getTime() - 60_000)).toISOString();
+    const score =
+      status === 'IN_PROGRESS'
+        ? null
+        : (options.score ?? Math.min(answeredCount, questionCount) * points);
+    const maxScore = questionCount * points;
+
+    await client.query(
+      'INSERT INTO "Attempt" (id, "examId", "studentId", "attemptNumber", status, seed, "startedAt", "expiresAt", "submittedAt", score, "maxScore", "allowReview", "durationSeconds", "extraSeconds", "windowClosesAt", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',
+      [
+        attemptId,
+        examId,
+        studentId,
+        1,
+        status,
+        `seed-${id}`,
+        startedAt.toISOString(),
+        expiresAt.toISOString(),
+        submittedAt,
+        score,
+        maxScore,
+        options.allowReview ?? false,
+        durationMinutes * 60,
+        0,
+        closesAt.toISOString(),
+        timestamp,
+        timestamp,
+      ],
+    );
+
+    for (const [questionIndex, question] of questions.entries()) {
+      const attemptQuestionId = `e2e_aq_${id}_${questionIndex}`;
+      attemptQuestionIds.push(attemptQuestionId);
+      const attemptOptionIds = question.optionIds.map(
+        (_optionId, optionIndex) => `e2e_ao_${id}_${questionIndex}_${optionIndex}`,
+      );
+      attemptOptionIdsByQuestion.push(attemptOptionIds);
+      const answered = questionIndex < answeredCount;
+      await client.query(
+        'INSERT INTO "AttemptQuestion" (id, "attemptId", "sourceQuestionId", text, type, points, "sortOrder", "awardedPoints", "isCorrect") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [
+          attemptQuestionId,
+          attemptId,
+          question.questionId,
+          question.text,
+          'SINGLE',
+          points,
+          questionIndex,
+          status === 'IN_PROGRESS' ? null : answered ? points : 0,
+          status === 'IN_PROGRESS' ? null : answered,
+        ],
+      );
+      for (const [optionIndex, optionId] of question.optionIds.entries()) {
+        await client.query(
+          'INSERT INTO "AttemptOption" (id, "attemptQuestionId", "sourceOptionId", text, "isCorrect", "sortOrder") VALUES ($1,$2,$3,$4,$5,$6)',
+          [
+            `e2e_ao_${id}_${questionIndex}_${optionIndex}`,
+            attemptQuestionId,
+            optionId,
+            optionText(questionIndex, optionIndex),
+            optionIndex === 0,
+            optionIndex,
+          ],
+        );
+      }
+      if (answered) {
+        await client.query(
+          'INSERT INTO "AttemptAnswer" (id, "attemptId", "attemptQuestionId", "selectedOptionIds", "savedAt", "clientSeq") VALUES ($1,$2,$3,$4,$5,$6)',
+          [
+            `e2e_ans_${id}_${questionIndex}`,
+            attemptId,
+            attemptQuestionId,
+            [question.optionIds[0]!],
+            timestamp,
+            questionIndex + 1,
+          ],
+        );
+      }
+    }
+  }
+
+  return {
+    studentUsername,
+    examId,
+    examTitle,
+    attemptId,
+    questionIds,
+    optionIdsByQuestion,
+    attemptOptionIdsByQuestion,
+    attemptQuestionIds,
+    cleanup: async () => {
+      await client.query('DELETE FROM "Attempt" WHERE "examId" = $1', [examId]);
+      await client.query('DELETE FROM "Exam" WHERE id = $1', [examId]);
+      await client.query('DELETE FROM "Question" WHERE id = ANY($1)', [questionIds]);
+      await client.query('DELETE FROM "User" WHERE id = ANY($1)', [[teacherId, studentId]]);
+    },
+  };
+}

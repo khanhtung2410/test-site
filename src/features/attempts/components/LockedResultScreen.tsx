@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { pageTitle, primaryButton, secondaryButton } from '@/features/shared/components/ui';
+import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
 import { formatSubmittedAt } from '@/features/shared/lib/format';
 import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
@@ -54,7 +54,7 @@ export function LockedResultScreen({
                 Trạng thái
               </th>
               <td className={`${cellValue} text-[var(--color-warning)]`}>
-                {getAttemptStatusConfig(attemptStatus.SUBMITTED).label} · Điểm đã có
+                {getAttemptStatusConfig(attemptStatus[result.status]).label} · Điểm đã có
               </td>
             </tr>
             <tr>
@@ -67,13 +67,6 @@ export function LockedResultScreen({
         </table>
       </div>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <button
-          type="button"
-          disabled
-          className={`${secondaryButton} disabled:cursor-not-allowed disabled:opacity-60`}
-        >
-          Xem lại bài làm
-        </button>
         <Link href="/exams" className={primaryButton}>
           Về danh sách đề
         </Link>

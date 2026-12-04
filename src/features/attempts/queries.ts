@@ -1,8 +1,13 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
+import type { Attempt, AttemptQuestion, Result, StudentExam } from '@/features/shared/domain/types';
 import { getPrisma } from '@/features/shared/db';
-import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
+import {
+  ATTEMPT_TRANSACTION_OPTIONS,
+  finalizeAttempt,
+  runSerializable,
+} from '@/features/attempts/lib/attempt-service';
 import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
 
 async function expireElapsedAttempts(studentId: string, now: Date) {
@@ -11,14 +16,16 @@ async function expireElapsedAttempts(studentId: string, now: Date) {
     select: { id: true },
   });
   if (!expired.length) return;
-  await getPrisma().$transaction(async (transaction) => {
-    for (const attempt of expired) {
-      await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-    }
-  });
+  await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
+      for (const attempt of expired) {
+        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+      }
+    }, ATTEMPT_TRANSACTION_OPTIONS),
+  );
 }
 
-export async function listStudentExams() {
+export async function listStudentExams(): Promise<StudentExam[]> {
   const session = await requireRole('STUDENT');
   const now = new Date();
   await expireElapsedAttempts(session.id, now);
@@ -56,6 +63,8 @@ export async function listStudentExams() {
           : now < exam.closesAt
             ? ('open' as const)
             : ('closed' as const),
+      windowClosesAt: exam.closesAt.toISOString(),
+      serverNow: now.toISOString(),
       allowReview: exam.allowReview,
     };
   });
@@ -79,7 +88,9 @@ export async function listStudentResults() {
   }));
 }
 
-export async function getStudentAttempt(attemptId: string) {
+export async function getStudentAttempt(
+  attemptId: string,
+): Promise<{ attempt: Attempt; questions: AttemptQuestion[] }> {
   const session = await requireRole('STUDENT');
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
@@ -94,8 +105,11 @@ export async function getStudentAttempt(attemptId: string) {
   if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
   const now = new Date();
   if (attempt.expiresAt <= now) {
-    await getPrisma().$transaction((transaction) =>
-      finalizeAttempt(transaction, attempt.id, 'EXPIRED', now),
+    await runSerializable(() =>
+      getPrisma().$transaction(
+        (transaction) => finalizeAttempt(transaction, attempt.id, 'EXPIRED', now),
+        ATTEMPT_TRANSACTION_OPTIONS,
+      ),
     );
     redirect(`/attempts/${attempt.id}/result`);
   }
@@ -115,6 +129,7 @@ export async function getStudentAttempt(attemptId: string) {
       expiresAt: attempt.expiresAt.toISOString(),
       serverNow: now.toISOString(),
       currentQuestionIndex: 0,
+      lastClientSeq: attempt.answers.reduce((max, answer) => Math.max(max, answer.clientSeq), 0),
       answers,
       savedAt,
     },
@@ -131,7 +146,7 @@ export async function getStudentAttempt(attemptId: string) {
   };
 }
 
-export async function getStudentResult(attemptId: string) {
+export async function getStudentResult(attemptId: string): Promise<Result> {
   const session = await requireRole('STUDENT');
   const now = new Date();
   const expired = await getPrisma().attempt.findFirst({
@@ -144,8 +159,11 @@ export async function getStudentResult(attemptId: string) {
     select: { id: true },
   });
   if (expired) {
-    await getPrisma().$transaction((transaction) =>
-      finalizeAttempt(transaction, expired.id, 'EXPIRED', now),
+    await runSerializable(() =>
+      getPrisma().$transaction(
+        (transaction) => finalizeAttempt(transaction, expired.id, 'EXPIRED', now),
+        ATTEMPT_TRANSACTION_OPTIONS,
+      ),
     );
   }
   const attempt = await getPrisma().attempt.findFirst({
@@ -160,7 +178,8 @@ export async function getStudentResult(attemptId: string) {
   const canReviewAnswers = canReviewAttempt(attempt.allowReview, attempt.exam.closesAt, new Date());
   const breakdown = canReviewAnswers
     ? attempt.questions.map((question) => ({
-        questionId: question.text,
+        questionId: question.id,
+        prompt: question.text,
         chosen: question.options
           .filter((option) => question.answer?.selectedOptionIds.includes(option.id))
           .map((option) => option.text),

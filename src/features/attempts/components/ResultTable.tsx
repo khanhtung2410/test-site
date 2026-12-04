@@ -9,6 +9,8 @@ const wrong =
   'inline-flex items-center gap-1 rounded-full bg-[var(--color-error)] px-2 py-1 text-xs font-medium text-[var(--color-surface)]';
 
 export function ResultTable({ result }: { result: Result }) {
+  const showCorrectAnswers = result.canReviewAnswers;
+
   return (
     <section
       aria-label="Chi tiết kết quả từng câu"
@@ -24,24 +26,40 @@ export function ResultTable({ result }: { result: Result }) {
             <th scope="col" className={head}>
               Đáp án của bạn
             </th>
+            {showCorrectAnswers && (
+              <th scope="col" className={head}>
+                Đáp án đúng
+              </th>
+            )}
             <th scope="col" className={head}>
               Kết quả
             </th>
           </tr>
         </thead>
         <tbody>
-          {result.breakdown.map((row) => (
-            <tr key={row.questionId}>
-              <td className={cell}>{row.questionId}</td>
-              <td className={cell}>{row.chosen.join(', ')}</td>
-              <td className={cell}>
-                <span className={row.correct ? correct : wrong}>
-                  <span aria-hidden="true">{row.correct ? '✓' : '×'}</span>
-                  {row.correct ? 'Đúng' : 'Sai'}
-                </span>
+          {result.breakdown.length === 0 ? (
+            <tr>
+              <td className={cell} colSpan={showCorrectAnswers ? 4 : 3}>
+                Chưa có chi tiết câu hỏi.
               </td>
             </tr>
-          ))}
+          ) : (
+            result.breakdown.map((row) => (
+              <tr key={row.questionId}>
+                <td className={cell}>{row.prompt}</td>
+                <td className={cell}>
+                  {row.chosen.length ? row.chosen.join(', ') : 'Chưa trả lời'}
+                </td>
+                {showCorrectAnswers && <td className={cell}>{row.correctAnswers.join(', ')}</td>}
+                <td className={cell}>
+                  <span className={row.correct ? correct : wrong}>
+                    <span aria-hidden="true">{row.correct ? '✓' : '×'}</span>
+                    {row.correct ? 'Đúng' : 'Sai'}
+                  </span>
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </section>

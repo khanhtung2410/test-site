@@ -6,6 +6,7 @@ export type PendingAnswer = {
   attemptId: string;
   questionId: string;
   optionIds: string[];
+  clientSeq: number;
   savedAt: string;
 };
 
@@ -21,10 +22,23 @@ const databaseName = 'exam-offline-answers';
 const storeName = 'answers';
 const stateStoreName = 'attempt-state';
 const attemptStoreName = 'attempt-cache';
+const databaseVersion = 4;
+
+let lastClientSeq = 0;
+
+/**
+ * Số thứ tự tăng dần theo client cho mỗi lần chọn đáp án.
+ * Server dùng số này để bỏ qua bản ghi cũ đến muộn. `floor` là mốc lớn nhất
+ * server đã nhận để lần tải lại không sinh số nhỏ hơn (K4).
+ */
+export function nextClientSeq(floor = 0): number {
+  lastClientSeq = Math.max(floor, lastClientSeq + 1);
+  return lastClientSeq;
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 3);
+    const request = indexedDB.open(databaseName, databaseVersion);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(storeName)) {
         request.result.createObjectStore(storeName, { keyPath: ['attemptId', 'questionId'] });
@@ -104,6 +118,10 @@ export async function savePendingAnswer(
           [answer.questionId]: answer.optionIds,
         };
         cached.attempt.currentQuestionIndex = currentQuestionIndex;
+        cached.attempt.lastClientSeq = Math.max(
+          cached.attempt.lastClientSeq ?? 0,
+          answer.clientSeq,
+        );
         attemptStore.put(cached);
         transaction.objectStore(storeName).put(answer);
         transaction.objectStore(stateStoreName).put({

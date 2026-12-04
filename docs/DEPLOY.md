@@ -144,7 +144,28 @@ npm run db:seed               # dữ liệu demo local/test
 npm run db:create-admin       # tạo admin đầu tiên cho production
 ```
 
-Các script này chưa có trong `package.json`; sẽ thêm ở giai đoạn 2.
+Các script `db:create`, `db:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:extra`, `db:seed` đã có trong `package.json`. Script `db:create-admin` cho production chưa có.
+
+### 6.3. Sửa dữ liệu cũ trước khi thêm ràng buộc `attempt_state_chk`
+
+Migration `20261203154823_attempt_clock_hard_close` tạo ràng buộc
+`attempt_state_chk` yêu cầu `submittedAt IS NULL OR submittedAt <= expiresAt`
+với mọi dòng `SUBMITTED`/`EXPIRED`. Database có dữ liệu từ trước migration này
+phải được sửa trước, nếu không `prisma migrate deploy` sẽ thất bại.
+
+```bash
+# 1. Dry run: chỉ đếm dòng lỗi, không ghi
+node scripts/repair-attempt-submitted-at.mjs
+
+# 2. Áp dụng: đặt submittedAt = LEAST(submittedAt, expiresAt)
+node scripts/repair-attempt-submitted-at.mjs --apply
+
+# 3. Xác nhận không còn dòng lỗi (found=0) rồi mới migrate
+npm run db:migrate:deploy
+```
+
+Script đọc `DATABASE_URL`, idempotent: chạy lại khi đã sạch trả `found=0`,
+`updated=0`.
 
 ---
 

@@ -56,7 +56,8 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 - `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; cần test thu hồi phiên và sai vai trò.
 - `src/features/questions/actions.ts`, `src/features/exams/actions.ts`, `src/features/attempts/actions.ts`, `src/features/users/actions.ts` — có một số role/ownership guards; cần test gọi trực tiếp actions và kiểm tra quyền sở hữu.
-- `src/features/*/queries.ts` — query kiểm tra vai trò và quyền sở hữu; chưa xác minh mọi route đã dùng query thay mock.
+- `src/features/attempts/actions.ts` và `src/features/attempts/queries.ts` — kiểm tra `requireRole('STUDENT')` và quyền sở hữu lượt; bản ghi của người khác trả 404 giống bản ghi không tồn tại.
+- `src/features/*/queries.ts` — query kiểm tra vai trò và quyền sở hữu; luồng học viên đã dùng query thật, các màn giáo viên/admin vẫn dùng dữ liệu mẫu.
 - Chưa có `assertOwn*` helper hoặc proxy; không được dựa vào proxy làm lớp phân quyền.
 - Ẩn nút trên UI **không** phải phân quyền. Test gọi thẳng Server Action phải chứng minh điều này.
 
