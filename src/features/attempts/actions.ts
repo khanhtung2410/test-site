@@ -9,21 +9,43 @@ import {
   finalizeAttempt,
   startAttempt,
 } from '@/features/attempts/lib/attempt-service';
+import type { AttemptStartErrorCode } from '@/features/attempts/lib/attempt-service';
+import { initialActionState } from '@/features/shared/action-state';
 import type { ActionState } from '@/features/shared/action-state';
 import { getPrisma } from '@/features/shared/db';
+import { toActionState } from '@/features/shared/errors';
 import { answerSchema, getFieldErrors } from '@/features/shared/validation';
 
-export async function startAttemptAction(formData: FormData): Promise<void> {
+const START_FAILURE_MESSAGE: Record<Exclude<AttemptStartErrorCode, 'NOT_FOUND'>, string> = {
+  NOT_OPEN: 'Đề chưa mở, vui lòng quay lại khi đến giờ.',
+  CLOSED: 'Đề đã đóng, không thể bắt đầu làm bài.',
+  NO_ATTEMPTS: 'Bạn đã dùng hết số lượt làm bài của đề này.',
+};
+
+export async function startAttemptAction(
+  _previousState: ActionState = initialActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const session = await requireRole('STUDENT');
   const examId = formData.get('examId');
-  if (typeof examId !== 'string' || !examId) notFound();
+  if (typeof examId !== 'string' || !examId) {
+    return { ...initialActionState, message: 'Thiếu mã đề.' };
+  }
 
   let attemptId: string;
   try {
     const attempt = await startAttempt({ examId, studentId: session.id, now: new Date() });
     attemptId = attempt.id;
   } catch (error) {
-    if (error instanceof AttemptStartError) notFound();
+    if (error instanceof AttemptStartError) {
+      if (error.code === 'NOT_FOUND') notFound();
+      return {
+        ok: false,
+        code: error.code,
+        message: START_FAILURE_MESSAGE[error.code],
+        fieldErrors: {},
+      };
+    }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       (error.code === 'P2002' || error.code === 'P2034')
@@ -32,10 +54,10 @@ export async function startAttemptAction(formData: FormData): Promise<void> {
         where: { examId, studentId: session.id, status: 'IN_PROGRESS' },
         select: { id: true },
       });
-      if (!current) throw error;
+      if (!current) return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
       attemptId = current.id;
     } else {
-      throw error;
+      return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
     }
   }
 

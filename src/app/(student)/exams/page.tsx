@@ -1,16 +1,9 @@
-import { Suspense } from 'react';
-import { requireRole } from '@/features/auth/session';
 import { ExamsClient } from '@/app/(student)/exams/exams-client';
+import { listStudentExams } from '@/features/attempts/queries';
+import { requireRole } from '@/features/auth/session';
 
-type ExamsPageProps = {
-  searchParams: Promise<{ state?: string | string[] }>;
-};
-
-export default async function ExamsPage({ searchParams }: ExamsPageProps) {
+export default async function ExamsPage() {
   const session = await requireRole('STUDENT');
-  return (
-    <Suspense fallback={<p className="p-4 text-sm">Đang tải danh sách đề...</p>}>
-      <ExamsClient session={session} searchParams={searchParams} />
-    </Suspense>
-  );
+  const exams = await listStudentExams();
+  return <ExamsClient session={session} exams={exams} />;
 }

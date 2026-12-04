@@ -25,6 +25,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 
 import { getPrisma } from '@/features/shared/db';
+import { initialActionState } from '@/features/shared/action-state';
 import { startAttemptAction } from './actions';
 
 const prisma = getPrisma();
@@ -33,19 +34,20 @@ const examId = 'exam_' + ctx.suffix;
 const questionId = 'question_' + ctx.suffix;
 
 async function cleanup() {
+  const pattern = examId + '%';
   await prisma.$executeRawUnsafe(
-    'DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" = $1)',
-    examId,
+    'DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
   );
   await prisma.$executeRawUnsafe(
-    'DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" = $1)',
-    examId,
+    'DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
   );
-  await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" = $1', examId);
-  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" = $1', examId);
+  await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
   await prisma.$executeRawUnsafe('DELETE FROM "QuestionOption" WHERE "questionId" = $1', questionId);
   await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id = $1', questionId);
-  await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id = $1', examId);
+  await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id LIKE $1', pattern);
   await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id = ANY($1)', [teacherId, ctx.studentId]);
 }
 
@@ -109,7 +111,9 @@ describe('startAttemptAction hard close (C2)', () => {
     const formData = new FormData();
     formData.set('examId', examId);
 
-    await expect(startAttemptAction(formData)).rejects.toThrow(/NEXT_REDIRECT:\/attempts\//);
+    await expect(startAttemptAction(initialActionState, formData)).rejects.toThrow(
+      /NEXT_REDIRECT:\/attempts\//,
+    );
 
     const exam = await prisma.exam.findUniqueOrThrow({ where: { id: examId } });
     const attempt = await prisma.attempt.findFirstOrThrow({
@@ -117,5 +121,28 @@ describe('startAttemptAction hard close (C2)', () => {
     });
     expect(attempt.expiresAt).toEqual(exam.closesAt);
     expect(attempt.durationSeconds).toBe(3600);
+  });
+
+  it('trả mã CLOSED thay vì 404 khi đề đã đóng', async () => {
+    const closedExamId = examId + '_closed';
+    await prisma.exam.create({
+      data: {
+        id: closedExamId,
+        authorId: teacherId,
+        title: 'Đề đã đóng',
+        durationMinutes: 60,
+        maxAttempts: 2,
+        opensAt: new Date('2026-01-01T00:00:00.000Z'),
+        closesAt: new Date('2026-01-02T00:00:00.000Z'),
+      },
+    });
+
+    const formData = new FormData();
+    formData.set('examId', closedExamId);
+    const state = await startAttemptAction(initialActionState, formData);
+
+    expect(state).toMatchObject({ ok: false, code: 'CLOSED' });
+    expect(state.message).toBe('Đề đã đóng, không thể bắt đầu làm bài.');
+    expect(await prisma.attempt.count({ where: { examId: closedExamId } })).toBe(0);
   });
 });

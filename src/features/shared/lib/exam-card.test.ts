@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attemptsBadge, canStartExam, examActions } from './exam-card';
+import { attemptsBadge, canStartExam, examActions, examWindowNotice } from './exam-card';
 
 const base = {
   status: 'open' as const,
@@ -84,5 +84,31 @@ describe('examActions', () => {
 
   it('labels an upcoming exam', () => {
     expect(attemptsBadge({ ...base, status: 'upcoming' })).toBe('Sắp mở');
+  });
+});
+
+describe('examWindowNotice', () => {
+  const windowBase = {
+    status: 'open' as const,
+    durationMinutes: 45,
+    windowClosesAt: '2026-12-04T09:30:00.000Z',
+    serverNow: '2026-12-04T09:00:00.000Z',
+  };
+
+  it('cảnh báo khi cửa sổ đóng trước khi hết thời gian làm bài', () => {
+    expect(examWindowNotice(windowBase)).toBe(
+      'Đề đóng sau 30 phút, thời gian làm bài ngắn hơn 45 phút.',
+    );
+  });
+
+  it('không cảnh báo khi còn đủ thời gian', () => {
+    expect(
+      examWindowNotice({ ...windowBase, windowClosesAt: '2026-12-04T11:00:00.000Z' }),
+    ).toBeNull();
+  });
+
+  it('không cảnh báo cho đề chưa mở hoặc đã đóng', () => {
+    expect(examWindowNotice({ ...windowBase, status: 'upcoming' })).toBeNull();
+    expect(examWindowNotice({ ...windowBase, status: 'closed' })).toBeNull();
   });
 });

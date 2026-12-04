@@ -1,9 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { primaryButton } from '@/features/shared/components/ui';
-import type { Exam } from '@/features/shared/domain/types';
-import { attemptsBadge as getAttemptsBadge, canStartExam } from '@/features/shared/lib/exam-card';
-import type { ExamCardFacts } from '@/features/shared/lib/exam-card';
+import type { StudentExam } from '@/features/shared/domain/types';
+import {
+  attemptsBadge as getAttemptsBadge,
+  examActions,
+  examWindowNotice,
+} from '@/features/shared/lib/exam-card';
 
 const SCORING_RULE = 'Câu nhiều đáp án: đúng hết mới có điểm, không trừ điểm';
 
@@ -12,25 +16,16 @@ const resultButton =
 
 export function ExamCard({
   exam,
-  hasResult,
-  onStart,
-  onViewResult,
+  action,
+  pending,
 }: {
-  exam: Exam;
-  hasResult: boolean;
-  onStart: () => void;
-  onViewResult: () => void;
+  exam: StudentExam;
+  action: (formData: FormData) => void;
+  pending: boolean;
 }) {
-  const examFacts: ExamCardFacts = {
-    status: exam.status,
-    attemptsUsed: exam.attemptsUsed,
-    maxAttempts: exam.maxAttempts,
-    activeAttemptId: null,
-    latestAttemptId: null,
-    latestAttemptStatus: null,
-  };
-  const canStart = canStartExam(examFacts);
-  const attemptsBadge = getAttemptsBadge(examFacts);
+  const { canStart, resumeHref, resultHref } = examActions(exam);
+  const attemptsBadge = getAttemptsBadge(exam);
+  const windowNotice = examWindowNotice(exam);
 
   return (
     <article className="flex flex-col rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
@@ -41,22 +36,28 @@ export function ExamCard({
       <p className="mt-2 inline-flex w-fit items-center rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-xs font-medium text-[var(--color-primary)]">
         {attemptsBadge}
       </p>
+      {windowNotice && (
+        <p className="mt-2 text-sm font-medium text-[var(--color-warning)]">{windowNotice}</p>
+      )}
       <p className="mt-3 text-xs text-[var(--color-neutral-600)]">{SCORING_RULE}</p>
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {canStart && (
-          <button type="button" onClick={onStart} className={primaryButton}>
-            Làm bài
-          </button>
+        {resumeHref && (
+          <Link href={resumeHref} className={primaryButton}>
+            Làm tiếp
+          </Link>
         )}
-        {(exam.attemptsUsed > 0 || !canStart) && (
-          <button
-            type="button"
-            onClick={onViewResult}
-            disabled={!hasResult}
-            className={resultButton}
-          >
+        {canStart && (
+          <form action={action}>
+            <input type="hidden" name="examId" value={exam.id} />
+            <button type="submit" disabled={pending} className={primaryButton}>
+              {pending ? 'Đang mở...' : 'Làm bài'}
+            </button>
+          </form>
+        )}
+        {resultHref && (
+          <Link href={resultHref} className={resultButton}>
             Xem kết quả
-          </button>
+          </Link>
         )}
       </div>
     </article>

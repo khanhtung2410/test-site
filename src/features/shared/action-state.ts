@@ -3,6 +3,7 @@ export type ActionState = {
   message: string;
   fieldErrors: Record<string, string[]>;
   terminal?: boolean;
+  code?: 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS';
 };
 
 export const initialActionState: ActionState = {
