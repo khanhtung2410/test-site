@@ -5,8 +5,10 @@ import { notFound, redirect } from 'next/navigation';
 import { Prisma } from '@/generated/prisma/client';
 import { requireRole } from '@/features/auth/session';
 import {
+  ATTEMPT_SERIALIZABLE_OPTIONS,
   AttemptStartError,
   finalizeAttempt,
+  runSerializable,
   saveAnswer,
   startAttempt,
 } from '@/features/attempts/lib/attempt-service';
@@ -98,8 +100,8 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
 
 export async function submitAttemptAction(attemptId: string): Promise<ActionState> {
   const session = await requireRole('STUDENT');
-  const status = await getPrisma().$transaction(
-    async (transaction) => {
+  const status = await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
       const now = new Date();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId: session.id },
@@ -108,8 +110,7 @@ export async function submitAttemptAction(attemptId: string): Promise<ActionStat
       if (!attempt) notFound();
       if (attempt.status !== 'IN_PROGRESS') return attempt.status;
       return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
   if (!status) notFound();
   revalidatePath(`/attempts/${attemptId}/result`);

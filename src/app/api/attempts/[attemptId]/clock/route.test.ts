@@ -11,7 +11,9 @@ vi.mock('@/features/shared/db', () => ({
 
 import { GET } from './route';
 
-const ctx = { params: Promise.resolve({ attemptId: 'a1' }) } as RouteContext<'/api/attempts/[attemptId]/clock'>;
+const ctx = {
+  params: Promise.resolve({ attemptId: 'a1' }),
+} as RouteContext<'/api/attempts/[attemptId]/clock'>;
 
 beforeEach(() => {
   getSession.mockReset();

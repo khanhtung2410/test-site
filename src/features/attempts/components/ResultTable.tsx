@@ -47,7 +47,9 @@ export function ResultTable({ result }: { result: Result }) {
             result.breakdown.map((row) => (
               <tr key={row.questionId}>
                 <td className={cell}>{row.prompt}</td>
-                <td className={cell}>{row.chosen.length ? row.chosen.join(', ') : 'Chưa trả lời'}</td>
+                <td className={cell}>
+                  {row.chosen.length ? row.chosen.join(', ') : 'Chưa trả lời'}
+                </td>
                 {showCorrectAnswers && <td className={cell}>{row.correctAnswers.join(', ')}</td>}
                 <td className={cell}>
                   <span className={row.correct ? correct : wrong}>

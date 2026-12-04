@@ -45,10 +45,16 @@ async function cleanup() {
   );
   await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
   await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
-  await prisma.$executeRawUnsafe('DELETE FROM "QuestionOption" WHERE "questionId" = $1', questionId);
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "QuestionOption" WHERE "questionId" = $1',
+    questionId,
+  );
   await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id = $1', questionId);
   await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id LIKE $1', pattern);
-  await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id = ANY($1)', [teacherId, ctx.studentId]);
+  await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id = ANY($1)', [
+    teacherId,
+    ctx.studentId,
+  ]);
 }
 
 describe('startAttemptAction hard close (C2)', () => {

@@ -28,6 +28,8 @@ export interface Attempt {
   expiresAt: string;
   serverNow: string;
   currentQuestionIndex: number;
+  /** Số thứ tự lớn nhất máy chủ đã nhận cho bài làm này, dùng làm mốc cho clientSeq. */
+  lastClientSeq: number;
   answers: Record<string, string[]>;
   savedAt: Record<string, string>;
 }

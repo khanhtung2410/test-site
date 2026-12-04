@@ -41,6 +41,7 @@ describe('DTO của học viên giữ nguyên tên field', () => {
       expiresAt: string;
       serverNow: string;
       currentQuestionIndex: number;
+      lastClientSeq: number;
       answers: Record<string, string[]>;
       savedAt: Record<string, string>;
     }>();

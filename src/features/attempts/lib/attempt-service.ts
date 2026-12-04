@@ -23,6 +23,48 @@ type AttemptWithSnapshot = Prisma.AttemptGetPayload<{
   include: { questions: { include: { options: true } } };
 }>;
 
+const SERIALIZABLE_ATTEMPTS = 5;
+const SERIALIZABLE_BACKOFF_MS = 20;
+
+/**
+ * Giao dịch của luồng làm bài rất ngắn, nhưng máy CI chạy nhiều worker có thể giữ
+ * kết nối hoặc hàng khóa lâu hơn hạn mặc định 5 giây của Prisma. Nới hạn để một
+ * lần chốt lượt không biến thành lỗi P2028; quyền quyết định trạng thái vẫn ở server.
+ */
+export const ATTEMPT_TRANSACTION_OPTIONS = {
+  timeout: 20_000,
+  maxWait: 10_000,
+} as const;
+
+export const ATTEMPT_SERIALIZABLE_OPTIONS = {
+  ...ATTEMPT_TRANSACTION_OPTIONS,
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+} as const;
+
+function isRetryableConflict(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034';
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * PostgreSQL hủy giao dịch Serializable bằng P2034 khi có ghi đồng thời.
+ * Thử lại toàn bộ giao dịch với backoff để thao tác của học viên không bị mất (K4).
+ */
+export async function runSerializable<T>(operation: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isRetryableConflict(error) || attempt >= SERIALIZABLE_ATTEMPTS) throw error;
+      const backoff = SERIALIZABLE_BACKOFF_MS * 2 ** (attempt - 1) * (1 + Math.random());
+      await wait(backoff);
+    }
+  }
+}
+
 async function findAttemptWithSnapshot(
   transaction: Prisma.TransactionClient,
   attemptId: string,
@@ -45,8 +87,8 @@ export async function startAttempt({
   now: Date;
 }) {
   const time = now;
-  return await getPrisma().$transaction(
-    async (transaction) => {
+  return await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
       const exam = await transaction.exam.findUnique({
         where: { id: examId },
         include: {
@@ -129,8 +171,7 @@ export async function startAttempt({
       });
 
       return attempt as AttemptWithSnapshot;
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
 }
 
@@ -141,14 +182,16 @@ export async function expireDueAttemptsForStudent(studentId: string, now: Date) 
   });
   if (!due.length) return 0;
 
-  return await getPrisma().$transaction(async (transaction) => {
-    let expired = 0;
-    for (const attempt of due) {
-      const status = await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-      if (status === 'EXPIRED') expired += 1;
-    }
-    return expired;
-  });
+  return await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
+      let expired = 0;
+      for (const attempt of due) {
+        const status = await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+        if (status === 'EXPIRED') expired += 1;
+      }
+      return expired;
+    }, ATTEMPT_TRANSACTION_OPTIONS),
+  );
 }
 
 export type SaveAnswerResult = 'saved' | 'stale' | 'terminal' | 'invalid' | 'not-found';
@@ -168,8 +211,8 @@ export async function saveAnswer({
   clientSeq: number;
   now: Date;
 }): Promise<SaveAnswerResult> {
-  return await getPrisma().$transaction(
-    async (transaction) => {
+  return await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId },
         select: { id: true, status: true, expiresAt: true },
@@ -219,8 +262,7 @@ export async function saveAnswer({
         update: { selectedOptionIds: optionIds, savedAt: now, clientSeq },
       });
       return 'saved';
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
 }
 

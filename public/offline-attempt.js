@@ -1,14 +1,21 @@
 (() => {
   const databaseName = 'exam-offline-answers';
+  const databaseVersion = 4;
   const attemptId = decodeURIComponent(location.pathname.split('/')[2] || '');
   const root = document.getElementById('attempt');
   let attempt;
   let questionIndex = 0;
   let answers = {};
+  let lastClientSeq = 0;
+
+  function nextClientSeq(floor) {
+    lastClientSeq = Math.max(Number(floor) || 0, lastClientSeq + 1);
+    return lastClientSeq;
+  }
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(databaseName, 3);
+      const request = indexedDB.open(databaseName, databaseVersion);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('Không đọc được dữ liệu trên thiết bị.'));
     });
@@ -39,7 +46,7 @@
     });
   }
 
-  function persistAnswer(questionId, optionIds) {
+  function persistAnswer(questionId, optionIds, clientSeq) {
     return openDatabase().then((database) => new Promise((resolve, reject) => {
       const transaction = database.transaction(['answers', 'attempt-cache', 'attempt-state'], 'readwrite');
       const snapshotStore = transaction.objectStore('attempt-cache');
@@ -49,12 +56,14 @@
         if (snapshot) {
           snapshot.attempt.answers[questionId] = optionIds;
           snapshot.attempt.currentQuestionIndex = questionIndex;
+          snapshot.attempt.lastClientSeq = clientSeq;
           snapshotStore.put(snapshot);
         }
         transaction.objectStore('answers').put({
           attemptId,
           questionId,
           optionIds,
+          clientSeq,
           savedAt: new Date().toISOString(),
         });
         transaction.objectStore('attempt-state').put({ attemptId, currentQuestionIndex: questionIndex });
@@ -108,7 +117,7 @@
             ? [...(answers[question.id] || []), option.id]
             : (answers[question.id] || []).filter((id) => id !== option.id);
         answers[question.id] = next;
-        void persistAnswer(question.id, next).then(() => {
+        void persistAnswer(question.id, next, nextClientSeq(attempt.snapshot.attempt.lastClientSeq)).then(() => {
           document.querySelector('[role="alert"]')?.remove();
           const state = document.getElementById('offline-save-state');
           if (state) state.textContent = 'Đã giữ lựa chọn trên thiết bị; máy chủ chưa xác nhận.';

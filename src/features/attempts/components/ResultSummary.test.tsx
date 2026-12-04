@@ -34,7 +34,11 @@ describe('ResultSummary', () => {
   });
 
   it('hiển thị dấu gạch khi chưa được xem đáp án', () => {
-    render(<ResultSummary result={makeResult({ canReviewAnswers: false, correctCount: null, wrongCount: null })} />);
+    render(
+      <ResultSummary
+        result={makeResult({ canReviewAnswers: false, correctCount: null, wrongCount: null })}
+      />,
+    );
 
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });

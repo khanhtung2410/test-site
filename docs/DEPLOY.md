@@ -144,7 +144,7 @@ npm run db:seed               # dữ liệu demo local/test
 npm run db:create-admin       # tạo admin đầu tiên cho production
 ```
 
-Các script này chưa có trong `package.json`; sẽ thêm ở giai đoạn 2.
+Các script `db:create`, `db:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:extra`, `db:seed` đã có trong `package.json`. Script `db:create-admin` cho production chưa có.
 
 ### 6.3. Sửa dữ liệu cũ trước khi thêm ràng buộc `attempt_state_chk`
 

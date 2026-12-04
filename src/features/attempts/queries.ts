@@ -1,14 +1,13 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
-import type {
-  Attempt,
-  AttemptQuestion,
-  Result,
-  StudentExam,
-} from '@/features/shared/domain/types';
+import type { Attempt, AttemptQuestion, Result, StudentExam } from '@/features/shared/domain/types';
 import { getPrisma } from '@/features/shared/db';
-import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
+import {
+  ATTEMPT_TRANSACTION_OPTIONS,
+  finalizeAttempt,
+  runSerializable,
+} from '@/features/attempts/lib/attempt-service';
 import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
 
 async function expireElapsedAttempts(studentId: string, now: Date) {
@@ -17,11 +16,13 @@ async function expireElapsedAttempts(studentId: string, now: Date) {
     select: { id: true },
   });
   if (!expired.length) return;
-  await getPrisma().$transaction(async (transaction) => {
-    for (const attempt of expired) {
-      await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-    }
-  });
+  await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
+      for (const attempt of expired) {
+        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+      }
+    }, ATTEMPT_TRANSACTION_OPTIONS),
+  );
 }
 
 export async function listStudentExams(): Promise<StudentExam[]> {
@@ -104,8 +105,11 @@ export async function getStudentAttempt(
   if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
   const now = new Date();
   if (attempt.expiresAt <= now) {
-    await getPrisma().$transaction((transaction) =>
-      finalizeAttempt(transaction, attempt.id, 'EXPIRED', now),
+    await runSerializable(() =>
+      getPrisma().$transaction(
+        (transaction) => finalizeAttempt(transaction, attempt.id, 'EXPIRED', now),
+        ATTEMPT_TRANSACTION_OPTIONS,
+      ),
     );
     redirect(`/attempts/${attempt.id}/result`);
   }
@@ -125,6 +129,7 @@ export async function getStudentAttempt(
       expiresAt: attempt.expiresAt.toISOString(),
       serverNow: now.toISOString(),
       currentQuestionIndex: 0,
+      lastClientSeq: attempt.answers.reduce((max, answer) => Math.max(max, answer.clientSeq), 0),
       answers,
       savedAt,
     },
@@ -154,8 +159,11 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
     select: { id: true },
   });
   if (expired) {
-    await getPrisma().$transaction((transaction) =>
-      finalizeAttempt(transaction, expired.id, 'EXPIRED', now),
+    await runSerializable(() =>
+      getPrisma().$transaction(
+        (transaction) => finalizeAttempt(transaction, expired.id, 'EXPIRED', now),
+        ATTEMPT_TRANSACTION_OPTIONS,
+      ),
     );
   }
   const attempt = await getPrisma().attempt.findFirst({

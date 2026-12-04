@@ -1,3 +1,46 @@
+## 2026-12-04 - Triển khai luồng học viên thật theo spec
+
+### Prompt nguyên văn đã dùng
+
+> read newest doc created and continue
+
+> delete pr_body.md in the next pr
+
+> update all docs, you can deleted outdate review, plans
+
+### Kiểm tra tự chứng minh
+
+- Đọc spec `docs/superpowers/specs/2026-12-03-student-flow-real-states-design.md` và plan `docs/superpowers/plans/2026-12-04-student-flow-real-states.md`; thực thi từng task, chạy test đỏ trước cho K2–K7 rồi mới sửa implementation.
+- Chạy integration test trên PostgreSQL thật `exam_test`; E2E trên `exam_e2e` với production build (`npm run build` trước mỗi lần chạy).
+- Tìm và sửa lỗi tràn `INT4` của `clientSeq` bằng log PostgreSQL `P2020`; thêm `readSavedOptions()` để E2E kiểm tra `AttemptAnswer` thật trong DB, không chỉ UI.
+- Chạy lặp E2E offline nhiều lần; log cho thấy `P2034 TransactionWriteConflict` từ `attemptAnswer.upsert`, sửa bằng `runSerializable` 5 lần có backoff + chỉ một lần đẩy hàng đợi tại một thời điểm.
+- Rà lại toàn bộ tài liệu: `SPEC.md`, `REQUIREMENTS.md`, `ERD.md`, `ARCHITECTURE.md`, `HANDOVER.md`, `HUONG_DAN_VAN_HANH.md`, `MOCKUPS.md`, `DEPLOY.md`, `README.md`.
+- Xóa `PR_BODY.md` và ba plan đã hoàn tất theo yêu cầu; giữ `docs/reviews/` làm lịch sử review.
+- Output clean-state đầy đủ: xem `docs/reviews/2026-12-04-executing-plans.md` mục `Output kiểm chứng`.
+
+### AI sai ở đâu
+
+- Dùng `Date.now()` làm `clientSeq`, làm mọi lần lưu thất bại vì `AttemptAnswer.clientSeq` là `INT4`. Chỉ phát hiện khi đọc log E2E `P2020 ValueOutOfRange`; đã đổi sang bộ đếm logic có mốc server.
+- Ban đầu không merge hàng đợi IndexedDB vào lựa chọn hiển thị khi boot, nên tải lại trang lúc online vẫn mất đáp án đang chờ. Test K4 đỏ mới lộ ra.
+- Test offline ban đầu bấm nút "Kết nối lại" trong khi trang offline tự `location.reload()` theo sự kiện `online`; gây flake. Đã bỏ bấm nút và thêm kiểm tra DB.
+- `runSerializable` ban đầu chỉ thử 3 lần, không đủ khi boot và sự kiện `online` cùng đẩy hàng đợi; phải tăng lên 5 lần có backoff và serialize ở client.
+- Suýt chỉ kiểm tra UI cho K4; đã thêm `readSavedOptions()` để chứng minh đáp án nằm trong PostgreSQL.
+- Một test navigator giả định câu đang làm đã có nhãn "đã trả lời"; nhãn thật là "đang làm". Đã sửa test theo hành vi đúng.
+- Gộp test K2–K7 vào cùng commit với implementation ở `2e7fc9a`, `b676d29`, `5d87a23`, trái với yêu cầu có commit đỏ riêng của `AGENTS.md`. Test đã chạy đỏ trước khi sửa nhưng lịch sử commit không thể hiện; đã ghi vào phần giới hạn của review file.
+
+### Findings được nhận và từ chối
+
+- **Accepted:** toàn bộ finding 1–10 trong `docs/reviews/2026-12-04-executing-plans.md`, sửa trong nhánh `review/gaps-and-missing-states`.
+- **Rejected:** nối dữ liệu thật cho giáo viên/admin — ngoài phạm vi spec này; E2E hai tab và ca đẩy hàng đợi sau `expiresAt` — ghi ở `HANDOVER.md` mục 3.2; a11y/axe/Lighthouse — giai đoạn 5.
+
+### Giới hạn
+
+- Bằng chứng xanh là chạy local trên Windows; chưa có CI xanh cho nhánh này.
+- Trang giáo viên/admin vẫn dùng dữ liệu mẫu.
+- Chưa chạy axe/Lighthouse; chưa có E2E hai tab nộp đồng thời.
+
+---
+
 ## 2026-12-03 - Review toan bo codebase va lap ke hoach phan con thieu
 
 ### Prompt nguyên văn đã dùng

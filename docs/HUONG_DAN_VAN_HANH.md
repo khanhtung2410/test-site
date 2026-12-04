@@ -97,7 +97,7 @@ Lưu ý:
 
 Lưu ý:
 
-- Học viên chỉ bắt đầu được trong khung giờ mở/đóng. Đã bắt đầu trước giờ đóng thì vẫn có đủ thời lượng.
+- Học viên chỉ bắt đầu được trong khung giờ mở/đóng. Lượt bắt đầu sát giờ đóng chỉ chạy tới giờ đóng đề (`expiresAt` bị chặn bởi `closesAt`); danh sách đề cảnh báo trước khi bấm làm bài.
 - Sửa đề không làm đổi các lượt đã bắt đầu.
 - Không có xóa đề trong MVP; muốn đóng thì đặt giờ đóng đã qua.
 
@@ -125,16 +125,16 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 
 ### 4.2. Khi mất mạng
 
-- Giao diện hiện **Mất mạng — câu X chưa lưu**.
-- Đáp án đã chọn được giữ tạm trong IndexedDB theo `attemptId`, cùng vị trí câu hiện tại (`currentQuestionIndex`) (D-21).
-- Khi có mạng lại, hệ thống tự gửi hàng đợi; nếu tải lại trang khi vẫn offline, đáp án và câu đang xem được khôi phục từ IndexedDB.
+- Giao diện hiện **Không có kết nối. Câu trả lời đang chờ được lưu.** kèm nút **Thử lại** và dòng nhắc: đáp án chưa đồng bộ sẽ không được tính nếu máy chủ nhận sau hạn.
+- Đáp án đã chọn được giữ trong IndexedDB theo `attemptId`, gồm lựa chọn, `clientSeq` và vị trí câu hiện tại (`currentQuestionIndex`) (D-21).
+- Khi có mạng lại, hệ thống tự đẩy hàng đợi; nếu tải lại trang khi vẫn offline, đáp án và câu đang xem được khôi phục từ IndexedDB. Nếu một lần đẩy bị lỗi mạng thoáng qua, bấm **Thử lại** để gửi lại; hàng đợi vẫn còn cho tới khi máy chủ xác nhận.
 - Không xóa dữ liệu site trong trình duyệt khi đang có cảnh báo chưa lưu.
 
 ### 4.3. Khi hết giờ
 
 - Đồng hồ do server quyết định; đổi giờ máy không kéo dài thời gian.
 - Hết giờ, bài tự chuyển **Quá hạn** và chỉ chấm các đáp án đã lưu trước hạn.
-- Đáp án gửi sau hạn bị từ chối.
+- Đáp án gửi sau hạn bị từ chối. Nếu còn câu trong hàng đợi offline khi hết giờ, hệ thống báo **N câu chưa lưu trước khi hết giờ không được tính.**
 
 ### 4.4. Xem điểm
 

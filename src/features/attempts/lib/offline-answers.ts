@@ -28,10 +28,11 @@ let lastClientSeq = 0;
 
 /**
  * Số thứ tự tăng dần theo client cho mỗi lần chọn đáp án.
- * Server dùng số này để bỏ qua bản ghi cũ đến muộn.
+ * Server dùng số này để bỏ qua bản ghi cũ đến muộn. `floor` là mốc lớn nhất
+ * server đã nhận để lần tải lại không sinh số nhỏ hơn (K4).
  */
-export function nextClientSeq(): number {
-  lastClientSeq = Math.max(Date.now(), lastClientSeq + 1);
+export function nextClientSeq(floor = 0): number {
+  lastClientSeq = Math.max(floor, lastClientSeq + 1);
   return lastClientSeq;
 }
 
@@ -117,6 +118,10 @@ export async function savePendingAnswer(
           [answer.questionId]: answer.optionIds,
         };
         cached.attempt.currentQuestionIndex = currentQuestionIndex;
+        cached.attempt.lastClientSeq = Math.max(
+          cached.attempt.lastClientSeq ?? 0,
+          answer.clientSeq,
+        );
         attemptStore.put(cached);
         transaction.objectStore(storeName).put(answer);
         transaction.objectStore(stateStoreName).put({

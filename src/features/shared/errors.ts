@@ -16,14 +16,14 @@ export function toActionState(error: unknown, fallback: { message: string }): Ac
     if (error.code === 'P2002') {
       return {
         ok: false,
-        message: 'Ten dang nhap da duoc su dung.',
-        fieldErrors: { username: ['Ten dang nhap da duoc su dung.'] },
+        message: 'Tên đăng nhập đã được sử dụng.',
+        fieldErrors: { username: ['Tên đăng nhập đã được sử dụng.'] },
       };
     }
     if (error.code === 'P2034') {
       return {
         ok: false,
-        message: 'Loi dong thoi, vui long thu lai.',
+        message: 'Lỗi đồng thời, vui lòng thử lại.',
         fieldErrors: {},
       };
     }

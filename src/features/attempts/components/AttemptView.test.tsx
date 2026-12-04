@@ -6,6 +6,11 @@ import type { ActionState } from '@/features/shared/action-state';
 
 const saveAnswerAction = vi.fn<(input: unknown) => Promise<ActionState>>();
 const submitAttemptAction = vi.fn<(attemptId: string) => Promise<ActionState>>();
+const queuedAnswers = vi.hoisted(() => ({
+  getQueuedAnswers: vi.fn(
+    async () => [] as import('@/features/attempts/lib/offline-answers').PendingAnswer[],
+  ),
+}));
 
 vi.mock('@/features/attempts/actions', () => ({
   saveAnswerAction: (input: unknown) => saveAnswerAction(input),
@@ -16,7 +21,7 @@ vi.mock('@/features/attempts/lib/offline-answers', () => ({
   cacheAttempt: vi.fn(async () => undefined),
   savePendingAnswer: vi.fn(async () => undefined),
   cacheAnswer: vi.fn(async () => undefined),
-  getQueuedAnswers: vi.fn(async () => []),
+  getQueuedAnswers: queuedAnswers.getQueuedAnswers,
   removeQueuedAnswer: vi.fn(async () => undefined),
   clearAttemptQueue: vi.fn(async () => undefined),
   getCurrentQuestionIndex: vi.fn(async () => null),
@@ -42,6 +47,7 @@ const attempt: Attempt = {
   expiresAt: '2099-01-01T00:30:00.000Z',
   serverNow: '2099-01-01T00:00:00.000Z',
   currentQuestionIndex: 0,
+  lastClientSeq: 0,
   answers: {},
   savedAt: {},
 };
@@ -81,6 +87,8 @@ function deferred() {
 beforeEach(() => {
   saveAnswerAction.mockReset();
   submitAttemptAction.mockReset();
+  queuedAnswers.getQueuedAnswers.mockReset();
+  queuedAnswers.getQueuedAnswers.mockResolvedValue([]);
   router.refresh.mockReset();
   router.push.mockReset();
   router.replace.mockReset();
@@ -141,5 +149,43 @@ describe('AttemptView', () => {
 
     await waitFor(() => expect(submitAttemptAction).toHaveBeenCalledWith('a1'));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+  });
+
+  it('chuyển sang trang kết quả khi đồng hồ server báo đã quá hạn', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        serverNow: '2099-01-01T00:31:00.000Z',
+        expiresAt: '2099-01-01T00:30:00.000Z',
+        status: 'IN_PROGRESS',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} />);
+
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+      expect(router.replace).toHaveBeenCalledTimes(1);
+      expect(router.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('hiển thị lựa chọn đang chờ trong hàng đợi sau khi tải lại trang', async () => {
+    queuedAnswers.getQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o2'],
+        clientSeq: 3,
+        savedAt: '2099-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    await waitFor(() => expect(screen.getByLabelText('Đáp án B')).toBeChecked());
+    expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
   });
 });

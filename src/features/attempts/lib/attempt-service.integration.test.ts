@@ -3,7 +3,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { getPrisma } from '@/features/shared/db';
-import { startAttempt, expireDueAttemptsForStudent, finalizeAttempt, saveAnswer } from './attempt-service';
+import {
+  startAttempt,
+  expireDueAttemptsForStudent,
+  finalizeAttempt,
+  saveAnswer,
+} from './attempt-service';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
