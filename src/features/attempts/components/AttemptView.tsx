@@ -50,6 +50,7 @@ export function AttemptView({ attempt, questions }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [serverNow, setServerNow] = useState(attempt.serverNow);
 
   const indexRef = useRef(index);
   const flushRef = useRef<() => void>(() => {});
@@ -75,27 +76,38 @@ export function AttemptView({ attempt, questions }: Props) {
         return;
       }
       queued.sort((left, right) => left.clientSeq - right.clientSeq);
-      for (const item of queued) {
+      for (let position = 0; position < queued.length; position += 1) {
+        const item = queued[position];
         try {
-          const state = await saveAnswerAction({
-            attemptId: attempt.id,
-            questionId: item.questionId,
-            optionIds: item.optionIds,
-            clientSeq: item.clientSeq,
+          const response = await fetch(`/api/attempts/${attempt.id}/answers`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              questionId: item.questionId,
+              optionIds: item.optionIds,
+              clientSeq: item.clientSeq,
+            }),
           });
-          if (state.ok) {
+          if (response.status === 404) return;
+          const body = (await response.json()) as { status?: string };
+          if (body.status === 'accepted' || body.status === 'stale') {
             await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
             if (!cancelled) {
               setSavedByQuestion((current) => ({ ...current, [item.questionId]: true }));
             }
             continue;
           }
-          if (state.terminal) {
+          if (body.status === 'terminal') {
             await clearAttemptQueue(attempt.id).catch(() => undefined);
-            if (!cancelled) setTerminalMessage(state.message || 'Bài làm đã kết thúc.');
+            if (!cancelled) {
+              const unsaved = queued.length - position;
+              setTerminalMessage(
+                `${unsaved} câu chưa lưu trước khi hết giờ không được tính.`,
+              );
+            }
             return;
           }
-          if (!cancelled) setErrorMessage(state.message);
+          if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
           return;
         } catch {
           if (!cancelled) setOffline(true);
@@ -131,6 +143,49 @@ export function AttemptView({ attempt, questions }: Props) {
   useEffect(() => {
     void saveCurrentQuestionIndex(attempt.id, index).catch(() => undefined);
   }, [attempt.id, index]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function resyncClock() {
+      try {
+        const response = await fetch(`/api/attempts/${attempt.id}/clock`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          serverNow?: string;
+          expiresAt?: string;
+          status?: string;
+        };
+        if (cancelled || !data.serverNow || !data.expiresAt) return;
+        setServerNow(data.serverNow);
+        if (
+          data.status !== 'IN_PROGRESS' ||
+          Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
+        ) {
+          router.refresh();
+        }
+      } catch {
+        // Mất mạng: giữ đồng hồ hiển thị hiện tại, không quyết định gì ở client.
+      }
+    }
+
+    void resyncClock();
+    const tick = window.setInterval(() => void resyncClock(), 30_000);
+    const onFocus = () => void resyncClock();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void resyncClock();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(tick);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [attempt.id, router]);
 
   function toggleFlag() {
     setFlagged((current) =>
@@ -223,6 +278,7 @@ export function AttemptView({ attempt, questions }: Props) {
         examTitle={attempt.examTitle}
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
+        serverNow={serverNow}
         onToggleNav={() => setNavOpen(true)}
         onSubmit={() => setSubmitOpen(true)}
         onTimeUp={() => router.refresh()}
@@ -302,8 +358,9 @@ export function AttemptView({ attempt, questions }: Props) {
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Timer
+                key={serverNow}
                 expiresAt={attempt.expiresAt}
-                serverNow={attempt.serverNow}
+                serverNow={serverNow}
                 onExpire={() => router.refresh()}
               />
             </div>

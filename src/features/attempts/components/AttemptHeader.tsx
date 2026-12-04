@@ -10,6 +10,7 @@ export function AttemptHeader({
   examTitle,
   label,
   saved,
+  serverNow,
   timerState,
   onToggleNav,
   onSubmit,
@@ -19,6 +20,7 @@ export function AttemptHeader({
   examTitle: string;
   label: string;
   saved: boolean;
+  serverNow: string;
   timerState?: string;
   onToggleNav: () => void;
   onSubmit: () => void;
@@ -62,9 +64,9 @@ export function AttemptHeader({
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pb-3 text-sm">
         <span className="font-medium">{label}</span>
         <Timer
-          key={timerState ?? 'default'}
+          key={serverNow}
           expiresAt={attempt.expiresAt}
-          serverNow={attempt.serverNow}
+          serverNow={serverNow}
           state={timerState}
           onNear={() => void onToggleNav}
           onExpire={onTimeUp}

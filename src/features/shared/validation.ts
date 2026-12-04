@@ -136,6 +136,22 @@ export const answerSchema = z
     }
   });
 
+export const answerInputSchema = z
+  .object({
+    questionId: z.string().min(1),
+    optionIds: z.array(z.string().min(1)).max(6),
+    clientSeq: z.coerce.number().int().min(0).default(0),
+  })
+  .superRefine((value, context) => {
+    if (new Set(value.optionIds).size !== value.optionIds.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['optionIds'],
+        message: 'Đáp án không được chọn trùng.',
+      });
+    }
+  });
+
 export function getFieldErrors(error: z.ZodError): Record<string, string[]> {
   const fieldErrors: Record<string, string[]> = {};
   for (const issue of error.issues) {
