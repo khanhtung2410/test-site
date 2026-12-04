@@ -1,3 +1,38 @@
+## 2026-12-03 - Review toan bo codebase va lap ke hoach phan con thieu
+
+### Prompt nguyên văn đã dùng
+
+> use superpower to review all codebase, create what missing (ex: create api, page empty state, page error state,...)
+
+### Kiểm tra tự chứng minh
+
+- Load skill `requesting-code-review` và `brainstorming` bằng id.
+- Dispatch subagent `general` theo `code-reviewer.md` (read-only, range `10d17a3a..916d2961`, đọc SPEC/REQUIREMENTS/HANDOVER/ARCHITECTURE/PERMISSIONS/ERD + `ci.yml`, không cho spawn subagent) và subagent `explore` lập bản đồ route/API/empty/error state/call-site.
+- Tự đọc lại source thật trước khi accept: `actions.ts`, `attempt-service.ts`, `attempt-time.ts`, `queries.ts`, `migration.sql`, `Timer.tsx`, `permissions.ts`, `errors.ts`, `exams-client.tsx`, `AttemptView.tsx`, `ServiceWorkerRegistration.tsx`, `AttemptQueueCleanup.tsx`, SPEC D-07/§6, REQUIREMENTS BR-03, HANDOVER.
+- Xác nhận working tree chỉ là nhiễu LF→CRLF: `git diff --numstat` có 0 dòng nội dung khác 0.
+- Review file: `docs/reviews/2026-12-03-requesting-code-review.md`, Base `10d17a3ac9c818d78e3499a562a2d4acae20dd4c`, Head `916d2961c05dcff1b5f25e2d3e468f950b072f96`.
+
+### AI sai ở đâu
+
+- Định review như một PR (`base..head`) mà chưa kiểm call-site, nên suýt bỏ qua việc gần như toàn bộ trang vẫn đọc mock (C1). Phải dispatch thêm recon và `git grep` mới lộ ra.
+- Suýt ghi review file trước khi đọc lại source; AGENTS.md buộc tự đọc source trước khi accept. Đã đọc lại và xác nhận C2/C3 đúng là lỗi constraint.
+- Lần đầu tưởng nhiều file tracked bị sửa nội dung; `git diff --numstat` cho thấy chỉ là CRLF.
+- Từng mô tả C2 là "getAttemptExpiresAt thiếu tham số" chung chung; đọc kỹ mới thấy hàm có tham số thứ ba tuỳ chọn nên lỗi là im lặng bỏ clamp, không phải lỗi biên dịch.
+
+### Findings được nhận và từ chối
+
+- **Accepted (nhánh `review/gaps-and-missing-states`, chờ duyệt phạm vi):** C1, C2, C3, C4, I1-I10, M1-M4, M6 trong review file.
+- **Rejected:** M5 (đổi option ID khi sửa câu hỏi) — FR-25 ngoài phạm vi MVP, chỉ ghi chú; các mục FR-24/25/26/27, camera/proctoring, cron, đa ngôn ngữ — out-of-scope theo `SPEC.md` và `REQUIREMENTS.md`, ghi ở mục "Không đánh giá".
+
+### Giới hạn
+
+- Chưa chạy lại bộ check tại `916d296`; bằng chứng xanh gần nhất là `832e5c8`.
+- E2E vẫn EXIT=1 (55 pass / 13 fail, chromium desktop timeout).
+- Chưa nghiệm thu K1-K8 bằng acceptance test; chưa chạy axe/Lighthouse.
+- Chưa triển khai gì trong entry này; phạm vi triển khai còn chờ người dùng chọn.
+
+---
+
 ## 2026-12-03 — CI test job fails without DATABASE_URL
 
 ### Prompt nguyên văn đã dùng
