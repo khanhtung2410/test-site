@@ -1,43 +1,30 @@
 import Link from 'next/link';
-import { getMockExam } from '@/features/exams/mocks/exams';
-import { getMockAttempt } from '@/features/attempts/mocks/attempts';
-import type { ResultStats } from '@/features/attempts/mocks/results';
 import { pageTitle, primaryButton } from '@/features/shared/components/ui';
 import type { Result } from '@/features/shared/domain/types';
-import { formatSubmittedAt } from '@/features/shared/lib/format';
+import { formatDuration, formatSubmittedAt } from '@/features/shared/lib/format';
 import { attemptStatus, getAttemptStatusConfig } from '@/constants/statuses';
 
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]';
-const reviewButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
-function examTitle(result: Result): string {
-  const attempt = getMockAttempt(result.attemptId);
-  return attempt ? (getMockExam(attempt.examId)?.title ?? 'Bài làm') : 'Bài làm';
-}
-
-export function ResultSummary({
-  result,
-  locked,
-  stats,
-}: {
-  result: Result;
-  locked: boolean;
-  stats?: ResultStats;
-}) {
-  const shown = stats ?? { correct: '—', wrong: '—', duration: '—' };
+export function ResultSummary({ result }: { result: Result }) {
+  const locked = !result.canReviewAnswers;
   const badge = locked
     ? 'Điểm đã có · Chờ mở đáp án'
-    : getAttemptStatusConfig(attemptStatus.SUBMITTED).label;
+    : getAttemptStatusConfig(attemptStatus[result.status]).label;
   const badgeStyle = locked
     ? 'bg-[var(--color-warning)] text-[var(--color-surface)]'
     : 'bg-[var(--color-success)] text-[var(--color-surface)]';
+  const stats = [
+    { value: result.correctCount ?? '—', label: 'Câu đúng', tone: 'text-[var(--color-success)]' },
+    { value: result.wrongCount ?? '—', label: 'Câu sai', tone: 'text-[var(--color-error)]' },
+    { value: formatDuration(result.durationSeconds), label: 'Thời gian', tone: pageTitle },
+  ];
 
   return (
     <section aria-label="Tổng hợp kết quả" className="space-y-4">
       <div className={card}>
-        <p className="text-center text-sm text-[var(--color-neutral-600)]">{examTitle(result)}</p>
+        <p className="text-center text-sm text-[var(--color-neutral-600)]">{result.examTitle}</p>
         <p className="mt-2 text-center text-5xl font-bold text-[var(--color-primary)]">
           {result.score}/{result.maxScore}
         </p>
@@ -53,23 +40,14 @@ export function ResultSummary({
         </p>
       </div>
       <div className={`${card} flex justify-around gap-2 text-center`}>
-        <div>
-          <p className="text-2xl font-semibold text-[var(--color-success)]">{shown.correct}</p>
-          <p className="text-xs text-[var(--color-neutral-600)]">Câu đúng</p>
-        </div>
-        <div>
-          <p className="text-2xl font-semibold text-[var(--color-error)]">{shown.wrong}</p>
-          <p className="text-xs text-[var(--color-neutral-600)]">Câu sai</p>
-        </div>
-        <div>
-          <p className={pageTitle}>{shown.duration}</p>
-          <p className="text-xs text-[var(--color-neutral-600)]">Thời gian</p>
-        </div>
+        {stats.map((item) => (
+          <div key={item.label}>
+            <p className={`text-2xl font-semibold ${item.tone}`}>{item.value}</p>
+            <p className="text-xs text-[var(--color-neutral-600)]">{item.label}</p>
+          </div>
+        ))}
       </div>
       <div className="flex flex-col gap-2">
-        <button type="button" disabled className={reviewButton}>
-          Xem lại bài làm
-        </button>
         <Link href="/exams" className={primaryButton}>
           Về danh sách đề
         </Link>
