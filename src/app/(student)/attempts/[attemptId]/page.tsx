@@ -1,16 +1,15 @@
 import { AttemptView } from '@/features/attempts/components/AttemptView';
+import { getStudentAttempt } from '@/features/attempts/queries';
 
-// Trang đọc params/searchParams ở server để HTML có nội dung state ngay.
+// Trang đọc params ở server để HTML có nội dung đề ngay.
 export const instant = false;
 
 type Props = {
   params: Promise<{ attemptId: string }>;
-  searchParams: Promise<{ state?: string | string[] }>;
 };
 
-export default async function AttemptPage({ params, searchParams }: Props) {
+export default async function AttemptPage({ params }: Props) {
   const { attemptId } = await params;
-  const { state } = await searchParams;
-  const view = state === 'offline' || state === 'expired' || state === 'near' ? state : 'default';
-  return <AttemptView attemptId={attemptId} view={view} />;
+  const { attempt, questions } = await getStudentAttempt(attemptId);
+  return <AttemptView attempt={attempt} questions={questions} />;
 }

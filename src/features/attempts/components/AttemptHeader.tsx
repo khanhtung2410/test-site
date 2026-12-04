@@ -13,6 +13,7 @@ export function AttemptHeader({
   timerState,
   onToggleNav,
   onSubmit,
+  onTimeUp,
 }: {
   attempt: Attempt;
   examTitle: string;
@@ -21,6 +22,7 @@ export function AttemptHeader({
   timerState?: string;
   onToggleNav: () => void;
   onSubmit: () => void;
+  onTimeUp: () => void;
 }) {
   const title = examTitle ?? 'Bài làm';
   const badge = saved ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]';
@@ -46,6 +48,7 @@ export function AttemptHeader({
           </button>
           <span
             role="status"
+            aria-label="Trạng thái lưu"
             className={`inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[var(--color-primary-soft)] px-3 text-sm font-medium ${badge}`}
           >
             <span aria-hidden="true">{saved ? '✓' : '!'}</span>
@@ -64,7 +67,7 @@ export function AttemptHeader({
           serverNow={attempt.serverNow}
           state={timerState}
           onNear={() => void onToggleNav}
-          onExpire={() => void onSubmit}
+          onExpire={onTimeUp}
         />
       </div>
     </header>

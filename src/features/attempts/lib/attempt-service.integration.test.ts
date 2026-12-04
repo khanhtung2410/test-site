@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { getPrisma } from '@/features/shared/db';
-import { startAttempt, expireDueAttemptsForStudent, finalizeAttempt } from './attempt-service';
+import { startAttempt, expireDueAttemptsForStudent, finalizeAttempt, saveAnswer } from './attempt-service';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -18,13 +18,24 @@ function ids(name: string) {
 }
 
 async function cleanup() {
-  await prisma.$executeRawUnsafe('DELETE FROM "AttemptAnswer"');
-  await prisma.$executeRawUnsafe('DELETE FROM "AttemptQuestion"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Attempt"');
-  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Question"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Exam"');
-  await prisma.$executeRawUnsafe('DELETE FROM "User"');
+  const pattern = '%' + suffix + '%';
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "QuestionOption" WHERE "questionId" IN (SELECT id FROM "Question" WHERE id LIKE $1)',
+    pattern,
+  );
+  await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id LIKE $1', pattern);
+  await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id LIKE $1', pattern);
 }
 
 function q(s: string) {
@@ -553,9 +564,114 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(count).toBe(1);
       expect(fulfilled.length).toBeGreaterThanOrEqual(1);
       const idsSeen = new Set(
-        fulfilled.map((result) => (result as PromiseFulfilledResult<Awaited<ReturnType<typeof startAttempt>>>).value.id),
+        fulfilled.map(
+          (result) =>
+            (result as PromiseFulfilledResult<Awaited<ReturnType<typeof startAttempt>>>).value.id,
+        ),
       );
       expect(idsSeen.size).toBe(1);
+    });
+  });
+
+  describe('saveAnswer (K2, K4)', () => {
+    const studentId = 'user_' + suffix + '_student';
+
+    async function seedForSave(name: string, startedAtIso: string, expiresAtIso: string) {
+      const examId = 'exam_save_' + name + '_' + suffix;
+      const attemptId = 'attempt_save_' + name + '_' + suffix;
+      const questionId = 'question_save_' + name + '_' + suffix;
+      const correct = 'option_save_correct_' + name + '_' + suffix;
+      const wrong = 'option_save_wrong_' + name + '_' + suffix;
+      await insertExam(examId, 'user_' + suffix + '_teacher', new Date('2026-12-03T10:30:00.000Z'));
+      await insertAttempt(
+        attemptId,
+        examId,
+        studentId,
+        startedAtIso,
+        expiresAtIso,
+        '2026-12-03T10:30:00.000Z',
+      );
+      await insertSnapshotQuestion(attemptId, questionId, correct, wrong);
+      return { attemptId, questionId, correct, wrong };
+    }
+
+    it('trả terminal và không ghi đáp án khi đã quá expiresAt', async () => {
+      const seeded = await seedForSave(
+        'late',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:15:30.000Z',
+      );
+
+      const result = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 1,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: seeded.attemptId },
+        select: { status: true },
+      });
+      expect(result).toBe('terminal');
+      expect(attempt?.status).toBe('EXPIRED');
+      expect(
+        await getPrisma().attemptAnswer.count({ where: { attemptId: seeded.attemptId } }),
+      ).toBe(0);
+    });
+
+    it('bỏ qua clientSeq cũ và giữ đáp án mới hơn', async () => {
+      const seeded = await seedForSave(
+        'seq',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const newer = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 5,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const older = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 3,
+        now: new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true },
+      });
+      expect(newer).toBe('saved');
+      expect(older).toBe('stale');
+      expect(answer).toEqual({ selectedOptionIds: [seeded.correct], clientSeq: 5 });
+    });
+
+    it('trả invalid khi chọn đáp án không thuộc câu hỏi', async () => {
+      const seeded = await seedForSave(
+        'invalid',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const result = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: ['option-khac'],
+        clientSeq: 1,
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+
+      expect(result).toBe('invalid');
     });
   });
 });

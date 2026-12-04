@@ -7,6 +7,7 @@ import { requireRole } from '@/features/auth/session';
 import {
   AttemptStartError,
   finalizeAttempt,
+  saveAnswer,
   startAttempt,
 } from '@/features/attempts/lib/attempt-service';
 import type { AttemptStartErrorCode } from '@/features/attempts/lib/attempt-service';
@@ -75,55 +76,16 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
     };
   }
 
-  const result = await getPrisma().$transaction(
-    async (transaction) => {
-      const now = new Date();
-      const attempt = await transaction.attempt.findFirst({
-        where: { id: parsed.data.attemptId, studentId: session.id },
-        include: {
-          questions: { where: { id: parsed.data.questionId }, include: { options: true } },
-        },
-      });
-      if (!attempt) notFound();
-      if (attempt.status !== 'IN_PROGRESS') return 'terminal';
-      if (attempt.expiresAt <= now) {
-        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-        return 'terminal';
-      }
-      const active = await transaction.attempt.updateMany({
-        where: {
-          id: attempt.id,
-          status: 'IN_PROGRESS',
-          expiresAt: { gt: now },
-        },
-        data: { updatedAt: now },
-      });
-      if (!active.count) return 'terminal';
+  const result = await saveAnswer({
+    attemptId: parsed.data.attemptId,
+    questionId: parsed.data.questionId,
+    optionIds: parsed.data.optionIds,
+    clientSeq: parsed.data.clientSeq,
+    studentId: session.id,
+    now: new Date(),
+  });
 
-      const question = attempt.questions[0];
-      if (!question) notFound();
-      const optionIds = new Set(question.options.map((option) => option.id));
-      if (
-        parsed.data.optionIds.some((optionId) => !optionIds.has(optionId)) ||
-        (question.type === 'SINGLE' && parsed.data.optionIds.length > 1)
-      ) {
-        return 'invalid';
-      }
-      await transaction.attemptAnswer.upsert({
-        where: { attemptQuestionId: question.id },
-        create: {
-          attemptId: attempt.id,
-          attemptQuestionId: question.id,
-          selectedOptionIds: parsed.data.optionIds,
-          savedAt: now,
-        },
-        update: { selectedOptionIds: parsed.data.optionIds, savedAt: now },
-      });
-      return 'saved';
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
-
+  if (result === 'not-found') notFound();
   if (result === 'terminal') {
     revalidatePath(`/attempts/${parsed.data.attemptId}/result`);
     return { ok: false, terminal: true, message: 'Bài làm đã kết thúc.', fieldErrors: {} };

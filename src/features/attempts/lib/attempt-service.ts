@@ -151,6 +151,79 @@ export async function expireDueAttemptsForStudent(studentId: string, now: Date) 
   });
 }
 
+export type SaveAnswerResult = 'saved' | 'stale' | 'terminal' | 'invalid' | 'not-found';
+
+export async function saveAnswer({
+  attemptId,
+  studentId,
+  questionId,
+  optionIds,
+  clientSeq,
+  now,
+}: {
+  attemptId: string;
+  studentId: string;
+  questionId: string;
+  optionIds: string[];
+  clientSeq: number;
+  now: Date;
+}): Promise<SaveAnswerResult> {
+  return await getPrisma().$transaction(
+    async (transaction) => {
+      const attempt = await transaction.attempt.findFirst({
+        where: { id: attemptId, studentId },
+        select: { id: true, status: true, expiresAt: true },
+      });
+      if (!attempt) return 'not-found';
+      if (attempt.status !== 'IN_PROGRESS') return 'terminal';
+      if (attempt.expiresAt <= now) {
+        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+        return 'terminal';
+      }
+
+      const active = await transaction.attempt.updateMany({
+        where: { id: attempt.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
+        data: { updatedAt: now },
+      });
+      if (!active.count) return 'terminal';
+
+      const question = await transaction.attemptQuestion.findFirst({
+        where: { id: questionId, attemptId: attempt.id },
+        include: { options: { select: { id: true } } },
+      });
+      if (!question) return 'invalid';
+
+      const allowed = new Set(question.options.map((option) => option.id));
+      if (
+        optionIds.some((optionId) => !allowed.has(optionId)) ||
+        (question.type === 'SINGLE' && optionIds.length > 1)
+      ) {
+        return 'invalid';
+      }
+
+      const existing = await transaction.attemptAnswer.findUnique({
+        where: { attemptQuestionId: question.id },
+        select: { clientSeq: true },
+      });
+      if (existing && existing.clientSeq > clientSeq) return 'stale';
+
+      await transaction.attemptAnswer.upsert({
+        where: { attemptQuestionId: question.id },
+        create: {
+          attemptId: attempt.id,
+          attemptQuestionId: question.id,
+          selectedOptionIds: optionIds,
+          savedAt: now,
+          clientSeq,
+        },
+        update: { selectedOptionIds: optionIds, savedAt: now, clientSeq },
+      });
+      return 'saved';
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
+}
+
 export async function finalizeAttempt(
   transaction: Prisma.TransactionClient,
   attemptId: string,
