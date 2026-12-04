@@ -19,7 +19,7 @@ vi.mock('@/features/auth/session', () => ({
 
 import { hash } from 'bcryptjs';
 import { getPrisma } from '@/features/shared/db';
-import { initialActionState } from '@/features/shared/action-state';
+import { initialActionState, type ActionState } from '@/features/shared/action-state';
 import { updateUserAction, resetUserPasswordAction } from './actions';
 
 const prisma = getPrisma();
@@ -188,7 +188,7 @@ describe('user admin guard actions', () => {
     expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
     const values = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
     const okValues = values.filter((v) => v?.ok === true);
-    const failValues = values.filter((v) => v && v.ok === false);
+    const failValues = values.filter((v): v is ActionState => v != null && v.ok === false);
     expect(okValues.length).toBeLessThanOrEqual(1);
     for (const v of failValues) {
       expect(v.message).toMatch(/admin cuối cùng|Cập nhật đang bị tranh chấp/);
