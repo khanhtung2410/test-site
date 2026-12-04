@@ -32,7 +32,6 @@ describe('getAttemptExpiresAt', () => {
 describe('getAttemptWindowWarning', () => {
   it('shouldWarn when remaining window < duration', () => {
     const result = getAttemptWindowWarning({
-      startedAt: new Date('2026-01-01T08:00:00Z'),
       durationMinutes: 60,
       windowClosesAt: new Date('2026-01-01T09:00:00Z'),
       now: new Date('2026-01-01T08:30:00Z'),
@@ -43,7 +42,6 @@ describe('getAttemptWindowWarning', () => {
 
   it('shouldWarn when remaining window nearly expired', () => {
     const result = getAttemptWindowWarning({
-      startedAt: new Date('2026-01-01T08:00:00Z'),
       durationMinutes: 60,
       windowClosesAt: new Date('2026-01-01T09:00:00Z'),
       now: new Date('2026-01-01T08:55:00Z'),
@@ -54,7 +52,6 @@ describe('getAttemptWindowWarning', () => {
 
   it('returns remainingWindowSeconds clamped at 0', () => {
     const result = getAttemptWindowWarning({
-      startedAt: new Date('2026-01-01T08:00:00Z'),
       durationMinutes: 60,
       windowClosesAt: new Date('2026-01-01T09:00:00Z'),
       now: new Date('2026-01-01T09:01:00Z'),

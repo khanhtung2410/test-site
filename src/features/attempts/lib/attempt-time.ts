@@ -11,12 +11,10 @@ export function getAttemptExpiresAt(
 }
 
 export function getAttemptWindowWarning({
-  startedAt,
   durationMinutes,
   windowClosesAt,
   now,
 }: {
-  startedAt: Date;
   durationMinutes: number;
   windowClosesAt: Date;
   now: Date;

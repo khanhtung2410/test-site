@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState, useTransition } from 'react';
+import { QUESTION_TYPE_LABEL } from '@/constants/statuses';
+import { archiveQuestionAction } from '@/features/questions/actions';
 import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { cell, control, field, link } from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
-import { QUESTION_TYPE_LABEL } from '@/constants/statuses';
 import {
   collectTags,
   filterQuestions,
@@ -15,33 +16,48 @@ import {
 
 const button = `${control} text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]`;
 
-type View = 'default' | 'empty' | 'error';
-
-export function QuestionBank({ questions, view }: { questions: Question[]; view: View }) {
+export function QuestionBank({ questions }: { questions: Question[] }) {
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('all');
   const [hidden, setHidden] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const tags = collectTags(questions);
-  const visible = filterQuestions(questions, query, tag);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const tags = useMemo(() => collectTags(questions), [questions]);
+  const visible = useMemo(() => filterQuestions(questions, query, tag), [questions, query, tag]);
+  const view = questions.length === 0 ? 'empty' : 'default';
+
+  const archive = (questionId: string) => {
+    setPendingId(questionId);
+    startTransition(async () => {
+      try {
+        await archiveQuestionAction(questionId);
+        setHidden((ids) => [...ids, questionId]);
+        setMessage('Đã lưu trữ câu hỏi.');
+      } catch {
+        setMessage('Không thể lưu trữ câu hỏi.');
+      } finally {
+        setPendingId(null);
+      }
+    });
+  };
+
   const status = (q: Question) => {
     const config = questionStatus(q, hidden);
     return <StatusBadge tone={config.tone}>{config.label}</StatusBadge>;
   };
   const actions = (q: Question) => (
     <div className="flex gap-2">
-      <button type="button" onClick={() => setMessage(`Sửa ${q.id}: mô phỏng`)} className={button}>
+      <Link href={`/teacher/questions/${q.id}`} className={`${button} inline-flex items-center`}>
         Sửa
-      </button>
+      </Link>
       <button
         type="button"
-        onClick={() => {
-          setHidden((ids) => [...ids, q.id]);
-          setMessage(`Đã lưu trữ ${q.id}`);
-        }}
+        disabled={isPending && pendingId === q.id}
+        onClick={() => archive(q.id)}
         className={button}
       >
-        Lưu trữ
+        {isPending && pendingId === q.id ? 'Đang lưu trữ...' : 'Lưu trữ'}
       </button>
     </div>
   );
