@@ -78,13 +78,15 @@ export async function updateUserAction(
   }
 
   const input = parsed.data;
-  const allowed = await getPrisma().$transaction(
-    async (transaction) => {
-      const current = await transaction.user.findUnique({
-        where: { id: input.userId },
-        select: { id: true, role: true, locked: true },
-      });
-      if (!current) notFound();
+  let allowed: boolean;
+  try {
+    allowed = await getPrisma().$transaction(
+      async (transaction) => {
+        const current = await transaction.user.findUnique({
+          where: { id: input.userId },
+          select: { id: true, role: true, locked: true },
+        });
+        if (!current) notFound();
 
       const removesActiveAdmin =
         current.role === 'ADMIN' && !current.locked && (input.role !== 'ADMIN' || input.locked);
@@ -95,20 +97,30 @@ export async function updateUserAction(
         if (activeAdmins <= 1) return false;
       }
 
-      const accessChanged = current.role !== input.role || current.locked !== input.locked;
-      await transaction.user.update({
-        where: { id: current.id },
-        data: {
-          name: input.name,
-          role: input.role,
-          locked: input.locked,
-          ...(accessChanged ? { sessionVersion: { increment: 1 } } : {}),
-        },
-      });
-      return true;
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+        const accessChanged = current.role !== input.role || current.locked !== input.locked;
+        await transaction.user.update({
+          where: { id: current.id },
+          data: {
+            name: input.name,
+            role: input.role,
+            locked: input.locked,
+            ...(accessChanged ? { sessionVersion: { increment: 1 } } : {}),
+          },
+        });
+        return true;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      return {
+        ok: false,
+        message: 'Cập nhật đang bị tranh chấp, thử lại.',
+        fieldErrors: {},
+      };
+    }
+    throw error;
+  }
   if (!allowed) {
     return {
       ok: false,
