@@ -1,4 +1,3 @@
-import { notFound, redirect } from 'next/navigation';
 import type { Role } from '@/constants/roles';
 
 export const PERMISSIONS = [
@@ -51,17 +50,4 @@ const ROLE_PERMISSIONS: Record<Permission, readonly Role[]> = {
 
 export function can(role: Role, action: Permission): boolean {
   return ROLE_PERMISSIONS[action].includes(role);
-}
-
-export async function requirePermission(
-  session: { role: Role } | null,
-  action: Permission,
-): Promise<void> {
-  if (!session) {
-    redirect('/login');
-    return;
-  }
-  if (!can(session.role, action)) {
-    notFound();
-  }
 }
