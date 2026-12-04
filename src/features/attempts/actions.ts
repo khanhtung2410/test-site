@@ -1,13 +1,14 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { Prisma } from '@/generated/prisma/client';
 import { requireRole } from '@/features/auth/session';
-import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
-import { getAttemptExpiresAt } from '@/features/attempts/lib/attempt-time';
-import { shuffle } from '@/features/attempts/lib/shuffle';
+import {
+  AttemptStartError,
+  finalizeAttempt,
+  startAttempt,
+} from '@/features/attempts/lib/attempt-service';
 import type { ActionState } from '@/features/shared/action-state';
 import { getPrisma } from '@/features/shared/db';
 import { answerSchema, getFieldErrors } from '@/features/shared/validation';
@@ -19,78 +20,10 @@ export async function startAttemptAction(formData: FormData): Promise<void> {
 
   let attemptId: string;
   try {
-    attemptId = await getPrisma().$transaction(
-      async (transaction) => {
-        const now = new Date();
-        const exam = await transaction.exam.findUnique({
-          where: { id: examId },
-          include: {
-            questions: {
-              orderBy: { sortOrder: 'asc' },
-              include: { question: { include: { options: true } } },
-            },
-            attempts: {
-              where: { studentId: session.id, status: 'IN_PROGRESS' },
-              select: { id: true, expiresAt: true },
-              take: 1,
-            },
-          },
-        });
-        if (!exam) notFound();
-        const current = exam.attempts[0];
-        if (current && current.expiresAt > now) return current.id;
-        if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', now);
-        if (exam.opensAt > now || exam.closesAt <= now || exam.questions.length === 0) notFound();
-
-        const count = await transaction.attempt.count({
-          where: { examId, studentId: session.id },
-        });
-        if (count >= exam.maxAttempts) {
-          if (current) return current.id;
-          notFound();
-        }
-
-        const seed = randomBytes(16).toString('hex');
-        const expiresAt = getAttemptExpiresAt(now, exam.durationMinutes);
-        const attempt = await transaction.attempt.create({
-          data: {
-            examId,
-            studentId: session.id,
-            attemptNumber: count + 1,
-            seed,
-            allowReview: exam.allowReview,
-            startedAt: now,
-            expiresAt,
-            maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
-            durationSeconds: exam.durationMinutes * 60,
-            windowClosesAt: exam.closesAt,
-            questions: {
-              create: shuffle(exam.questions, seed, 'questions').map((item, index) => ({
-                sourceQuestionId: item.questionId,
-                text: item.question.text,
-                type: item.question.type,
-                points: item.question.points,
-                sortOrder: index,
-                options: {
-                  create: shuffle(item.question.options, seed, item.questionId).map(
-                    (option, optionIndex) => ({
-                      sourceOptionId: option.id,
-                      text: option.text,
-                      isCorrect: option.isCorrect,
-                      sortOrder: optionIndex,
-                    }),
-                  ),
-                },
-              })),
-            },
-          },
-          select: { id: true },
-        });
-        return attempt.id;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    const attempt = await startAttempt({ examId, studentId: session.id, now: new Date() });
+    attemptId = attempt.id;
   } catch (error) {
+    if (error instanceof AttemptStartError) notFound();
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       (error.code === 'P2002' || error.code === 'P2034')
@@ -99,8 +32,8 @@ export async function startAttemptAction(formData: FormData): Promise<void> {
         where: { examId, studentId: session.id, status: 'IN_PROGRESS' },
         select: { id: true },
       });
-      if (current) attemptId = current.id;
-      else throw error;
+      if (!current) throw error;
+      attemptId = current.id;
     } else {
       throw error;
     }

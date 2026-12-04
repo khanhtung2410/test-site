@@ -7,6 +7,34 @@ import { randomBytes } from 'node:crypto';
 import { shuffle } from '@/features/attempts/lib/shuffle';
 import { getPrisma } from '@/features/shared/db';
 
+export type AttemptStartErrorCode = 'NOT_FOUND' | 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS';
+
+export class AttemptStartError extends Error {
+  readonly code: AttemptStartErrorCode;
+
+  constructor(code: AttemptStartErrorCode) {
+    super(`Attempt start failed: ${code}`);
+    this.name = 'AttemptStartError';
+    this.code = code;
+  }
+}
+
+type AttemptWithSnapshot = Prisma.AttemptGetPayload<{
+  include: { questions: { include: { options: true } } };
+}>;
+
+async function findAttemptWithSnapshot(
+  transaction: Prisma.TransactionClient,
+  attemptId: string,
+): Promise<AttemptWithSnapshot> {
+  const attempt = await transaction.attempt.findUnique({
+    where: { id: attemptId },
+    include: { questions: { include: { options: true } } },
+  });
+  if (!attempt) throw new AttemptStartError('NOT_FOUND');
+  return attempt;
+}
+
 export async function startAttempt({
   examId,
   studentId,
@@ -34,50 +62,30 @@ export async function startAttempt({
         },
       });
 
-      if (!exam) {
-        throw new Error('Exam not found');
-      }
-
-      const examOpens = exam.opensAt;
-      const examCloses = exam.closesAt;
-      if (examOpens.getTime() > time.getTime() || examCloses.getTime() <= time.getTime()) {
-        throw new Error('Exam not open for start');
-      }
+      if (!exam) throw new AttemptStartError('NOT_FOUND');
+      if (exam.closesAt <= time) throw new AttemptStartError('CLOSED');
+      if (exam.opensAt > time) throw new AttemptStartError('NOT_OPEN');
 
       const current = exam.attempts[0];
       if (current && current.expiresAt > time) {
-        const fresh = await transaction.attempt.findUnique({
-          where: { id: current.id },
-          include: {
-            questions: {
-              include: { options: true },
-            },
-          },
-        });
-        return fresh as Prisma.AttemptGetPayload<{
-          include: { questions: { include: { options: true } } };
-        }>;
+        return await findAttemptWithSnapshot(transaction, current.id);
       }
 
-      if (current) {
-        await transaction.attempt.updateMany({
-          where: { id: current.id, status: 'IN_PROGRESS' },
-          data: { status: 'EXPIRED', submittedAt: current.expiresAt },
-        });
-      }
+      if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', time);
 
       const count = await transaction.attempt.count({
         where: { examId, studentId },
       });
       if (count >= exam.maxAttempts) {
-        throw new Error('Maximum attempts exceeded');
+        if (current) return await findAttemptWithSnapshot(transaction, current.id);
+        throw new AttemptStartError('NO_ATTEMPTS');
       }
+      if (exam.questions.length === 0) throw new AttemptStartError('NO_ATTEMPTS');
 
       const startedAt = time;
       const windowClosesAt = exam.closesAt;
       const durationSeconds = exam.durationMinutes * 60;
       const expiresAt = getAttemptExpiresAt(startedAt, exam.durationMinutes, windowClosesAt);
-
       const seed = randomBytes(16).toString('hex');
 
       const attempt = await transaction.attempt.create({
@@ -93,6 +101,25 @@ export async function startAttempt({
           durationSeconds,
           extraSeconds: 0,
           windowClosesAt,
+          questions: {
+            create: shuffle(exam.questions, seed, 'questions').map((item, index) => ({
+              sourceQuestionId: item.questionId,
+              text: item.question.text,
+              type: item.question.type,
+              points: item.question.points,
+              sortOrder: index,
+              options: {
+                create: shuffle(item.question.options, seed, item.questionId).map(
+                  (option, optionIndex) => ({
+                    sourceOptionId: option.id,
+                    text: option.text,
+                    isCorrect: option.isCorrect,
+                    sortOrder: optionIndex,
+                  }),
+                ),
+              },
+            })),
+          },
         },
         include: {
           questions: {
@@ -101,22 +128,27 @@ export async function startAttempt({
         },
       });
 
-      return attempt as Prisma.AttemptGetPayload<{
-        include: { questions: { include: { options: true } } };
-      }>;
+      return attempt as AttemptWithSnapshot;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 }
 
 export async function expireDueAttemptsForStudent(studentId: string, now: Date) {
-  return await getPrisma().$executeRaw`
-    UPDATE "Attempt"
-    SET status = 'EXPIRED', "submittedAt" = "expiresAt"
-    WHERE "studentId" = ${studentId}
-      AND status = 'IN_PROGRESS'
-      AND "expiresAt" <= ${now}
-  `;
+  const due = await getPrisma().attempt.findMany({
+    where: { studentId, status: 'IN_PROGRESS', expiresAt: { lte: now } },
+    select: { id: true },
+  });
+  if (!due.length) return 0;
+
+  return await getPrisma().$transaction(async (transaction) => {
+    let expired = 0;
+    for (const attempt of due) {
+      const status = await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+      if (status === 'EXPIRED') expired += 1;
+    }
+    return expired;
+  });
 }
 
 export async function finalizeAttempt(
@@ -157,7 +189,7 @@ export async function finalizeAttempt(
     answerMap,
   );
 
-  const submittedAtValue = status === 'EXPIRED' ? attempt.expiresAt : now;
+  const submittedAtValue = finalStatus === 'EXPIRED' ? attempt.expiresAt : now;
 
   const transitioned = await transaction.attempt.updateMany({
     where: { id: attemptId, status: 'IN_PROGRESS' },
