@@ -63,7 +63,7 @@
 - Nhanh `test/k1-answer-leak-e2e` tao tu `origin/main` (`ed5fefc`), khong lam tren `main`.
 - Spec moi `e2e/k1-answer-leak.spec.ts`: 2 test tren production build voi `exam_e2e`.
   - Test 1 (de con mo): ghi HTML + moi response tu luc dang nhap, bam "Lam bai", chon dap an sai `-B`, goi truc tiep `/api/attempts/[id]/clock`, `/answers` (body hong 400), attempt khong ton tai (404), nop bai khi de con mo, roi `/results`.
-  - Test 2 (het gio): fixture `expiresInSeconds: 10`, cho trang lam bai render that, cho dong ho server chuyen `EXPIRED`, goi lai `clock`/`answers` (terminal), roi result va `/results`.
+  - Test 2 (het gio): fixture `expiresInSeconds: 10`, cho trang lam bai render that, roi day `expiresAt` ve qua khu bang seam `expireAttempt` (UTC, vi cot la `timestamp without time zone`); trang ket qua goi `getStudentResult` nen server tu chot `EXPIRED` (K2), sau do goi lai `clock`/`answers` (terminal), result, reload va `/results`.
 - Helper `e2e/helpers/k1-capture.ts`: handle rieng moi trang, ghi URL + header + body moi response (khong loc content-type), co `expectCaptured` (URL) va `expectCapturedBody` (noi dung) lam positive control; asset nhi phan chi ghi metadata.
 - Fixture `e2e/helpers/attempt-fixture.ts`: them `correctAttemptOptionIds` (option dung theo thu tu snapshot), rong khi `withAttempt: false`.
 - Xoa scan `isCorrect` cu trong `e2e/student-attempt.spec.ts` de chi con mot dinh nghia marker K1.

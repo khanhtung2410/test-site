@@ -3,6 +3,7 @@
 - **Skill:** requesting-code-review
 - **Phạm vi:** PR 1 "test(auth): prove K8 authorization at the action boundary" — toàn bộ thay đổi trên nhánh `test/action-authorization-k8` (mã prueba K8: gọi thẳng Server Action sai vai trò, sở hữu 404, thu hồi phiên, admin cuối cùng song song; gỡ `requirePermission`; tài liệu).
 - **Base:** ed5fefc | **Head:** c4be7b3
+- **Head cua PR gop Phase 1 (K8 + docs + K1):** `e4a727a` - commit da chay lai clean-state; xem muc "Cap nhat sau khi gop PR" o cuoi file.
 - **Prompt nguyên văn:** xem `AI_LOG.md` mục "2026-12-04 - Chứng minh bảo mật K8 và K1 (PR 1 và PR 2)".
 
 ## Phương pháp
@@ -51,3 +52,13 @@
 - E2E K1 thuộc PR 2, chưa làm.
 
 Link entry AI_LOG: `AI_LOG.md` mục "2026-12-04 - Chứng minh bảo mật K8 và K1 (PR 1 và PR 2)".
+
+## Cập nhật sau khi gộp PR
+
+PR #38 (docs) và PR #39 (K8) đã gộp vào một nhánh `test/action-authorization-k8`, thêm phần K1. Clean-state chạy lại trên `e4a727a` (xóa `.next`, `npm ci`) cho kết quả:
+
+- `npm test`: 50 file, 281 test pass, `EXIT=0`. Hai test `auth/actions.integration.test.ts` từng đỏ trên `main` nay xanh; phát hiện #3 (tranh chấp dữ liệu khi nhiều file test chạy song song) không còn tái hiện trong lần chạy này, nhưng vẫn giữ nguyên quyết định "không sửa trong PR này" vì nguyên nhân là cách test chia sẻ DB, không phải lỗi guard.
+- `npm run test:e2e`: 78 test pass, `EXIT=0`, gồm cả hai test K1 ở `chromium` và `pixel7`.
+- `lint`, `typecheck`, `format:check`, `check:language`, `build` đều `EXIT=0`.
+
+Output nguyên văn nằm trong `docs/reviews/2026-12-04-requesting-code-review-k1.md` mục "Output kiểm chứng" và trong body của PR gộp, để chỉ có một bản duy nhất.
