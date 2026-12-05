@@ -29,6 +29,8 @@ import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 
 type Props = { attempt: Attempt; questions: AttemptQuestion[] };
 
+type FlushOutcome = 'done' | 'terminal' | 'offline' | 'error' | 'not-found';
+
 const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
   'fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 md:static md:z-auto md:max-h-none md:w-80 md:shrink-0 md:rounded-none md:border-0 md:bg-transparent md:p-0';
@@ -44,7 +46,9 @@ export function AttemptView({ attempt, questions }: Props) {
   const [answers, setAnswers] = useState<Record<string, string[]>>(attempt.answers);
   const [flagged, setFlagged] = useState<number[]>([]);
   const [savedByQuestion, setSavedByQuestion] = useState<Record<string, boolean>>({});
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState(
+    () => typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine,
+  );
   const [errorMessage, setErrorMessage] = useState('');
   const [terminalMessage, setTerminalMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,8 +57,8 @@ export function AttemptView({ attempt, questions }: Props) {
   const [serverNow, setServerNow] = useState(attempt.serverNow);
 
   const indexRef = useRef(index);
-  const flushRef = useRef<() => void>(() => {});
-  const flushingRef = useRef(false);
+  const flushRef = useRef<() => Promise<FlushOutcome>>(async () => 'done');
+  const flushingRef = useRef<Promise<FlushOutcome> | null>(null);
   const flushPendingRef = useRef(false);
   const checkClockRef = useRef<() => void>(() => {});
   const clockInFlightRef = useRef(false);
@@ -72,16 +76,17 @@ export function AttemptView({ attempt, questions }: Props) {
     ? Math.round((answered.length / questions.length) * 100)
     : 0;
   const saved = questions.every((item) => savedByQuestion[item.id] !== false);
+  const unsavedCount = questions.filter((item) => savedByQuestion[item.id] === false).length;
 
   useEffect(() => {
     let cancelled = false;
 
-    async function runFlush() {
+    async function runFlush(): Promise<FlushOutcome> {
       let queued;
       try {
         queued = await getQueuedAnswers(attempt.id);
       } catch {
-        return;
+        return 'error';
       }
       queued.sort((left, right) => left.clientSeq - right.clientSeq);
       for (let position = 0; position < queued.length; position += 1) {
@@ -96,7 +101,7 @@ export function AttemptView({ attempt, questions }: Props) {
               clientSeq: item.clientSeq,
             }),
           });
-          if (response.status === 404) return;
+          if (response.status === 404) return 'not-found';
           const body = (await response.json()) as { status?: string };
           if (body.status === 'accepted' || body.status === 'stale') {
             await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
@@ -111,30 +116,38 @@ export function AttemptView({ attempt, questions }: Props) {
               const unsaved = queued.length - position;
               setTerminalMessage(`${unsaved} câu chưa lưu trước khi hết giờ không được tính.`);
             }
-            return;
+            return 'terminal';
           }
           if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
-          return;
+          return 'error';
         } catch {
           if (!cancelled) setOffline(true);
-          return;
+          return 'offline';
         }
       }
-      if (!cancelled) setOffline(false);
+      if (
+        !cancelled &&
+        queued.length > 0 &&
+        (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine)
+      ) {
+        setOffline(false);
+      }
+      return 'done';
     }
 
     // Chỉ một lần đẩy hàng đợi chạy tại một thời điểm; nếu có yêu cầu mới trong lúc
     // đang chạy thì chạy lại một lần nữa để không bỏ sót đáp án (K4).
-    async function flushQueue() {
+    async function flushQueue(): Promise<FlushOutcome> {
       if (flushingRef.current) {
         flushPendingRef.current = true;
-        return;
+        return flushingRef.current;
       }
-      flushingRef.current = true;
+      const run = runFlush();
+      flushingRef.current = run;
       try {
-        await runFlush();
+        return await run;
       } finally {
-        flushingRef.current = false;
+        flushingRef.current = null;
         if (flushPendingRef.current) {
           flushPendingRef.current = false;
           void flushQueue();
@@ -142,7 +155,7 @@ export function AttemptView({ attempt, questions }: Props) {
       }
     }
 
-    flushRef.current = () => void flushQueue();
+    flushRef.current = () => flushQueue();
 
     async function boot() {
       try {
@@ -168,6 +181,11 @@ export function AttemptView({ attempt, questions }: Props) {
             for (const [questionId, optionIds] of latest) merged[questionId] = optionIds;
             return merged;
           });
+          setSavedByQuestion((current) => {
+            const merged = { ...current };
+            for (const questionId of latest.keys()) merged[questionId] = false;
+            return merged;
+          });
         }
       } catch {
         // Không đọc được hàng đợi: giữ đáp án máy chủ đã trả về.
@@ -176,10 +194,17 @@ export function AttemptView({ attempt, questions }: Props) {
     }
 
     void boot();
-    window.addEventListener('online', flushQueue);
+    const handleOnline = () => {
+      setOffline(false);
+      void flushQueue();
+    };
+    const handleOffline = () => setOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     return () => {
       cancelled = true;
-      window.removeEventListener('online', flushQueue);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, [attempt, attempt.id, questions]);
 
@@ -229,12 +254,15 @@ export function AttemptView({ attempt, questions }: Props) {
           data.status !== 'IN_PROGRESS' ||
           Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
         ) {
-          // Lượt đã hết hạn theo đồng hồ server. Điều hướng thẳng sang trang kết quả:
-          // `router.refresh()` không xử lý redirect phát ra trong RSC của trang đã
-          // tải một phần nên trình duyệt sẽ đứng nguyên (K2: server vẫn quyết định
-          // trạng thái, trang kết quả tự chốt lượt nếu cần).
-          navigatingRef.current = true;
+          // Lượt đã hết hạn theo đồng hồ server. Đẩy hết đáp án đang chờ trước khi
+          // rời trang: điều hướng sớm sẽ xóa hàng đợi mà không báo cho người học
+          // (D-21 thắng K4 về mặt hiển thị, K2 vẫn quyết định hết hạn).
           clearExpiryTimer();
+          const outcome = await flushRef.current();
+          if (cancelled || outcome !== 'done') return;
+          const remaining = await getQueuedAnswers(attempt.id).catch(() => null);
+          if (remaining === null || remaining.length > 0) return;
+          navigatingRef.current = true;
           router.replace(`/attempts/${attempt.id}/result`);
           return;
         }
@@ -319,12 +347,27 @@ export function AttemptView({ attempt, questions }: Props) {
   }
 
   async function submit() {
+    if (offline || (typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine)) {
+      setSubmitOpen(false);
+      setErrorMessage('Không có kết nối. Kết nối lại để nộp bài.');
+      return;
+    }
     setSubmitting(true);
     setSubmitOpen(false);
     try {
+      const outcome = await flushRef.current();
+      if (outcome === 'terminal') return;
+      if (outcome !== 'done') {
+        setErrorMessage('Chưa lưu hết đáp án. Kiểm tra kết nối và thử lại.');
+        return;
+      }
+      const remaining = await getQueuedAnswers(attempt.id).catch(() => null);
+      if (remaining === null || remaining.length > 0) {
+        setErrorMessage('Chưa lưu hết đáp án. Kiểm tra kết nối và thử lại.');
+        return;
+      }
       const state = await submitAttemptAction(attempt.id);
       if (state.ok || state.terminal) {
-        await clearAttemptQueue(attempt.id).catch(() => undefined);
         router.replace(result);
         return;
       }
@@ -336,7 +379,7 @@ export function AttemptView({ attempt, questions }: Props) {
     }
   }
 
-  const navigator = (
+  const questionNavigator = (
     <QuestionNavigator
       questions={questions}
       currentIndex={index}
@@ -357,6 +400,7 @@ export function AttemptView({ attempt, questions }: Props) {
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
         serverNow={serverNow}
+        submitDisabled={offline || submitting}
         onToggleNav={() => setNavOpen(true)}
         onSubmit={() => setSubmitOpen(true)}
         onTimeUp={() => checkClockRef.current()}
@@ -367,7 +411,11 @@ export function AttemptView({ attempt, questions }: Props) {
           className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
         >
           <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
-          <button type="button" onClick={() => flushRef.current()} className={secondaryButton}>
+          {unsavedCount > 0 && (
+            <span>{unsavedCount} câu chưa lưu trước khi hết giờ sẽ không được tính.</span>
+          )}
+          <span>Kết nối lại để nộp bài.</span>
+          <button type="button" onClick={() => void flushRef.current()} className={secondaryButton}>
             Thử lại
           </button>
         </div>
@@ -466,11 +514,12 @@ export function AttemptView({ attempt, questions }: Props) {
             </span>
           </div>
           <p className={`${hint} mb-3`}>Nhấn số để chuyển nhanh giữa các câu</p>
-          {navigator}
+          {questionNavigator}
           <button
             type="button"
+            disabled={offline || submitting}
             onClick={() => setSubmitOpen(true)}
-            className={`${primaryButton} mt-4 w-full`}
+            className={`${primaryButton} mt-4 w-full disabled:opacity-50`}
           >
             Nộp bài
           </button>

@@ -12,6 +12,7 @@ export function AttemptHeader({
   saved,
   serverNow,
   timerState,
+  submitDisabled,
   onToggleNav,
   onSubmit,
   onTimeUp,
@@ -22,6 +23,7 @@ export function AttemptHeader({
   saved: boolean;
   serverNow: string;
   timerState?: string;
+  submitDisabled?: boolean;
   onToggleNav: () => void;
   onSubmit: () => void;
   onTimeUp: () => void;
@@ -56,7 +58,12 @@ export function AttemptHeader({
             <span aria-hidden="true">{saved ? '✓' : '!'}</span>
             {saved ? 'Đã lưu' : 'Chưa lưu'}
           </span>
-          <button type="button" onClick={onSubmit} className={primaryButton}>
+          <button
+            type="button"
+            disabled={submitDisabled}
+            onClick={onSubmit}
+            className={`${primaryButton} disabled:opacity-50`}
+          >
             Nộp bài
           </button>
         </div>
