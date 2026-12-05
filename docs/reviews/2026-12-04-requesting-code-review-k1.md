@@ -57,7 +57,7 @@ Sau review, tôi đọc lại từng file liên quan trước khi sửa, chạy 
 
 ## Output kiểm chứng
 
-Tóm tắt lần chạy sạch trên `e4a727a` (xóa `.next` trước `npm ci`): `npm ci`, `db:generate`, `lint`, `typecheck`, `test` (50 file, 281 test), `format:check`, `check:language`, `build` và `test:e2e` (78 test, có cả 2 test K1 ở chromium và pixel7) đều `EXIT=0`. Output nguyên văn (chỉ thay ký tự `ƒ` của Next.js bằng `(dynamic)` để file này qua `check:language`; bản nguyên văn đầy đủ nằm trong body PR):
+Tóm tắt lần chạy sạch trên `e4a727a` (xóa `.next` trước `npm ci`): `npm ci`, `db:generate`, `lint`, `typecheck`, `test` (50 file, 281 test), `format:check`, `check:language`, `build` và `test:e2e` (78 test, có cả 2 test K1 ở chromium và pixel7) đều `EXIT=0`. Output nguyên văn (chỉ thay ký tự U+0192 — dấu hiệu route dynamic của Next.js — bằng `(dynamic)` để file này qua `check:language`; bản nguyên văn đầy đủ nằm trong body PR):
 
 ```text
 ### Clean state
