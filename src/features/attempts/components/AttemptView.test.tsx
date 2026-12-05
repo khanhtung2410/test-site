@@ -172,6 +172,59 @@ describe('AttemptView', () => {
     }
   });
 
+  it('cảnh báo số câu chưa lưu khi mất mạng và vô hiệu nút nộp bài', async () => {
+    saveAnswerAction.mockRejectedValue(new Error('offline'));
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    fireEvent.click(screen.getByLabelText('Đáp án A'));
+
+    const alert = await screen.findByRole('alert');
+    await waitFor(() =>
+      expect(alert).toHaveTextContent('1 câu chưa lưu trước khi hết giờ sẽ không được tính.'),
+    );
+    for (const button of screen.getAllByRole('button', { name: 'Nộp bài' })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('không tự chuyển trang khi hết hạn mà còn đáp án chờ', async () => {
+    queuedAnswers.getQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o2'],
+        clientSeq: 3,
+        savedAt: '2099-01-01T00:00:00.000Z',
+      },
+    ]);
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/clock')) {
+        return Response.json({
+          serverNow: '2099-01-01T00:31:00.000Z',
+          expiresAt: '2099-01-01T00:30:00.000Z',
+          status: 'IN_PROGRESS',
+        });
+      }
+      if (url.includes('/answers')) return Response.json({ status: 'terminal' });
+      return Response.json({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} />);
+
+      const dialog = await screen.findByRole('alertdialog');
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent('1 câu chưa lưu trước khi hết giờ không được tính.'),
+      );
+      expect(router.replace).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('hiển thị lựa chọn đang chờ trong hàng đợi sau khi tải lại trang', async () => {
     queuedAnswers.getQueuedAnswers.mockResolvedValue([
       {

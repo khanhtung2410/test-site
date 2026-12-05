@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test';
+import { expireAttempt, readAttemptRow, seedAttempt } from './helpers/attempt-fixture';
+import { loginAsUsername } from './helpers/auth';
+
+test('hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả', async ({ page, context }) => {
+  const fixture = await seedAttempt({ questionCount: 2, answeredCount: 2 });
+  const attemptId = fixture.attemptId;
+  if (!attemptId) throw new Error('Thiếu attemptId');
+  const second = await context.newPage();
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    await page.goto(`/attempts/${attemptId}`);
+    await second.goto(`/attempts/${attemptId}`);
+
+    const submitFirst = page.getByRole('button', { name: 'Nộp bài' }).first();
+    const submitSecond = second.getByRole('button', { name: 'Nộp bài' }).first();
+    await expect(submitFirst).toBeVisible();
+    await expect(submitSecond).toBeVisible();
+
+    await submitFirst.click();
+    await submitSecond.click();
+    const dialogFirst = page.getByRole('dialog');
+    const dialogSecond = second.getByRole('dialog');
+    await expect(dialogFirst).toBeVisible();
+    await expect(dialogSecond).toBeVisible();
+
+    await Promise.all([
+      dialogFirst.getByRole('button', { name: 'Nộp bài' }).click(),
+      dialogSecond.getByRole('button', { name: 'Nộp bài' }).click(),
+    ]);
+
+    const resultUrl = new RegExp(`/attempts/${attemptId}/result$`);
+    await expect(page).toHaveURL(resultUrl, { timeout: 20_000 });
+    await expect(second).toHaveURL(resultUrl, { timeout: 20_000 });
+    await expect(page.getByText('10/10')).toBeVisible();
+    await expect(second.getByText('10/10')).toBeVisible();
+
+    const row = await readAttemptRow(attemptId);
+    expect(row).toMatchObject({
+      status: 'SUBMITTED',
+      score: 10,
+      attemptCount: 1,
+      answerCount: 2,
+    });
+    expect(row?.submittedAt).not.toBeNull();
+  } finally {
+    await second.close();
+    await fixture.cleanup();
+  }
+});
+
+test('đáp án ngoại tuyến sau hết giờ không được tính và UI báo rõ', async ({ page }) => {
+  test.setTimeout(90_000);
+  const fixture = await seedAttempt({ questionCount: 2 });
+  const attemptId = fixture.attemptId;
+  if (!attemptId) throw new Error('Thiếu attemptId');
+  const context = page.context();
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    await page.goto(`/attempts/${attemptId}`);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+      .toBe(true);
+
+    await context.setOffline(true);
+    await page.getByRole('radio', { name: /-A$/ }).click();
+    const alert = page.getByRole('alert').filter({ hasText: 'Không có kết nối.' });
+    await expect(alert).toContainText('1 câu chưa lưu trước khi hết giờ sẽ không được tính.');
+    await expect(page.getByRole('button', { name: 'Nộp bài' }).first()).toBeDisabled();
+
+    await expireAttempt(attemptId);
+    await context.setOffline(false);
+
+    const terminal = page.getByRole('alertdialog');
+    await expect(terminal).toContainText('1 câu chưa lưu trước khi hết giờ không được tính.', {
+      timeout: 20_000,
+    });
+    const row = await readAttemptRow(attemptId);
+    expect(row).toMatchObject({ status: 'EXPIRED', score: 0, answerCount: 0 });
+
+    await page.getByRole('button', { name: 'Xem kết quả' }).click();
+    await expect(page).toHaveURL(new RegExp(`/attempts/${attemptId}/result$`));
+    await expect(page.getByText('Quá hạn · Điểm đã có')).toBeVisible();
+    await expect(page.getByText('0/10')).toBeVisible();
+  } finally {
+    await context.setOffline(false).catch(() => undefined);
+    await fixture.cleanup();
+  }
+});
