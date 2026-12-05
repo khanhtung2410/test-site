@@ -28,7 +28,6 @@ test('học viên bắt đầu, trả lời, nộp bài và thấy kết quả t
     await expect(page).toHaveURL(/\/attempts\/[^/]+\/result$/, { timeout: 20_000 });
     await expect(page.getByText('10/10')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' })).toBeVisible();
-
   } finally {
     await fixture.cleanup();
   }

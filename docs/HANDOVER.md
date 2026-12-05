@@ -91,7 +91,7 @@ Ghi chú trạng thái:
 - [x] E2E: tải lại giữ đáp án; mất mạng → chọn → reload offline → online và kiểm tra `AttemptAnswer` trong PostgreSQL; hết giờ chuyển kết quả.
 - [ ] E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt`.
 
-**Trạng thái test hiện tại:** xem bảng `Trạng thái kiểm chứng` bên trên. E2E đạt 76 test trên cả `chromium` và `pixel7` với production build hiện tại; đây là bằng chứng local, cần CI xanh trước khi nghiệm thu.
+**Trạng thái test hiện tại:** xem bảng `Trạng thái kiểm chứng` bên trên. E2E đạt 78 test trên cả `chromium` và `pixel7` với production build hiện tại (gồm 2 test K1 mới); đây là bằng chứng local, cần CI xanh trước khi nghiệm thu.
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 
