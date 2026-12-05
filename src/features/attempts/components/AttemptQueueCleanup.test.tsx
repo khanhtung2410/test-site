@@ -45,4 +45,29 @@ describe('AttemptQueueCleanup', () => {
     expect(status).toHaveTextContent('2 câu chưa lưu trước khi hết giờ không được tính.');
     await waitFor(() => expect(mocks.clearAttemptQueue).toHaveBeenCalledWith('a1'));
   });
+
+  it('dùng câu chữ SUBMITTED và đọc hàng đợi trước khi xóa', async () => {
+    const order: string[] = [];
+    mocks.getQueuedAnswers.mockImplementation(async () => {
+      order.push('read');
+      return [
+        {
+          attemptId: 'a1',
+          questionId: 'q1',
+          optionIds: ['o1'],
+          clientSeq: 1,
+          savedAt: '2026-12-05T00:00:00.000Z',
+        },
+      ];
+    });
+    mocks.clearAttemptQueue.mockImplementation(async () => {
+      order.push('clear');
+    });
+
+    render(<AttemptQueueCleanup attemptId="a1" status="SUBMITTED" />);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('1 câu chưa lưu đã không được tính.');
+    await waitFor(() => expect(order).toEqual(['read', 'clear']));
+  });
 });
