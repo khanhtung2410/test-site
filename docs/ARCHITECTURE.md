@@ -1,7 +1,7 @@
 # KIẾN TRÚC — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT và `requireRole` đã có trong repo (PR #25); việc nối đầy đủ UI vào query/action vẫn là việc của giai đoạn 3–4.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-01)
+> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT, `requireRole`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K1–K8 chưa nghiệm thu đầy đủ.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-04)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3. Tài liệu này giải thích **cách** xây, không lặp lại **vì sao** chọn sản phẩm.
 
 ---
@@ -10,7 +10,7 @@
 
 Tài liệu này đủ để một lập trình viên khác tiếp tục dự án mà không cần hỏi lại người viết: biết code nằm ở đâu, luồng đi qua những tầng nào, chỗ nào dễ sai và test nào bảo vệ.
 
-**Giới hạn:** scaffold `package.json`, script kiểm tra, bộ test và CI đã có trên `main`. Schema Prisma, migration, ba database local, seed demo, route `/api/health`, session JWT (`src/features/auth/session.ts`), `requireRole`, `runSerializable` và luồng học viên thật (danh sách đề → làm bài → kết quả) đã có. Các màn giáo viên và admin vẫn dùng dữ liệu mẫu, và K1–K8 chưa được nghiệm thu; trạng thái hiện tại ở [`HANDOVER.md`](HANDOVER.md).
+**Giới hạn:** scaffold, script kiểm tra, test, CI, schema Prisma, migration, ba database local, seed demo, `/api/health`, session JWT, `requireRole`, `runSerializable`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K1–K8, deploy production, import CSV/thống kê/lớp học và màn xem lại đáp án đầy đủ chưa nghiệm thu hoặc chưa có; trạng thái hiện tại ở [`HANDOVER.md`](HANDOVER.md).
 
 ---
 
@@ -406,9 +406,8 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ## 13. Chưa có / chưa làm
 
-- Prisma schema, migration, seed, authentication/session và CI đã có; xem [`HANDOVER.md`](HANDOVER.md) để biết trạng thái kiểm chứng thật.
-- Luồng học viên (danh sách đề → làm bài → kết quả) đã nối PostgreSQL. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu.
 - Chưa có deploy production; chưa có URL.
+- K1–K8 chưa được nghiệm thu đầy đủ; còn các hạng mục K8 ownership/404 và kiểm chứng song song cần đóng theo HANDOVER.
 - Chưa có import CSV, thống kê câu, lớp học (Should).
 - Xem lại bài kèm đáp án đúng đã có ở mức DTO/trang kết quả khi `allowReview` và đề đã đóng; chưa có màn hình xem lại đầy đủ.
 - Chưa có cron; nếu chủ dự án muốn quét hết hạn nền, thêm Route Handler + Vercel Cron ở phiên bản sau.
