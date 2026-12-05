@@ -40,6 +40,7 @@ export type AttemptFixture = {
   questionIds: string[];
   optionIdsByQuestion: string[][];
   attemptOptionIdsByQuestion: string[][];
+  correctAttemptOptionIds: string[];
   attemptQuestionIds: string[];
   cleanup: () => Promise<void>;
 };
@@ -257,6 +258,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
     questionIds,
     optionIdsByQuestion,
     attemptOptionIdsByQuestion,
+    correctAttemptOptionIds: attemptOptionIdsByQuestion.map((ids) => ids[0]),
     attemptQuestionIds,
     cleanup: async () => {
       await client.query('DELETE FROM "Attempt" WHERE "examId" = $1', [examId]);
