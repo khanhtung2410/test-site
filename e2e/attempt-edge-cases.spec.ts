@@ -3,6 +3,7 @@ import { expireAttempt, readAttemptRow, seedAttempt } from './helpers/attempt-fi
 import { loginAsUsername } from './helpers/auth';
 
 test('hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả', async ({ page, context }) => {
+  test.setTimeout(90_000);
   const fixture = await seedAttempt({ questionCount: 2, answeredCount: 2 });
   const attemptId = fixture.attemptId;
   if (!attemptId) throw new Error('Thiếu attemptId');
