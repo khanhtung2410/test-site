@@ -191,8 +191,12 @@ describe('ownership 404 is indistinguishable (K8)', () => {
     });
 
     it('saveQuestionAction rejects other and unknown with same notFound', async () => {
-      await expect(saveQuestionAction(initialActionState, questionForm(questionBId))).rejects.toBe(nav.notFoundError);
-      await expect(saveQuestionAction(initialActionState, questionForm(unknownQuestionId))).rejects.toBe(nav.notFoundError);
+      await expect(saveQuestionAction(initialActionState, questionForm(questionBId))).rejects.toBe(
+        nav.notFoundError,
+      );
+      await expect(
+        saveQuestionAction(initialActionState, questionForm(unknownQuestionId)),
+      ).rejects.toBe(nav.notFoundError);
     });
 
     it('archiveQuestionAction rejects other and unknown with same notFound', async () => {
@@ -211,8 +215,12 @@ describe('ownership 404 is indistinguishable (K8)', () => {
     });
 
     it('saveExamAction rejects other and unknown with same notFound', async () => {
-      await expect(saveExamAction(initialActionState, examForm(examBId, questionBId))).rejects.toBe(nav.notFoundError);
-      await expect(saveExamAction(initialActionState, examForm(unknownExamId, questionBId))).rejects.toBe(nav.notFoundError);
+      await expect(saveExamAction(initialActionState, examForm(examBId, questionBId))).rejects.toBe(
+        nav.notFoundError,
+      );
+      await expect(
+        saveExamAction(initialActionState, examForm(unknownExamId, questionBId)),
+      ).rejects.toBe(nav.notFoundError);
     });
   });
 
@@ -235,10 +243,20 @@ describe('ownership 404 is indistinguishable (K8)', () => {
 
     it('saveAnswerAction rejects other and unknown with same notFound', async () => {
       await expect(
-        saveAnswerAction({ attemptId: attemptBId, questionId: 'any', optionIds: ['any'], clientSeq: 1 }),
+        saveAnswerAction({
+          attemptId: attemptBId,
+          questionId: 'any',
+          optionIds: ['any'],
+          clientSeq: 1,
+        }),
       ).rejects.toBe(nav.notFoundError);
       await expect(
-        saveAnswerAction({ attemptId: unknownAttemptId, questionId: 'any', optionIds: ['any'], clientSeq: 1 }),
+        saveAnswerAction({
+          attemptId: unknownAttemptId,
+          questionId: 'any',
+          optionIds: ['any'],
+          clientSeq: 1,
+        }),
       ).rejects.toBe(nav.notFoundError);
     });
 

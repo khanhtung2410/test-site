@@ -77,4 +77,3 @@ describe('permission matrix', () => {
     expect(can('TEACHER', 'attempts.start')).toBe(false);
   });
 });
-

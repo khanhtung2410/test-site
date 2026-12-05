@@ -32,7 +32,10 @@ export const sessionCookieJar = {
   },
 };
 
-export async function signSessionFor(user: { id: string; sessionVersion: number }): Promise<string> {
+export async function signSessionFor(user: {
+  id: string;
+  sessionVersion: number;
+}): Promise<string> {
   const { createSession } = await import('@/features/auth/session');
   await createSession(user);
   return sessionCookieJar.getToken()!;

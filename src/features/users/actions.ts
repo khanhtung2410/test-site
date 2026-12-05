@@ -88,14 +88,14 @@ export async function updateUserAction(
         });
         if (!current) notFound();
 
-      const removesActiveAdmin =
-        current.role === 'ADMIN' && !current.locked && (input.role !== 'ADMIN' || input.locked);
-      if (removesActiveAdmin) {
-        const activeAdmins = await transaction.user.count({
-          where: { role: 'ADMIN', locked: false },
-        });
-        if (activeAdmins <= 1) return false;
-      }
+        const removesActiveAdmin =
+          current.role === 'ADMIN' && !current.locked && (input.role !== 'ADMIN' || input.locked);
+        if (removesActiveAdmin) {
+          const activeAdmins = await transaction.user.count({
+            where: { role: 'ADMIN', locked: false },
+          });
+          if (activeAdmins <= 1) return false;
+        }
 
         const accessChanged = current.role !== input.role || current.locked !== input.locked;
         await transaction.user.update({

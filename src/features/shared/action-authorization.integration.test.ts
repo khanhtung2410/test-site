@@ -28,10 +28,18 @@ vi.mock('next/headers', async () => {
 
 vi.stubEnv('AUTH_SECRET', testAuthSecret);
 
-import { startAttemptAction, saveAnswerAction, submitAttemptAction } from '@/features/attempts/actions';
+import {
+  startAttemptAction,
+  saveAnswerAction,
+  submitAttemptAction,
+} from '@/features/attempts/actions';
 import { saveQuestionAction, archiveQuestionAction } from '@/features/questions/actions';
 import { saveExamAction } from '@/features/exams/actions';
-import { createUserAction, updateUserAction, resetUserPasswordAction } from '@/features/users/actions';
+import {
+  createUserAction,
+  updateUserAction,
+  resetUserPasswordAction,
+} from '@/features/users/actions';
 import { getPrisma } from '@/features/shared/db';
 
 const prisma = getPrisma();
@@ -156,7 +164,12 @@ describe('action authorization (K8)', () => {
       name: 'saveAnswerAction',
       permissions: ['attempts.save'],
       call: (ids) =>
-        saveAnswerAction({ attemptId: ids.attemptId, questionId: ids.questionId, optionIds: [], clientSeq: 0 }),
+        saveAnswerAction({
+          attemptId: ids.attemptId,
+          questionId: ids.questionId,
+          optionIds: [],
+          clientSeq: 0,
+        }),
     },
     {
       name: 'submitAttemptAction',
@@ -200,19 +213,31 @@ describe('action authorization (K8)', () => {
   for (const actionCase of CASES) {
     describe(actionCase.name, () => {
       for (const role of ['ADMIN', 'TEACHER', 'STUDENT'] as const) {
-        it(role + ' ' + (actionCase.permissions.every((permission) => can(role, permission)) ? 'is allowed' : 'is rejected as not found'), async () => {
-          sessionCookieJar.clear();
-          const token = await signSessionFor({ id: users[role].id, sessionVersion: 0 });
-          sessionCookieJar.setToken(token);
-          const expectedAllowed = actionCase.permissions.every((permission) => can(role, permission));
-          if (!expectedAllowed) {
-            await expect(actionCase.call(ids)).rejects.toBe(nav.notFoundError);
-            return;
-          }
-          const outcome = await actionCase.call(ids).then(() => null, (error: unknown) => error);
-          expect(outcome).not.toBe(nav.notFoundError);
-          expect(outcome).not.toBe(nav.redirectError);
-        });
+        it(
+          role +
+            ' ' +
+            (actionCase.permissions.every((permission) => can(role, permission))
+              ? 'is allowed'
+              : 'is rejected as not found'),
+          async () => {
+            sessionCookieJar.clear();
+            const token = await signSessionFor({ id: users[role].id, sessionVersion: 0 });
+            sessionCookieJar.setToken(token);
+            const expectedAllowed = actionCase.permissions.every((permission) =>
+              can(role, permission),
+            );
+            if (!expectedAllowed) {
+              await expect(actionCase.call(ids)).rejects.toBe(nav.notFoundError);
+              return;
+            }
+            const outcome = await actionCase.call(ids).then(
+              () => null,
+              (error: unknown) => error,
+            );
+            expect(outcome).not.toBe(nav.notFoundError);
+            expect(outcome).not.toBe(nav.redirectError);
+          },
+        );
       }
     });
   }
@@ -220,19 +245,27 @@ describe('action authorization (K8)', () => {
   describe('unauthenticated redirects to login', () => {
     it('startAttemptAction redirects when no session', async () => {
       sessionCookieJar.clear();
-      await expect(startAttemptAction(initialActionState, new FormData())).rejects.toBe(nav.redirectError);
+      await expect(startAttemptAction(initialActionState, new FormData())).rejects.toBe(
+        nav.redirectError,
+      );
     });
     it('saveQuestionAction redirects when no session', async () => {
       sessionCookieJar.clear();
-      await expect(saveQuestionAction(initialActionState, new FormData())).rejects.toBe(nav.redirectError);
+      await expect(saveQuestionAction(initialActionState, new FormData())).rejects.toBe(
+        nav.redirectError,
+      );
     });
     it('saveExamAction redirects when no session', async () => {
       sessionCookieJar.clear();
-      await expect(saveExamAction(initialActionState, new FormData())).rejects.toBe(nav.redirectError);
+      await expect(saveExamAction(initialActionState, new FormData())).rejects.toBe(
+        nav.redirectError,
+      );
     });
     it('createUserAction redirects when no session', async () => {
       sessionCookieJar.clear();
-      await expect(createUserAction(initialActionState, new FormData())).rejects.toBe(nav.redirectError);
+      await expect(createUserAction(initialActionState, new FormData())).rejects.toBe(
+        nav.redirectError,
+      );
     });
   });
 });
