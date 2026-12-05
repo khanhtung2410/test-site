@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveAnswerAction, submitAttemptAction } from '@/features/attempts/actions';
 import { AttemptHeader } from '@/features/attempts/components/AttemptHeader';
@@ -38,6 +38,20 @@ const navButton = `${secondaryButton} disabled:opacity-50`;
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]';
 
+function subscribeOnline(callback: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
+function isOnline() {
+  return typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine;
+}
+
 export function AttemptView({ attempt, questions }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
@@ -46,7 +60,9 @@ export function AttemptView({ attempt, questions }: Props) {
   const [answers, setAnswers] = useState<Record<string, string[]>>(attempt.answers);
   const [flagged, setFlagged] = useState<number[]>([]);
   const [savedByQuestion, setSavedByQuestion] = useState<Record<string, boolean>>({});
-  const [offline, setOffline] = useState(false);
+  const [offlineByFailure, setOfflineByFailure] = useState(false);
+  const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
+  const offline = offlineByFailure || !online;
   const [errorMessage, setErrorMessage] = useState('');
   const [terminalMessage, setTerminalMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -125,7 +141,7 @@ export function AttemptView({ attempt, questions }: Props) {
           if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
           return 'error';
         } catch {
-          if (!cancelled) setOffline(true);
+          if (!cancelled) setOfflineByFailure(true);
           return 'offline';
         }
       }
@@ -134,7 +150,7 @@ export function AttemptView({ attempt, questions }: Props) {
         queued.length > 0 &&
         (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine)
       ) {
-        setOffline(false);
+        setOfflineByFailure(false);
       }
       return 'done';
     }
@@ -197,21 +213,15 @@ export function AttemptView({ attempt, questions }: Props) {
       await flushQueue();
     }
 
-    if (typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine) {
-      setOffline(true);
-    }
     void boot();
     const handleOnline = () => {
-      setOffline(false);
+      setOfflineByFailure(false);
       void flushQueue();
     };
-    const handleOffline = () => setOffline(true);
     window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
     return () => {
       cancelled = true;
       window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
     };
   }, [attempt, attempt.id, questions]);
 
@@ -334,7 +344,7 @@ export function AttemptView({ attempt, questions }: Props) {
         clientSeq,
       });
       if (state.ok) {
-        setOffline(false);
+        setOfflineByFailure(false);
         setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
         await removeQueuedAnswer(attempt.id, questionId).catch(() => undefined);
         return;
@@ -347,7 +357,7 @@ export function AttemptView({ attempt, questions }: Props) {
       }
       setErrorMessage(state.message);
     } catch {
-      setOffline(true);
+      setOfflineByFailure(true);
     }
   }
 
@@ -429,7 +439,7 @@ export function AttemptView({ attempt, questions }: Props) {
             type="button"
             onClick={() => {
               if (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine) {
-                setOffline(false);
+                setOfflineByFailure(false);
               }
               void flushRef.current();
             }}
