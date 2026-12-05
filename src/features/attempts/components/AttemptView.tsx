@@ -46,9 +46,7 @@ export function AttemptView({ attempt, questions }: Props) {
   const [answers, setAnswers] = useState<Record<string, string[]>>(attempt.answers);
   const [flagged, setFlagged] = useState<number[]>([]);
   const [savedByQuestion, setSavedByQuestion] = useState<Record<string, boolean>>({});
-  const [offline, setOffline] = useState(
-    () => typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine,
-  );
+  const [offline, setOffline] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [terminalMessage, setTerminalMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -63,6 +61,7 @@ export function AttemptView({ attempt, questions }: Props) {
   const checkClockRef = useRef<() => void>(() => {});
   const clockInFlightRef = useRef(false);
   const navigatingRef = useRef(false);
+  const terminalRef = useRef(false);
 
   useEffect(() => {
     indexRef.current = index;
@@ -102,7 +101,11 @@ export function AttemptView({ attempt, questions }: Props) {
             }),
           });
           if (response.status === 404) return 'not-found';
-          const body = (await response.json()) as { status?: string };
+          const body = (await response.json().catch(() => null)) as { status?: string } | null;
+          if (!body) {
+            if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
+            return 'error';
+          }
           if (body.status === 'accepted' || body.status === 'stale') {
             await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
             if (!cancelled) {
@@ -111,6 +114,7 @@ export function AttemptView({ attempt, questions }: Props) {
             continue;
           }
           if (body.status === 'terminal') {
+            terminalRef.current = true;
             await clearAttemptQueue(attempt.id).catch(() => undefined);
             if (!cancelled) {
               const unsaved = queued.length - position;
@@ -193,6 +197,9 @@ export function AttemptView({ attempt, questions }: Props) {
       await flushQueue();
     }
 
+    if (typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine) {
+      setOffline(true);
+    }
     void boot();
     const handleOnline = () => {
       setOffline(false);
@@ -258,6 +265,9 @@ export function AttemptView({ attempt, questions }: Props) {
           // rời trang: điều hướng sớm sẽ xóa hàng đợi mà không báo cho người học
           // (D-21 thắng K4 về mặt hiển thị, K2 vẫn quyết định hết hạn).
           clearExpiryTimer();
+          // Đã có thông báo D-21: để người học tự bấm "Xem kết quả", không
+          // điều hướng ngầm làm mất thông báo (K4/D-21).
+          if (terminalRef.current) return;
           const outcome = await flushRef.current();
           if (cancelled || outcome !== 'done') return;
           const remaining = await getQueuedAnswers(attempt.id).catch(() => null);
@@ -330,6 +340,7 @@ export function AttemptView({ attempt, questions }: Props) {
         return;
       }
       if (state.terminal) {
+        terminalRef.current = true;
         await clearAttemptQueue(attempt.id).catch(() => undefined);
         setTerminalMessage(state.message || 'Bài làm đã kết thúc.');
         return;
@@ -406,16 +417,24 @@ export function AttemptView({ attempt, questions }: Props) {
         onTimeUp={() => checkClockRef.current()}
       />
       {offline && (
-        <div
-          role="alert"
-          className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm"
-        >
-          <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
-          {unsavedCount > 0 && (
-            <span>{unsavedCount} câu chưa lưu trước khi hết giờ sẽ không được tính.</span>
-          )}
-          <span>Kết nối lại để nộp bài.</span>
-          <button type="button" onClick={() => void flushRef.current()} className={secondaryButton}>
+        <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm">
+          <div role="alert" className="flex flex-wrap items-center gap-2">
+            <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
+            {unsavedCount > 0 && (
+              <span>{unsavedCount} câu chưa lưu trước khi hết giờ sẽ không được tính.</span>
+            )}
+            <span>Kết nối lại để nộp bài.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine) {
+                setOffline(false);
+              }
+              void flushRef.current();
+            }}
+            className={secondaryButton}
+          >
             Thử lại
           </button>
         </div>
