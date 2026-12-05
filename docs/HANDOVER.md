@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-04 (nhánh `review/gaps-and-missing-states`).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu. E2E đạt **76 test** (chromium + pixel7) trên production build hiện tại; bộ check sạch và PR đang ở bước cuối. K1–K8 chưa được nghiệm thu chính thức cho tới khi PR được merge với CI xanh.
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu. K1 đã có E2E riêng quét HTML, RSC payload và mọi network response trên production build; các kiểm soát K2–K8 còn lại chưa được nghiệm thu chính thức cho tới khi PR tương ứng được merge với CI xanh.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI cho giáo viên/admin, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` ở `916d2961`. Nhánh `review/gaps-and-missing-states` sửa các khoảng trống của luồng học viên: danh sách đề thật có trạng thái rỗng/lỗi/tải; bắt đầu lượt có mã lỗi nghiệp vụ (`CLOSED`, `NOT_OPEN`, `NO_ATTEMPTS`) và snapshot đầy đủ; lưu đáp án có `clientSeq`, kiểm tra hạn trong transaction, thử lại `P2034`; hàng đợi IndexedDB và trang offline tĩnh; đồng hồ HARD_CLOSE `expiresAt = LEAST(startedAt + duration, closesAt)`; nộp/hết hạn dùng chung `finalizeAttempt`; trang kết quả thật với DTO không lộ `isCorrect`. Giáo viên/admin và các trang Should vẫn dùng dữ liệu mẫu; K1–K8 chưa được nghiệm thu.
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, mock UI cho giáo viên/admin, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` ở `916d2961`. Nhánh `review/gaps-and-missing-states` sửa các khoảng trống của luồng học viên: danh sách đề thật có trạng thái rỗng/lỗi/tải; bắt đầu lượt có mã lỗi nghiệp vụ (`CLOSED`, `NOT_OPEN`, `NO_ATTEMPTS`) và snapshot đầy đủ; lưu đáp án có `clientSeq`, kiểm tra hạn trong transaction, thử lại `P2034`; hàng đợi IndexedDB và trang offline tĩnh; đồng hồ HARD_CLOSE `expiresAt = LEAST(startedAt + duration, closesAt)`; nộp/hết hạn dùng chung `finalizeAttempt`; trang kết quả thật với DTO không lộ `isCorrect`. K1 đã có E2E riêng (`e2e/k1-answer-leak.spec.ts`) quét HTML/RSC/network response trên production build; giáo viên/admin và các trang Should vẫn dùng dữ liệu mẫu, các kiểm soát còn lại chưa nghiệm thu.
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -56,6 +56,8 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập và bảo vệ admin cuối cùng; kết quả kiểm chứng của nhánh sẽ được ghi trong review/PR tương ứng.
 
+K1 có bằng chứng riêng: `e2e/k1-answer-leak.spec.ts` chạy trên production build với `exam_e2e`, ghi lại HTML, RSC payload và mọi network response rồi khẳng định không có `isCorrect`, `correctOptionIds`, `correctAnswer`, `awardedPoints`, `sourceOptionId`, id option gốc, id/nhãn đáp án đúng trước khi đề đóng. Phạm vi gồm màn làm bài, `clock`, `answers`, phản hồi lỗi, lượt hết hạn, trang kết quả bị khóa và `/results`. Output kiểm chứng nằm trong review của PR K1.
+
 Ghi chú trạng thái:
 
 - `origin/main` hiện tại đã gồm PR #35 (`247091b`). Nhánh `feat/auth-guards-and-audit-docs` được tạo từ `origin/main` để cập nhật tài liệu audit và bổ sung kiểm thử auth/admin guards.
@@ -97,7 +99,7 @@ Ghi chú trạng thái:
 - [x] Hàm chấm thuần + unit test bảng.
 - [x] Trang kết quả học viên đọc PostgreSQL, có trạng thái khóa đáp án theo `allowReview` và thời điểm mở.
 - [ ] Trang kết quả theo đề cho giáo viên vẫn dùng dữ liệu mẫu.
-- [x] E2E quét HTML/RSC/network response cho `isCorrect` trong lúc làm bài.
+- [x] E2E `e2e/k1-answer-leak.spec.ts` quét HTML/RSC/network response cho marker đáp án đúng trong lúc làm bài, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results`.
 
 ### 3.4. Giai đoạn 5 — Hoàn thiện
 

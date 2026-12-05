@@ -164,7 +164,7 @@ HTTPS giữa trình duyệt và server. Không có tích hợp email, SMS hay th
 
 | Mã | Yêu cầu chức năng | Yêu cầu phi chức năng | Bằng chứng |
 |---|---|---|---|
-| K1 | FR-16 | NFR-01 | E2E quét HTML, RSC payload và network response |
+| K1 | FR-16 | NFR-01 | E2E `e2e/k1-answer-leak.spec.ts`: quét HTML, RSC payload và mọi network response trong lúc làm bài, clock/answers, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results` |
 | K2 | FR-15, FR-17, FR-21 | NFR-02 | Test fake timer: lưu sau hạn bị từ chối; quá hạn chuyển `EXPIRED` và chấm phần đã lưu |
 | K3 | FR-15, FR-20, FR-21 | NFR-04 | Test DB thật với `Promise.all` cho bắt đầu và nộp |
 | K4 | FR-17, FR-18, FR-19 | NFR-05 | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → online; kiểm tra `AttemptAnswer` trong PostgreSQL; thêm ca online sau `expiresAt` (D-21) |

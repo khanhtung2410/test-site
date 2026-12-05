@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25), nhưng các kiểm soát K1–K8 chưa được nghiệm thu và chưa chạy security scan nào.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25); K1 có bằng chứng E2E trên production build (`e2e/k1-answer-leak.spec.ts`), các kiểm soát K2–K8 còn lại chưa được nghiệm thu và chưa chạy security scan nào.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 
@@ -10,7 +10,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 
 | ID | Mối đe dọa | Ảnh hưởng | Kiểm soát | Bằng chứng |
 |---|---|---|---|---|
-| T-01 | Học viên xem đáp án đúng trong HTML, RSC payload hoặc response mạng (K1) | Gian lận điểm tuyệt đối | DTO lượt làm không chứa `isCorrect`; query chỉ select trường được phép; action lưu không trả đáp án; không có endpoint kiểm tra đáp án | E2E quét HTML, RSC payload, mọi response trong lúc làm bài |
+| T-01 | Học viên xem đáp án đúng trong HTML, RSC payload hoặc response mạng (K1) | Gian lận điểm tuyệt đối | DTO lượt làm không chứa `isCorrect`; query chỉ select trường được phép; action lưu không trả đáp án; không có endpoint kiểm tra đáp án | E2E `e2e/k1-answer-leak.spec.ts` quét HTML, RSC payload và mọi network response ở màn làm bài, clock, answers, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results` trên production build |
 | T-02 | Đổi giờ máy, sửa JS hoặc gửi request sau hạn để kéo dài thời gian (K2) | Làm bài quá thời gian | `expiresAt = LEAST(startedAt + durationSeconds, windowClosesAt)` do server đặt; kiểm tra hạn trong transaction; client chỉ hiển thị | Test fake timer: lưu sau hạn bị từ chối; lượt quá hạn chuyển `EXPIRED` |
 | T-03 | Nộp hai lần / hai tab / bắt đầu song song để tạo điểm trùng hoặc vượt lượt (K3) | Sai điểm, vượt số lượt | `updateMany` có điều kiện `status`; unique `(examId, studentId, attemptNumber)`; transaction Serializable với thử lại `P2034` | Test DB thật với `Promise.all` |
 | T-04 | Mất đáp án khi mạng chập chờn (K4) | Học viên mất điểm oan | Lưu ngay mỗi lần chọn; upsert idempotent; hàng đợi IndexedDB có `clientSeq`; server bỏ qua bản ghi cũ; retry khi online | E2E `setOffline(true)`, tải lại khi vẫn offline, bật mạng và đọc bản ghi `AttemptAnswer` trong PostgreSQL |
