@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25), nhưng các kiểm soát K1–K8 chưa được nghiệm thu và chưa chạy security scan nào.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25); K8 có bằng chứng integration (`action-authorization`, `ownership`, `session-revocation`, last-admin song song) và K1 có E2E trên production build (`e2e/k1-answer-leak.spec.ts`); các kiểm soát K2–K7 còn lại chưa được nghiệm thu và chưa chạy security scan nào.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 
@@ -10,14 +10,14 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 
 | ID | Mối đe dọa | Ảnh hưởng | Kiểm soát | Bằng chứng |
 |---|---|---|---|---|
-| T-01 | Học viên xem đáp án đúng trong HTML, RSC payload hoặc response mạng (K1) | Gian lận điểm tuyệt đối | DTO lượt làm không chứa `isCorrect`; query chỉ select trường được phép; action lưu không trả đáp án; không có endpoint kiểm tra đáp án | E2E quét HTML, RSC payload, mọi response trong lúc làm bài |
+| T-01 | Học viên xem đáp án đúng trong HTML, RSC payload hoặc response mạng (K1) | Gian lận điểm tuyệt đối | DTO lượt làm không chứa `isCorrect`; query chỉ select trường được phép; action lưu không trả đáp án; không có endpoint kiểm tra đáp án | E2E `e2e/k1-answer-leak.spec.ts` quét HTML, RSC payload và mọi network response ở màn làm bài, clock, answers, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results` trên production build |
 | T-02 | Đổi giờ máy, sửa JS hoặc gửi request sau hạn để kéo dài thời gian (K2) | Làm bài quá thời gian | `expiresAt = LEAST(startedAt + durationSeconds, windowClosesAt)` do server đặt; kiểm tra hạn trong transaction; client chỉ hiển thị | Test fake timer: lưu sau hạn bị từ chối; lượt quá hạn chuyển `EXPIRED` |
 | T-03 | Nộp hai lần / hai tab / bắt đầu song song để tạo điểm trùng hoặc vượt lượt (K3) | Sai điểm, vượt số lượt | `updateMany` có điều kiện `status`; unique `(examId, studentId, attemptNumber)`; transaction Serializable với thử lại `P2034` | Test DB thật với `Promise.all` |
 | T-04 | Mất đáp án khi mạng chập chờn (K4) | Học viên mất điểm oan | Lưu ngay mỗi lần chọn; upsert idempotent; hàng đợi IndexedDB có `clientSeq`; server bỏ qua bản ghi cũ; retry khi online | E2E `setOffline(true)`, tải lại khi vẫn offline, bật mạng và đọc bản ghi `AttemptAnswer` trong PostgreSQL |
 | T-05 | Sửa/xóa câu hỏi làm đổi đề đang làm hoặc điểm đã nộp (K5) | Sai điểm, mất công bằng | Snapshot câu/đáp án/điểm; chấm từ snapshot; không regrade | Test sửa đáp án sau khi nộp; điểm không đổi |
 | T-06 | Đoán thứ tự câu/đáp án hoặc xáo ở client (K6) | Chia sẻ đáp án theo vị trí | Seed 128-bit ở server; Fisher–Yates thuần; thứ tự ổn định khi tải lại | Test hai lượt khác thứ tự; tải lại không đổi |
 | T-07 | Lợi dụng luật chấm nhiều đáp án (K7) | Điểm không công bằng | All-or-nothing, không trừ điểm; hiển thị luật trước khi làm; hàm chấm thuần | Unit test bảng đủ trường hợp |
-| T-08 | IDOR: học viên xem lượt người khác, giáo viên sửa đề người khác (K8) | Lộ dữ liệu, sửa nội dung trái phép | `requireRole` + kiểm tra sở hữu trong query/action; 404 khi sai | Test gọi thẳng action và test quyền sở hữu |
+| T-08 | IDOR: học viên xem lượt người khác, giáo viên sửa đề người khác (K8) | Lộ dữ liệu, sửa nội dung trái phép | `requireRole` + kiểm tra sở hữu trong query/action; 404 khi sai | Test gọi thẳng action với sai vai trò, ownership 404 không phân biệt được, thu hồi phiên và last-admin song song trên PostgreSQL (`src/features/shared/action-authorization.integration.test.ts`, `ownership.integration.test.ts`, `src/features/auth/session-revocation.integration.test.ts`, `src/features/users/actions.integration.test.ts`) |
 | T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP; lỗi đăng nhập chung; bcrypt cost 12 | Test integration `src/features/auth/actions.integration.test.ts`; log `LoginAttempt` |
 | T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Một phần: `src/features/users/actions.integration.test.ts` xác nhận tăng `sessionVersion`; cần thêm test phiên cũ bị từ chối ở request kế tiếp |
 | T-11 | XSS qua nội dung câu hỏi/đáp án | Chiếm phiên, phá trang | Render dạng text, không `dangerouslySetInnerHTML`, không markdown; React escape mặc định | Test component với chuỗi chứa `<script>` |
