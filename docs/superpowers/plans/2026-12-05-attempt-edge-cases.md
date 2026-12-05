@@ -40,21 +40,21 @@
 - `readAttemptRow(attemptId: string): Promise<{ status: string; score: number | null; submittedAt: string | null; attemptCount: number; answerCount: number } | null>`.
 - `AttemptQueueCleanup` nhận `{ attemptId: string; status: 'SUBMITTED' | 'EXPIRED' }`.
 
-- [ ] **Step 1: Thêm helper đọc DB**
+- [x] **Step 1: Thêm helper đọc DB**
 
 Trong `e2e/helpers/attempt-fixture.ts`, thêm `readAttemptRow` dùng `getClient()` sẵn có. Một query trả `status`, `score`, `submittedAt`, số `Attempt` cùng `examId` và số `AttemptAnswer` cùng `attemptId`.
 
-- [ ] **Step 2: Test component S4 và nộp bài**
+- [x] **Step 2: Test component S4 và nộp bài**
 
 Trong `AttemptView.test.tsx` thêm hai test:
 1. `'cảnh báo số câu chưa lưu khi mất mạng và vô hiệu nút nộp bài'`: cho `saveAnswerAction` reject; bấm "Đáp án A"; chờ `role="alert"` chứa `'1 câu chưa lưu trước khi hết giờ sẽ không được tính.'`; mọi nút "Nộp bài" bị `toBeDisabled()`.
 2. `'không tự chuyển trang khi hết hạn mà còn đáp án chờ'`: mock `fetch` theo URL (clock trả đã hết hạn, answers trả `{ status: 'terminal' }`), `getQueuedAnswers` trả một câu; render; chờ modal chứa `'1 câu chưa lưu trước khi hết giờ không được tính.'`; `router.replace` không được gọi.
 
-- [ ] **Step 3: Test component trang kết quả**
+- [x] **Step 3: Test component trang kết quả**
 
 Tạo `AttemptQueueCleanup.test.tsx`: mock `getQueuedAnswers` trả 2 câu, `clearAttemptQueue` là `vi.fn`; render với `status="EXPIRED"`; chờ `role="status"` chứa `'2 câu chưa lưu trước khi hết giờ không được tính.'`; `clearAttemptQueue` được gọi.
 
-- [ ] **Step 4: Viết E2E**
+- [x] **Step 4: Viết E2E**
 
 Tạo `e2e/attempt-edge-cases.spec.ts` với hai test theo spec mục 5.1 và 5.2:
 - `'hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả'`.
@@ -62,12 +62,12 @@ Tạo `e2e/attempt-edge-cases.spec.ts` với hai test theo spec mục 5.1 và 5.
 
 Dùng `loginAsUsername`, `seedAttempt`, `expireAttempt`, `readAttemptRow`; luôn `context.setOffline(false)` và `fixture.cleanup()` trong `finally`.
 
-- [ ] **Step 5: Chạy đỏ và lưu output**
+- [x] **Step 5: Chạy đỏ và lưu output**
 
 Chạy `npm test -- src/features/attempts/components/AttemptView.test.tsx src/features/attempts/components/AttemptQueueCleanup.test.tsx` (kỳ vọng `EXIT=1`).
 Chạy `npm run build` rồi `DATABASE_URL=...exam_e2e npm run test:e2e -- attempt-edge-cases.spec.ts` (kỳ vọng test D-21 đỏ; test hai tab có thể xanh ngay, ghi rõ).
 
-- [ ] **Step 6: Commit test đỏ**
+- [x] **Step 6: Commit test đỏ**
 
 `git add ... && git commit -m "test(attempts): cover two-tab submit and offline expiry edge cases"`.
 
@@ -79,23 +79,23 @@ Chạy `npm run build` rồi `DATABASE_URL=...exam_e2e npm run test:e2e -- attem
 - Modify: `src/features/attempts/components/AttemptView.tsx`
 - Modify: `src/features/attempts/components/AttemptHeader.tsx`
 
-- [ ] **Step 1: Đếm câu chưa lưu và theo dõi mất mạng**
+- [x] **Step 1: Đếm câu chưa lưu và theo dõi mất mạng**
 
 Khởi tạo `offline` từ `navigator.onLine`; nghe `offline` để bật, `online` để đẩy hàng đợi. Khi boot đọc hàng đợi, đánh dấu các câu đó `savedByQuestion = false`. Tính `unsavedCount` từ `savedByQuestion`.
 
-- [ ] **Step 2: Làm `runFlush` trả kết quả**
+- [x] **Step 2: Làm `runFlush` trả kết quả**
 
 Đổi `flushRef` thành `() => Promise<FlushOutcome>` với `'done' | 'terminal' | 'offline' | 'error' | 'not-found'`. Chỉ một promise đẩy tại một thời điểm. Khi terminal, giữ thông báo `"N câu chưa lưu trước khi hết giờ không được tính."`.
 
-- [ ] **Step 3: Chặn điều hướng khi còn hàng đợi hoặc còn modal**
+- [x] **Step 3: Chặn điều hướng khi còn hàng đợi hoặc còn modal**
 
 Trong `resyncClock`, nếu đã có `terminalMessage`, không điều hướng. Nếu hàng đợi còn câu, đẩy trước; chỉ `router.replace` khi kết quả `done` và hàng đợi rỗng.
 
-- [ ] **Step 4: Nộp bài**
+- [x] **Step 4: Nộp bài**
 
 Nếu `offline`, đặt lỗi `'Không có kết nối. Kết nối lại để nộp bài.'` và không gọi server. Nếu online, đẩy hàng đợi trước; nếu còn câu chưa đẩy được thì dừng. Bỏ `clearAttemptQueue` khỏi `submit` để trang kết quả đọc và báo trước khi xóa.
 
-- [ ] **Step 5: Banner S4 và nút vô hiệu**
+- [x] **Step 5: Banner S4 và nút vô hiệu**
 
 Banner offline hiện thêm `"N câu chưa lưu trước khi hết giờ sẽ không được tính."` khi `unsavedCount > 0` và `"Kết nối lại để nộp bài."`. `AttemptHeader` nhận `submitDisabled`; cả nút header và nút trong panel đều `disabled` khi `offline` hoặc `submitting`.
 
@@ -107,11 +107,11 @@ Banner offline hiện thêm `"N câu chưa lưu trước khi hết giờ sẽ kh
 - Modify: `src/features/attempts/components/AttemptQueueCleanup.tsx`
 - Modify: `src/app/(student)/attempts/[attemptId]/result/page.tsx`
 
-- [ ] **Step 1: Đọc trước khi xóa**
+- [x] **Step 1: Đọc trước khi xóa**
 
 `AttemptQueueCleanup` nhận `status`; đọc `getQueuedAnswers`; nếu còn câu thì hiện `role="status"` với câu S5 (EXPIRED) hoặc `"N câu chưa lưu đã không được tính."` (SUBMITTED); sau đó `clearAttemptQueue`.
 
-- [ ] **Step 2: Truyền `status`**
+- [x] **Step 2: Truyền `status`**
 
 Trang kết quả truyền `result.status` vào `AttemptQueueCleanup`.
 
@@ -119,15 +119,15 @@ Trang kết quả truyền `result.status` vào `AttemptQueueCleanup`.
 
 ### Task 4: Chạy xanh và kiểm chứng
 
-- [ ] **Step 1: Unit/component xanh**
+- [x] **Step 1: Unit/component xanh**
 
 `npm test -- src/features/attempts/components/AttemptView.test.tsx src/features/attempts/components/AttemptQueueCleanup.test.tsx`.
 
-- [ ] **Step 2: E2E xanh**
+- [x] **Step 2: E2E xanh**
 
 `npm run build` rồi `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/exam_e2e?schema=public NO_COLOR=1 npm run test:e2e -- attempt-edge-cases.spec.ts student-attempt.spec.ts k1-answer-leak.spec.ts`.
 
-- [ ] **Step 3: Toàn bộ test**
+- [x] **Step 3: Toàn bộ test**
 
 `npm test` với `DATABASE_URL` trỏ `exam_test`; `npm run test:e2e` với `exam_e2e`.
 
@@ -139,15 +139,15 @@ Trang kết quả truyền `result.status` vào `AttemptQueueCleanup`.
 - Modify: `docs/HANDOVER.md`, `docs/REQUIREMENTS.md`, `docs/SECURITY.md`, `docs/SPEC.md`, `AI_LOG.md`
 - Create: `docs/reviews/2026-12-05-requesting-code-review-k3-k4.md`
 
-- [ ] **Step 1: Cập nhật docs**
+- [x] **Step 1: Cập nhật docs**
 
 Đánh dấu mục 3.2 trong HANDOVER; cập nhật dòng K3/K4 trong REQUIREMENTS và T-03 trong SECURITY; cập nhật checklist nghiệm thu SPEC nếu đủ bằng chứng; thêm entry AI_LOG với prompt nguyên văn, việc đã tự kiểm, "AI sai ở đâu", finding nhận/bác và giới hạn.
 
-- [ ] **Step 2: Review**
+- [x] **Step 2: Review**
 
 Load `requesting-code-review`, dispatch reviewer độc lập, đọc lại source cho từng finding, lưu kết quả vào `docs/reviews/2026-12-05-requesting-code-review-k3-k4.md` theo template, ghi rõ base/head SHA.
 
-- [ ] **Step 3: Clean-state**
+- [x] **Step 3: Clean-state**
 
 `rm -rf .next`, `npm ci`, `npm run db:generate`, rồi `lint`, `typecheck`, `test`, `format:check`, `check:language`, `build`, `test:e2e` với `exam_e2e`. Thu toàn bộ output bằng Node `spawnSync` và dán vào PR.
 
