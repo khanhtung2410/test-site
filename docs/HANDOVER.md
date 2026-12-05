@@ -56,7 +56,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập và bảo vệ admin cuối cùng; kết quả kiểm chứng của nhánh sẽ được ghi trong review/PR tương ứng.
 
-K1 có bằng chứng riêng: `e2e/k1-answer-leak.spec.ts` chạy trên production build với `exam_e2e`, ghi lại HTML, RSC payload và mọi network response rồi khẳng định không có `isCorrect`, `correctOptionIds`, `correctAnswer`, `awardedPoints`, `sourceOptionId`, id option gốc, id/nhãn đáp án đúng trước khi đề đóng. Phạm vi gồm màn làm bài, `clock`, `answers`, phản hồi lỗi, lượt hết hạn, trang kết quả bị khóa và `/results`. Output kiểm chứng nằm trong review của PR K1.
+K1 có bằng chứng riêng: `e2e/k1-answer-leak.spec.ts` chạy trên production build với `exam_e2e`, ghi lại HTML, RSC payload và mọi network response rồi khẳng định không có `isCorrect`, `correctOptionId`, `correctAnswer`, `awardedPoints`, `sourceOptionId`, id option gốc và giá trị `correctCount` khác null. Id/nhãn của đáp án đúng bị cấm ở mọi surface ngoài màn làm bài, vì màn làm bài phải render đủ option để học viên chọn. Phạm vi gồm màn làm bài, `clock`, `answers`, phản hồi lỗi, lượt hết hạn, trang kết quả bị khóa và `/results`. Output kiểm chứng nằm trong review của PR K1.
 
 Ghi chú trạng thái:
 
