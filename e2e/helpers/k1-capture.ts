@@ -33,6 +33,16 @@ export type Capture = {
 const BINARY_CONTENT_TYPE =
   /^(?:font\/|image\/(?!svg)|audio\/|video\/|application\/(?:octet-stream|wasm|zip|pdf|vnd\.))/;
 
+/** Asset build bất biến, tải lại cùng URL cho đúng bytes đã phục vụ. */
+function isImmutableStaticAsset(url: string, method: string): boolean {
+  if (method !== 'GET') return false;
+  try {
+    return new URL(url).pathname.startsWith('/_next/static/');
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Ghi lại mọi phản hồi mạng của trang (kể cả luồng RSC text/x-component) để quét rò rỉ đáp án (K1).
  * Trả về handle riêng cho từng trang để không lẫn trạng thái giữa các test.
@@ -41,8 +51,36 @@ export function installCapture(page: Page): Capture {
   const captured: CapturedResponse[] = [];
   const pending = new Set<Promise<void>>();
   const failures: string[] = [];
+  const bufferedRscUrls = new Set<string>();
+
+  // Prefetch RSC (`?_rsc=`) thường xuyên bị điều hướng kế tiếp hủy trước khi
+  // Playwright kịp đọc body. Chặn riêng các request GET này, đọc body ngay trong
+  // route rồi trả lại nguyên response để không mất surface nào.
+  void page.route(/[?&]_rsc=/, async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue();
+      return;
+    }
+    try {
+      const response = await route.fetch();
+      const headers = response.headers();
+      const body = await response.text();
+      bufferedRscUrls.add(response.url());
+      captured.push({
+        url: response.url(),
+        status: response.status(),
+        contentType: headers['content-type'] ?? '',
+        headers,
+        body,
+      });
+      await route.fulfill({ response, body });
+    } catch {
+      await route.continue().catch(() => {});
+    }
+  });
 
   page.on('response', (response) => {
+    if (bufferedRscUrls.has(response.url())) return;
     const task = (async () => {
       const status = response.status();
       const headers = response.headers();
@@ -74,6 +112,26 @@ export function installCapture(page: Page): Capture {
         // Request bị hủy (ví dụ clock đang bay khi điều hướng) không có body để quét,
         // nên không tính là capture hỏng; lỗi đọc body thật thì phải làm test đỏ.
         if (response.request().failure()) return;
+        // Asset tĩnh `/_next/static/*` là bất biến trong một lần chạy; nếu điều hướng
+        // làm Playwright mất body, tải lại đúng URL đó để vẫn quét nội dung thật thay
+        // vì bỏ qua surface này.
+        if (isImmutableStaticAsset(response.url(), response.request().method())) {
+          try {
+            const retry = await page.request.get(response.url());
+            if (retry.ok()) {
+              captured.push({
+                url: response.url(),
+                status,
+                contentType,
+                headers,
+                body: await retry.text(),
+              });
+              return;
+            }
+          } catch {
+            // Rơi xuống ghi nhận lỗi bên dưới.
+          }
+        }
         failures.push(
           `${response.url()}: ${error instanceof Error ? error.message : String(error)}`,
         );

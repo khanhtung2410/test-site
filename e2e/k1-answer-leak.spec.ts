@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedAttempt } from './helpers/attempt-fixture';
+import { expireAttempt, seedAttempt } from './helpers/attempt-fixture';
 import { loginAsUsername } from './helpers/auth';
 import { installCapture } from './helpers/k1-capture';
 
@@ -76,6 +76,7 @@ function baseMarkers(optionIds: string[]): string[] {
 }
 
 test('đề còn mở: không marker đáp án trong HTML, RSC và mọi phản hồi', async ({ page }) => {
+  test.setTimeout(120_000);
   const fixture = await seedAttempt({ questionCount: 2, withAttempt: false });
   const capture = installCapture(page);
 
@@ -87,10 +88,10 @@ test('đề còn mở: không marker đáp án trong HTML, RSC và mọi phản 
     await capture.settle();
     const beforeStart = capture.count();
     await card.getByRole('button', { name: 'Làm bài' }).click();
-    await expect(page).toHaveURL(/\/attempts\/[^/]+$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/attempts\/[^/]+$/, { timeout: 45_000 });
     // URL đổi trước khi payload RSC của màn làm bài về xong, nên chờ câu hỏi render
     // rồi mới khẳng định positive control: đã bắt được payload chứa id attempt.
-    await expect(page.getByRole('radio', { name: /-A$/ }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('radio', { name: /-A$/ }).first()).toBeVisible({ timeout: 30_000 });
     const attemptId = page.url().match(/\/attempts\/([^/]+)$/)?.[1];
     if (!attemptId) throw new Error('Không đọc được attemptId từ URL');
     // Marker ASCII: id attempt chỉ có trong payload của chính lượt làm này.
@@ -215,10 +216,16 @@ test('đề còn mở: không marker đáp án trong HTML, RSC và mọi phản 
   }
 });
 
-test('hết giờ: không marker đáp án trong phản hồi hết hạn', async ({ page }) => {
-  test.setTimeout(60_000);
-  const fixture = await seedAttempt({ questionCount: 2, expiresInSeconds: 10 });
-  const capture = installCapture(page);
+test('hết giờ: không marker đáp án trong phản hồi hết hạn', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const fixture = await seedAttempt({ questionCount: 2 });
+
+  // Trang đăng nhập tự prefetch RSC của /exams, /results; điều hướng trang đó đi sẽ
+  // làm Playwright mất body đang bay. Mở trang riêng cho lượt làm bài để các prefetch
+  // của trang đăng nhập không bị hủy và capture chỉ chứa surface của lượt này.
+  await loginAsUsername(page, fixture.studentUsername);
+  const attemptPage = await context.newPage();
+  const capture = installCapture(attemptPage);
 
   try {
     if (!fixture.attemptId) throw new Error('Fixture không có attemptId');
@@ -226,15 +233,12 @@ test('hết giờ: không marker đáp án trong phản hồi hết hạn', asyn
     const attemptPattern = new RegExp(`/attempts/${attemptId}(?:[?#]|$)`);
     const resultPattern = new RegExp(`/attempts/${attemptId}/result(?:[?#]|$)`);
 
-    await loginAsUsername(page, fixture.studentUsername);
+    await attemptPage.goto(`/attempts/${attemptId}`);
+    await expect(attemptPage.getByRole('radio', { name: /-A$/ })).toBeVisible({
+      timeout: 20_000,
+    });
     await capture.settle();
-    const beforeAttempt = capture.count();
-    await page.goto(`/attempts/${attemptId}`);
-    // Khẳng định đề còn mở trước khi hết giờ; nếu login/goto chậm tới mức đã hết
-    // giờ thì test đỏ thay vì lặng lẽ bỏ qua giai đoạn đang làm bài.
-    await expect(page.getByRole('radio', { name: /-A$/ })).toBeVisible({ timeout: 10_000 });
-    await capture.settle();
-    await capture.expectCaptured('attempt-document', attemptPattern, beforeAttempt);
+    await capture.expectCaptured('attempt-document', attemptPattern, 0);
 
     const everywhere = baseMarkers(fixture.optionIdsByQuestion.flat());
     const outsideAttempt = [
@@ -244,77 +248,105 @@ test('hết giờ: không marker đáp án trong phản hồi hết hạn', asyn
 
     // Màn làm bài phải render mọi option; chỉ quét payload của chính màn này với
     // marker "mọi nơi", không áp marker "ngoài màn làm bài" cho nó.
-    await capture.scan(page, 'attempt-document', everywhere, {
+    await capture.scan(attemptPage, 'attempt-document', everywhere, {
       includeDocument: false,
-      since: beforeAttempt,
+      since: 0,
     });
 
-    await expect(page).toHaveURL(/\/result$/, { timeout: 40_000 });
-    await expect(page.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' })).toBeVisible();
+    // Rút ngắn thời gian ở DB: server vẫn tự chốt EXPIRED khi trang kết quả đọc
+    // `expiresAt` đã qua (K2). Cách này bỏ được cửa sổ chờ thật 10 giây vốn flaky
+    // khi cả bộ E2E chạy song song, mà vẫn đi qua đúng nhánh hết hạn của server.
+    await expireAttempt(attemptId);
 
-    async function probeSurface(
-      label: string,
-      path: string,
-      init: RequestInit,
-      expectedStatus: number,
-    ): Promise<ProbeResult> {
-      await capture.settle();
-      const since = capture.count();
-      const result = await probe(page, path, init);
-      expect(result.status).toBe(expectedStatus);
-      await capture.expectCaptured(`${label}-response`, new RegExp(path), since);
-      await capture.scan(page, label, [...everywhere, ...outsideAttempt], {
-        includeDocument: false,
-        since,
+    // Mở trang kết quả ở tab riêng: điều hướng trang làm bài đi sẽ hủy body của
+    // request clock đang bay. Giữ tab làm bài nguyên vẹn để mọi response của nó
+    // vẫn đọc được, tab kết quả có capture riêng.
+    const resultPage = await context.newPage();
+    const resultCapture = installCapture(resultPage);
+    try {
+      await resultPage.goto(`/attempts/${attemptId}/result`);
+      await expect(
+        resultPage.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' }),
+      ).toBeVisible();
+      await resultCapture.expectCaptured('result-expired-document', resultPattern, 0);
+      await resultCapture.scan(resultPage, 'result-expired', [...everywhere, ...outsideAttempt], {
+        since: 0,
+        forbiddenPatterns: LOCKED_RESULT_PATTERNS,
       });
-      return result;
+
+      async function probeSurface(
+        label: string,
+        path: string,
+        init: RequestInit,
+        expectedStatus: number,
+      ): Promise<ProbeResult> {
+        await capture.settle();
+        const since = capture.count();
+        const result = await probe(attemptPage, path, init);
+        expect(result.status).toBe(expectedStatus);
+        await capture.expectCaptured(`${label}-response`, new RegExp(path), since);
+        await capture.scan(attemptPage, label, [...everywhere, ...outsideAttempt], {
+          includeDocument: false,
+          since,
+        });
+        return result;
+      }
+
+      const clock = await probeSurface(
+        'clock-expired',
+        `/api/attempts/${attemptId}/clock`,
+        { method: 'GET' },
+        200,
+      );
+      expect(JSON.parse(clock.body).status).toBe('EXPIRED');
+
+      const answers = await probeSurface(
+        'answers-expired',
+        `/api/attempts/${attemptId}/answers`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            questionId: fixture.attemptQuestionIds[0],
+            optionIds: [fixture.attemptOptionIdsByQuestion[0]?.[1]],
+            clientSeq: 99,
+          }),
+        },
+        200,
+      );
+      expect(JSON.parse(answers.body).status).toBe('terminal');
+
+      // Tải lại trang kết quả đã khóa để chắc rằng reload cũng không trả marker.
+      await resultCapture.settle();
+      const beforeReload = resultCapture.count();
+      await resultPage.reload();
+      await expect(
+        resultPage.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' }),
+      ).toBeVisible();
+      await resultCapture.expectCaptured('result-reload', resultPattern, beforeReload);
+      await resultCapture.scan(
+        resultPage,
+        'result-expired-reload',
+        [...everywhere, ...outsideAttempt],
+        {
+          since: beforeReload,
+          forbiddenPatterns: LOCKED_RESULT_PATTERNS,
+        },
+      );
+
+      await resultCapture.settle();
+      const beforeResults = resultCapture.count();
+      await resultPage.goto('/results');
+      await resultCapture.expectCaptured('results-document', /\/results(?:[?#]|$)/, beforeResults);
+      await resultCapture.scan(resultPage, 'results-expired', [...everywhere, ...outsideAttempt], {
+        since: beforeResults,
+        forbiddenPatterns: LOCKED_RESULT_PATTERNS,
+      });
+    } finally {
+      await resultPage.close();
     }
-
-    const clock = await probeSurface(
-      'clock-expired',
-      `/api/attempts/${attemptId}/clock`,
-      { method: 'GET' },
-      200,
-    );
-    expect(JSON.parse(clock.body).status).toBe('EXPIRED');
-
-    const answers = await probeSurface(
-      'answers-expired',
-      `/api/attempts/${attemptId}/answers`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          questionId: fixture.attemptQuestionIds[0],
-          optionIds: [fixture.attemptOptionIdsByQuestion[0]?.[1]],
-          clientSeq: 99,
-        }),
-      },
-      200,
-    );
-    expect(JSON.parse(answers.body).status).toBe('terminal');
-
-    // Điều hướng sang result là client-side nên DOM còn giữ RSC của màn làm bài;
-    // reload để có document kết quả sạch và quét chính DOM đó.
-    await capture.settle();
-    const beforeReload = capture.count();
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Điểm có ngay, đáp án chờ mở' })).toBeVisible();
-    await capture.expectCaptured('result-reload', resultPattern, beforeReload);
-    await capture.scan(page, 'result-expired', [...everywhere, ...outsideAttempt], {
-      since: beforeReload,
-      forbiddenPatterns: LOCKED_RESULT_PATTERNS,
-    });
-
-    await capture.settle();
-    const beforeResults = capture.count();
-    await page.goto('/results');
-    await capture.expectCaptured('results-document', /\/results(?:[?#]|$)/, beforeResults);
-    await capture.scan(page, 'results-expired', [...everywhere, ...outsideAttempt], {
-      since: beforeResults,
-      forbiddenPatterns: LOCKED_RESULT_PATTERNS,
-    });
   } finally {
+    await attemptPage.close();
     await fixture.cleanup();
   }
 });

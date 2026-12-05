@@ -68,7 +68,8 @@
 - Fixture `e2e/helpers/attempt-fixture.ts`: them `correctAttemptOptionIds` (option dung theo thu tu snapshot), rong khi `withAttempt: false`.
 - Xoa scan `isCorrect` cu trong `e2e/student-attempt.spec.ts` de chi con mot dinh nghia marker K1.
 - Review doc lap bang subagent `general` (skill `requesting-code-review`), ket qua tai `docs/reviews/2026-12-04-requesting-code-review-k1.md`; da sua 9 finding, chi tiet quyet dinh trong file do.
-- Lan do co chu dich: chen `correctOptionId` vao DTO trong `src/features/attempts/queries.ts`, build lai, test 1 do dung `attempt-open :: ... chua marker cam "correctOptionId"`, roi revert.
+- Lan do co chu dich: chen `correctOptionId` vao DTO trong `src/features/attempts/queries.ts`, build lai, test 1 do dung `attempt-open :: http://127.0.0.1:3100/exams :: 200 :: chua marker cam "correctOptionId"` (`EXIT=1`), roi revert va build lai.
+- Chay lap lai spec K1 tren ca `chromium` va `pixel7` hai lan lien tiep sau khi sua: 4/4 test xanh moi lan.
 - Clean-state (`rm -rf .next`, `npm ci`, lint, typecheck, test, format:check, check:language, build, test:e2e) va CI: xem output trong review file va PR.
 
 ### AI sai o dau
@@ -80,6 +81,9 @@
 - Ban dau scan trang ket qua dung `includeDocument:false`, bo DOM trang ket qua va khong ghi ly do loai tru; da reload roi quet ca document.
 - Ban dau bo marker thieu `correctOptionId`, `"correct":`, `"awarded":` va chua kiem gia tri `correctCount`; da bo sung va chung minh bang lan do co chu dich.
 - Ban dau test chi lay marker cau dang hien thi; da di het cac cau va assert du so luong.
+- Ban dau cho luot het han cho that 10 giay; khi chay ca bo 78 test song song, login/goto an het cua so nen test do o ca hai project. Da doi sang `expireAttempt` day `expiresAt` ve qua khu bang UTC (cot `timestamp without time zone`, session +07), trang ket qua van tu chot `EXPIRED`.
+- Ban dau body cua prefetch RSC (`_rsc=`), asset `/_next/static/*` va request `clock` dang bay bi mat khi dieu huong, lam scan do du khong co ro ri. Da doc body RSC trong `page.route`, tai lai asset bat bien, va mo trang ket qua o tab rieng de tab lam bai khong bi dieu huong.
+- Ban dau timeout 30 giay lam pixel7 do khi 4 worker chay song song; da nang len 120 giay va cac cho cho URL/radio 45/30 giay, chay lai hai lan deu xanh.
 
 ### Gioi han
 

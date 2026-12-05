@@ -61,6 +61,22 @@ export async function readSavedOptions(
   return result.rows[0]?.selectedOptionIds ?? null;
 }
 
+/**
+ * Đẩy `expiresAt` về quá khứ để kiểm tra surface hết hạn mà không phải chờ thật.
+ * Server vẫn là nơi quyết định hết hạn: trang kết quả gọi `finalizeAttempt` khi
+ * `expiresAt <= now`, nên test chỉ rút ngắn thời gian chứ không tự đổi trạng thái.
+ */
+export async function expireAttempt(attemptId: string): Promise<void> {
+  const client = await getClient();
+  // Cột là `timestamp without time zone` và fixture ghi bằng UTC (`toISOString()`),
+  // nên phải đổi `NOW()` về UTC; nếu không, session timezone +07 đẩy giá trị đi 7 giờ
+  // và vi phạm `attempt_window_close_chk`.
+  await client.query(
+    'UPDATE "Attempt" SET "expiresAt" = (NOW() AT TIME ZONE \'UTC\') - INTERVAL \'1 second\' WHERE id = $1',
+    [attemptId],
+  );
+}
+
 function tag(): string {
   return `e2e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }

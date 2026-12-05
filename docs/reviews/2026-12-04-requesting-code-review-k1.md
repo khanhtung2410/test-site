@@ -3,7 +3,8 @@
 - **Skill:** requesting-code-review
 - **Phạm vi:** `e2e/k1-answer-leak.spec.ts`, `e2e/helpers/k1-capture.ts`, `e2e/helpers/attempt-fixture.ts`, phần xóa scan cũ trong `e2e/student-attempt.spec.ts`, và các thay đổi docs K1.
 - **Base:** `ed5fefc` | **Head (được review):** `0220b3a`
-- **Bản sửa sau review:** `31fed9e` (cùng nhánh `test/k1-answer-leak-e2e`)
+- **Bản sửa sau review:** `31fed9e` (nhánh `test/k1-answer-leak-e2e`)
+- **Head của PR gộp Phase 1 (K8 + docs + K1):** `880c85f`
 - **Prompt nguyên văn:** xem `AI_LOG.md` mục `K1 answer-leak E2E (PR 2)`.
 
 ## Phương pháp
@@ -22,10 +23,15 @@ Sau review, tôi đọc lại từng file liên quan trước khi sửa, chạy 
 | 4 | Important · `e2e/k1-answer-leak.spec.ts:157-162,244-249` | Scan sau khi đóng đề dùng `includeDocument:false`, bỏ DOM trang kết quả; lý do loại trừ không ghi `file:line`. | **Accepted (`31fed9e`)** — reload rồi quét cả document cho `result-locked`/`result-expired`/`/results`; loại trừ còn lại chỉ là scan payload màn làm bài, ghi rõ `QuestionOptions.tsx:31` và `attempts/[attemptId]/page.tsx` render đủ option. |
 | 5 | Important · `AI_LOG.md:1`, `docs/reviews/` | Thiếu entry AI_LOG và file review; docs nói K1 đã có bằng chứng khi chưa có output. | **Accepted (PR này)** — thêm entry AI_LOG, file review này và output clean-state. |
 | 6 | Minor · `e2e/k1-answer-leak.spec.ts:34-49,75-77` | `outsideAttempt` chỉ phủ câu đang hiển thị vì `AttemptView` render một câu. | **Accepted (`31fed9e`)** — `readAllCorrectMarkers` đi hết các câu và assert `ids.length === questionIds.length`. |
-| 7 | Minor · `e2e/k1-answer-leak.spec.ts:173,183-201` | Cửa sổ hết hạn 6 giây có thể bị login/goto vượt qua mà test vẫn xanh. | **Accepted (`31fed9e`)** — nâng lên 10 giây và assert radio hiển thị trước khi chờ `/result`; nếu chậm thì đỏ thật. |
+| 7 | Minor · `e2e/k1-answer-leak.spec.ts:173,183-201` | Cửa sổ hết hạn 6 giây có thể bị login/goto vượt qua mà test vẫn xanh. | **Accepted (`31fed9e`)** — nâng lên 10 giây và assert radio hiển thị trước khi chờ `/result`. Sau đó finding 11 thay hẳn cách chờ. |
 | 8 | Minor · `e2e/helpers/k1-capture.ts:3-8,90-97` | Chỉ quét body, không quét header/URL nên claim "mọi network response" chưa đủ. | **Accepted (`31fed9e`)** — metadata gồm URL và toàn bộ header được quét cùng body. |
 | 9 | Minor · `e2e/k1-answer-leak.spec.ts:41-43` | Nhãn lấy từ `parentElement.textContent` nên sẽ dài ra nếu label thêm icon/hint, làm marker mất độ nhạy. | **Accepted (`31fed9e`)** — đọc đúng `<span>` bên trong label. |
 | 10 | Minor · `e2e/helpers/k1-capture.ts:17-18,24-26`; `e2e/k1-answer-leak.spec.ts:25` | State module-level có thể rò giữa test; probe bị ghi hai lần do vừa listener vừa `recordResponse`. | **Accepted (`31fed9e`)** — collector là handle theo trang; bỏ `recordResponse`, probe dựa vào listener và `expectCaptured`. |
+| 11 | Important · `e2e/k1-answer-leak.spec.ts:218-235` | Chạy cả bộ 78 test: test hết hạn đỏ ở cả chromium và pixel7 vì radio chưa hiện trong 10 giây (`expect(locator).toBeVisible()` timeout); cửa sổ 10 giây bị login/goto song song ăn hết. | **Accepted (PR này)** — bỏ chờ thật; thêm `expireAttempt` đẩy `expiresAt` về quá khứ bằng UTC (`timestamp without time zone`, session +07), trang kết quả tự `finalizeAttempt` thành `EXPIRED`. Server vẫn quyết định trạng thái, test không còn phụ thuộc tốc độ máy. |
+| 12 | Important · `e2e/helpers/k1-capture.ts:50-80` | Prefetch RSC (`/exams?_rsc=...`, `/results?_rsc=...`) bị điều hướng kế tiếp hủy body, làm `scan` đỏ dù không có rò rỉ. | **Accepted (PR này)** — chặn riêng request GET chứa `_rsc=`, đọc body ngay trong `page.route` rồi trả lại response; listener bỏ qua URL đã buffer để không ghi trùng. |
+| 13 | Important · `e2e/helpers/k1-capture.ts:90-120` | JS chunk `/_next/static/*` mất body sau reload/điều hướng, làm test đỏ. | **Accepted (PR này)** — chỉ với asset bất biến `/_next/static/*` GET, tải lại đúng URL và quét body đó; lỗi khác vẫn làm test đỏ. |
+| 14 | Important · `e2e/k1-answer-leak.spec.ts:256-275` | Request `clock` đang bay trên tab làm bài bị hủy body khi `goto` sang trang kết quả. | **Accepted (PR này)** — mở trang kết quả ở tab riêng, giữ tab làm bài nguyên vẹn; mỗi tab có capture riêng. |
+| 15 | Minor · `e2e/k1-answer-leak.spec.ts:78,90` | pixel7 timeout 30 giây khi 4 worker chạy song song; Server Action "Làm bài" đôi khi quá 20 giây. | **Accepted (PR này)** — `test.setTimeout(120_000)`, chờ URL 45 giây, chờ radio 30 giây; chạy lại 2 lần liên tiếp đều xanh. |
 
 ## Không đánh giá
 
@@ -56,7 +62,9 @@ Sau review, tôi đọc lại từng file liên quan trước khi sửa, chạy 
 ## Giới hạn
 
 - Response Server Action (`POST /exams`, `text/x-component`) mã hóa **hai lần** ký tự ngoài ASCII: `â` thành bytes `C3 83 C2 A2` (`Ã¢`), trong khi DOM vẫn đúng. Vì vậy marker nhãn tiếng Việt chỉ đáng tin trên document/response GET; các field và id dạng ASCII (`isCorrect`, `correctOptionId`, id option) vẫn phủ response action, và lần đỏ có chủ đích xác nhận điều đó. Đây là hành vi có sẵn của Next, ngoài phạm vi K1, không sửa trong PR này.
-- Bộ marker đã chốt với chủ dự án nằm trong design spec `docs/superpowers/specs/2026-12-04-phase1-security-proofs-design.md` (nhánh docs, không có trên base `ed5fefc`). Bộ cuối cùng được ghi ở đây và trong `AI_LOG.md`; spec cần cập nhật khi nhánh docs merge.
+- Bộ marker đã chốt với chủ dự án nằm trong design spec `docs/superpowers/specs/2026-12-04-phase1-security-proofs-design.md`, file chưa được track trên `origin/main` nên không có trong PR gộp này. Bộ cuối cùng được ghi ở đây và trong `AI_LOG.md`; cần đưa spec vào một PR docs sau.
 - Chỉ chạy hai project Playwright có trong config (`chromium`, `pixel7`); chưa có webkit/firefox.
+- Test hết hạn rút ngắn thời gian bằng `expireAttempt` (UPDATE `expiresAt` về quá khứ) thay vì chờ thật. Đây là seam của test: server vẫn là nơi chốt `EXPIRED` khi đọc `expiresAt`, nhưng hành vi đồng hồ thật thuộc K2 và có test riêng.
+- Để không mất body khi điều hướng, helper đọc trước body của request RSC GET qua `page.route` và tải lại asset bất biến `/_next/static/*`; các surface khác vẫn đọc trực tiếp và lỗi đọc body vẫn làm test đỏ. Không có surface nào bị loại khỏi scan.
 
 Link entry AI_LOG: `AI_LOG.md` mục `K1 answer-leak E2E (PR 2)`.
