@@ -42,7 +42,16 @@ export const ATTEMPT_SERIALIZABLE_OPTIONS = {
 } as const;
 
 function isRetryableConflict(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034';
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return true;
+  if (!(error instanceof Error)) return false;
+  const candidate = error as Error & {
+    originalCode?: string;
+    kind?: string;
+    cause?: { originalCode?: string; kind?: string };
+  };
+  const code = candidate.originalCode ?? candidate.cause?.originalCode;
+  const kind = candidate.kind ?? candidate.cause?.kind;
+  return code === '40001' || kind === 'TransactionWriteConflict';
 }
 
 function wait(ms: number): Promise<void> {

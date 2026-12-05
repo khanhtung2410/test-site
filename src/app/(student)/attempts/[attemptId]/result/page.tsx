@@ -23,7 +23,7 @@ export default async function ResultPage({ params }: Props) {
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
       <StudentHeader title="Kết quả bài làm" userName={session.name} showBack />
-      <AttemptQueueCleanup attemptId={result.attemptId} />
+      <AttemptQueueCleanup attemptId={result.attemptId} status={result.status} />
       <div className="mx-auto max-w-5xl px-4 py-6">
         {locked ? (
           <LockedResultScreen

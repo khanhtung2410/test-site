@@ -11,6 +11,7 @@ const queuedAnswers = vi.hoisted(() => ({
     async () => [] as import('@/features/attempts/lib/offline-answers').PendingAnswer[],
   ),
 }));
+const queueState = vi.hoisted(() => ({ cleared: false }));
 
 vi.mock('@/features/attempts/actions', () => ({
   saveAnswerAction: (input: unknown) => saveAnswerAction(input),
@@ -23,7 +24,9 @@ vi.mock('@/features/attempts/lib/offline-answers', () => ({
   cacheAnswer: vi.fn(async () => undefined),
   getQueuedAnswers: queuedAnswers.getQueuedAnswers,
   removeQueuedAnswer: vi.fn(async () => undefined),
-  clearAttemptQueue: vi.fn(async () => undefined),
+  clearAttemptQueue: vi.fn(async () => {
+    queueState.cleared = true;
+  }),
   getCurrentQuestionIndex: vi.fn(async () => null),
   saveCurrentQuestionIndex: vi.fn(async () => undefined),
   nextClientSeq: vi.fn(() => 7),
@@ -89,6 +92,7 @@ beforeEach(() => {
   submitAttemptAction.mockReset();
   queuedAnswers.getQueuedAnswers.mockReset();
   queuedAnswers.getQueuedAnswers.mockResolvedValue([]);
+  queueState.cleared = false;
   router.refresh.mockReset();
   router.push.mockReset();
   router.replace.mockReset();
@@ -167,6 +171,68 @@ describe('AttemptView', () => {
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
       expect(router.replace).toHaveBeenCalledTimes(1);
       expect(router.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('cảnh báo số câu chưa lưu khi mất mạng và vô hiệu nút nộp bài', async () => {
+    saveAnswerAction.mockRejectedValue(new Error('offline'));
+
+    render(<AttemptView attempt={attempt} questions={questions} />);
+
+    fireEvent.click(screen.getByLabelText('Đáp án A'));
+
+    const alert = await screen.findByRole('alert');
+    await waitFor(() =>
+      expect(alert).toHaveTextContent('1 câu chưa lưu trước khi hết giờ sẽ không được tính.'),
+    );
+    for (const button of screen.getAllByRole('button', { name: 'Nộp bài' })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('không tự chuyển trang khi hết hạn mà còn đáp án chờ', async () => {
+    queuedAnswers.getQueuedAnswers.mockImplementation(async () =>
+      queueState.cleared
+        ? []
+        : [
+            {
+              attemptId: 'a1',
+              questionId: 'q1',
+              optionIds: ['o2'],
+              clientSeq: 3,
+              savedAt: '2099-01-01T00:00:00.000Z',
+            },
+          ],
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/clock')) {
+        return Response.json({
+          serverNow: '2099-01-01T00:31:00.000Z',
+          expiresAt: '2099-01-01T00:30:00.000Z',
+          status: 'IN_PROGRESS',
+        });
+      }
+      if (url.includes('/answers')) return Response.json({ status: 'terminal' });
+      return Response.json({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} />);
+
+      const dialog = await screen.findByRole('alertdialog');
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent('1 câu chưa lưu trước khi hết giờ không được tính.'),
+      );
+      expect(router.replace).not.toHaveBeenCalled();
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      window.dispatchEvent(new Event('focus'));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(router.replace).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }

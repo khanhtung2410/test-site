@@ -1,3 +1,28 @@
+## 2026-12-05 - Dong K3 va K4/D-21
+
+### Prompt nguyen van da dung
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+### Kiem tra tu chung minh
+
+- `fix/attempt-edge-cases-k3-k4`: chặn `resyncClock` điều hướng sau khi có `terminalMessage` (`AttemptView.tsx:280`).
+- `fix/attempts`: nhận `DriverAdapterError` với `originalCode: 40001` trong `isRetryableConflict` (`attempt-service.ts:44-54`).
+- Red-test: `attempt-retry.test.ts` test driver adapter conflict thất bại trước khi sửa.
+- Clean-state: `npm ci`, `db:generate`, `lint`, `typecheck`, `npm test -- --maxWorkers=1`, `format:check`, `check:language`, `build`, `test:e2e` đạt `EXIT=0` (xem review file).
+
+### AI sai o dau
+
+- Ban đầu dùng `setOffline` state + effect check `navigator.onLine` đã vượt qua lint bằng cách refactor sau; ban đầu nhầm nghĩ chỉ cần bỏ init block.
+
+### Gioi han
+
+- Unit suite cuối chạy serial (`--maxWorkers=1`) vì flake pre-existing last-admin khi chạy song song.
+- E2E full suite 82/82 pass; test hai tab tăng timeout 30s → 90s.
+- Chưa chạy CI; PR chờ run CI.
+
+---
+
 ## 2026-12-04 - Chung minh bao mat K8 va K1 (PR 1 va PR 2)
 
 ### Prompt nguyen van da dung

@@ -61,6 +61,47 @@ export async function readSavedOptions(
   return result.rows[0]?.selectedOptionIds ?? null;
 }
 
+export type AttemptRow = {
+  status: string;
+  score: number | null;
+  submittedAt: string | null;
+  attemptCount: number;
+  answerCount: number;
+};
+
+/**
+ * Đọc trạng thái cuối của lượt làm và đếm số dòng điểm/đáp án.
+ * Dùng cho K3: hai tab nộp đồng thời không được tạo thêm dòng `Attempt`.
+ */
+export async function readAttemptRow(attemptId: string): Promise<AttemptRow | null> {
+  const client = await getClient();
+  const result = await client.query<{
+    status: string;
+    score: number | null;
+    submittedAt: Date | null;
+    attemptCount: number;
+    answerCount: number;
+  }>(
+    `SELECT a.status,
+            a.score,
+            a."submittedAt",
+            (SELECT COUNT(*)::int FROM "Attempt" counted WHERE counted."examId" = a."examId") AS "attemptCount",
+            (SELECT COUNT(*)::int FROM "AttemptAnswer" answer WHERE answer."attemptId" = a.id) AS "answerCount"
+       FROM "Attempt" a
+      WHERE a.id = $1`,
+    [attemptId],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  return {
+    status: row.status,
+    score: row.score,
+    submittedAt: row.submittedAt ? row.submittedAt.toISOString() : null,
+    attemptCount: row.attemptCount,
+    answerCount: row.answerCount,
+  };
+}
+
 /**
  * Đẩy `expiresAt` về quá khứ để kiểm tra surface hết hạn mà không phải chờ thật.
  * Server vẫn là nơi quyết định hết hạn: trang kết quả gọi `finalizeAttempt` khi
@@ -257,7 +298,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
             `e2e_ans_${id}_${questionIndex}`,
             attemptId,
             attemptQuestionId,
-            [question.optionIds[0]!],
+            [attemptOptionIds[0]!],
             timestamp,
             questionIndex + 1,
           ],

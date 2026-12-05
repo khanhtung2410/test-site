@@ -12,6 +12,16 @@ function conflict(): Prisma.PrismaClientKnownRequestError {
   });
 }
 
+function adapterConflict(): Error {
+  const error = new Error('TransactionWriteConflict');
+  error.name = 'DriverAdapterError';
+  (error as Error & { cause?: unknown }).cause = {
+    originalCode: '40001',
+    kind: 'TransactionWriteConflict',
+  };
+  return error;
+}
+
 describe('runSerializable', () => {
   it('thử lại khi PostgreSQL trả P2034 rồi trả kết quả', async () => {
     let calls = 0;
@@ -24,6 +34,19 @@ describe('runSerializable', () => {
 
     expect(result).toBe('ok');
     expect(calls).toBe(3);
+  });
+
+  it('thử lại khi driver adapter trả 40001 rồi trả kết quả', async () => {
+    let calls = 0;
+
+    const result = await runSerializable(async () => {
+      calls += 1;
+      if (calls < 2) throw adapterConflict();
+      return 'ok';
+    });
+
+    expect(result).toBe('ok');
+    expect(calls).toBe(2);
   });
 
   it('không thử lại lỗi khác P2034', async () => {
