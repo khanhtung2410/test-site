@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-05 (PR Phase 1: K8, K1 và đồng bộ tài liệu).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin đọc/ghi PostgreSQL qua query/action thật. PR Phase 1 gộp bằng chứng K8 (test integration) và K1 (E2E quét HTML, RSC payload và mọi network response trên production build); E2E hiện có 78 test (chromium + pixel7), các kiểm soát K2-K7 còn lại chưa nghiệm thu chính thức cho tới khi có PR tương ứng với CI xanh.
+> **Cập nhật lần cuối:** 2026-12-05 (PR Phase 1: K8, K1 và đồng bộ tài liệu; PR ca biên K3/K4-D-21).
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin đọc/ghi PostgreSQL qua query/action thật. PR Phase 1 gộp bằng chứng K8 (test integration) và K1 (E2E quét HTML, RSC payload và mọi network response trên production build); PR ca biên bổ sung E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt` (K4/D-21). E2E hiện có 82 test (chromium + pixel7); các kiểm soát K2-K7 còn lại chưa nghiệm thu chính thức cho tới khi có PR tương ứng với CI xanh.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -60,7 +60,7 @@ K1 có bằng chứng riêng: `e2e/k1-answer-leak.spec.ts` chạy trên producti
 
 Ghi chú trạng thái:
 
-- `origin/main` hiện tại ở `ed5fefc`, đã gồm PR #35, #36, #37. Nhánh PR Phase 1 được tạo từ `origin/main` và gộp ba nhánh K8, docs, K1.
+- `origin/main` hiện tại ở `eb26ddf`, đã gồm PR #35, #36, #37 và #39. Nhánh PR Phase 1 được tạo từ `origin/main` và gộp ba nhánh K8, docs, K1; nhánh ca biên K3/K4-D-21 tạo từ `origin/main` tại `eb26ddf`.
 - Audit tĩnh ngày 2026-12-04 đã được phản ánh vào HANDOVER/PERMISSIONS/SECURITY; file audit tạm đã xóa khỏi nhánh theo yêu cầu.
 - Review/plan/spec cũ trong `docs/reviews/` và `docs/superpowers/` giữ nguyên làm lịch sử; kết luận hiện hành lấy theo HANDOVER + review mới nhất của nhánh đang làm.
 
@@ -89,9 +89,9 @@ Ghi chú trạng thái:
 - [x] Bắt đầu/làm tiếp; snapshot câu/đáp án; seed; xáo thứ tự câu và đáp án.
 - [x] Màn làm bài: đồng hồ server, chọn đáp án, tự lưu, chỉ báo chưa lưu và hàng đợi offline.
 - [x] E2E: tải lại giữ đáp án; mất mạng → chọn → reload offline → online và kiểm tra `AttemptAnswer` trong PostgreSQL; hết giờ chuyển kết quả.
-- [ ] E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt`.
+- [x] E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt` (K4/D-21) trong `e2e/attempt-edge-cases.spec.ts`; bổ sung `readAttemptRow` để kiểm tra `Attempt`/`AttemptAnswer` trong PostgreSQL.
 
-**Trạng thái test hiện tại:** xem bảng `Trạng thái kiểm chứng` bên trên. E2E đạt 78 test trên cả `chromium` và `pixel7` với production build hiện tại (gồm 2 test K1 mới); đây là bằng chứng local, cần CI xanh trước khi nghiệm thu.
+**Trạng thái test hiện tại:** xem bảng `Trạng thái kiểm chứng` bên trên. E2E đạt 82 test trên cả `chromium` và `pixel7` với production build hiện tại (gồm 2 test K1 và 2 test ca biên K3/D-21); đây là bằng chứng local, cần CI xanh trước khi nghiệm thu.
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 

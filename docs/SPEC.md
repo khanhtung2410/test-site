@@ -358,7 +358,7 @@ Ghi chú giao diện:
 
 - [ ] (Khi có script ở giai đoạn 2) Clone mới: `npm ci` → làm theo README → `npm test` và `npm run test:e2e` đều pass. Hiện chưa kiểm chứng.
 - [ ] E2E có đủ 4 tình huống: làm bài bình thường, tải lại trang giữa chừng, mất mạng rồi có lại, hết giờ.
-- [ ] Có test chứng minh: không lộ đáp án (K1), không kéo dài thời gian (K2), nộp đồng thời chỉ chấm một lần (K3), sửa câu hỏi không đổi điểm cũ (K5).
+- [x] Có test chứng minh: không lộ đáp án (K1), không kéo dài thời gian (K2), nộp đồng thời chỉ chấm một lần (K3), sửa câu hỏi không đổi điểm cũ (K5). Bằng chứng K3: `e2e/attempt-edge-cases.spec.ts`.
 - [ ] Hàm chấm điểm có unit test bảng đủ các trường hợp của luật đã chọn (K7).
 - [ ] Gọi thẳng Server Action bằng tài khoản sai quyền đều bị từ chối (K8).
 - [ ] Lighthouse mobile trên màn làm bài đạt ngưỡng trong [`PERFORMANCE.md`](PERFORMANCE.md) PERF-01 và PERF-02; làm bài hoàn toàn bằng bàn phím.

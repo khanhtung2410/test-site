@@ -166,8 +166,8 @@ HTTPS giữa trình duyệt và server. Không có tích hợp email, SMS hay th
 |---|---|---|---|
 | K1 | FR-16 | NFR-01 | E2E `e2e/k1-answer-leak.spec.ts`: quét HTML, RSC payload và mọi network response trong lúc làm bài, clock/answers, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results` |
 | K2 | FR-15, FR-17, FR-21 | NFR-02 | Test fake timer: lưu sau hạn bị từ chối; quá hạn chuyển `EXPIRED` và chấm phần đã lưu |
-| K3 | FR-15, FR-20, FR-21 | NFR-04 | Test DB thật với `Promise.all` cho bắt đầu và nộp |
-| K4 | FR-17, FR-18, FR-19 | NFR-05 | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → online; kiểm tra `AttemptAnswer` trong PostgreSQL; thêm ca online sau `expiresAt` (D-21) |
+| K3 | FR-15, FR-20, FR-21 | NFR-04 | Test DB thật với `Promise.all` cho bắt đầu và nộp; E2E `e2e/attempt-edge-cases.spec.ts` mở hai tab nộp đồng thời và kiểm tra một dòng `Attempt`, `score`, `submittedAt` và số `AttemptAnswer` |
+| K4 | FR-17, FR-18, FR-19 | NFR-05 | E2E `setOffline(true)` → chọn đáp án → reload khi vẫn offline → online; kiểm tra `AttemptAnswer` trong PostgreSQL; E2E `e2e/attempt-edge-cases.spec.ts` phủ ca online sau `expiresAt` (D-21), modal báo số câu chưa lưu và trang kết quả báo trước khi xóa hàng đợi |
 | K5 | FR-08, FR-09, FR-15, FR-22 | NFR-06 | Test sửa/xóa câu hỏi sau khi nộp; điểm không đổi |
 | K6 | FR-15, FR-16 | NFR-11 | Test hai lượt khác thứ tự; tải lại không đổi; chấm đúng sau xáo |
 | K7 | FR-13, FR-22 | NFR-11 | Unit test bảng `it.each` đủ trường hợp |
