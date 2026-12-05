@@ -19,7 +19,7 @@ vi.mock('@/features/auth/session', () => ({
 
 import { hash } from 'bcryptjs';
 import { getPrisma } from '@/features/shared/db';
-import { initialActionState } from '@/features/shared/action-state';
+import { initialActionState, type ActionState } from '@/features/shared/action-state';
 import { updateUserAction, resetUserPasswordAction } from './actions';
 
 const prisma = getPrisma();
@@ -149,5 +149,57 @@ describe('user admin guard actions', () => {
     await expect(resetUserPasswordAction(initialActionState, bad)).rejects.toThrow(
       'NEXT_NOT_FOUND',
     );
+  });
+
+  it('giữ lại đúng một admin khi hai lượt khóa chạy đồng thời', async () => {
+    const a1 = await prisma.user.create({
+      data: {
+        username: uname('a1c'),
+        name: 'A1C',
+        passwordHash: await hash('password123', 4),
+        role: 'ADMIN',
+        locked: false,
+      },
+    });
+    const a2 = await prisma.user.create({
+      data: {
+        username: uname('a2c'),
+        name: 'A2C',
+        passwordHash: await hash('password123', 4),
+        role: 'ADMIN',
+        locked: false,
+      },
+    });
+
+    function fd(adminUser: { id: string; name: string }, locked: boolean) {
+      const formData = new FormData();
+      formData.set('userId', adminUser.id);
+      formData.set('name', adminUser.name);
+      formData.set('role', 'ADMIN');
+      formData.set('locked', locked ? 'true' : 'false');
+      return formData;
+    }
+
+    const results = await Promise.allSettled([
+      updateUserAction(initialActionState, fd(a1, true)),
+      updateUserAction(initialActionState, fd(a2, true)),
+    ]);
+
+    expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
+    const values = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+    const okValues = values.filter((v) => v?.ok === true);
+    const failValues = values.filter((v): v is ActionState => v != null && v.ok === false);
+    expect(okValues.length).toBeLessThanOrEqual(1);
+    for (const v of failValues) {
+      expect(v.message).toMatch(/admin cuối cùng|Cập nhật đang bị tranh chấp/);
+    }
+    const activeAdmins = await prisma.user.count({
+      where: { role: 'ADMIN', locked: false, username: { contains: suffix } },
+    });
+    expect(activeAdmins).toBe(1);
+    const lockedCount = await prisma.user.count({
+      where: { username: { in: [a1.username, a2.username] }, locked: true },
+    });
+    expect(lockedCount + activeAdmins).toBe(2);
   });
 });

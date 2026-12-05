@@ -1,11 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { notFound, redirect } from 'next/navigation';
-import { can, requirePermission } from './permissions';
-
-vi.mock('next/navigation', () => ({
-  notFound: vi.fn(),
-  redirect: vi.fn(),
-}));
+import { describe, expect, it } from 'vitest';
+import { can } from './permissions';
 
 describe('can', () => {
   it('allows ADMIN to create users', () => {
@@ -81,23 +75,5 @@ describe('permission matrix', () => {
       expect(can('ADMIN', action)).toBe(false);
     }
     expect(can('TEACHER', 'attempts.start')).toBe(false);
-  });
-});
-
-describe('requirePermission', () => {
-  it('requires permission server-side', async () => {
-    await requirePermission({ role: 'STUDENT' }, 'users.create');
-    expect(notFound).toHaveBeenCalled();
-  });
-
-  it('does not call notFound when the role is allowed', async () => {
-    await requirePermission({ role: 'ADMIN' }, 'users.create');
-    expect(notFound).not.toHaveBeenCalled();
-  });
-
-  it('redirects unauthenticated callers to login', async () => {
-    await requirePermission(null, 'users.create');
-    expect(redirect).toHaveBeenCalledWith('/login');
-    expect(notFound).not.toHaveBeenCalled();
   });
 });

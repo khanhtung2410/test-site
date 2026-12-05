@@ -21,9 +21,9 @@ Wireframe ASCII trong [`SPEC.md`](SPEC.md) mục 10 là bản trình duyệt, ch
 
 ## Trạng thái triển khai và khác biệt với web hiện tại
 
-Code hiện tại đã có luồng học viên thật (danh sách đề → làm bài → kết quả) nối PostgreSQL, session JWT và engine chấm điểm; các màn giáo viên và admin vẫn dùng dữ liệu mẫu. PR #17 thêm ba bộ trang cho học viên, giáo viên và admin. PR #19 thêm CI, smoke test và hạ tầng deploy (`ea129ea`). Nhánh `refactor/shared-layout-and-tokens` gom `AppShell`, `ui.ts` và `DataTable` dùng chung. Trạng thái kiểm chứng chi tiết: [`HANDOVER.md`](HANDOVER.md).
+Code hiện tại đã có luồng học viên thật (danh sách đề → làm bài → kết quả) nối PostgreSQL, session JWT và engine chấm điểm; các màn giáo viên và admin đã nối query/action thật (đề, câu hỏi, kết quả theo đề, người dùng). PR #17 thêm ba bộ trang cho học viên, giáo viên và admin. PR #19 thêm CI, smoke test và hạ tầng deploy (`ea129ea`). Nhánh `refactor/shared-layout-and-tokens` gom `AppShell`, `ui.ts` và `DataTable` dùng chung. Trạng thái kiểm chứng chi tiết: [`HANDOVER.md`](HANDOVER.md).
 
-Board Figma là thiết kế đầy đủ: 22 frame, mobile-first, kèm các trạng thái `S1`–`S7`. Luồng học viên dùng dữ liệu thật và hiển thị trạng thái rỗng/lỗi/tải qua `loading.tsx` và `error.tsx`; `S4` (mất mạng) có hàng đợi IndexedDB và trang offline tĩnh, `S5` (hết giờ) do server quyết định, `S7` (đáp án chờ mở) lấy từ `allowReview` và trạng thái đề. Các màn giáo viên/admin vẫn dùng dữ liệu mẫu và query param minh họa.
+Board Figma là thiết kế đầy đủ: 22 frame, mobile-first, kèm các trạng thái `S1`–`S7`. Luồng học viên dùng dữ liệu thật và hiển thị trạng thái rỗng/lỗi/tải qua `loading.tsx` và `error.tsx`; `S4` (mất mạng) có hàng đợi IndexedDB và trang offline tĩnh, `S5` (hết giờ) do server quyết định, `S7` (đáp án chờ mở) lấy từ `allowReview` và trạng thái đề. Các màn giáo viên/admin đọc/ghi PostgreSQL; query param còn dùng cho trạng thái UI như `?mode=create`.
 
 Ví dụ `D1`: frame có phụ đề "Hôm nay bạn có 2 đề đang mở...", panel bên phải `Kết quả gần đây` kèm điểm, hạn "Mở đến 17:00 hôm nay" và thời điểm nộp "Nộp 09:42". Web `/exams` (`src/app/(student)/exams/page.tsx`, `src/features/shared/components/ExamCard.tsx`) hiển thị thẻ đề thật từ PostgreSQL, nhãn số lượt, khung giờ và luật chấm; panel `Kết quả gần đây` vẫn chưa có.
 

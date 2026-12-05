@@ -1,3 +1,98 @@
+## 2026-12-04 - Chung minh bao mat K8 va K1 (PR 1 va PR 2)
+
+### Prompt nguyen van da dung
+
+> Phase 1: Prove security (K8, K1)
+>
+> PR 1: Authorization test suite (M). Tests only, plus fixes for whatever they expose.
+>
+> Call every Server Action directly with the wrong role: attempts, questions, exams and users.
+> Check ownership: teacher A cannot read or edit teacher B's question or exam, and student A cannot read student B's attempt. Expect 404.
+> Session revocation: lock, role change and password reset make the old cookie fail on the next request.
+> Last-admin guard at the action boundary, with a parallel Promise.all case on PostgreSQL.
+>
+> Decide the pattern in this PR: keep requireRole plus ownership as the standard, and use can() as a test oracle that checks each action's allowed roles against the PERMISSIONS matrix. That removes the dead requirePermission, or gives it real call sites, and the mixed undocumented patterns disappear.
+>
+> PR 2: K1 answer-leak scan (M). E2E that records the HTML, RSC payload and every network response while a student does an attempt. It should cover the answers and clock API routes, error and expired responses, the result page and /results. Assert that no isCorrect or correct-option IDs appear before the exam closes.
+
+### Kiem tra tu chung minh
+
+- Xuat hien va doc lai toan bo source thuoc K8/K1 (session.ts, permissions.ts, actions/queries cua attempts/questions/exams/users, e2e helpers/spec, docs/PERMISSIONS.md, SECURITY.md, HANDOVER.md, central design spec).
+- Tao 2 nhanh tu origin/main (khong lam truc tiep tren main): `test/action-authorization-k8` va `test/k1-answer-leak-e2e`.
+- PR 1 (nhanh `test/action-authorization-k8`, worktree `worktrees/k8`):
+  - Task 1: `src/test/session-fixture.ts` + `src/features/shared/action-authorization.integration.test.ts`: goi thẳng 9 action bang tat ca vai tro, ket qua sai vai tro bi `rejects.toBe(notFoundError)` (cung sentinel voi ban ghi khong ton tai), chua dung nhat bi `redirectError`; 31/31 test chay xanh.
+  - Task 2: `src/features/shared/ownership.integration.test.ts`: giao vien A khong doc/sua ban ghi cua B; hoc vien A khong xem luot cua B; cung sentinel 404 cho "ban ghi cua nguoi khac" va "id la"; 10/10 test chay xanh.
+  - Task 3: `src/features/auth/session-revocation.integration.test.ts`: khong cookie het hieu luc sau request ke tiep khi khoa/doi vai tro/reset mat khau; session moi sau doi vai tro co role moi (role khong luu trong JWT); 3/3 test chay xanh.
+  - Task 4: case `Promise.allSettled` khoá 2 admin cuoi cung cung luc tren PostgreSQL; kiem tra khong bao duoc con 0 admin hoat hanh; sua `P2034` thoat khoi transaction tra ve ActionState; 5/5 test chay xanh.
+  - Task 5: xoa `requirePermission` khoi `src/features/shared/permissions.ts` va bo test cua no; `can()`/ma tinh duoc giu nguyen; 9/9 test chay xanh.
+- PR 2 (nhanh `test/k1-answer-leak-e2e`): da gop vao cung PR nay; xem entry `K1 answer-leak E2E (PR 2)` ben duoi.
+
+### AI sai o dau
+
+- Nhận: xoa `requirePermission` (khong giu mot guard runtime thu hai de tranh pattern nhuyen khong duoc ghi chuan); su dung thuc JWT session cho test sai vai tro (chung minh toan chuoi cookie -> getSession -> requireRole -> 404); bo marker K1 la "markers + source IDs" (khong cam toan bo id dap an duoc chon vi danh sach chuan co chinh dau va K4 echo lua chuan cu hoc vien); hieu chinh assert Task 4 de dat lai `activeAdmins === 1` (spec §6.5 cho phep mot thang thang, khong cho ca hai thang thang).
+- Tu choi: giu `requirePermission` nhu mot call-site thuc (se tao ra pattern nhuyen muon xoa); cam toan bo "id dap an duoc chon" o tat ca surface (se that oan vi option list gui den hoc vien chua chinh dau).
+- Sua loi: BOM o file test sua boi implementer (da xoa va chay lai test); mojibake chuoi tieng Viet trong diff Task 4 (da chuan hoa trong file, reviewer da xac thanh file UTF-8 sach).
+
+### Gioi han
+
+- Clean-state va CI cua PR gop duoc ghi trong review file va PR.
+- Phan K1 nam trong entry `K1 answer-leak E2E (PR 2)` ngay ben duoi.
+
+---
+
+## 2026-12-04 - K1 answer-leak E2E (PR 2)
+
+### Prompt nguyen van da dung
+
+> Phase 1: Prove security (K8, K1)
+>
+> PR 1: Authorization test suite (M). Tests only, plus fixes for whatever they expose.
+>
+> Call every Server Action directly with the wrong role: attempts, questions, exams and users.
+> Check ownership: teacher A cannot read or edit teacher B's question or exam, and student A cannot read student B's attempt. Expect 404.
+> Session revocation: lock, role change and password reset make the old cookie fail on the next request.
+> Last-admin guard at the action boundary, with a parallel Promise.all case on PostgreSQL.
+>
+> Decide the pattern in this PR: keep requireRole plus ownership as the standard, and use can() as a test oracle that checks each action's allowed roles against the PERMISSIONS matrix. That removes the dead requirePermission, or gives it real call sites, and the mixed undocumented patterns disappear.
+>
+> PR 2: K1 answer-leak scan (M). E2E that records the HTML, RSC payload and every network response while a student does an attempt. It should cover the answers and clock API routes, error and expired responses, the result page and /results. Assert that no isCorrect or correct-option IDs appear before the exam closes.
+
+### Kiem tra tu chung minh
+
+- Doc lai source that truoc khi sua: `src/features/attempts/queries.ts`, `actions.ts`, `components/AttemptView.tsx`, `components/QuestionOptions.tsx`, `src/app/(student)/attempts/[attemptId]/page.tsx` va `result/page.tsx`, `src/features/shared/action-state.ts`, `e2e/helpers/attempt-fixture.ts`, `e2e/helpers/auth.ts`, `docs/PERMISSIONS.md`, `docs/SECURITY.md`.
+- Nhanh `test/k1-answer-leak-e2e` tao tu `origin/main` (`ed5fefc`), khong lam tren `main`.
+- Spec moi `e2e/k1-answer-leak.spec.ts`: 2 test tren production build voi `exam_e2e`.
+  - Test 1 (de con mo): ghi HTML + moi response tu luc dang nhap, bam "Lam bai", chon dap an sai `-B`, goi truc tiep `/api/attempts/[id]/clock`, `/answers` (body hong 400), attempt khong ton tai (404), nop bai khi de con mo, roi `/results`.
+  - Test 2 (het gio): fixture `expiresInSeconds: 10`, cho trang lam bai render that, roi day `expiresAt` ve qua khu bang seam `expireAttempt` (UTC, vi cot la `timestamp without time zone`); trang ket qua goi `getStudentResult` nen server tu chot `EXPIRED` (K2), sau do goi lai `clock`/`answers` (terminal), result, reload va `/results`.
+- Helper `e2e/helpers/k1-capture.ts`: handle rieng moi trang, ghi URL + header + body moi response (khong loc content-type), co `expectCaptured` (URL) va `expectCapturedBody` (noi dung) lam positive control; asset nhi phan chi ghi metadata.
+- Fixture `e2e/helpers/attempt-fixture.ts`: them `correctAttemptOptionIds` (option dung theo thu tu snapshot), rong khi `withAttempt: false`.
+- Xoa scan `isCorrect` cu trong `e2e/student-attempt.spec.ts` de chi con mot dinh nghia marker K1.
+- Review doc lap bang subagent `general` (skill `requesting-code-review`), ket qua tai `docs/reviews/2026-12-04-requesting-code-review-k1.md`; da sua 10 finding tu review va 5 van de lo ra khi chay ca bo 78 test (finding 11-15), chi tiet quyet dinh trong file do.
+- Lan do co chu dich: chen `correctOptionId` vao DTO trong `src/features/attempts/queries.ts`, build lai, test 1 do dung `attempt-open :: http://127.0.0.1:3100/exams :: 200 :: chua marker cam "correctOptionId"` (`EXIT=1`), roi revert va build lai.
+- Chay lap lai spec K1 tren ca `chromium` va `pixel7` hai lan lien tiep sau khi sua: 4/4 test xanh moi lan.
+- Clean-state (`rm -rf .next`, `npm ci`, lint, typecheck, test, format:check, check:language, build, test:e2e) va CI: xem output trong review file va PR.
+
+### AI sai o dau
+
+- Ban dau collector dung state module-level (`captured`/`pending` ngoai ham) nen co the ro du lieu giua cac test; da doi thanh handle tra ve tu `installCapture`.
+- Ban dau loi doc body bi nuot (`Promise.allSettled`), nen "khong bat duoc gi" van xanh; da cho loi cua surface text lam test do va them positive control cho tung chang.
+- Ban dau positive control dua vao URL `/attempts/[id]`; thuc te payload man lam bai di kem response Server Action `POST /exams` (URL khong doi) nen assertion sai. Da doi sang `expectCapturedBody` voi id attempt (ASCII).
+- Ban dau doc body ca font `woff2`, gay loi "navigated away" sau khi reload; da bo qua body cua asset nhi phan, chi quet URL + header.
+- Ban dau scan trang ket qua dung `includeDocument:false`, bo DOM trang ket qua va khong ghi ly do loai tru; da reload roi quet ca document.
+- Ban dau bo marker thieu `correctOptionId`, `"correct":`, `"awarded":` va chua kiem gia tri `correctCount`; da bo sung va chung minh bang lan do co chu dich.
+- Ban dau test chi lay marker cau dang hien thi; da di het cac cau va assert du so luong.
+- Ban dau cho luot het han cho that 10 giay; khi chay ca bo 78 test song song, login/goto an het cua so nen test do o ca hai project. Da doi sang `expireAttempt` day `expiresAt` ve qua khu bang UTC (cot `timestamp without time zone`, session +07), trang ket qua van tu chot `EXPIRED`.
+- Ban dau body cua prefetch RSC (`_rsc=`), asset `/_next/static/*` va request `clock` dang bay bi mat khi dieu huong, lam scan do du khong co ro ri. Da doc body RSC trong `page.route`, tai lai asset bat bien, va mo trang ket qua o tab rieng de tab lam bai khong bi dieu huong.
+- Ban dau timeout 30 giay lam pixel7 do khi 4 worker chay song song; da nang len 120 giay va cac cho cho URL/radio 45/30 giay, chay lai hai lan deu xanh.
+
+### Gioi han
+
+- Response Server Action (`POST /exams`, `text/x-component`) ma hoa hai lan ky tu ngoai ASCII (`â` thanh bytes `C3 83 C2 A2`) trong khi DOM van dung; marker nhan tieng Viet chi dang tin tren document/response GET, con field/id ASCII van phu response action. Khong sua trong PR nay vi ngoai pham vi K1.
+- Bo marker da chot nam trong design spec o nhanh docs (`docs/superpowers/specs/2026-12-04-phase1-security-proofs-design.md`), khong co tren base `ed5fefc`; bo cuoi cung ghi trong review file va entry nay, spec can cap nhat khi nhanh docs merge.
+- Chi chay hai project Playwright co trong config (`chromium`, `pixel7`); chua co webkit/firefox.
+
+---
+
 ## 2026-12-04 - Audit docs va kiem thu rate limit / admin cuoi cung
 
 ### Prompt nguyen van da dung
