@@ -72,7 +72,7 @@ export async function expireAttempt(attemptId: string): Promise<void> {
   // nên phải đổi `NOW()` về UTC; nếu không, session timezone +07 đẩy giá trị đi 7 giờ
   // và vi phạm `attempt_window_close_chk`.
   await client.query(
-    'UPDATE "Attempt" SET "expiresAt" = (NOW() AT TIME ZONE \'UTC\') - INTERVAL \'1 second\' WHERE id = $1',
+    'UPDATE "Attempt" SET "expiresAt" = GREATEST("startedAt" + INTERVAL \'1 second\', (NOW() AT TIME ZONE \'UTC\') - INTERVAL \'1 second\') WHERE id = $1',
     [attemptId],
   );
 }

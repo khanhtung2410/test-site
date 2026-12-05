@@ -67,7 +67,7 @@
 - Helper `e2e/helpers/k1-capture.ts`: handle rieng moi trang, ghi URL + header + body moi response (khong loc content-type), co `expectCaptured` (URL) va `expectCapturedBody` (noi dung) lam positive control; asset nhi phan chi ghi metadata.
 - Fixture `e2e/helpers/attempt-fixture.ts`: them `correctAttemptOptionIds` (option dung theo thu tu snapshot), rong khi `withAttempt: false`.
 - Xoa scan `isCorrect` cu trong `e2e/student-attempt.spec.ts` de chi con mot dinh nghia marker K1.
-- Review doc lap bang subagent `general` (skill `requesting-code-review`), ket qua tai `docs/reviews/2026-12-04-requesting-code-review-k1.md`; da sua 9 finding, chi tiet quyet dinh trong file do.
+- Review doc lap bang subagent `general` (skill `requesting-code-review`), ket qua tai `docs/reviews/2026-12-04-requesting-code-review-k1.md`; da sua 10 finding tu review va 5 van de lo ra khi chay ca bo 78 test (finding 11-15), chi tiet quyet dinh trong file do.
 - Lan do co chu dich: chen `correctOptionId` vao DTO trong `src/features/attempts/queries.ts`, build lai, test 1 do dung `attempt-open :: http://127.0.0.1:3100/exams :: 200 :: chua marker cam "correctOptionId"` (`EXIT=1`), roi revert va build lai.
 - Chay lap lai spec K1 tren ca `chromium` va `pixel7` hai lan lien tiep sau khi sua: 4/4 test xanh moi lan.
 - Clean-state (`rm -rf .next`, `npm ci`, lint, typecheck, test, format:check, check:language, build, test:e2e) va CI: xem output trong review file va PR.
