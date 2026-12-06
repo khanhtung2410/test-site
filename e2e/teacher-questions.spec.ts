@@ -2,8 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { loginAsTeacher } from './helpers/auth';
 
-const SEEDED_QUESTION_TEXT = 'Câu nào là khóa chính trong bảng?';
-const ARCHIVED_QUESTION_TEXT = 'Câu hỏi đã lưu trữ để minh họa trạng thái';
+const SEEDED_QUESTION_ID = 'seed_question_single';
 
 let clientPromise: Promise<Client> | undefined;
 
@@ -30,6 +29,19 @@ function questionLink(page: Page, text: string) {
   return page.getByRole('link', { name: text, exact: true }).filter({ visible: true });
 }
 
+async function readSeedQuestionTexts(): Promise<{ activeText: string; archivedTexts: string[] }> {
+  const client = await getClient();
+  const active = await client.query<{ text: string }>('SELECT text FROM "Question" WHERE id = $1', [
+    SEEDED_QUESTION_ID,
+  ]);
+  const archived = await client.query<{ text: string }>(
+    'SELECT text FROM "Question" WHERE "archivedAt" IS NOT NULL',
+  );
+  const activeText = active.rows[0]?.text;
+  if (!activeText) throw new Error('Không tìm thấy câu hỏi seed đang hoạt động');
+  return { activeText, archivedTexts: archived.rows.map((row) => row.text) };
+}
+
 async function createQuestionFixture(suffix: string): Promise<QuestionFixture> {
   const client = await getClient();
   const id = `e2e_question_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -46,21 +58,27 @@ async function createQuestionFixture(suffix: string): Promise<QuestionFixture> {
   const authorId = author.rows[0]?.id;
   if (!authorId) throw new Error('Không tìm thấy tài khoản teacher trong seed');
 
-  await client.query(
-    'INSERT INTO "Question" (id, "authorId", text, type, points, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7)',
-    [id, authorId, originalText, 'SINGLE', 4, timestamp, timestamp],
-  );
-  for (const [index, text] of optionTexts.entries()) {
+  try {
     await client.query(
-      'INSERT INTO "QuestionOption" (id, "questionId", text, "isCorrect", "sortOrder") VALUES ($1,$2,$3,$4,$5)',
-      [`${id}_o${index}`, id, text, index === 0, index],
+      'INSERT INTO "Question" (id, "authorId", text, type, points, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [id, authorId, originalText, 'SINGLE', 4, timestamp, timestamp],
     );
+    for (const [index, text] of optionTexts.entries()) {
+      await client.query(
+        'INSERT INTO "QuestionOption" (id, "questionId", text, "isCorrect", "sortOrder") VALUES ($1,$2,$3,$4,$5)',
+        [`${id}_o${index}`, id, text, index === 0, index],
+      );
+    }
+    await client.query('INSERT INTO "Tag" (id, name) VALUES ($1,$2)', [tagId, tagName]);
+    await client.query('INSERT INTO "QuestionTag" ("questionId", "tagId") VALUES ($1,$2)', [
+      id,
+      tagId,
+    ]);
+  } catch (error) {
+    await client.query('DELETE FROM "Question" WHERE id = $1', [id]);
+    await client.query('DELETE FROM "Tag" WHERE id = $1', [tagId]);
+    throw error;
   }
-  await client.query('INSERT INTO "Tag" (id, name) VALUES ($1,$2)', [tagId, tagName]);
-  await client.query('INSERT INTO "QuestionTag" ("questionId", "tagId") VALUES ($1,$2)', [
-    id,
-    tagId,
-  ]);
 
   return {
     id,
@@ -83,11 +101,14 @@ test.afterAll(async () => {
 });
 
 test('teacher thấy danh sách câu hỏi thật từ seed', async ({ page }) => {
+  const { activeText, archivedTexts } = await readSeedQuestionTexts();
   await loginAsTeacher(page);
   await expect(page).toHaveURL(/\/teacher\/questions$/);
   await expect(page.getByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeVisible();
-  await expect(questionLink(page, SEEDED_QUESTION_TEXT)).toBeVisible();
-  await expect(page.getByText(ARCHIVED_QUESTION_TEXT)).toHaveCount(0);
+  await expect(questionLink(page, activeText)).toBeVisible();
+  for (const archivedText of archivedTexts) {
+    await expect(page.getByText(archivedText)).toHaveCount(0);
+  }
 });
 
 test('teacher mở câu hỏi, sửa và lưu thật vào máy chủ', async ({ page }, testInfo) => {

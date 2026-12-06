@@ -27,16 +27,18 @@
 - GREEN: chay lai -> `4 passed`, `EXIT=0`; chay lai sau khi prettier -> `4 passed`, `EXIT=0`.
 - Mock import: `rg -n "mocks" "src/app/(teacher)/teacher/questions"` -> khong co ket qua, `EXIT=1`.
 - `npm run lint` -> `EXIT=0` (0 error, 6 warning co san). `npm run typecheck` -> `EXIT=0`. `npm run format:check` -> `EXIT=0`. `npm run check:language` -> `EXIT=0`. `npm run build` -> `EXIT=0`.
-- `npm test` (chay them voi `DATABASE_URL=exam_e2e`) -> `EXIT=1`, 4 test fail o `session-revocation.integration.test.ts` va `users/actions.integration.test.ts`; khong lien quan Task 3 (chi them mot spec E2E) va do du lieu seed exam_e2e co nhieu admin cung chay song song.
+- `npm test`: chua kiem chung tren `exam_test`. Chay serial (`--maxWorkers=1`) co mot lan xanh (54 file/305 test, `EXIT=0`) nhung lan sau do o `auth/actions.integration.test.ts` va `users/actions.integration.test.ts` do `LoginAttempt`/admin con lai giua cac lan chay; day la loi isolation co san, khong phai ket qua Task 3. Khong chay `npm test` tren `exam_e2e`.
+- Review file: `docs/reviews/2026-12-06-requesting-code-review-k3.md`.
 
 ### AI sai o dau
 
+- Lan dau ghi `npm test` chay tren `exam_e2e` nhu bang chung Task 3; do la database E2E co seed 3 admin nen 4 integration test fail, khong phai ket qua hop le. Chay lai tren `exam_test` cho thay suite con flake do `LoginAttempt`/admin con lai giua cac lan chay, nen ghi `npm test` la chua kiem chung va tach follow-up.
 - Tag fixture dat ten bang id day du (`E2E-e2e_question_...`) nen dai hon gioi han 30 ky tu cua `questionSchema.tags`; E2E that bai o buoc luu. Da doi sang tag ngan co timestamp + random.
 - Lan dau dung `toHaveValue(4)` cho input number lam `npm run build` typecheck fail (`TS2345`); Playwright chi nhan `string | RegExp`, da doi thanh `'4'` va `'7'`.
 
 ### Limitations
 
-- `npm test` khong xanh khi chay tren `exam_e2e` do 4 integration test co san; day la moi truong, khong phai loi cua Task 3. Chua chay `npm test` tren database `exam_test` rieng.
+- Loi isolation co san cua integration test (file chay song song va `LoginAttempt`/admin con lai giua cac lan chay tren cung database) lam `npm test` khong on dinh; follow-up branch `fix/integration-test-isolation`. Task 3 khong dung `npm test` tren `exam_e2e`.
 - `NO_COLOR` bi Playwright/Next ghi de boi `FORCE_COLOR`, chi la warning, khong anh huong ket qua.
 
 ---
