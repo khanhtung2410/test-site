@@ -1,3 +1,30 @@
+---
+
+## 2026-12-06 - Task 2 component tests cho QuestionBank va QuestionEditor
+
+### Prompt nguyen van da dung
+
+> Task 2: Component tests cho QuestionBank va QuestionEditor (Phase 3, PR 5).
+> Tao test component cho src/features/teacher/components/QuestionBank.tsx va src/features/questions/components/QuestionEditor.tsx.
+
+### Kiem tra tu chung minh
+
+- Da viet va chay focused test cho QuestionBank va QuestionEditor.
+- Focused run: 2 test files passed, 11 tests passed, EXIT=0.
+
+### AI sai o dau
+
+- Query getByText va getByRole tim duplicate o desktop table + mobile card list.
+
+### Findings
+
+- Self-review: test-only change, K1-K8 invariants giu nguyen.
+
+### Limitations
+
+- Error state cua QuestionBank khong the thao tac qua props.
+- Integration tests can chay o sandbox.
+
 ## 2026-12-05 - Task 1 xac minh wire that va DTO cho teacher question list editor
 
 ### Prompt nguyen van da dung
