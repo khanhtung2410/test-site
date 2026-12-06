@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo (PR #25); K8 có bằng chứng integration (`action-authorization`, `ownership`, `session-revocation`, last-admin song song) và K1 có E2E trên production build (`e2e/k1-answer-leak.spec.ts`); các kiểm soát K2–K7 còn lại chưa được nghiệm thu và chưa chạy security scan nào.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo. K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e` (bảng tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md)); chưa có CodeQL, secret scan chuyên dụng hoặc bằng chứng deploy production.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 
@@ -19,7 +19,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 | T-07 | Lợi dụng luật chấm nhiều đáp án (K7) | Điểm không công bằng | All-or-nothing, không trừ điểm; hiển thị luật trước khi làm; hàm chấm thuần | Unit test bảng đủ trường hợp |
 | T-08 | IDOR: học viên xem lượt người khác, giáo viên sửa đề người khác (K8) | Lộ dữ liệu, sửa nội dung trái phép | `requireRole` + kiểm tra sở hữu trong query/action; 404 khi sai | Test gọi thẳng action với sai vai trò, ownership 404 không phân biệt được, thu hồi phiên và last-admin song song trên PostgreSQL (`src/features/shared/action-authorization.integration.test.ts`, `ownership.integration.test.ts`, `src/features/auth/session-revocation.integration.test.ts`, `src/features/users/actions.integration.test.ts`) |
 | T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP; lỗi đăng nhập chung; bcrypt cost 12 | Test integration `src/features/auth/actions.integration.test.ts`; log `LoginAttempt` |
-| T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Một phần: `src/features/users/actions.integration.test.ts` xác nhận tăng `sessionVersion`; cần thêm test phiên cũ bị từ chối ở request kế tiếp |
+| T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Có: `src/features/auth/session-revocation.integration.test.ts` xác nhận phiên cũ bị từ chối sau lock/đổi vai trò/đặt lại mật khẩu; `src/features/users/actions.integration.test.ts` xác nhận tăng `sessionVersion` |
 | T-11 | XSS qua nội dung câu hỏi/đáp án | Chiếm phiên, phá trang | Render dạng text, không `dangerouslySetInnerHTML`, không markdown; React escape mặc định | Test component với chuỗi chứa `<script>` |
 | T-12 | CSRF trên Server Action | Thao tác trái phép | Next.js kiểm tra Origin cho Server Action; cookie `sameSite=lax`; không có GET mutation | Test gọi action từ origin khác (nếu khả thi) |
 | T-13 | SQL injection | Lộ/sửa dữ liệu | Prisma parameterized; không nối chuỗi SQL; không raw query trong MVP | Review code + test input độc hại |
@@ -72,15 +72,15 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 
 | Kiểm tra | Công cụ | Trạng thái |
 |---|---|---|
-| Unit + integration | Vitest, PostgreSQL test | Kế hoạch |
-| E2E + quét rò đáp án | Playwright | Kế hoạch |
-| Accessibility | `@axe-core/playwright` | Kế hoạch |
-| Dependency audit | `npm audit --omit=dev --audit-level=high` | Đã kiểm tra; không phát hiện advisory |
-| Static analysis | CodeQL (JavaScript/TypeScript) | Kế hoạch |
-| Cập nhật dependency | Dependabot (npm + GitHub Actions) | Kế hoạch |
-| Secret scan | `git grep` + review trước merge | Kế hoạch |
+| Unit + integration | Vitest, PostgreSQL test | Có trong CI job `test` (`.github/workflows/ci.yml`) |
+| E2E + quét rò đáp án | Playwright | Có trong CI job `e2e` (`.github/workflows/ci.yml`), gồm `e2e/k1-answer-leak.spec.ts` |
+| Accessibility | `@axe-core/playwright` | Một phần: `e2e/routes.spec.ts` có kiểm tra axe; chưa có gate riêng |
+| Dependency audit | `npm audit --omit=dev --audit-level=high` | Đã kiểm tra local; chưa có job audit bắt buộc trong CI |
+| Static analysis | CodeQL (JavaScript/TypeScript) | Chưa cấu hình |
+| Cập nhật dependency | Dependabot (npm + GitHub Actions) | Đã cấu hình (`.github/dependabot.yml`) |
+| Secret scan | `git grep` + review trước merge | Thủ công; chưa có scan chuyên dụng |
 
-Dependency audit đã chạy; output đầy đủ được ghi trong PR. CodeQL, secret scan và các kiểm tra còn lại chưa chạy. Khi có kết quả, ghi output/link vào PR; không ghi "đạt" nếu không có bằng chứng.
+Dependency audit đã chạy local; output đầy đủ được ghi trong PR. Kết quả test/E2E chạy trong CI nhưng link run xanh theo commit cần lấy từ GitHub Actions. CodeQL và secret scan chuyên dụng chưa có. Khi có kết quả, ghi output/link vào PR; không ghi "đạt" nếu không có bằng chứng.
 
 ## 4. Ngoại lệ advisory
 
@@ -102,6 +102,6 @@ Chưa có ngoại lệ nào. Nếu một advisory không thể vá ngay:
 - [ ] Chạy `npm audit` và CodeQL, ghi kết quả.
 - [ ] Thêm header bảo mật trong `next.config.ts`.
 - [ ] Kiểm tra `AUTH_SECRET` đủ mạnh và chỉ nằm trong secret store.
-- [ ] Chạy E2E quét rò đáp án trên bản production.
+- [ ] Chạy E2E quét rò đáp án trên bản production đã deploy (đã có E2E local/CI trên production build).
 - [ ] Kiểm tra rate limit hoạt động trên Vercel (nhiều instance).
 - [ ] Xác nhận không có tài khoản demo dùng mật khẩu yếu trên production.

@@ -1,6 +1,6 @@
 # KIẾN TRÚC — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT, `requireRole`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K8 và K1 có bằng chứng trong PR Phase 1; K2–K7 chưa nghiệm thu đầy đủ.
+> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT, `requireRole`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
 > **Ngày:** 2026-11-26 (cập nhật 2026-12-04)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3. Tài liệu này giải thích **cách** xây, không lặp lại **vì sao** chọn sản phẩm.
 
@@ -10,7 +10,7 @@
 
 Tài liệu này đủ để một lập trình viên khác tiếp tục dự án mà không cần hỏi lại người viết: biết code nằm ở đâu, luồng đi qua những tầng nào, chỗ nào dễ sai và test nào bảo vệ.
 
-**Giới hạn:** scaffold, script kiểm tra, test, CI, schema Prisma, migration, ba database local, seed demo, `/api/health`, session JWT, `requireRole`, `runSerializable`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K2–K7, deploy production, import CSV/thống kê/lớp học và màn xem lại đáp án đầy đủ chưa nghiệm thu hoặc chưa có; trạng thái hiện tại ở [`HANDOVER.md`](HANDOVER.md).
+**Giới hạn:** scaffold, script kiểm tra, test, CI, schema Prisma, migration, ba database local, seed demo, `/api/health`, session JWT, `requireRole`, `runSerializable`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. Import CSV/thống kê/lớp học, màn xem lại đáp án đầy đủ, CodeQL/secret scan chuyên dụng và deploy production đã kiểm chứng chưa có; trạng thái hiện tại ở [`HANDOVER.md`](HANDOVER.md).
 
 ---
 
@@ -87,7 +87,7 @@ Trình duyệt
         └── form + Server Action             (ghi)
               └── src/features/*/actions/*.ts
                     ├── Zod schema
-                    ├── getSession / requireRole / assertOwnership
+                    ├── getSession / requireRole / ownership inline
                     ├── domain service (transaction)
                     └── Prisma
                           └── PostgreSQL
@@ -157,7 +157,7 @@ sequenceDiagram
     A->>A: kiểm tra locked, bcrypt.compare
     A->>DB: ghi LoginAttempt
     alt hợp lệ
-        A->>A: ký JWT (sub, role, sv)
+        A->>A: ký JWT (sub, sv)
         A-->>B: Set-Cookie exam_session + redirect
     else sai hoặc bị khóa
         A-->>B: lỗi chung "Thông tin đăng nhập không đúng"
@@ -406,8 +406,8 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ## 13. Chưa có / chưa làm
 
-- Chưa có deploy production; chưa có URL.
-- K2–K7 chưa được nghiệm thu đầy đủ; K8 và K1 có bằng chứng trong PR Phase 1.
+- Chưa có deploy production đã kiểm chứng; chưa có URL production.
+- K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e`; nghiệm thu chính thức cần link CI xanh của commit/PR (xem [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md)).
 - Chưa có import CSV, thống kê câu, lớp học (Should).
 - Xem lại bài kèm đáp án đúng đã có ở mức DTO/trang kết quả khi `allowReview` và đề đã đóng; chưa có màn hình xem lại đầy đủ.
 - Chưa có cron; nếu chủ dự án muốn quét hết hạn nền, thêm Route Handler + Vercel Cron ở phiên bản sau.
