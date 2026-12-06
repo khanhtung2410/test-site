@@ -2,8 +2,9 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { getPrisma } from '@/features/shared/db';
 import { requireRole } from '@/features/auth/session';
+import type { Question } from '@/features/shared/domain/types';
 
-export async function listTeacherQuestions(tag?: string) {
+export async function listTeacherQuestions(tag?: string): Promise<Question[]> {
   const session = await requireRole('TEACHER');
   const questions = await getPrisma().question.findMany({
     where: {
@@ -33,7 +34,7 @@ export async function listTeacherQuestions(tag?: string) {
   }));
 }
 
-export async function getTeacherQuestion(questionId: string) {
+export async function getTeacherQuestion(questionId: string): Promise<Question> {
   const session = await requireRole('TEACHER');
   const question = await getPrisma().question.findFirst({
     where: { id: questionId, authorId: session.id },

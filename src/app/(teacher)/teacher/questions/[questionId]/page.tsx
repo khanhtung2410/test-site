@@ -1,4 +1,3 @@
-import { notFound } from 'next/navigation';
 import { QuestionEditor } from '@/features/questions/components/QuestionEditor';
 import { PageHeader } from '@/features/shared/components/PageHeader';
 import { SectionCard } from '@/features/shared/components/SectionCard';
@@ -14,7 +13,6 @@ type Props = {
 export default async function QuestionDetailPage({ params }: Props) {
   const { questionId } = await params;
   const question = await getTeacherQuestion(questionId);
-  if (!question) notFound();
 
   return (
     <div className="space-y-4">

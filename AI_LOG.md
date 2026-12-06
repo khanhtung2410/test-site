@@ -1,3 +1,198 @@
+---
+
+## 2026-12-06 - Task 3 E2E teacher questions list/editor va xoa mock import
+
+### Prompt nguyen van da dung
+
+> (Trich nguyen van tu `.superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-3-brief.md`)
+>
+> ### Task 3: E2E teacher questions list/editor va xoa mock import
+>
+> **Files:**
+> - Create: `e2e/teacher-questions.spec.ts` (plan says modify; file does not exist yet)
+> - Modify: route files neu con import mock.
+>
+> **Interfaces:**
+> - Consumes: teacher session, real question data.
+> - Produces: mot E2E cho teacher.
+>
+> - [ ] **Step 1: Write E2E**
+> - [ ] **Step 2: Run E2E red/green**
+> - [ ] **Step 3: Commit**
+
+### Kiem tra tu chung minh
+
+- Da tao `e2e/teacher-questions.spec.ts` voi hai test: danh sach thay cau hoi seed that va editor mo/sua/luu qua server that. Fixture tao cau hoi rieng bang `pg`, xoa trong `finally`, khong dung id seed va khong tranh chap giua chromium/pixel7.
+- RED that: lan chay dau `npm run test:e2e -- e2e/teacher-questions.spec.ts` -> `EXIT=1`, 2 test editor fail vi tag fixture dai hon 30 ky tu, server tra `alert: "Too big: expected string to have <=30 characters"`. Da sua bang cach dung tag ngan hon.
+- GREEN: chay lai -> `4 passed`, `EXIT=0`; chay lai sau khi prettier -> `4 passed`, `EXIT=0`.
+- Mock import: `rg -n "mocks" "src/app/(teacher)/teacher/questions"` -> khong co ket qua, `EXIT=1`.
+- `npm run lint` -> `EXIT=0` (0 error, 6 warning co san). `npm run typecheck` -> `EXIT=0`. `npm run format:check` -> `EXIT=0`. `npm run check:language` -> `EXIT=0`. `npm run build` -> `EXIT=0`.
+- `npm test`: chua kiem chung tren `exam_test`. Chay serial (`--maxWorkers=1`) co mot lan xanh (54 file/305 test, `EXIT=0`) nhung lan sau do o `auth/actions.integration.test.ts` va `users/actions.integration.test.ts` do `LoginAttempt`/admin con lai giua cac lan chay; day la loi isolation co san, khong phai ket qua Task 3. Khong chay `npm test` tren `exam_e2e`.
+- Review file: `docs/reviews/2026-12-06-requesting-code-review-k3.md`.
+
+### AI sai o dau
+
+- Lan dau ghi `npm test` chay tren `exam_e2e` nhu bang chung Task 3; do la database E2E co seed 3 admin nen 4 integration test fail, khong phai ket qua hop le. Chay lai tren `exam_test` cho thay suite con flake do `LoginAttempt`/admin con lai giua cac lan chay, nen ghi `npm test` la chua kiem chung va tach follow-up.
+- Tag fixture dat ten bang id day du (`E2E-e2e_question_...`) nen dai hon gioi han 30 ky tu cua `questionSchema.tags`; E2E that bai o buoc luu. Da doi sang tag ngan co timestamp + random.
+- Lan dau dung `toHaveValue(4)` cho input number lam `npm run build` typecheck fail (`TS2345`); Playwright chi nhan `string | RegExp`, da doi thanh `'4'` va `'7'`.
+
+### Limitations
+
+- Loi isolation co san cua integration test (file chay song song va `LoginAttempt`/admin con lai giua cac lan chay tren cung database) lam `npm test` khong on dinh; follow-up branch `fix/integration-test-isolation`. Task 3 khong dung `npm test` tren `exam_e2e`.
+- `NO_COLOR` bi Playwright/Next ghi de boi `FORCE_COLOR`, chi la warning, khong anh huong ket qua.
+
+---
+
+## 2026-12-06 - Task 2 component tests cho QuestionBank va QuestionEditor
+
+### Prompt nguyen van da dung
+
+> (Trich nguyen van tu `.superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-2-brief.md`)
+>
+> ### Task 2: Component tests cho QuestionBank va QuestionEditor
+>
+> **Files:**
+> - Create: `src/features/teacher/components/QuestionBank.test.tsx`
+> - Create: `src/features/questions/components/QuestionEditor.test.tsx`
+>
+> **Interfaces:**
+> - Consumes: `archiveQuestionAction`, `saveQuestionAction`.
+> - Produces: component tests cho list va editor.
+>
+> - [ ] **Step 1: Write the failing tests**
+>
+> - [ ] **Step 2: Run test to verify it fails**
+>
+> - [ ] **Step 3: Implement minimal code**
+>
+> - [ ] **Step 4: Run test to verify it passes**
+>
+> - [ ] **Step 5: Commit**
+
+### Kiem tra tu chung minh
+
+- Da viet va chay focused test cho QuestionBank va QuestionEditor: 2 test files passed, 11 tests passed, EXIT=0.
+- Da chay `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`: tat ca EXIT=0. Output day du trong `docs/reviews/2026-12-06-requesting-code-review-k2.md`.
+- Self-review: test-only change, K1-K8 invariants giu nguyen.
+- Gioi han: error state cua QuestionBank khong the thao tac qua props. Integration tests can PostgreSQL that; sandbox khong co `DATABASE_URL` nen 9 file integration fail (environmental), khong lien quan Task 2.
+- RED phase chua kiem chung: khong co output RED duoc luu; lan `EXIT=1` ban dau la vong lap viet test (query trung o desktop table va mobile card list), khong phai do thieu production behavior.
+
+### AI sai o dau
+
+- Query `getByText` va `getByRole` tim duplicate o desktop table + mobile card list; da sua bang `within(getTable())`.
+- Khong luu output RED truoc khi sua nen khong chung minh duoc RED that; ghi "chua kiem chung" thay vi claim `EXIT=1`.
+
+## 2026-12-05 - Task 1 xac minh wire that va DTO cho teacher question list editor
+
+### Prompt nguyen van da dung
+
+> Task 1: Xac minh wire that va DTO cho teacher question list/editor
+>
+> Doc data va DTO hien tai, viet test cho listTeacherQuestions va getTeacherQuestion mapping, commit.
+
+### Kiem tra tu chung minh
+
+- Da doc src/features/questions/queries.ts, src/features/questions/actions.ts, src/features/shared/domain/types.ts.
+- Da viet src/features/questions/queries.test.ts cho mapping cua listTeacherQuestions va getTeacherQuestion.
+- npx vitest run src/features/questions/queries.test.ts: 8/8 passing.
+- npm run typecheck: EXIT=0 sau khi them Promise<Question[]> va Promise<Question>.
+
+### AI sai o dau
+
+- Ket qua test tu thu nghiem pass ngay tu ban dau vi mapping va DTO da ton tai; contract type expectation van duoc them.
+
+### Gioi han
+
+- Day la thay doi type-only; khong co RED phase that su duoc ghi lai o entry nay.
+
+## 2026-12-06 - Task 1 xac minh wire that va DTO cho teacher question list editor - sua RED GREEN
+
+### Prompt nguyen van da dung
+
+> Task 1: Xac minh wire that va DTO cho teacher question list/editor (Phase 3, PR 5) for a fix round.
+>
+> Open findings (verbatim from task review):
+> - Important (Should Fix): commit `bd2fbe3` (`test(questions): cover teacher question list and editor wire`) mixes the type-annotation change with the new tests; RED phase was not genuinely red (`src/features/questions/queries.test.ts:61-68` passed pre-change, annotations were no-op). Repo rule: red-test commit before implementation commit (AGENTS.md section 7, CONTRIBUTING section 2.6).
+> - Minor (Nice to Have): DRY: mapping duplicated between list and get; inconsistent `archived` source; coverage gaps (no `requireRole('TEACHER')` arg assertion; no tag-less list Prisma-args test).
+>
+> Context:
+> - Plan: docs/superpowers/plans/2026-12-05-phase3-teacher-question-list-editor.md
+> - Design: docs/superpowers/specs/2026-12-05-phase3-mock-to-real-design.md
+> - Task brief: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-brief.md
+> - Implementer report: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-report.md
+> - Review package: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-review-package.md
+>
+> Your Job:
+> 1. Read the task brief, the implementer report, and the review package.
+> 2. Fix the open Important finding in the least invasive way that restores the required RED -> GREEN discipline. You may split or add commits, but do not rewrite history blindly; keep behavior unchanged.
+> 3. Re-run the focused tests covering the amended code, and append a fix report to the same report file: what you changed, the covering tests you ran, the command, and the output. Then return the short status contract.
+>
+> Global Constraints (binding):
+> - Vietnamese and English letters only in docs, code, PR.
+> - Khong dung `any`, `@ts-ignore`.
+> - Khong comment thua.
+> - K2-K7 invariants giu nguyen.
+> - Khong dung `prisma migrate reset`.
+> - Capture all check output with Node spawnSync in UTF-8 (NO_COLOR=1), never PowerShell redirection.
+> - Verification before completion: before opening a PR and before the final response, re-run the full check set from docs/CONTRIBUTING.md (`npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run build`) plus `npm run test:e2e` when behavior changed.
+
+### Kiem tra tu chung minh
+
+- Da doc task brief, task-1-report.md va task-1-review-package.md.
+- Da chay `git checkout 13502a3 -- src/features/questions/queries.ts` + `npx tsc --noEmit --incremental false`: EXIT=0, nghia la contract type tests o `src/features/questions/queries.test.ts:61-68` pass ngay tai thoi truoc va annotations chi la no-op type-level.
+- Split commit `bd2fbe3` thanh hai commit:
+  - Commit test-only `390d527` - `test(questions): add teacher question wire contract tests`.
+  - Commit implementation `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` (annotation + go guard null).
+- Trang thai truoc annotation (khong phai RED that): `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+- Trang thai sau annotation: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+- Full check set: lint EXIT=0 (6 pre-existing warnings in unrelated file), format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+- Full unit suite: `npm test` -> 211 passing | 2 skipped; 9 failed suites are integration tests failing with `DATABASE_URL chua duoc dat` (baseline task, not changed by fix).
+
+### AI sai o dau
+
+- Self-review mistake: implementer dat ca type-contract expectation (`expectTypeOf(...).returns.toEqualTypeOf<...>`) va implementation annotation trong cung commit; khi chay lai typecheck sau khi phai ve file implementation sang ban goc yeu cau, ket qua EXIT=0 -> khong co RED that. Viec tach thanh `390d527` + `d542a7d` chi sua duoc viec hop commit, khong bien expectation thanh test fail; nhan `RED` o day la sai va da duoc sua thanh "commit test-only" trong review cuoi.
+
+### Gioi han
+
+- Behavior cua teacher question list/editor giu nguyen; fix chi tach commit test va implementation, khong tao RED that.
+- Integration tests can tiep can database (DATABASE_URL) chua duoc chay trong moi nay.
+- E2E teacher question list/editor chua duoc chay cho fix nay; task 3 se do E2E.
+
+---
+
+## 2026-12-05 - Bat dau Phase 3
+
+### Prompt nguyen van da dung
+
+> begin phase 3
+>
+> Phase 3: Replace mocks with real data
+>
+> Do one domain per PR, in this order, each with component tests and one E2E per role. Delete the mock import from the route as part of each PR.
+>
+> PR 5: Teacher question list and editor wired to questions/queries and actions. Exams depend on questions
+>
+> PR 6: Teacher exam list, create and edit (real question picker). Needs real questions
+>
+> PR 7: Exam detail and teacher results page, using finalize-on-read. Needs real exams and attempts
+>
+> PR 8: Admin users page and create, lock, role and reset flows. Independent, so it can run in parallel
+
+### Kiem tra tu chung minh
+
+- Da viet design doc `docs/superpowers/specs/2026-12-05-phase3-mock-to-real-design.md`.
+- Da viet plan `docs/superpowers/plans/2026-12-05-phase3-teacher-question-list-editor.md`.
+
+### AI sai o dau
+
+- Chua chay plan task-by-task; plan moi hon so voi design short da duoc duyệt.
+
+### Gioi han
+
+- Plan moi hon so voi design short da duoc duyệt; chua chon execution method.
+
+---
+
 ## 2026-12-05 - Dong K3 va K4/D-21
 
 ### Prompt nguyen van da dung
