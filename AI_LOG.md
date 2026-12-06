@@ -17,9 +17,58 @@
 
 - Ket qua test tu thu nghiem pass ngay tu ban dau vi mapping va DTO da ton tai; contract type expectation van duoc them.
 
+## 2026-12-06 - Task 1 xac minh wire that va DTO cho teacher question list editor - sua RED GREEN
+
+### Prompt nguyen van da dung
+
+> Task 1: Xac minh wire that va DTO cho teacher question list/editor (Phase 3, PR 5) for a fix round.
+>
+> Open findings (verbatim from task review):
+> - Important (Should Fix): commit `bd2fbe3` (`test(questions): cover teacher question list and editor wire`) mixes the type-annotation change with the new tests; RED phase was not genuinely red (`src/features/questions/queries.test.ts:61-68` passed pre-change, annotations were no-op). Repo rule: red-test commit before implementation commit (AGENTS.md section 7, CONTRIBUTING section 2.6).
+> - Minor (Nice to Have): DRY: mapping duplicated between list and get; inconsistent `archived` source; coverage gaps (no `requireRole('TEACHER')` arg assertion; no tag-less list Prisma-args test).
+>
+> Context:
+> - Plan: docs/superpowers/plans/2026-12-05-phase3-teacher-question-list-editor.md
+> - Design: docs/superpowers/specs/2026-12-05-phase3-mock-to-real-design.md
+> - Task brief: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-brief.md
+> - Implementer report: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-report.md
+> - Review package: .superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-1-review-package.md
+>
+> Your Job:
+> 1. Read the task brief, the implementer report, and the review package.
+> 2. Fix the open Important finding in the least invasive way that restores the required RED -> GREEN discipline. You may split or add commits, but do not rewrite history blindly; keep behavior unchanged.
+> 3. Re-run the focused tests covering the amended code, and append a fix report to the same report file: what you changed, the covering tests you ran, the command, and the output. Then return the short status contract.
+>
+> Global Constraints (binding):
+> - Vietnamese and English letters only in docs, code, PR.
+> - Khong dung `any`, `@ts-ignore`.
+> - Khong comment thua.
+> - K2-K7 invariants giu nguyen.
+> - Khong dung `prisma migrate reset`.
+> - Capture all check output with Node spawnSync in UTF-8 (NO_COLOR=1), never PowerShell redirection.
+> - Verification before completion: before opening a PR and before the final response, re-run the full check set from docs/CONTRIBUTING.md (`npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run build`) plus `npm run test:e2e` when behavior changed.
+
+### Kiem tra tu chung minh
+
+- Da doc task brief, task-1-report.md va task-1-review-package.md.
+- Da chay `git checkout 13502a3 -- src/features/questions/queries.ts` + `npx tsc --noEmit --incremental false`: EXIT=0, nghia la contract type tests o `src/features/questions/queries.test.ts:61-68` pass ngay tai thoi truoc va annotations chi la no-op type-level.
+- Split commit `bd2fbe3` thanh hai commit:
+  - RED `390d527` - `test(questions): add teacher question wire contract tests` - commit test-only.
+  - GREEN `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` - commit implementation (annotation + go guard null).
+- RED state: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+- GREEN state: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+- Full check set: lint EXIT=0 (6 pre-existing warnings in unrelated file), format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+- Full unit suite: `npm test` -> 211 passing | 2 skipped; 9 failed suites are integration tests failing with `DATABASE_URL chua duoc dat` (baseline task, not changed by fix).
+
+### AI sai o dau
+
+- Self-review mistake: implementer dat ca type-contract expectation (`expectTypeOf(...).returns.toEqualTypeOf<...>`) va implementation annotation trong cung commit; khi chay lai typecheck sau khi phai ve file implementation sang ban goc yeu cau, ket qua EXIT=0 -> RED phase that su khong that su red.
+
 ### Gioi han
 
+- Behavior cua teacher question list/editor giu nguyen; fix chi tach commit RED GREEN.
 - Integration tests can tiep can database (DATABASE_URL) chua duoc chay trong moi nay.
+- E2E teacher question list/editor chua duoc chay cho fix nay; task 3 se do E2E.
 
 ---
 
