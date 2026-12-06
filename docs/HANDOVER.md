@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-05 (PR Phase 1: K8, K1 và đồng bộ tài liệu; PR ca biên K3/K4-D-21).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. Nhánh `review/gaps-and-missing-states` hoàn thiện **luồng học viên thật**: `/exams` đọc PostgreSQL, bắt đầu/làm tiếp, lưu đáp án, hàng đợi offline, đồng hồ HARD_CLOSE do server quyết định, nộp/hết hạn và trang kết quả. Các màn giáo viên/admin đọc/ghi PostgreSQL qua query/action thật. PR Phase 1 gộp bằng chứng K8 (test integration) và K1 (E2E quét HTML, RSC payload và mọi network response trên production build); PR ca biên bổ sung E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt` (K4/D-21). E2E hiện có 82 test (chromium + pixel7); các kiểm soát K2-K7 còn lại chưa nghiệm thu chính thức cho tới khi có PR tương ứng với CI xanh.
+> **Cập nhật lần cuối:** 2026-12-06 (Phase 3 PR 5 đã gộp; đối soát tài liệu Phase 4).
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, UI giáo viên/admin đọc/ghi PostgreSQL, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` ở `ed5fefc`. Nhánh `review/gaps-and-missing-states` sửa các khoảng trống của luồng học viên: danh sách đề thật có trạng thái rỗng/lỗi/tải; bắt đầu lượt có mã lỗi nghiệp vụ (`CLOSED`, `NOT_OPEN`, `NO_ATTEMPTS`) và snapshot đầy đủ; lưu đáp án có `clientSeq`, kiểm tra hạn trong transaction, thử lại `P2034`; hàng đợi IndexedDB và trang offline tĩnh; đồng hồ HARD_CLOSE `expiresAt = LEAST(startedAt + duration, closesAt)`; nộp/hết hạn dùng chung `finalizeAttempt`; trang kết quả thật với DTO không lộ `isCorrect`. Các trang Should vẫn dùng dữ liệu mẫu. PR Phase 1 gộp bằng chứng K8 (test integration cho sai vai trò, ownership 404, thu hồi phiên và last-admin song song) và K1 (`e2e/k1-answer-leak.spec.ts` quét HTML/RSC/network response trên production build); các kiểm soát còn lại chưa nghiệm thu.
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` hiện tại gồm luồng học viên thật và các màn teacher/admin đọc/ghi PostgreSQL thật; các trang Should vẫn chưa làm. Bằng chứng K1-K8 được gom tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -56,12 +56,11 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập, bảo vệ admin cuối cùng và toàn bộ phân quyền K8 (xem PR Phase 1); kết quả kiểm chứng đã ghi trong review/PR.
 
-K1 có bằng chứng riêng: `e2e/k1-answer-leak.spec.ts` chạy trên production build với `exam_e2e`, ghi lại HTML, RSC payload và mọi network response rồi khẳng định không có `isCorrect`, `correctOptionId`, `correctAnswer`, `awardedPoints`, `sourceOptionId`, id option gốc và giá trị `correctCount` khác null. Id/nhãn của đáp án đúng bị cấm ở mọi surface ngoài màn làm bài, vì màn làm bài phải render đủ option để học viên chọn. Phạm vi gồm màn làm bài, `clock`, `answers`, phản hồi lỗi, lượt hết hạn, trang kết quả bị khóa và `/results`. Output kiểm chứng nằm trong review của PR Phase 1.
+K1 có bằng chứng tại `e2e/k1-answer-leak.spec.ts` và job CI `e2e`; chi tiết phạm vi nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
 
 Ghi chú trạng thái:
 
-- `origin/main` hiện tại ở `eb26ddf`, đã gồm PR #35, #36, #37 và #39. Nhánh PR Phase 1 được tạo từ `origin/main` và gộp ba nhánh K8, docs, K1; nhánh ca biên K3/K4-D-21 tạo từ `origin/main` tại `eb26ddf`.
-- Audit tĩnh ngày 2026-12-04 đã được phản ánh vào HANDOVER/PERMISSIONS/SECURITY; file audit tạm đã xóa khỏi nhánh theo yêu cầu.
+- `origin/main` là nguồn sự thật cho trạng thái hiện hành; tài liệu trong nhánh này mô tả `main` tại thời điểm tạo nhánh.
 - Review/plan/spec cũ trong `docs/reviews/` và `docs/superpowers/` giữ nguyên làm lịch sử; kết luận hiện hành lấy theo HANDOVER + review mới nhất của nhánh đang làm.
 
 ---
@@ -91,7 +90,7 @@ Ghi chú trạng thái:
 - [x] E2E: tải lại giữ đáp án; mất mạng → chọn → reload offline → online và kiểm tra `AttemptAnswer` trong PostgreSQL; hết giờ chuyển kết quả.
 - [x] E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt` (K4/D-21) trong `e2e/attempt-edge-cases.spec.ts`; bổ sung `readAttemptRow` để kiểm tra `Attempt`/`AttemptAnswer` trong PostgreSQL.
 
-**Trạng thái test hiện tại:** xem bảng `Trạng thái kiểm chứng` bên trên. E2E đạt 82 test trên cả `chromium` và `pixel7` với production build hiện tại (gồm 2 test K1 và 2 test ca biên K3/D-21); đây là bằng chứng local, cần CI xanh trước khi nghiệm thu.
+**Trạng thái test hiện tại:** `npm test` và Playwright chạy trong CI (`ci.yml` jobs `test`, `e2e`). Bảng K1-K8 và link test/run nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 
