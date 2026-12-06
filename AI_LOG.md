@@ -1,3 +1,61 @@
+## 2026-12-05 - Task 1 xac minh wire that va DTO cho teacher question list editor
+
+### Prompt nguyen van da dung
+
+> Task 1: Xac minh wire that va DTO cho teacher question list/editor
+>
+> Doc data va DTO hien tai, viet test cho listTeacherQuestions va getTeacherQuestion mapping, commit.
+
+### Kiem tra tu chung minh
+
+- Da doc src/features/questions/queries.ts, src/features/questions/actions.ts, src/features/shared/domain/types.ts.
+- Da viet src/features/questions/queries.test.ts cho mapping cua listTeacherQuestions va getTeacherQuestion.
+- npx vitest run src/features/questions/queries.test.ts: 8/8 passing.
+- npm run typecheck: EXIT=0 sau khi them Promise<Question[]> va Promise<Question>.
+
+### AI sai o dau
+
+- Ket qua test tu thu nghiem pass ngay tu ban dau vi mapping va DTO da ton tai; contract type expectation van duoc them.
+
+### Gioi han
+
+- Integration tests can tiep can database (DATABASE_URL) chua duoc chay trong moi nay.
+
+---
+
+## 2026-12-05 - Bat dau Phase 3
+
+### Prompt nguyen van da dung
+
+> begin phase 3
+>
+> Phase 3: Replace mocks with real data
+>
+> Do one domain per PR, in this order, each with component tests and one E2E per role. Delete the mock import from the route as part of each PR.
+>
+> PR 5: Teacher question list and editor wired to questions/queries and actions. Exams depend on questions
+>
+> PR 6: Teacher exam list, create and edit (real question picker). Needs real questions
+>
+> PR 7: Exam detail and teacher results page, using finalize-on-read. Needs real exams and attempts
+>
+> PR 8: Admin users page and create, lock, role and reset flows. Independent, so it can run in parallel
+
+### Kiem tra tu chung minh
+
+- Da viet design doc `docs/superpowers/specs/2026-12-05-phase3-mock-to-real-design.md`.
+- Da viet plan `docs/superpowers/plans/2026-12-05-phase3-teacher-question-list-editor.md`.
+
+### AI sai o dau
+
+- Chua chay plan task-by-task; plan moi hon so voi design short da duoc duyệt.
+
+### Gioi han
+
+- Plan moi hon so voi design short da duoc duyệt; chua chon execution method.
+
+---
+
 ## 2026-12-05 - Dong K3 va K4/D-21
 
 ### Prompt nguyen van da dung
