@@ -101,6 +101,10 @@
 
 - Ket qua test tu thu nghiem pass ngay tu ban dau vi mapping va DTO da ton tai; contract type expectation van duoc them.
 
+### Gioi han
+
+- Day la thay doi type-only; khong co RED phase that su duoc ghi lai o entry nay.
+
 ## 2026-12-06 - Task 1 xac minh wire that va DTO cho teacher question list editor - sua RED GREEN
 
 ### Prompt nguyen van da dung
@@ -137,20 +141,20 @@
 - Da doc task brief, task-1-report.md va task-1-review-package.md.
 - Da chay `git checkout 13502a3 -- src/features/questions/queries.ts` + `npx tsc --noEmit --incremental false`: EXIT=0, nghia la contract type tests o `src/features/questions/queries.test.ts:61-68` pass ngay tai thoi truoc va annotations chi la no-op type-level.
 - Split commit `bd2fbe3` thanh hai commit:
-  - RED `390d527` - `test(questions): add teacher question wire contract tests` - commit test-only.
-  - GREEN `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` - commit implementation (annotation + go guard null).
-- RED state: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
-- GREEN state: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+  - Commit test-only `390d527` - `test(questions): add teacher question wire contract tests`.
+  - Commit implementation `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` (annotation + go guard null).
+- Trang thai truoc annotation (khong phai RED that): `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
+- Trang thai sau annotation: `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0.
 - Full check set: lint EXIT=0 (6 pre-existing warnings in unrelated file), format:check EXIT=0, check:language EXIT=0, build EXIT=0.
 - Full unit suite: `npm test` -> 211 passing | 2 skipped; 9 failed suites are integration tests failing with `DATABASE_URL chua duoc dat` (baseline task, not changed by fix).
 
 ### AI sai o dau
 
-- Self-review mistake: implementer dat ca type-contract expectation (`expectTypeOf(...).returns.toEqualTypeOf<...>`) va implementation annotation trong cung commit; khi chay lai typecheck sau khi phai ve file implementation sang ban goc yeu cau, ket qua EXIT=0 -> RED phase that su khong that su red.
+- Self-review mistake: implementer dat ca type-contract expectation (`expectTypeOf(...).returns.toEqualTypeOf<...>`) va implementation annotation trong cung commit; khi chay lai typecheck sau khi phai ve file implementation sang ban goc yeu cau, ket qua EXIT=0 -> khong co RED that. Viec tach thanh `390d527` + `d542a7d` chi sua duoc viec hop commit, khong bien expectation thanh test fail; nhan `RED` o day la sai va da duoc sua thanh "commit test-only" trong review cuoi.
 
 ### Gioi han
 
-- Behavior cua teacher question list/editor giu nguyen; fix chi tach commit RED GREEN.
+- Behavior cua teacher question list/editor giu nguyen; fix chi tach commit test va implementation, khong tao RED that.
 - Integration tests can tiep can database (DATABASE_URL) chua duoc chay trong moi nay.
 - E2E teacher question list/editor chua duoc chay cho fix nay; task 3 se do E2E.
 

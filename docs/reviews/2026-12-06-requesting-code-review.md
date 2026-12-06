@@ -18,8 +18,9 @@
 | 1 | Important · `src/features/questions/queries.test.ts:61-68` (commit `bd2fbe3`) | Commit task hop type-annotation voi test moi; RED phase khong that su RED; task yeu cau RED commit truoc GREEN commit (AGENTS.md section 7, CONTRIBUTING section 2.6). | **Accepted (sua trong branch `feat/teacher-question-wire-dto`)** |
 
 - Thao tac sua: split commit `bd2fbe3` thanh hai commit:
-  - RED: `390d527` - `test(questions): add teacher question wire contract tests` - chi test-only.
-  - GREEN: `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` - implementation (annotation + go guard null).
+  - `390d527` - `test(questions): add teacher question wire contract tests` - chi test-only (khong phai RED that).
+  - `d542a7d` - `refactor(questions): annotate teacher question queries with Question DTO` - implementation (annotation + go guard null).
+- Errata sau review cuoi: expectation o `src/features/questions/queries.test.ts:61-68` van pass tren source truoc thay doi nen khong co RED that; day la type-only refactor, khong phai TDD RED->GREEN. Nhan "RED" o bang duoi day da duoc hieu la commit test-only.
 
 ## Khong danh gia
 
@@ -29,8 +30,8 @@
 
 | Tuyen bo | Test hoac output | Ket qua |
 |---|---|---|
-| RED commit phai ton tai truoc GREEN commit | Commit `390d527` (test) -> Commit `d542a7d` (implementation) | Dat |
-| Focused test pass o ca RED state va GREEN state | `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0 | Dat |
+| Commit test-only truoc commit implementation | Commit `390d527` (test) -> Commit `d542a7d` (implementation) | Dat |
+| Focused test pass truoc va sau annotation (khong phai RED that) | `npx vitest run src/features/questions/queries.test.ts` -> 8/8 passing; `npm run typecheck` -> EXIT=0 | Dat; RED chua kiem chung |
 
 ## Output kiem thu
 
