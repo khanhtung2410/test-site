@@ -4,26 +4,40 @@
 
 ### Prompt nguyen van da dung
 
-> Task 2: Component tests cho QuestionBank va QuestionEditor (Phase 3, PR 5).
-> Tao test component cho src/features/teacher/components/QuestionBank.tsx va src/features/questions/components/QuestionEditor.tsx.
+> (Trich nguyen van tu `.superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-2-brief.md`)
+>
+> ### Task 2: Component tests cho QuestionBank va QuestionEditor
+>
+> **Files:**
+> - Create: `src/features/teacher/components/QuestionBank.test.tsx`
+> - Create: `src/features/questions/components/QuestionEditor.test.tsx`
+>
+> **Interfaces:**
+> - Consumes: `archiveQuestionAction`, `saveQuestionAction`.
+> - Produces: component tests cho list va editor.
+>
+> - [ ] **Step 1: Write the failing tests**
+>
+> - [ ] **Step 2: Run test to verify it fails**
+>
+> - [ ] **Step 3: Implement minimal code**
+>
+> - [ ] **Step 4: Run test to verify it passes**
+>
+> - [ ] **Step 5: Commit**
 
 ### Kiem tra tu chung minh
 
-- Da viet va chay focused test cho QuestionBank va QuestionEditor.
-- Focused run: 2 test files passed, 11 tests passed, EXIT=0.
+- Da viet va chay focused test cho QuestionBank va QuestionEditor: 2 test files passed, 11 tests passed, EXIT=0.
+- Da chay `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`: tat ca EXIT=0. Output day du trong `docs/reviews/2026-12-06-requesting-code-review-k2.md`.
+- Self-review: test-only change, K1-K8 invariants giu nguyen.
+- Gioi han: error state cua QuestionBank khong the thao tac qua props. Integration tests can PostgreSQL that; sandbox khong co `DATABASE_URL` nen 9 file integration fail (environmental), khong lien quan Task 2.
+- RED phase chua kiem chung: khong co output RED duoc luu; lan `EXIT=1` ban dau la vong lap viet test (query trung o desktop table va mobile card list), khong phai do thieu production behavior.
 
 ### AI sai o dau
 
-- Query getByText va getByRole tim duplicate o desktop table + mobile card list.
-
-### Findings
-
-- Self-review: test-only change, K1-K8 invariants giu nguyen.
-
-### Limitations
-
-- Error state cua QuestionBank khong the thao tac qua props.
-- Integration tests can chay o sandbox.
+- Query `getByText` va `getByRole` tim duplicate o desktop table + mobile card list; da sua bang `within(getTable())`.
+- Khong luu output RED truoc khi sua nen khong chung minh duoc RED that; ghi "chua kiem chung" thay vi claim `EXIT=1`.
 
 ## 2026-12-05 - Task 1 xac minh wire that va DTO cho teacher question list editor
 
