@@ -1,0 +1,24 @@
+# K1-K8 acceptance table (2026-12-06)
+
+- **Skill:** verification-before-completion
+- **Pham vi:** Doi soat bang chung K1-K8 cho Phase 4.
+- **Base:** `origin/main` tai thoi diem tao nhanh `docs/phase4-reconciliation`.
+- **Head:** working tree chua commit (se cap nhat SHA truoc khi mo PR).
+
+## Bang K1-K8
+
+| Ma | Tieu chi | Test / E2E | CI job | Trang thai |
+|---|---|---|---|---|
+| K1 | Khong lo dap an dung trong HTML/RSC/network response khi dang lam bai, het han, ket qua bi khoa | `e2e/k1-answer-leak.spec.ts`; `src/features/attempts/components/ResultTable.test.tsx`; `src/features/shared/domain/types.test.ts` | `.github/workflows/ci.yml` job `e2e` va `test` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K2 | Thoi gian do server quyet dinh (`expiresAt`, clock, expire/finalize) | `src/features/attempts/lib/attempt-time.test.ts`; `src/features/attempts/lib/attempt-service.integration.test.ts`; `src/features/attempts/attempt-schema.integration.test.ts`; `src/app/api/attempts/[attemptId]/clock/route.test.ts`; `e2e/student-attempt.spec.ts` | job `test`, `e2e` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K3 | Trang thai attempt ro rang, idempotent start/submit, mot active attempt | `src/features/attempts/lib/attempt-service.integration.test.ts`; `src/features/attempts/attempt-schema.integration.test.ts`; `src/features/attempts/lib/attempt-retry.test.ts`; `e2e/attempt-edge-cases.spec.ts` | job `test`, `e2e` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K4 | Khong mat dap an khi reload/offline; bo qua luu sau `expiresAt` | `e2e/student-attempt.spec.ts`; `e2e/attempt-edge-cases.spec.ts`; `src/features/attempts/components/AttemptView.test.tsx`; `src/features/attempts/components/AttemptQueueCleanup.test.tsx`; `src/app/api/attempts/[attemptId]/answers/route.test.ts` | job `test`, `e2e` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K5 | Snapshot cau hoi/dap an; sua de sau khi bat dau khong doi diem cu | `src/features/attempts/lib/attempt-service.integration.test.ts` (snapshot/scoring ignore later edits); `src/features/questions/queries.test.ts` | job `test` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K6 | Shuffle on dinh theo attempt seed, cham theo option ID | `src/features/attempts/lib/shuffle.test.ts`; `src/features/attempts/lib/attempt-service.integration.test.ts`; `src/features/scoring/score-attempt.test.ts` | job `test` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K7 | Cham diem all-or-nothing, khong partial credit/negative marking | `src/features/scoring/score-attempt.test.ts` | job `test` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+| K8 | Phan quyen server-side, 404 khong phan biet, action sai role bi chan | `src/features/shared/action-authorization.integration.test.ts`; `src/features/shared/ownership.integration.test.ts`; `src/features/auth/session-revocation.integration.test.ts`; `src/features/users/actions.integration.test.ts`; `src/features/shared/permissions.test.ts`; `e2e/routes.spec.ts` | job `test`, `e2e` | Co bang chung test; chua co link CI run xanh gan voi commit nay |
+
+## Gioi han
+
+- Bang nay gom bang chung test hien co va job CI tuong ung. Link CI run xanh theo commit/PR chua duoc dien vao file nay.
+- Khong danh dau K1-K8 la "nghiem thu san pham" neu khong co link CI xanh cua commit duoc review.
