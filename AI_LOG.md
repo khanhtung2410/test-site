@@ -1,5 +1,46 @@
 ---
 
+## 2026-12-06 - Task 3 E2E teacher questions list/editor va xoa mock import
+
+### Prompt nguyen van da dung
+
+> (Trich nguyen van tu `.superpowers/sdd/2026-12-05-phase3-teacher-question-list-editor/task-3-brief.md`)
+>
+> ### Task 3: E2E teacher questions list/editor va xoa mock import
+>
+> **Files:**
+> - Create: `e2e/teacher-questions.spec.ts` (plan says modify; file does not exist yet)
+> - Modify: route files neu con import mock.
+>
+> **Interfaces:**
+> - Consumes: teacher session, real question data.
+> - Produces: mot E2E cho teacher.
+>
+> - [ ] **Step 1: Write E2E**
+> - [ ] **Step 2: Run E2E red/green**
+> - [ ] **Step 3: Commit**
+
+### Kiem tra tu chung minh
+
+- Da tao `e2e/teacher-questions.spec.ts` voi hai test: danh sach thay cau hoi seed that va editor mo/sua/luu qua server that. Fixture tao cau hoi rieng bang `pg`, xoa trong `finally`, khong dung id seed va khong tranh chap giua chromium/pixel7.
+- RED that: lan chay dau `npm run test:e2e -- e2e/teacher-questions.spec.ts` -> `EXIT=1`, 2 test editor fail vi tag fixture dai hon 30 ky tu, server tra `alert: "Too big: expected string to have <=30 characters"`. Da sua bang cach dung tag ngan hon.
+- GREEN: chay lai -> `4 passed`, `EXIT=0`; chay lai sau khi prettier -> `4 passed`, `EXIT=0`.
+- Mock import: `rg -n "mocks" "src/app/(teacher)/teacher/questions"` -> khong co ket qua, `EXIT=1`.
+- `npm run lint` -> `EXIT=0` (0 error, 6 warning co san). `npm run typecheck` -> `EXIT=0`. `npm run format:check` -> `EXIT=0`. `npm run check:language` -> `EXIT=0`. `npm run build` -> `EXIT=0`.
+- `npm test` (chay them voi `DATABASE_URL=exam_e2e`) -> `EXIT=1`, 4 test fail o `session-revocation.integration.test.ts` va `users/actions.integration.test.ts`; khong lien quan Task 3 (chi them mot spec E2E) va do du lieu seed exam_e2e co nhieu admin cung chay song song.
+
+### AI sai o dau
+
+- Tag fixture dat ten bang id day du (`E2E-e2e_question_...`) nen dai hon gioi han 30 ky tu cua `questionSchema.tags`; E2E that bai o buoc luu. Da doi sang tag ngan co timestamp + random.
+- Lan dau dung `toHaveValue(4)` cho input number lam `npm run build` typecheck fail (`TS2345`); Playwright chi nhan `string | RegExp`, da doi thanh `'4'` va `'7'`.
+
+### Limitations
+
+- `npm test` khong xanh khi chay tren `exam_e2e` do 4 integration test co san; day la moi truong, khong phai loi cua Task 3. Chua chay `npm test` tren database `exam_test` rieng.
+- `NO_COLOR` bi Playwright/Next ghi de boi `FORCE_COLOR`, chi la warning, khong anh huong ket qua.
+
+---
+
 ## 2026-12-06 - Task 2 component tests cho QuestionBank va QuestionEditor
 
 ### Prompt nguyen van da dung
