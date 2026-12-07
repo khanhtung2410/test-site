@@ -45,6 +45,8 @@ Năm màn chính theo [`SPEC.md`](SPEC.md) mục 10 và [`REQUIREMENTS.md`](REQU
 - Assert theo PERF-01, PERF-02 và PERF-03 trong bảng mục 1.
 - Chạy trong job `lighthouse` của CI sau khi `build` xanh.
 
+Hiện CI đo `/login` (màn bổ sung, static) vì các màn chính cần đăng nhập và seed dữ liệu. Lighthouse CI dùng `aggregationMethod: "median"` cho cả ba assertion. Riêng `categories:performance` đang ở mức `warn` trên `/login`: PERF-01 (≥ 85) là mục tiêu cho màn làm bài và chưa được đo, nên không chặn CI bằng ngưỡng của màn khác. Accessibility và CLS là `error`.
+
 Lệnh dự kiến:
 
 ```bash
@@ -102,10 +104,18 @@ Font hiện tải qua Google Fonts `@import` runtime trong `globals.css` (Lexend
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Lighthouse CI | Đã cấu hình job `lighthouse`, chưa có artifact |
+| Lighthouse CI | Đã cấu hình job `lighthouse`; có artifact cho `/login` (xem bảng dưới) |
 | Đo màn làm bài | Chưa có |
 | Đo 360 px | Chưa có |
 | Đo bàn phím | Chưa có |
 | p95 lưu đáp án | Chưa có |
 
 Khi có kết quả, thêm bảng "Kết quả đo" bên dưới với ngày, commit, môi trường và median. Không ghi "đạt" nếu chưa có artifact.
+
+### Kết quả đo `/login` (smoke)
+
+| Ngày | Commit | Môi trường | Median Performance | Median Accessibility | Median CLS |
+|---|---|---|---|---|---|
+| 2026-12-07 | 5034be1 | GitHub Actions ubuntu-latest, mobile simulate, 3 lần | 0,82 | 1,00 | 0,00 |
+
+Đây là `/login` (màn bổ sung), không phải PERF-01 đến PERF-03 cho màn làm bài; chưa kết luận đạt PERF-01 đến PERF-03.
