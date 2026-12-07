@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { saveAnswerAction, submitAttemptAction } from '@/features/attempts/actions';
 import { AttemptHeader } from '@/features/attempts/components/AttemptHeader';
 import { QuestionNavigator } from '@/features/attempts/components/QuestionNavigator';
 import { ModalDialog } from '@/features/attempts/components/ModalDialog';
 import { QuestionOptions } from '@/features/attempts/components/QuestionOptions';
-import { SubmitDialog } from '@/features/attempts/components/SubmitDialog';
 import { Timer } from '@/features/attempts/components/Timer';
 import {
   answeredPositions,
@@ -38,6 +38,11 @@ const sheet =
 const navButton = `${secondaryButton} disabled:opacity-50`;
 const card =
   'rounded-2xl border border-[var(--color-neutral-200)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]';
+
+const SubmitDialog = dynamic(
+  () => import('@/features/attempts/components/SubmitDialog').then((module) => module.SubmitDialog),
+  { ssr: false, loading: () => null },
+);
 
 function subscribeOnline(callback: () => void) {
   if (typeof window === 'undefined') return () => {};
