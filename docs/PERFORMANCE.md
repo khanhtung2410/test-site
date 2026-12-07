@@ -102,7 +102,7 @@ Font hiện tải qua Google Fonts `@import` runtime trong `globals.css` (Lexend
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Lighthouse CI | Chưa cấu hình |
+| Lighthouse CI | Đã cấu hình job `lighthouse`, chưa có artifact |
 | Đo màn làm bài | Chưa có |
 | Đo 360 px | Chưa có |
 | Đo bàn phím | Chưa có |

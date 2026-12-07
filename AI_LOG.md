@@ -1,5 +1,40 @@
 ---
 
+## 2026-12-07 - Sua loi BOM package.json lam Vercel/CI build fail va them Lighthouse CI
+
+### Prompt nguyen van da dung
+
+> fix vercel fail and add ci lighthouse same branch
+>
+> on pr 44
+
+### Kiem tra tu chung minh
+
+- Nguyen nhan build fail tren PR 44: `package.json` duoc commit voi UTF-8 BOM. Log CI job `build`: `package.json is not parseable: invalid JSON: expected value at line 1 column 1` va `Unexpected token U+FEFF`. Da kiem byte: `HEAD:package.json` bat dau bang `EF BB BF`; file trong working tree khong con BOM va `JSON.parse` bao hop le.
+- `npm run db:generate` -> `EXIT=0`.
+- `npm run lint` -> `EXIT=0` (0 error, 6 warning co san).
+- `npm run typecheck` -> `EXIT=0`.
+- `npm run build` sau khi xoa `.next` -> `EXIT=0`; Next 16.4.6 compiled successfully, trong do `/login` la static.
+- `npm run format:check` -> `EXIT=0` sau khi prettier 3 file e2e chua track.
+- `npm run check:language` -> `EXIT=0`.
+- `npm test` tren `exam_test` -> `EXIT=1`: 301 passed, 4 failed o `session-revocation.integration.test.ts` va `users/actions.integration.test.ts` do du lieu admin/LoginAttempt con lai giua cac lan chay (loi isolation co san, da ghi trong entry 2026-12-06); khong lien quan thay doi nay. Lan chay dau khong co `DATABASE_URL` nen 9 suite integration khong chay duoc.
+- Them job `lighthouse` vao `.github/workflows/ci.yml`, chay sau `build`, tren production build da upload, mobile, 3 lan median, assert theo PERF-01..03; cau hinh o `.lighthouserc.json`. Cap nhat `docs/PERFORMANCE.md` muc 7.
+- Chua kiem chung ket qua Lighthouse/Vercel tren CI tai thoi diem commit; cho ket qua run sau khi push.
+
+### AI sai o dau
+
+- Lan dau chay `npm test` ma khong dat `DATABASE_URL`, nen 9 suite integration bao `DATABASE_URL chua duoc dat`; day la thieu moi truong chu khong phai loi code. Da chay lai voi `DATABASE_URL` tro `exam_test`.
+- Lan dau `npm run format:check` fail o 3 file e2e chua track; da chay `prettier --write` cho chung de working tree sach, nhung khong commit cac file nay vi ngoai pham vi yeu cau.
+- Cau hinh Lighthouse ban dau dat `preset: "perf"`. Theo `core/config/perf-config.js` cua Lighthouse, preset nay dat `onlyCategories: ["performance"]`, nen report khong co accessibility va assertion `categories:accessibility` se fail. Da bo `preset` de Lighthouse chay ca performance va accessibility.
+
+### Limitations
+
+- `npm test` tren may ca nhan con 4 test fail do isolation co san (follow-up `fix/integration-test-isolation`); CI dung Postgres moi nen la noi xac nhan.
+- Khong chay `npm run test:e2e` vi thay doi chi o build/CI, khong doi hanh vi ung dung.
+- Chua co artifact Lighthouse; chua ket luan dat PERF-01..03.
+
+---
+
 ## 2026-12-06 - Task 3 E2E teacher questions list/editor va xoa mock import
 
 ### Prompt nguyen van da dung
