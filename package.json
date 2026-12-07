@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "smoke:perf": "tsx scripts/smoke-perf.ts",
+    "smoke:cleanup": "tsx scripts/smoke-cleanup.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:language": "node scripts/check-language.mjs",
