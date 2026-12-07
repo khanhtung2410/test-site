@@ -19,13 +19,14 @@
 - `npm run check:language` -> `EXIT=0`.
 - `npm test` tren `exam_test` -> `EXIT=1`: 301 passed, 4 failed o `session-revocation.integration.test.ts` va `users/actions.integration.test.ts` do du lieu admin/LoginAttempt con lai giua cac lan chay (loi isolation co san, da ghi trong entry 2026-12-06); khong lien quan thay doi nay. Lan chay dau khong co `DATABASE_URL` nen 9 suite integration khong chay duoc.
 - Them job `lighthouse` vao `.github/workflows/ci.yml`, chay sau `build`, tren production build da upload, mobile, 3 lan median, assert theo PERF-01..03; cau hinh o `.lighthouserc.json`. Cap nhat `docs/PERFORMANCE.md` muc 7.
-- Chua kiem chung ket qua Lighthouse/Vercel tren CI tai thoi diem commit; cho ket qua run sau khi push.
+- Run CI 47739720610 tren commit `0431c89`: `static`, `test`, `build`, `e2e`, `lighthouse` va Vercel deu pass; `npm run build` + Next 16.4.6 thanh cong, Vercel deployment completed.
 
 ### AI sai o dau
 
 - Lan dau chay `npm test` ma khong dat `DATABASE_URL`, nen 9 suite integration bao `DATABASE_URL chua duoc dat`; day la thieu moi truong chu khong phai loi code. Da chay lai voi `DATABASE_URL` tro `exam_test`.
 - Lan dau `npm run format:check` fail o 3 file e2e chua track; da chay `prettier --write` cho chung de working tree sach, nhung khong commit cac file nay vi ngoai pham vi yeu cau.
 - Cau hinh Lighthouse ban dau dat `preset: "perf"`. Theo `core/config/perf-config.js` cua Lighthouse, preset nay dat `onlyCategories: ["performance"]`, nen report khong co accessibility va assertion `categories:accessibility` se fail. Da bo `preset` de Lighthouse chay ca performance va accessibility.
+- Buoc upload artifact Lighthouse ban dau khong tai file nao vi `.lighthouseci` la thu muc an, ma `actions/upload-artifact@v4` mac dinh bo qua hidden file. Da them `include-hidden-files: true`.
 
 ### Limitations
 
