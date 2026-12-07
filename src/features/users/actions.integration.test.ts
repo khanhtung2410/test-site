@@ -37,6 +37,38 @@ async function cleanup() {
   await prisma.user.deleteMany({ where: { username: { contains: suffix } } });
 }
 
+async function withOnlyActiveAdmins<T>(activeAdminIds: string[], fn: () => Promise<T>): Promise<T> {
+  const { Client } = await import('pg');
+  const lockClient = new Client({ connectionString: process.env.DATABASE_URL });
+  await lockClient.connect();
+  try {
+    await lockClient.query('select pg_advisory_lock(91001)');
+    const others = await prisma.user.findMany({
+      where: { role: 'ADMIN', locked: false, id: { notIn: activeAdminIds } },
+      select: { id: true },
+    });
+    if (others.length > 0) {
+      await prisma.user.updateMany({
+        where: { id: { in: others.map((user) => user.id) } },
+        data: { locked: true },
+      });
+    }
+    try {
+      return await fn();
+    } finally {
+      if (others.length > 0) {
+        await prisma.user.updateMany({
+          where: { id: { in: others.map((user) => user.id) } },
+          data: { locked: false },
+        });
+      }
+      await lockClient.query('select pg_advisory_unlock(91001)');
+    }
+  } finally {
+    await lockClient.end();
+  }
+}
+
 describe('user admin guard actions', () => {
   beforeEach(async () => {
     redirectMock.mockClear();
@@ -59,16 +91,18 @@ describe('user admin guard actions', () => {
         locked: false,
       },
     });
-    const fd = new FormData();
-    fd.set('userId', admin.id);
-    fd.set('name', 'Admin');
-    fd.set('role', 'ADMIN');
-    fd.set('locked', 'true');
-    const state = await updateUserAction(initialActionState, fd);
-    expect(state.ok).toBe(false);
-    expect(state.message).toMatch(/admin cuối cùng/i);
-    const after = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
-    expect(after.locked).toBe(false);
+    await withOnlyActiveAdmins([admin.id], async () => {
+      const fd = new FormData();
+      fd.set('userId', admin.id);
+      fd.set('name', 'Admin');
+      fd.set('role', 'ADMIN');
+      fd.set('locked', 'true');
+      const state = await updateUserAction(initialActionState, fd);
+      expect(state.ok).toBe(false);
+      expect(state.message).toMatch(/admin cuối cùng/i);
+      const after = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
+      expect(after.locked).toBe(false);
+    });
   });
 
   it('blocks demoting the last active admin', async () => {
@@ -81,16 +115,18 @@ describe('user admin guard actions', () => {
         locked: false,
       },
     });
-    const fd = new FormData();
-    fd.set('userId', admin.id);
-    fd.set('name', 'Admin2');
-    fd.set('role', 'TEACHER');
-    fd.set('locked', 'false');
-    const state = await updateUserAction(initialActionState, fd);
-    expect(state.ok).toBe(false);
-    expect(state.message).toMatch(/admin cuối cùng/i);
-    const after = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
-    expect(after.role).toBe('ADMIN');
+    await withOnlyActiveAdmins([admin.id], async () => {
+      const fd = new FormData();
+      fd.set('userId', admin.id);
+      fd.set('name', 'Admin2');
+      fd.set('role', 'TEACHER');
+      fd.set('locked', 'false');
+      const state = await updateUserAction(initialActionState, fd);
+      expect(state.ok).toBe(false);
+      expect(state.message).toMatch(/admin cuối cùng/i);
+      const after = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
+      expect(after.role).toBe('ADMIN');
+    });
   });
 
   it('allows locking admin when another active admin exists and bumps sessionVersion', async () => {
@@ -180,26 +216,28 @@ describe('user admin guard actions', () => {
       return formData;
     }
 
-    const results = await Promise.allSettled([
-      updateUserAction(initialActionState, fd(a1, true)),
-      updateUserAction(initialActionState, fd(a2, true)),
-    ]);
+    await withOnlyActiveAdmins([a1.id, a2.id], async () => {
+      const results = await Promise.allSettled([
+        updateUserAction(initialActionState, fd(a1, true)),
+        updateUserAction(initialActionState, fd(a2, true)),
+      ]);
 
-    expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
-    const values = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
-    const okValues = values.filter((v) => v?.ok === true);
-    const failValues = values.filter((v): v is ActionState => v != null && v.ok === false);
-    expect(okValues.length).toBeLessThanOrEqual(1);
-    for (const v of failValues) {
-      expect(v.message).toMatch(/admin cuối cùng|Cập nhật đang bị tranh chấp/);
-    }
-    const activeAdmins = await prisma.user.count({
-      where: { role: 'ADMIN', locked: false, username: { contains: suffix } },
+      expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
+      const values = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+      const okValues = values.filter((v) => v?.ok === true);
+      const failValues = values.filter((v): v is ActionState => v != null && v.ok === false);
+      expect(okValues.length).toBeLessThanOrEqual(1);
+      for (const v of failValues) {
+        expect(v.message).toMatch(/admin cuối cùng|Cập nhật đang bị tranh chấp/);
+      }
+      const activeAdmins = await prisma.user.count({
+        where: { role: 'ADMIN', locked: false, username: { contains: suffix } },
+      });
+      expect(activeAdmins).toBe(1);
+      const lockedCount = await prisma.user.count({
+        where: { username: { in: [a1.username, a2.username] }, locked: true },
+      });
+      expect(lockedCount + activeAdmins).toBe(2);
     });
-    expect(activeAdmins).toBe(1);
-    const lockedCount = await prisma.user.count({
-      where: { username: { in: [a1.username, a2.username] }, locked: true },
-    });
-    expect(lockedCount + activeAdmins).toBe(2);
   });
 });
