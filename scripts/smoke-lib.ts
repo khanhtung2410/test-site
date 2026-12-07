@@ -1,3 +1,7 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { Client } from 'pg';
+
 export type Scores = {
   performance: number;
   accessibility: number;
@@ -58,4 +62,64 @@ export function thresholdViolations(scores: Scores, thresholds: Scores = SMOKE_T
     violations.push(`cls ${scores.cls.toFixed(2)} > ${thresholds.cls.toFixed(2)}`);
   }
   return violations;
+}
+
+export type SmokeManifest = {
+  smokeTag: string;
+  studentUsername: string;
+  examId: string;
+  attemptId: string;
+  questionIds: string[];
+};
+
+export const MANIFEST_PATH = '.smoke/manifest.json';
+
+export function writeManifest(manifest: SmokeManifest, path = MANIFEST_PATH): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(manifest, null, 2));
+}
+
+export function readManifest(path = MANIFEST_PATH): SmokeManifest | null {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as SmokeManifest;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+export function removeManifest(path = MANIFEST_PATH): void {
+  rmSync(path, { force: true });
+}
+
+export async function deleteSmokeRows(connectionString: string, manifest: SmokeManifest): Promise<void> {
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const exam = await client.query<{ authorId: string }>('SELECT "authorId" FROM "Exam" WHERE id = $1', [
+      manifest.examId,
+    ]);
+    const attempt = await client.query<{ studentId: string }>('SELECT "studentId" FROM "Attempt" WHERE id = $1', [
+      manifest.attemptId,
+    ]);
+
+    await client.query('DELETE FROM "Attempt" WHERE "examId" = $1 OR id = $2', [
+      manifest.examId,
+      manifest.attemptId,
+    ]);
+    await client.query('DELETE FROM "Exam" WHERE id = $1', [manifest.examId]);
+    if (manifest.questionIds.length > 0) {
+      await client.query('DELETE FROM "Question" WHERE id = ANY($1::text[])', [manifest.questionIds]);
+    }
+
+    const userIds = [exam.rows[0]?.authorId, attempt.rows[0]?.studentId].filter(
+      (id): id is string => Boolean(id),
+    );
+    if (userIds.length > 0) {
+      await client.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [userIds]);
+    }
+    await client.query('DELETE FROM "LoginAttempt" WHERE username = $1', [manifest.studentUsername]);
+  } finally {
+    await client.end();
+  }
 }

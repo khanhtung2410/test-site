@@ -15,6 +15,14 @@ function getClient(): Promise<Client> {
   return clientPromise;
 }
 
+export async function closeAttemptFixtureClient(): Promise<void> {
+  const pending = clientPromise;
+  if (!pending) return;
+  clientPromise = undefined;
+  const client = await pending;
+  await client.end();
+}
+
 type SeedOptions = {
   questionCount?: number;
   answeredCount?: number;

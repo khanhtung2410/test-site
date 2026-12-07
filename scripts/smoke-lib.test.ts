@@ -1,5 +1,16 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { median, readLhReport, summarizeReports, thresholdViolations } from './smoke-lib';
+import {
+  median,
+  readLhReport,
+  readManifest,
+  removeManifest,
+  summarizeReports,
+  thresholdViolations,
+  writeManifest,
+} from './smoke-lib';
 
 const report = (performance: number, accessibility: number, cls: number) => ({
   categories: {
@@ -67,4 +78,23 @@ describe('thresholdViolations', () => {
     expect(thresholdViolations({ performance: 0.9, accessibility: 0.9, cls: 0.11 })).toEqual([
       'cls 0.11 > 0.10',
     ]));
+});
+
+describe('manifest', () => {
+  it('ghi, đọc, xoá manifest', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'smoke-'));
+    const path = join(dir, 'manifest.json');
+    const manifest = {
+      smokeTag: 't1',
+      studentUsername: 'student_t1',
+      examId: 'exam_t1',
+      attemptId: 'attempt_t1',
+      questionIds: ['q1'],
+    };
+    writeManifest(manifest, path);
+    expect(readManifest(path)).toEqual(manifest);
+    removeManifest(path);
+    expect(readManifest(path)).toBeNull();
+    rmSync(dir, { recursive: true, force: true });
+  });
 });
