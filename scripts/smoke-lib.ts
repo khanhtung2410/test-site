@@ -36,8 +36,14 @@ export function readLhReport(json: unknown): Scores {
   };
   return {
     performance: readNumber(report?.categories?.performance?.score, 'categories.performance.score'),
-    accessibility: readNumber(report?.categories?.accessibility?.score, 'categories.accessibility.score'),
-    cls: readNumber(report?.audits?.['cumulative-layout-shift']?.numericValue, 'cumulative-layout-shift'),
+    accessibility: readNumber(
+      report?.categories?.accessibility?.score,
+      'categories.accessibility.score',
+    ),
+    cls: readNumber(
+      report?.audits?.['cumulative-layout-shift']?.numericValue,
+      'cumulative-layout-shift',
+    ),
   };
 }
 
@@ -50,13 +56,20 @@ export function summarizeReports(reports: unknown[]): Scores {
   };
 }
 
-export function thresholdViolations(scores: Scores, thresholds: Scores = SMOKE_THRESHOLDS): string[] {
+export function thresholdViolations(
+  scores: Scores,
+  thresholds: Scores = SMOKE_THRESHOLDS,
+): string[] {
   const violations: string[] = [];
   if (scores.performance < thresholds.performance) {
-    violations.push(`performance ${scores.performance.toFixed(2)} < ${thresholds.performance.toFixed(2)}`);
+    violations.push(
+      `performance ${scores.performance.toFixed(2)} < ${thresholds.performance.toFixed(2)}`,
+    );
   }
   if (scores.accessibility < thresholds.accessibility) {
-    violations.push(`accessibility ${scores.accessibility.toFixed(2)} < ${thresholds.accessibility.toFixed(2)}`);
+    violations.push(
+      `accessibility ${scores.accessibility.toFixed(2)} < ${thresholds.accessibility.toFixed(2)}`,
+    );
   }
   if (scores.cls > thresholds.cls) {
     violations.push(`cls ${scores.cls.toFixed(2)} > ${thresholds.cls.toFixed(2)}`);
@@ -92,16 +105,21 @@ export function removeManifest(path = MANIFEST_PATH): void {
   rmSync(path, { force: true });
 }
 
-export async function deleteSmokeRows(connectionString: string, manifest: SmokeManifest): Promise<void> {
+export async function deleteSmokeRows(
+  connectionString: string,
+  manifest: SmokeManifest,
+): Promise<void> {
   const client = new Client({ connectionString });
   await client.connect();
   try {
-    const exam = await client.query<{ authorId: string }>('SELECT "authorId" FROM "Exam" WHERE id = $1', [
-      manifest.examId,
-    ]);
-    const attempt = await client.query<{ studentId: string }>('SELECT "studentId" FROM "Attempt" WHERE id = $1', [
-      manifest.attemptId,
-    ]);
+    const exam = await client.query<{ authorId: string }>(
+      'SELECT "authorId" FROM "Exam" WHERE id = $1',
+      [manifest.examId],
+    );
+    const attempt = await client.query<{ studentId: string }>(
+      'SELECT "studentId" FROM "Attempt" WHERE id = $1',
+      [manifest.attemptId],
+    );
 
     await client.query('DELETE FROM "Attempt" WHERE "examId" = $1 OR id = $2', [
       manifest.examId,
@@ -109,7 +127,9 @@ export async function deleteSmokeRows(connectionString: string, manifest: SmokeM
     ]);
     await client.query('DELETE FROM "Exam" WHERE id = $1', [manifest.examId]);
     if (manifest.questionIds.length > 0) {
-      await client.query('DELETE FROM "Question" WHERE id = ANY($1::text[])', [manifest.questionIds]);
+      await client.query('DELETE FROM "Question" WHERE id = ANY($1::text[])', [
+        manifest.questionIds,
+      ]);
     }
 
     const userIds = [exam.rows[0]?.authorId, attempt.rows[0]?.studentId].filter(
@@ -118,7 +138,9 @@ export async function deleteSmokeRows(connectionString: string, manifest: SmokeM
     if (userIds.length > 0) {
       await client.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [userIds]);
     }
-    await client.query('DELETE FROM "LoginAttempt" WHERE username = $1', [manifest.studentUsername]);
+    await client.query('DELETE FROM "LoginAttempt" WHERE username = $1', [
+      manifest.studentUsername,
+    ]);
   } finally {
     await client.end();
   }

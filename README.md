@@ -164,6 +164,8 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | `npm test` | Có | Vitest unit |
 | `npm run test:watch` | Có | Vitest watch |
 | `npm run test:e2e` | Có | Playwright trên production build |
+| `npm run smoke:perf` | Có | Seed tạm, đăng nhập thật, Lighthouse mobile trên `/attempts/<id>`, xoá dữ liệu; cần `SITE_URL`, `DATABASE_URL` |
+| `npm run smoke:cleanup` | Có | Xoá dữ liệu smoke theo `.smoke/manifest.json` (idempotent) |
 | `npm run format` / `format:check` | Có | Prettier ghi / kiểm tra |
 | `npm run db:create` | Có | Tạo `exam_dev`, `exam_test`, `exam_e2e` nếu chưa có |
 | `npm run db:migrate:dev` | Có | Tạo/áp dụng migration local |
@@ -175,6 +177,15 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | `npm run db:create-admin` | Kế hoạch | Tạo admin đầu tiên cho production |
 | `npm run check:language` | Có | Kiểm tra quy tắc chữ Việt/Anh |
 | `npm run audit:production` | Kế hoạch | `npm audit --omit=dev --audit-level=high` |
+
+Smoke production cục bộ (dùng `exam_dev` và `next dev`, vì cookie `secure` chỉ bật khi `NODE_ENV=production`):
+
+```bash
+SMOKE_TAG=local1 DATABASE_URL="postgresql://..." SITE_URL="http://localhost:3000" npm run smoke:perf
+npm run smoke:cleanup
+```
+
+Không chạy smoke này trên production bằng tay; production chỉ chạy qua `deploy.yml`.
 
 Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy đủ từ trạng thái sạch nằm trong [`docs/reviews/2026-11-27-mentor-document-state.md`](docs/reviews/2026-11-27-mentor-document-state.md) mục "Bổ sung sau fix".
 
@@ -251,7 +262,7 @@ TDD bắt buộc cho K2–K7; chi tiết ở [`docs/CONTRIBUTING.md`](docs/CONTR
 Production deploy **chỉ qua GitHub Actions**, không deploy tay:
 
 - CI: lint, typecheck, test, build, e2e, Lighthouse.
-- Deploy: migration gate → Vercel prebuilt → smoke test → rollback nếu smoke fail.
+- Deploy: migration gate → Vercel prebuilt → liveness check → production smoke (seed tạm, đăng nhập thật, Lighthouse mobile trên màn làm bài) → cleanup → rollback nếu smoke fail.
 - URL production: TBD.
 
 Quy trình, biến môi trường và rollback: [`docs/DEPLOY.md`](docs/DEPLOY.md).

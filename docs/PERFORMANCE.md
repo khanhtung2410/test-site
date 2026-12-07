@@ -1,7 +1,7 @@
 # HIỆU NĂNG VÀ TRẢI NGHIỆM
 
-> **Trạng thái:** Mục tiêu cho Mốc 1. Chưa đo lần nào.
-> **Ngày:** 2026-11-26
+> **Trạng thái:** Mục tiêu cho Mốc 1. Đã đo `/login` trong CI; smoke production trên màn làm bài đã có script, chờ secret Vercel/DB và run thật.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-07)
 > **Quy tắc:** Mọi con số hiệu năng chỉ ghi ở file này. Tài liệu khác và PR chỉ link tới đây, không chép lại.
 
 ---
@@ -10,9 +10,9 @@
 
 | Mã | Chỉ số | Ngưỡng | Cách đo |
 |---|---|---|---|
-| PERF-01 | Lighthouse mobile Performance — màn làm bài | ≥ 85 | Lighthouse CI, mobile, production build, median 3 lần |
-| PERF-02 | Lighthouse mobile Accessibility — màn làm bài | ≥ 90 | Lighthouse CI + axe, 0 lỗi serious/critical |
-| PERF-03 | Cumulative Layout Shift (CLS) — mọi màn chính | ≤ 0,1 | Lighthouse CI |
+| PERF-01 | Lighthouse mobile Performance — màn làm bài | ≥ 85 | Lighthouse mobile, production, median 3 lần; CI đo `/login`, deploy smoke đo `/attempts/<id>` |
+| PERF-02 | Lighthouse mobile Accessibility — màn làm bài | ≥ 90 | Lighthouse CI + axe, 0 lỗi serious/critical; deploy smoke đo `/attempts/<id>` |
+| PERF-03 | Cumulative Layout Shift (CLS) — mọi màn chính | ≤ 0,1 | Lighthouse CI; deploy smoke đo `/attempts/<id>` |
 | PERF-04 | p95 lưu đáp án trên 4G | ≤ 500 ms | Đo trong E2E/APM; ghi rõ môi trường |
 | PERF-05 | Cuộn ngang ở 360 px | 0 màn | Playwright viewport 360 × 800 |
 | PERF-06 | Làm bài bằng bàn phím | Hoàn thành 100% | E2E chỉ dùng Tab/Enter/Space |
@@ -61,6 +61,17 @@ npx lhci autorun --collect.url=http://127.0.0.1:3000/login
 - Ghi lại: URL, thời điểm, commit, môi trường, ảnh chụp hoặc JSON.
 - Không dùng số đo trên máy cá nhân để tuyên bố đạt; chỉ dùng để tìm nguyên nhân.
 
+### 3.3. Smoke production trên màn làm bài
+
+`deploy.yml` chạy sau khi deploy thành công trên `main` HEAD:
+
+- Seed tạm một giáo viên, một học viên, một đề và một lượt làm `IN_PROGRESS` trong DB production bằng `e2e/helpers/attempt-fixture.ts`.
+- Đăng nhập thật qua `/login` bằng tài khoản học viên tạm (không dùng tài khoản người thật).
+- Chạy Lighthouse mobile trên `/attempts/<id>` 3 lần, lấy median; assert PERF-01 đến PERF-03.
+- Xoá dữ liệu tạm trong `finally` và trong bước `if: always()`; artifact `production-smoke` lưu report 7 ngày.
+
+Script: `scripts/smoke-perf.ts`, `scripts/smoke-cleanup.ts`. Không chạy trên PR/preview. Không ghi mật khẩu, cookie hay đáp án vào log.
+
 ---
 
 ## 4. Ngân sách kỹ thuật
@@ -105,7 +116,8 @@ Font hiện tải qua Google Fonts `@import` runtime trong `globals.css` (Lexend
 | Hạng mục | Trạng thái |
 |---|---|
 | Lighthouse CI | Đã cấu hình job `lighthouse`; có artifact cho `/login` (xem bảng dưới) |
-| Đo màn làm bài | Chưa có |
+| Smoke production màn làm bài | Đã có script + bước trong `deploy.yml`; chưa có run production (chờ secret Vercel/DB) |
+| Đo màn làm bài | Chưa có run production |
 | Đo 360 px | Chưa có |
 | Đo bàn phím | Chưa có |
 | p95 lưu đáp án | Chưa có |
@@ -120,3 +132,11 @@ Khi có kết quả, thêm bảng "Kết quả đo" bên dưới với ngày, co
 | 2026-12-07 | 950b800 | GitHub Actions ubuntu-latest, mobile simulate, 3 lần | 0,99 | 1,00 | 0,00 |
 
 Đây là `/login` (màn bổ sung), không phải PERF-01 đến PERF-03 cho màn làm bài; chưa kết luận đạt PERF-01 đến PERF-03. Hai lần đo cùng ngày lệch nhau (0,82 so với 0,99) cho thấy performance `/login` dao động mạnh trên runner dùng chung, nên `categories:performance` để mức `warn` thay vì chặn CI.
+
+### Kết quả đo production (màn làm bài)
+
+| Ngày | Commit | Môi trường | Median Performance | Median Accessibility | Median CLS | Run |
+|---|---|---|---|---|---|---|
+| Chưa có | - | - | - | - | - | - |
+
+Chưa có run deploy production; không ghi "đạt" cho PERF-01 đến PERF-03. Khi có run, điền số và link run tại đây.

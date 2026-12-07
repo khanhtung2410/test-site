@@ -31,9 +31,10 @@ describe.skipIf(!connectionString)('deleteSmokeRows', () => {
     const client = new Client({ connectionString });
     await client.connect();
     try {
-      const exam = await client.query<{ n: number }>('SELECT COUNT(*)::int AS n FROM "Exam" WHERE id = $1', [
-        fixture.examId,
-      ]);
+      const exam = await client.query<{ n: number }>(
+        'SELECT COUNT(*)::int AS n FROM "Exam" WHERE id = $1',
+        [fixture.examId],
+      );
       const student = await client.query<{ n: number }>(
         'SELECT COUNT(*)::int AS n FROM "User" WHERE username = $1',
         [fixture.studentUsername],

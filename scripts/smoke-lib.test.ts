@@ -54,13 +54,10 @@ describe('readLhReport', () => {
 describe('summarizeReports', () => {
   it('lấy median của ba lần chạy', () =>
     expect(
-      summarizeReports([
-        report(0.7, 0.9, 0.2),
-        report(0.9, 0.95, 0.1),
-        report(0.8, 1, 0.15),
-      ]),
+      summarizeReports([report(0.7, 0.9, 0.2), report(0.9, 0.95, 0.1), report(0.8, 1, 0.15)]),
     ).toEqual({ performance: 0.8, accessibility: 0.95, cls: 0.15 }));
-  it('báo lỗi khi không có report', () => expect(() => summarizeReports([])).toThrow('median: mang rong'));
+  it('báo lỗi khi không có report', () =>
+    expect(() => summarizeReports([])).toThrow('median: mang rong'));
 });
 
 describe('thresholdViolations', () => {

@@ -104,7 +104,9 @@ async function main(): Promise<void> {
     await page.waitForURL(`**${attemptPath}`, { timeout: 20_000 });
     await page.getByText(fixture.examTitle).first().waitFor({ timeout: 20_000 });
 
-    const reports = [1, 2, 3].map((run) => runLighthouse(`${siteUrl}${attemptPath}`, session.value, run));
+    const reports = [1, 2, 3].map((run) =>
+      runLighthouse(`${siteUrl}${attemptPath}`, session.value, run),
+    );
     const scores = summarizeReports(reports);
     console.log(
       `performance=${scores.performance.toFixed(2)} accessibility=${scores.accessibility.toFixed(2)} cls=${scores.cls.toFixed(2)}`,
