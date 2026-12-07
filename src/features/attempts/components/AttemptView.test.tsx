@@ -78,6 +78,7 @@ const questions: AttemptQuestion[] = [
 ];
 
 const savedStatus = () => screen.getByRole('status', { name: 'Trạng thái lưu' });
+const defaultTitle = <h1 className="min-w-0 truncate text-lg font-semibold">Đề thử</h1>;
 
 function deferred() {
   let resolve!: (value: ActionState) => void;
@@ -99,11 +100,24 @@ beforeEach(() => {
 });
 
 describe('AttemptView', () => {
+  it('render tiêu đề từ node server được truyền vào', () => {
+    render(
+      <AttemptView
+        attempt={attempt}
+        questions={questions}
+        title={<h1 className="min-w-0 truncate text-lg font-semibold">Tiêu đề server</h1>}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Tiêu đề server' })).toBeInTheDocument();
+    expect(screen.queryByText('Đề thử')).not.toBeInTheDocument();
+  });
+
   it('gửi lựa chọn lên server với clientSeq và báo đã lưu khi thành công', async () => {
     const pending = deferred();
     saveAnswerAction.mockReturnValue(pending.promise);
 
-    render(<AttemptView attempt={attempt} questions={questions} />);
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     fireEvent.click(screen.getByLabelText('Đáp án A'));
 
@@ -129,7 +143,7 @@ describe('AttemptView', () => {
       fieldErrors: {},
     });
 
-    render(<AttemptView attempt={attempt} questions={questions} />);
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     fireEvent.click(screen.getByLabelText('Đáp án A'));
 
@@ -145,7 +159,7 @@ describe('AttemptView', () => {
       fieldErrors: {},
     });
 
-    render(<AttemptView attempt={attempt} questions={questions} />);
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Nộp bài' })[0]);
     const dialog = await screen.findByRole('dialog');
@@ -166,7 +180,7 @@ describe('AttemptView', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     try {
-      render(<AttemptView attempt={attempt} questions={questions} />);
+      render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
       expect(router.replace).toHaveBeenCalledTimes(1);
@@ -179,7 +193,7 @@ describe('AttemptView', () => {
   it('cảnh báo số câu chưa lưu khi mất mạng và vô hiệu nút nộp bài', async () => {
     saveAnswerAction.mockRejectedValue(new Error('offline'));
 
-    render(<AttemptView attempt={attempt} questions={questions} />);
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     fireEvent.click(screen.getByLabelText('Đáp án A'));
 
@@ -221,7 +235,7 @@ describe('AttemptView', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     try {
-      render(<AttemptView attempt={attempt} questions={questions} />);
+      render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
       const dialog = await screen.findByRole('alertdialog');
       await waitFor(() =>
@@ -249,7 +263,7 @@ describe('AttemptView', () => {
       },
     ]);
 
-    render(<AttemptView attempt={attempt} questions={questions} />);
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     await waitFor(() => expect(screen.getByLabelText('Đáp án B')).toBeChecked());
     expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveAnswerAction, submitAttemptAction } from '@/features/attempts/actions';
 import { AttemptHeader } from '@/features/attempts/components/AttemptHeader';
@@ -27,7 +28,7 @@ import {
 import { hint, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 
-type Props = { attempt: Attempt; questions: AttemptQuestion[] };
+type Props = { attempt: Attempt; questions: AttemptQuestion[]; title: ReactNode };
 
 type FlushOutcome = 'done' | 'terminal' | 'offline' | 'error' | 'not-found';
 
@@ -52,7 +53,7 @@ function isOnline() {
   return typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine;
 }
 
-export function AttemptView({ attempt, questions }: Props) {
+export function AttemptView({ attempt, questions, title }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(attempt.currentQuestionIndex, 0), Math.max(questions.length - 1, 0)),
@@ -417,7 +418,7 @@ export function AttemptView({ attempt, questions }: Props) {
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
       <AttemptHeader
         attempt={attempt}
-        examTitle={attempt.examTitle}
+        title={title}
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
         serverNow={serverNow}
