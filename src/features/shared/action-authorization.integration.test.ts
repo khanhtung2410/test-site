@@ -158,7 +158,7 @@ describe('action authorization (K8)', () => {
     {
       name: 'startAttemptAction',
       permissions: ['attempts.start'],
-      call: (_ids) => startAttemptAction(initialActionState, new FormData()),
+      call: () => startAttemptAction(initialActionState, new FormData()),
     },
     {
       name: 'saveAnswerAction',
@@ -179,7 +179,7 @@ describe('action authorization (K8)', () => {
     {
       name: 'saveQuestionAction',
       permissions: ['questions.create', 'questions.update'],
-      call: (_ids) => saveQuestionAction(initialActionState, new FormData()),
+      call: () => saveQuestionAction(initialActionState, new FormData()),
     },
     {
       name: 'archiveQuestionAction',
@@ -189,22 +189,22 @@ describe('action authorization (K8)', () => {
     {
       name: 'saveExamAction',
       permissions: ['exams.create', 'exams.update'],
-      call: (_ids) => saveExamAction(initialActionState, new FormData()),
+      call: () => saveExamAction(initialActionState, new FormData()),
     },
     {
       name: 'createUserAction',
       permissions: ['users.create'],
-      call: (_ids) => createUserAction(initialActionState, new FormData()),
+      call: () => createUserAction(initialActionState, new FormData()),
     },
     {
       name: 'updateUserAction',
       permissions: ['users.update', 'users.updateRole', 'users.lock'],
-      call: (_ids) => updateUserAction(initialActionState, new FormData()),
+      call: () => updateUserAction(initialActionState, new FormData()),
     },
     {
       name: 'resetUserPasswordAction',
       permissions: ['users.resetPassword'],
-      call: (_ids) => resetUserPasswordAction(initialActionState, new FormData()),
+      call: () => resetUserPasswordAction(initialActionState, new FormData()),
     },
   ];
 
