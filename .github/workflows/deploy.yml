@@ -114,6 +114,7 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       SITE_URL: ${{ secrets.SITE_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -152,7 +153,7 @@ jobs:
           URL=$(npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Deployed to $URL"
-      - name: Smoke test
+      - name: Liveness check
         run: |
           set -euo pipefail
           for PATH_NAME in "" "/login"; do
@@ -160,6 +161,28 @@ jobs:
             echo "GET $SITE_URL$PATH_NAME -> $CODE"
             [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]
           done
+      - name: Production smoke (auth + perf)
+        timeout-minutes: 15
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMOKE_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: npx tsx scripts/smoke-perf.ts
+      - name: Smoke cleanup
+        if: always()
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx tsx scripts/smoke-cleanup.ts
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-smoke
+          path: .smoke/report-*.json
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
       - name: Rollback on smoke failure
         if: failure() && steps.previous.outputs.id != ''
         run: |
