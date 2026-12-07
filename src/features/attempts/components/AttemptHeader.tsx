@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { primaryButton, secondaryButton } from '@/features/shared/components/ui';
 import type { Attempt } from '@/features/shared/domain/types';
 import { Timer } from './Timer';
 
 export function AttemptHeader({
   attempt,
-  examTitle,
+  title,
   label,
   saved,
   serverNow,
@@ -18,7 +19,7 @@ export function AttemptHeader({
   onTimeUp,
 }: {
   attempt: Attempt;
-  examTitle: string;
+  title: ReactNode;
   label: string;
   saved: boolean;
   serverNow: string;
@@ -28,7 +29,6 @@ export function AttemptHeader({
   onSubmit: () => void;
   onTimeUp: () => void;
 }) {
-  const title = examTitle ?? 'Bài làm';
   const badge = saved ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]';
 
   return (
@@ -40,7 +40,7 @@ export function AttemptHeader({
         >
           Quay lại
         </Link>
-        <h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
+        {title}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             type="button"

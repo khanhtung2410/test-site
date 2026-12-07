@@ -1,7 +1,7 @@
 # TRIỂN KHAI VÀ VẬN HÀNH PRODUCTION
 
-> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. Workflow CI đã có run `46122988347` với bốn job pass (bằng chứng cũ); commit `c3dffa4` bổ sung service `postgres:16` / `exam_test` cho job `test` nhưng chưa có run GitHub Actions xanh cho commit này. Workflow deploy chưa chạy trên GitHub. Nền tảng dữ liệu Prisma 7 + PostgreSQL đã có cho local; chưa có database production.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-03)
+> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. `deploy.yml` đã có liveness check, smoke production (seed tạm, đăng nhập thật, Lighthouse mobile trên màn làm bài), cleanup và rollback; chưa chạy vì thiếu secret. `vercel.json` đã có với `git.deploymentEnabled: false`.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-07)
 > **Liên quan:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`PERFORMANCE.md`](PERFORMANCE.md).
 
 Tài liệu này mô tả cách đưa ứng dụng lên production **chỉ qua GitHub Actions**, cách chạy migration, rollback và dọn dữ liệu thử. Không deploy tay từ máy cá nhân.
@@ -102,8 +102,10 @@ CI hoàn thành trên main, conclusion = success
               │           └── prisma migrate deploy
               └── deploy (environment production)
                     └── vercel pull → vercel build --prod → vercel deploy --prebuilt --prod
-                          └── smoke test URL production
-                                └── thất bại → vercel rollback deployment trước
+                          ├── liveness check URL production
+                          ├── production smoke: seed tạm → đăng nhập thật → Lighthouse mobile /attempts/<id> → assert
+                          ├── smoke cleanup (if: always())
+                          └── thất bại → vercel rollback deployment trước
 ```
 
 | Job | Environment | Vai trò |
@@ -111,13 +113,13 @@ CI hoàn thành trên main, conclusion = success
 | `guard` | `production` | Đọc secret; xuất `ready=true` khi đủ `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL` |
 | `migrate-check` | `production` | `npx prisma migrate status`, xuất `pending` |
 | `migrate` | `migration-approval` | `npx prisma migrate deploy` khi có migration pending; cần reviewer |
-| `deploy` | `production` | Build và deploy Vercel prebuilt, smoke test, rollback |
+| `deploy` | `production` | Build và deploy Vercel prebuilt, liveness check, production smoke (auth + perf), cleanup, rollback |
 
 **Secret:** `guard` và `migrate-check` đọc secret từ `production`; `migrate` cần `DATABASE_URL` trong `migration-approval` vì một job chỉ dùng được một environment. Prisma sẽ được thêm ở giai đoạn 2; trước đó `migrate-check` trả `pending=false`.
 
 Khi thiếu secret, `guard` ghi thông báo rõ và các job phía sau bị skip — không có bước nào chạy deploy. Checkout luôn dùng `github.event.workflow_run.head_sha` để deploy đúng commit đã qua CI. Guard chỉ nhận `workflow_run` có `event == 'push'` và `head_repository.full_name == github.repository`, nên PR từ fork (kể cả với branch `main`) không trigger deploy.
 
-`vercel.json` đặt `"git": { "deploymentEnabled": false }` để Vercel không tự deploy khi push. File này chưa có; dự kiến tạo cùng lúc có Vercel project thật. Mọi deploy đi qua workflow.
+`vercel.json` đặt `"git": { "deploymentEnabled": false }` để Vercel không tự deploy khi push; file đã có trong repo. Mọi deploy đi qua workflow.
 
 **Bằng chứng:** mỗi lần deploy phải lưu link run GitHub Actions và output smoke test. Không ghi "đã deploy" nếu không có link.
 
@@ -171,16 +173,20 @@ Script đọc `DATABASE_URL`, idempotent: chạy lại khi đã sạch trả `fo
 
 ## 7. Smoke test production
 
-Chỉ đọc, không tạo dữ liệu:
+`deploy.yml` chạy hai lớp sau khi deploy:
 
-- `GET /api/health` trả 200 và `{ status: "ok" }`.
-- `GET /login` trả 200, có form đăng nhập.
-- Đăng nhập bằng tài khoản demo học viên (nếu có) và mở danh sách đề.
-- Trang không tồn tại trả 404.
-- Header bảo mật có mặt.
-- Không có lỗi 500 trong log Vercel trong 5 phút sau deploy.
+1. **Liveness check** (chỉ đọc): `GET /` và `GET /login` trả 200–399.
+2. **Production smoke (auth + perf)**:
+   - `scripts/smoke-perf.ts` seed tạm một giáo viên, một học viên, một đề, một lượt làm `IN_PROGRESS` trong DB production; ghi `.smoke/manifest.json`.
+   - Đăng nhập thật qua `/login` bằng tài khoản học viên tạm (không dùng tài khoản người thật).
+   - Chạy Lighthouse mobile trên `/attempts/<id>` 3 lần, lấy median; assert Performance ≥ 0.85, Accessibility ≥ 0.90, CLS ≤ 0.1.
+   - Xoá dữ liệu tạm trong `finally`.
+   - `scripts/smoke-cleanup.ts` chạy ở bước `if: always()` để xoá lại nếu bước trên bị kill hoặc lỗi; idempotent theo manifest.
+   - Artifact `production-smoke` lưu report 7 ngày; không chứa cookie hay đáp án.
+   - Chỉ chạy trên `main` HEAD; không chạy trên PR/preview.
+   - Không log `DATABASE_URL`, mật khẩu, cookie hay đáp án.
 
-Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8.
+Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8. Cleanup có `continue-on-error: true` nên không kích hoạt rollback; nếu cleanup fail, kiểm tra `.smoke/manifest.json` và chạy lại `npm run smoke:cleanup`.
 
 ---
 
@@ -205,6 +211,8 @@ Mọi dữ liệu tạo khi kiểm tra production phải được xóa ngay sau 
 - Không để lại mật khẩu demo yếu trên production.
 - Kiểm tra lại bằng truy vấn đếm trước khi kết thúc kiểm tra.
 
+Smoke production tự xoá dữ liệu tạm; bước `if: always()` là lớp thứ hai. Sau mỗi lần chạy, kiểm tra lại bằng truy vấn đếm theo id trong manifest (manifest bị xoá khi cleanup thành công).
+
 ---
 
 ## 10. Trạng thái hiện tại
@@ -213,9 +221,10 @@ Mọi dữ liệu tạo khi kiểm tra production phải được xóa ngay sau 
 |---|---|
 | Vercel project | Chưa tạo |
 | Database production | Chưa tạo |
-| `ci.yml` | Đã có bốn job `static`, `test`, `build`, `e2e`; run `46122988347` pass cả bốn job |
-| `deploy.yml` | Đã có trigger `workflow_run`; chưa có run thật |
-| `vercel.json` | Chưa có |
+| `ci.yml` | Đã có bốn job `static`, `test`, `build`, `e2e` và job `lighthouse` |
+| `deploy.yml` | Đã có trigger `workflow_run`, liveness check, smoke production, cleanup, rollback; chưa có run thật |
+| `vercel.json` | Đã có (`git.deploymentEnabled: false`) |
+| Smoke production | Đã có `scripts/smoke-perf.ts` và `scripts/smoke-cleanup.ts`; chưa chạy production |
 | Secret cho `production` và `migration-approval` | Chưa đặt; `guard` sẽ skip deploy |
 | URL production | TBD |
 | Lần deploy đầu tiên | Chưa có |
