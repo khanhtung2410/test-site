@@ -39,6 +39,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# production smoke output
+.smoke/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
