@@ -21,6 +21,7 @@
 - Them job `lighthouse` vao `.github/workflows/ci.yml`, chay sau `build`, tren production build da upload, mobile, 3 lan median, assert theo PERF-01..03; cau hinh o `.lighthouserc.json`. Cap nhat `docs/PERFORMANCE.md` muc 7.
 - Run CI 47739720610 tren commit `0431c89`: `static`, `test`, `build`, `e2e`, `lighthouse` va Vercel deu pass; `npm run build` + Next 16.4.6 thanh cong, Vercel deployment completed.
 - Artifact Lighthouse run 47740309106 (commit `5034be1`): performance 0,88 / 0,82 / 0,82; accessibility 1,00 ca 3 lan; CLS 0,00 ca 3 lan. Median va moi truong ghi o `docs/PERFORMANCE.md`.
+- Run CI 47741280134 tren commit `950b800`: `static`, `test`, `build`, `e2e`, `lighthouse` va Vercel deu pass. Artifact Lighthouse run nay: performance 0,98 / 0,99 / 0,99, accessibility 1,00, CLS 0,00.
 
 ### AI sai o dau
 
@@ -29,6 +30,7 @@
 - Cau hinh Lighthouse ban dau dat `preset: "perf"`. Theo `core/config/perf-config.js` cua Lighthouse, preset nay dat `onlyCategories: ["performance"]`, nen report khong co accessibility va assertion `categories:accessibility` se fail. Da bo `preset` de Lighthouse chay ca performance va accessibility.
 - Buoc upload artifact Lighthouse ban dau khong tai file nao vi `.lighthouseci` la thu muc an, ma `actions/upload-artifact@v4` mac dinh bo qua hidden file. Da them `include-hidden-files: true`.
 - Assertion Lighthouse ban dau de mac dinh cua LHCI la `optimistic`, nen job pass nho luot tot nhat (0,88) trong khi median performance cua `/login` la 0,82, duoi nguong 0,85. Da dat `aggregationMethod: "median"` cho ca ba assertion; vi `/login` khong phai man PERF-01, `categories:performance` chuyen sang `warn` de khong chan CI bang nguong cua man khac, con accessibility va CLS van la `error`.
+- Run e2e cua commit `5034be1` fail 2 test `e2e/student-attempt.spec.ts:55` (dap an ngoai tuyen) o ca chromium va pixel7, nhung cung test nay pass o run truoc va run sau. `playwright.config.ts` dat `retries: 0` nen flake lam PR do; khong sua trong PR nay vi ngoai pham vi (thay doi chi o CI/build).
 
 ### Limitations
 

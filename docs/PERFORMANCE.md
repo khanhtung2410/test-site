@@ -117,5 +117,6 @@ Khi có kết quả, thêm bảng "Kết quả đo" bên dưới với ngày, co
 | Ngày | Commit | Môi trường | Median Performance | Median Accessibility | Median CLS |
 |---|---|---|---|---|---|
 | 2026-12-07 | 5034be1 | GitHub Actions ubuntu-latest, mobile simulate, 3 lần | 0,82 | 1,00 | 0,00 |
+| 2026-12-07 | 950b800 | GitHub Actions ubuntu-latest, mobile simulate, 3 lần | 0,99 | 1,00 | 0,00 |
 
-Đây là `/login` (màn bổ sung), không phải PERF-01 đến PERF-03 cho màn làm bài; chưa kết luận đạt PERF-01 đến PERF-03.
+Đây là `/login` (màn bổ sung), không phải PERF-01 đến PERF-03 cho màn làm bài; chưa kết luận đạt PERF-01 đến PERF-03. Hai lần đo cùng ngày lệch nhau (0,82 so với 0,99) cho thấy performance `/login` dao động mạnh trên runner dùng chung, nên `categories:performance` để mức `warn` thay vì chặn CI.
