@@ -29,7 +29,7 @@ Ví dụ `D1`: frame có phụ đề "Hôm nay bạn có 2 đề đang mở...",
 
 Ví dụ `D2`: frame đưa đồng hồ, thanh tiến độ, huy hiệu `Sắp hết giờ`, navigator 30 nút và nút `Nộp bài` vào panel phải. Web (`AttemptHeader.tsx`, `QuestionNavigator.tsx`, `AttemptView.tsx`) giữ đồng hồ và điều khiển nộp bài trên header; navigator dùng lưới 5 cột trên mobile và 6 cột trên `md`; panel phải đã có thanh tiến độ. Đồng hồ hiển thị theo `expiresAt`/`serverNow` của server và đồng bộ lại mỗi 30 giây hoặc khi tab được focus.
 
-Kiểu chữ: mockup quy định Lexend cho heading và Source Sans 3 cho body; web đã áp dụng qua token `--font-heading`/`--font-body` và Google Fonts `@import` runtime, với fallback system stack vì repo không kèm file font. Màu: mockup có 60 shade token ở dạng cặp `-100/-800` cho trạng thái; web chỉ định nghĩa tập con biến `var(--color-*)` trong `globals.css`. File `.tsx` không được chứa hex; mọi màu đi qua biến.
+Kiểu chữ: mockup quy định Lexend cho heading và Source Sans 3 cho body; web đã áp dụng qua token `--font-heading`/`--font-body`; font self-host qua `next/font/google` với fallback system stack. Màu: mockup có 60 shade token ở dạng cặp `-100/-800` cho trạng thái; web chỉ định nghĩa tập con biến `var(--color-*)` trong `globals.css`. File `.tsx` không được chứa hex; mọi màu đi qua biến.
 
 Màn hình admin có code (`AdminShell`, `UsersTable`) nhưng board Figma không có frame desktop tương ứng, nên không có cơ sở đối chiếu trực quan.
 
@@ -130,7 +130,7 @@ Web: `--color-secondary` chỉ dùng cho nền/shape, không dùng cho chữ th�
 
 **Hiệu ứng bóng 2 lớp Claymorphism** (design doc mục 8) chưa áp dụng: đã dời sang nhánh theo dõi `refactor/figma-claymorphism-effects` vì chưa có giá trị màu và bán kính cụ thể.
 
-Typography theo board: Heading Lexend (Display 44/56, H1 24/32, H2 18/26, H3 16/24); Body Source Sans 3 (14/22, 13/20, 12/18, 11/16). Web tải font qua Google Fonts `@import` runtime trong `globals.css`, không thêm file font và không dùng `next/font`; nếu font không tải, token giữ fallback `system-ui`.
+Typography theo board: Heading Lexend (Display 44/56, H1 24/32, H2 18/26, H3 16/24); Body Source Sans 3 (14/22, 13/20, 12/18, 11/16). Web self-host Lexend/Source Sans 3 qua `next/font/google` và token `--font-heading`/`--font-body`; fallback system stack giữ nguyên.
 
 Ánh xạ trạng thái:
 

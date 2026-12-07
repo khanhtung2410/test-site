@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = resolve(process.cwd());
 const css = readFileSync(resolve(root, 'src/app/globals.css'), 'utf8');
+const layout = readFileSync(resolve(root, 'src/app/layout.tsx'), 'utf8');
 
 const aliases = [
   '--color-primary',
@@ -46,7 +47,7 @@ const expectedValues: Record<string, string> = {
 function declarationValue(name: string): string | undefined {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = new RegExp(`(?:^|[\\s;{])${escaped}\\s*:\\s*([^;]+);`).exec(css);
-  return match?.[1]?.trim();
+  return match?.[1]?.replace(/\s+/g, ' ').trim();
 }
 
 function resolvedValue(name: string): string | undefined {
@@ -68,18 +69,21 @@ describe('token font dùng chung', () => {
     expect(css).toContain('--font-heading:');
     expect(css).toContain('--font-body:');
     expect(declarationValue('--font-heading')).toBe(
-      "'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "var(--font-lexend), 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif",
     );
     expect(declarationValue('--font-body')).toBe(
-      "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "var(--font-source-sans), 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif",
     );
   });
 
-  it('nạp Google Fonts trước Tailwind', () => {
-    const google = css.indexOf('fonts.googleapis.com');
-    const tailwind = css.indexOf("@import 'tailwindcss'");
-    expect(google).toBeGreaterThanOrEqual(0);
-    expect(google).toBeLessThan(tailwind);
+  it('self-host font qua next/font/google, không còn Google Fonts @import', () => {
+    expect(css).not.toContain('fonts.googleapis.com');
+    expect(layout).toContain("from 'next/font/google'");
+    expect(layout).toContain('Lexend(');
+    expect(layout).toContain('Source_Sans_3(');
+    expect(layout).toContain("variable: '--font-lexend'");
+    expect(layout).toContain("variable: '--font-source-sans'");
+    expect(layout).toContain("display: 'optional'");
   });
 
   it('body dùng font body, heading/nav/button dùng font heading', () => {
