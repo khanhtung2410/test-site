@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { closeAttemptFixtureClient, seedAttempt } from '../e2e/helpers/attempt-fixture';
 import {
@@ -35,25 +35,32 @@ function sanitizedEnv(): NodeJS.ProcessEnv {
 }
 
 function runLighthouse(url: string, cookie: string, run: number): unknown {
-  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const outputPath = `${REPORT_DIR}/report-${run}.json`;
-  const result = spawnSync(
-    npx,
-    [
-      '--yes',
-      'lighthouse@12',
-      url,
-      '--output=json',
-      `--output-path=${outputPath}`,
-      '--only-categories=performance,accessibility',
-      '--form-factor=mobile',
-      '--throttling-method=simulate',
-      '--quiet',
-      '--chrome-flags=--headless=new --no-sandbox',
-      `--extra-headers=${JSON.stringify({ Cookie: `exam_session=${cookie}` })}`,
-    ],
-    { stdio: 'inherit', env: sanitizedEnv() },
-  );
+  const headersPath = `${REPORT_DIR}/headers-${run}.json`;
+  writeFileSync(headersPath, JSON.stringify({ Cookie: `exam_session=${cookie}` }));
+  const args = [
+    '--yes',
+    'lighthouse@12',
+    url,
+    '--output=json',
+    `--output-path=${outputPath}`,
+    '--only-categories=performance,accessibility',
+    '--form-factor=mobile',
+    '--throttling-method=simulate',
+    '--quiet',
+    '--chrome-flags=--headless=new --no-sandbox',
+    `--extra-headers=${headersPath}`,
+  ];
+  const command = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  const result = spawnSync(command, args, {
+    stdio: 'inherit',
+    env: sanitizedEnv(),
+    shell: process.platform === 'win32',
+  });
+  rmSync(headersPath, { force: true });
+  if (result.error) {
+    throw new Error(`Lighthouse lần ${run} không chạy được: ${result.error.message}`);
+  }
   if (result.status !== 0) {
     throw new Error(`Lighthouse lần ${run} thất bại với exit ${result.status ?? 'null'}`);
   }
