@@ -77,6 +77,38 @@ export function thresholdViolations(
   return violations;
 }
 
+export const REQUIRED_SMOKE_TABLES = [
+  'User',
+  'Exam',
+  'Question',
+  'Attempt',
+  'LoginAttempt',
+] as const;
+
+export function missingSmokeTables(presentTables: readonly string[]): string[] {
+  const present = new Set(presentTables);
+  return REQUIRED_SMOKE_TABLES.filter((table) => !present.has(table));
+}
+
+export async function assertSmokeSchema(connectionString: string): Promise<void> {
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const result = await client.query<{ table_name: string }>(
+      'SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_name = ANY($2::text[])',
+      ['public', [...REQUIRED_SMOKE_TABLES]],
+    );
+    const missing = missingSmokeTables(result.rows.map((row) => row.table_name));
+    if (missing.length > 0) {
+      throw new Error(
+        `Thiếu bảng smoke: ${missing.join(', ')}. Chạy prisma migrate deploy trong workflow deploy trước khi smoke.`,
+      );
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 export type SmokeManifest = {
   smokeTag: string;
   studentUsername: string;
@@ -138,9 +170,15 @@ export async function deleteSmokeRows(
     if (userIds.length > 0) {
       await client.query('DELETE FROM "User" WHERE id = ANY($1::text[])', [userIds]);
     }
-    await client.query('DELETE FROM "LoginAttempt" WHERE username = $1', [
-      manifest.studentUsername,
-    ]);
+    const loginAttempt = await client.query<{ present: boolean }>(
+      'SELECT to_regclass($1) IS NOT NULL AS present',
+      ['public."LoginAttempt"'],
+    );
+    if (loginAttempt.rows[0]?.present) {
+      await client.query('DELETE FROM "LoginAttempt" WHERE username = $1', [
+        manifest.studentUsername,
+      ]);
+    }
   } finally {
     await client.end();
   }

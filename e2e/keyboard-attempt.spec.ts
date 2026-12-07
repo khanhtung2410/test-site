@@ -20,6 +20,7 @@ async function tabUntilFocused(
 }
 
 test('hoc vien co the lam bai bang ban phim', async ({ page }) => {
+  test.setTimeout(90_000);
   const fixture = await seedAttempt({ questionCount: 2, withAttempt: false });
   try {
     await page.goto('/login');

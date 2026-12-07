@@ -5,13 +5,17 @@ import {
   readAttemptRow,
   seedAttempt,
 } from '../e2e/helpers/attempt-fixture';
-import { deleteSmokeRows, type SmokeManifest } from './smoke-lib';
+import { assertSmokeSchema, deleteSmokeRows, type SmokeManifest } from './smoke-lib';
 
 const connectionString = process.env.DATABASE_URL;
 
 describe.skipIf(!connectionString)('deleteSmokeRows', () => {
   afterAll(async () => {
     await closeAttemptFixtureClient();
+  });
+
+  it('kiểm tra schema smoke trên database thật', async () => {
+    await expect(assertSmokeSchema(connectionString!)).resolves.toBeUndefined();
   });
 
   it('xoá attempt, exam, question và user', async () => {

@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  REQUIRED_SMOKE_TABLES,
   median,
+  missingSmokeTables,
   readLhReport,
   readManifest,
   removeManifest,
@@ -75,6 +77,19 @@ describe('thresholdViolations', () => {
     expect(thresholdViolations({ performance: 0.9, accessibility: 0.9, cls: 0.11 })).toEqual([
       'cls 0.11 > 0.10',
     ]));
+});
+
+describe('missingSmokeTables', () => {
+  it('không thiếu bảng nào khi đủ schema', () => {
+    expect(missingSmokeTables(REQUIRED_SMOKE_TABLES)).toEqual([]);
+  });
+  it('báo thiếu LoginAttempt và giữ thứ tự cố định', () => {
+    const present = REQUIRED_SMOKE_TABLES.filter((table) => table !== 'LoginAttempt');
+    expect(missingSmokeTables(present)).toEqual(['LoginAttempt']);
+  });
+  it('báo thiếu nhiều bảng', () => {
+    expect(missingSmokeTables([])).toEqual(REQUIRED_SMOKE_TABLES);
+  });
 });
 
 describe('manifest', () => {

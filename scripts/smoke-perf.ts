@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test';
 import { closeAttemptFixtureClient, seedAttempt } from '../e2e/helpers/attempt-fixture';
 import {
   SMOKE_THRESHOLDS,
+  assertSmokeSchema,
   deleteSmokeRows,
   removeManifest,
   summarizeReports,
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
   let manifest: SmokeManifest | undefined;
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
+    await assertSmokeSchema(databaseUrl);
     const fixture = await seedAttempt({
       questionCount: 5,
       answeredCount: 2,
