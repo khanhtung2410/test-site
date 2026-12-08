@@ -2,7 +2,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
 import { getPrisma } from '@/features/shared/db';
-import { finalizeAttempt } from '@/features/attempts/lib/attempt-service';
+import { expireDueAttemptsForExam } from '@/features/attempts/lib/attempt-service';
 import { getExamAvailabilityStatus } from '@/features/exams/lib/exam-status';
 
 export async function listTeacherExams() {
@@ -68,17 +68,7 @@ export async function getTeacherExamResults(examId: string) {
   if (!examAccess) notFound();
 
   const now = new Date();
-  const expired = await getPrisma().attempt.findMany({
-    where: { examId, status: 'IN_PROGRESS', expiresAt: { lte: now } },
-    select: { id: true },
-  });
-  if (expired.length) {
-    await getPrisma().$transaction(async (transaction) => {
-      for (const attempt of expired) {
-        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-      }
-    });
-  }
+  await expireDueAttemptsForExam(examId, now);
 
   const exam = await getPrisma().exam.findFirst({
     where: { id: examId, authorId: session.id },

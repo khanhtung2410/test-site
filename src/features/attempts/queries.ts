@@ -5,30 +5,16 @@ import type { Attempt, AttemptQuestion, Result, StudentExam } from '@/features/s
 import { getPrisma } from '@/features/shared/db';
 import {
   ATTEMPT_TRANSACTION_OPTIONS,
+  expireDueAttemptsForStudent,
   finalizeAttempt,
   runSerializable,
 } from '@/features/attempts/lib/attempt-service';
 import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
 
-async function expireElapsedAttempts(studentId: string, now: Date) {
-  const expired = await getPrisma().attempt.findMany({
-    where: { studentId, status: 'IN_PROGRESS', expiresAt: { lte: now } },
-    select: { id: true },
-  });
-  if (!expired.length) return;
-  await runSerializable(() =>
-    getPrisma().$transaction(async (transaction) => {
-      for (const attempt of expired) {
-        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-      }
-    }, ATTEMPT_TRANSACTION_OPTIONS),
-  );
-}
-
 export async function listStudentExams(): Promise<StudentExam[]> {
   const session = await requireRole('STUDENT');
   const now = new Date();
-  await expireElapsedAttempts(session.id, now);
+  await expireDueAttemptsForStudent(session.id, now);
   const exams = await getPrisma().exam.findMany({
     include: {
       questions: { select: { question: { select: { points: true } } } },
@@ -72,7 +58,7 @@ export async function listStudentExams(): Promise<StudentExam[]> {
 
 export async function listStudentResults() {
   const session = await requireRole('STUDENT');
-  await expireElapsedAttempts(session.id, new Date());
+  await expireDueAttemptsForStudent(session.id, new Date());
   const attempts = await getPrisma().attempt.findMany({
     where: { studentId: session.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
     include: { exam: { select: { title: true } } },

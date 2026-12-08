@@ -1,3 +1,32 @@
+## 2026-12-08 - Gop logic het gio attempt ve mot nguon
+
+### Prompt nguyen van da dung
+
+> yes
+
+(Tiep noi review `docs/reviews/2026-12-08-requesting-code-review-whole-codebase.md`, muc I3.)
+
+### Kiem tra tu chung minh
+
+- Them `src/features/exams/queries.expiry.integration.test.ts` (characterization): mo ket qua giao vien phai chot luot qua han thanh `EXPIRED` va luu dung `submittedAt`.
+- `src/features/attempts/lib/attempt-service.ts`: them helper `expireDueAttempts` dung chung `runSerializable` + `ATTEMPT_TRANSACTION_OPTIONS`; export `expireDueAttemptsForStudent` va `expireDueAttemptsForExam`.
+- `src/features/attempts/queries.ts`: bo ban sao `expireElapsedAttempts`, goi `expireDueAttemptsForStudent`.
+- `src/features/exams/queries.ts`: bo transaction tran, goi `expireDueAttemptsForExam` (nhanh giao vien truoc day thieu retry P2034).
+- Chay test expiry truoc refactor pass, sau refactor pass. Sau khi gop: lint EXIT=0, typecheck EXIT=0, `npm test` 59 file / 348 test pass (EXIT=0), format:check EXIT=0, build EXIT=0.
+
+### AI sai o dau
+
+- `npm test` tren nhanh nay fail 4 test khi chay parallel tren cung `exam_test`; da gop cau hinh project unit/integration (giong nhanh test) de integration chay serial.
+- Sau do con fail 2 test `loginAction`: co 336 dong `LoginAttempt` cua IP co dinh `203.0.113.10` tich luy qua nhieu lan chay, vuot nguong 20/15 phut nen ham tra som ma khong ghi attempt. Da xoa cac dong nay trong `exam_test` va chay lai pass. Day la van de isolation test, khong phai loi refactor.
+- CI PR #51 fail E2E `student-attempt` tren pixel7 vi test reload ngay sau banner "mat ket noi", khi giao dich IndexedDB chua chac xong. Day la race co san trong test; da them `e2e/helpers/offline-queue.ts` va poll hang doi truoc khi reload, chay lai 8/8 pass.
+
+### Limitations
+
+- Da doi IP co dinh trong `src/features/auth/actions.integration.test.ts` sang IP theo tung lan chay de nhanh nay tu dung doc lap; thay doi nay trung voi nhanh test nen se merge sach.
+- Da chay lai E2E `student-attempt.spec.ts` (pixel7, 8/8 pass) sau khi hardening; cac spec E2E khac khong chay lai trong phien nay.
+
+---
+
 ## 2026-12-08 - Review toan bo codebase ve chien luoc test
 
 ### Prompt nguyen van da dung

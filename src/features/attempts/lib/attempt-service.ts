@@ -184,9 +184,9 @@ export async function startAttempt({
   );
 }
 
-export async function expireDueAttemptsForStudent(studentId: string, now: Date) {
+async function expireDueAttempts(where: Prisma.AttemptWhereInput, now: Date): Promise<number> {
   const due = await getPrisma().attempt.findMany({
-    where: { studentId, status: 'IN_PROGRESS', expiresAt: { lte: now } },
+    where: { ...where, status: 'IN_PROGRESS', expiresAt: { lte: now } },
     select: { id: true },
   });
   if (!due.length) return 0;
@@ -201,6 +201,14 @@ export async function expireDueAttemptsForStudent(studentId: string, now: Date) 
       return expired;
     }, ATTEMPT_TRANSACTION_OPTIONS),
   );
+}
+
+export async function expireDueAttemptsForStudent(studentId: string, now: Date) {
+  return expireDueAttempts({ studentId }, now);
+}
+
+export async function expireDueAttemptsForExam(examId: string, now: Date) {
+  return expireDueAttempts({ examId }, now);
 }
 
 export type SaveAnswerResult = 'saved' | 'stale' | 'terminal' | 'invalid' | 'not-found';
