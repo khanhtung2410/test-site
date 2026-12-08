@@ -17,6 +17,7 @@
 - Da chay: lint EXIT=0, typecheck EXIT=0, `npm test` 59 file / 352 test pass (EXIT=0), format:check EXIT=0, build EXIT=0. `npm run test:unit` 48 file / 265 test (EXIT=0), `npm run test:integration` 11 file / 87 test (EXIT=0).
 - E2E moi: 4 test (2 test x 2 project) pass, `E2E_EXIT=0`.
 - Mutation check cho I1: doi tam `studentName` thanh `mutated`, test fail dung cho; da revert.
+- Hardening E2E offline: them `e2e/helpers/offline-queue.ts` va cho test doi hang doi IndexedDB ghi xong truoc khi reload; chay lai 5/5 pass. Da chay lai lint EXIT=0, typecheck EXIT=0, format:check EXIT=0, build EXIT=0.
 
 ### AI sai o dau
 
@@ -24,6 +25,7 @@
 - Lan chay `npm test` dau tien bi fail do giu nguyen dau nhay cua `DATABASE_URL`; da bo qua va chay lai dung.
 - Cac test I1/I4/M1 la characterization cho hanh vi da co, khong the "red first"; da danh gia bang mutation check cho I1 va doc lai source truoc khi chap nhan.
 - Sau khi tach project, 2 test `loginAction` van fail local vi IP rate-limit co dinh `203.0.113.10` tich luy 336 dong qua nhieu lan chay (nguong 20/15 phut); da doi IP theo tung lan chay va xoa dong cu trong `exam_test`, sau do pass.
+- CI PR #51 fail E2E offline tren pixel7 vi test reload ngay sau khi banner "mat ket noi" hien ra, trong khi giao dich IndexedDB chua chac da xong. Day la race co san trong test, khong phai loi refactor; da sua bang cach poll hang doi truoc khi reload.
 
 ### Limitations
 
