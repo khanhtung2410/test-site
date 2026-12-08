@@ -17,10 +17,10 @@ vi.mock('@/features/auth/session', () => ({
   requireRole: async () => ({ id: 'admin-1', name: 'Admin', username: 'admin', role: 'ADMIN' }),
 }));
 
-import { hash } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { getPrisma } from '@/features/shared/db';
 import { initialActionState, type ActionState } from '@/features/shared/action-state';
-import { updateUserAction, resetUserPasswordAction } from './actions';
+import { createUserAction, updateUserAction, resetUserPasswordAction } from './actions';
 
 const prisma = getPrisma();
 const suffix = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -79,6 +79,64 @@ describe('user admin guard actions', () => {
 
   afterAll(async () => {
     await cleanup();
+  });
+
+  it('creates a user with the requested role and a hashed password', async () => {
+    const username = uname('created');
+    const fd = new FormData();
+    fd.set('name', 'Giáo viên mới');
+    fd.set('username', username);
+    fd.set('password', 'mat-khau-123');
+    fd.set('role', 'TEACHER');
+
+    const state = await createUserAction(initialActionState, fd);
+
+    expect(state.ok).toBe(true);
+    expect(state.message).toBe('Đã tạo tài khoản.');
+    expect(revalidateMock).toHaveBeenCalledWith('/admin/users');
+    const created = await prisma.user.findUniqueOrThrow({ where: { username } });
+    expect(created.name).toBe('Giáo viên mới');
+    expect(created.role).toBe('TEACHER');
+    expect(created.passwordHash).not.toBe('mat-khau-123');
+    await expect(compare('mat-khau-123', created.passwordHash)).resolves.toBe(true);
+  });
+
+  it('rejects a duplicate username and keeps the original account', async () => {
+    const username = uname('dup');
+    await prisma.user.create({
+      data: {
+        username,
+        name: 'Tài khoản cũ',
+        passwordHash: await hash('password123', 4),
+        role: 'STUDENT',
+      },
+    });
+
+    const fd = new FormData();
+    fd.set('name', 'Tài khoản trùng');
+    fd.set('username', username);
+    fd.set('password', 'mat-khau-123');
+    fd.set('role', 'STUDENT');
+
+    const state = await createUserAction(initialActionState, fd);
+
+    expect(state.ok).toBe(false);
+    expect(state.fieldErrors.username).toBeDefined();
+    expect(await prisma.user.count({ where: { username } })).toBe(1);
+  });
+
+  it('rejects a password shorter than 8 characters', async () => {
+    const fd = new FormData();
+    fd.set('name', 'Tài khoản ngắn');
+    fd.set('username', uname('short'));
+    fd.set('password', 'short');
+    fd.set('role', 'STUDENT');
+
+    const state = await createUserAction(initialActionState, fd);
+
+    expect(state.ok).toBe(false);
+    expect(state.fieldErrors.password).toBeDefined();
+    expect(await prisma.user.count({ where: { username: uname('short') } })).toBe(0);
   });
 
   it('blocks locking the last active admin', async () => {

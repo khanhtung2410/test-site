@@ -1,7 +1,7 @@
 ﻿import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ctx = vi.hoisted(() => ({
-  ip: '203.0.113.10',
+  ip: 'test-ip',
 }));
 
 vi.mock('server-only', () => ({}));
@@ -48,7 +48,7 @@ describe('loginAction', () => {
   beforeEach(async () => {
     redirectMock.mockClear();
     createSessionMock.mockClear();
-    ctx.ip = '203.0.113.10';
+    ctx.ip = 'test-ip-' + suffix;
     await cleanup();
   });
 
