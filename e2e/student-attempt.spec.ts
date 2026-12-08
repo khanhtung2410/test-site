@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readSavedOptions, seedAttempt } from './helpers/attempt-fixture';
 import { loginAsUsername } from './helpers/auth';
+import { readQueuedAnswers } from './helpers/offline-queue';
 
 // Đáp án đúng của fixture luôn có nhãn kết thúc bằng "-A"; thứ tự câu và đáp án
 // được xáo theo seed nên test không được giả định vị trí cố định.
@@ -72,14 +73,23 @@ test('đáp án chọn ngoại tuyến được đẩy lên khi có mạng lại
     await context.setOffline(true);
     await correctOption(page).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Không có kết nối' })).toBeVisible();
+    const pendingOptionId = await correctOption(page).getAttribute('value');
+    if (!pendingOptionId) throw new Error('Không đọc được id đáp án đang chờ');
+    // Banner mat ket noi hien ngay khi trinh duyet offline, truoc khi giao dich
+    // IndexedDB hoan tat. Cho hang doi ghi xong roi moi reload de khong dua.
+    await expect
+      .poll(async () =>
+        (await readQueuedAnswers(page, attemptId)).some((answer) =>
+          answer.optionIds.includes(pendingOptionId),
+        ),
+      )
+      .toBe(true);
 
     await page.reload();
     await expect(
       page.getByRole('heading', { name: 'Đang làm bài khi mất mạng', exact: false }),
     ).toBeVisible();
     await expect(correctOption(page)).toBeChecked();
-    const pendingOptionId = await correctOption(page).getAttribute('value');
-    if (!pendingOptionId) throw new Error('Không đọc được id đáp án đang chờ');
 
     // Trang offline tự gọi location.reload() khi nhận sự kiện online, nên không bấm
     // nút để tránh đua giữa click và điều hướng.
