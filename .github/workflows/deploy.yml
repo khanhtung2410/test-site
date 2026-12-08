@@ -135,10 +135,17 @@ jobs:
 
   # Tao dung 1 tai khoan ADMIN tren production de nguoi dung dang nhap duoc ngay
   # sau deploy. Idempotent: khong doi mat khau cua tai khoan da ton tai.
+  #
+  # `always()` là bắt buộc: khi không có migration pending, job `migrate` bị skip,
+  # và GitHub skip mọi job `needs` không có `always()` trong điều kiện `if`. Đã
+  # chứng minh run 47742957161 và run 47992705680: job `migrate` bị skip, job
+  # `bootstrap-admin` và `deploy` bị skip, kết quả run Deploy vẫn thành công.
+  # `!cancelled()` để không chạy tiếp khi workflow bị hủy.
   bootstrap-admin:
     name: bootstrap-admin
     needs: [guard, migrate-check, migrate]
     if: >-
+      always() && !cancelled() &&
       needs.guard.result == 'success' &&
       needs.guard.outputs.ready == 'true' &&
       needs.migrate-check.result == 'success' &&
@@ -173,6 +180,7 @@ jobs:
     name: deploy
     needs: [guard, migrate-check, migrate, bootstrap-admin]
     if: >-
+      always() && !cancelled() &&
       needs.guard.result == 'success' &&
       needs.guard.outputs.ready == 'true' &&
       needs.migrate-check.result == 'success' &&
