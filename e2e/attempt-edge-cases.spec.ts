@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expireAttempt, readAttemptRow, seedAttempt } from './helpers/attempt-fixture';
 import { loginAsUsername } from './helpers/auth';
+import { readQueuedAnswers } from './helpers/offline-queue';
 
 test('hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả', async ({ page, context }) => {
   test.setTimeout(90_000);
@@ -70,6 +71,20 @@ test('đáp án ngoại tuyến sau hết giờ không được tính và UI bá
     const alert = page.getByRole('alert').filter({ hasText: 'Không có kết nối.' });
     await expect(alert).toContainText('1 câu chưa lưu trước khi hết giờ sẽ không được tính.');
     await expect(page.getByRole('button', { name: 'Nộp bài' }).first()).toBeDisabled();
+
+    // Banner "mất kết nối" hiện ngay, trước khi giao dịch IndexedDB hoàn tất.
+    // Chờ hàng đợi ghi xong rồi mới đẩy giờ về quá khứ và bật mạng lại; nếu
+    // không, lần đẩy hàng đợi lúc online có thể thấy hàng đợi rỗng và bỏ qua
+    // thông báo "chưa lưu" (đua đã làm fail CI).
+    const pendingOptionId = await page.getByRole('radio', { name: /-A$/ }).getAttribute('value');
+    if (!pendingOptionId) throw new Error('Không đọc được id đáp án đang chờ');
+    await expect
+      .poll(async () =>
+        (await readQueuedAnswers(page, attemptId)).some((answer) =>
+          answer.optionIds.includes(pendingOptionId),
+        ),
+      )
+      .toBe(true);
 
     await expireAttempt(attemptId);
     await context.setOffline(false);
