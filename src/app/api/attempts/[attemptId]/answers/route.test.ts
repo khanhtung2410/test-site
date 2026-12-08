@@ -98,4 +98,14 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
 
     await expect(response.json()).resolves.toEqual({ status: 'stale' });
   });
+
+  it('trả invalid khi đáp án không thuộc câu hỏi của bài làm', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    saveAnswer.mockResolvedValue('invalid');
+
+    const response = await POST(request(validBody), ctx);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ status: 'invalid' });
+  });
 });

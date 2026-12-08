@@ -27,6 +27,71 @@
 
 ---
 
+## 2026-12-08 - Review toan bo codebase ve chien luoc test
+
+### Prompt nguyen van da dung
+
+> use superpower skill to review whole code base, check for test not only unit. intergraation but whole work flow
+
+### Kiem tra tu chung minh
+
+- Dung skill `requesting-code-review`, dispatch reviewer `general` doc toan bo `src/`, `prisma/`, `e2e/`, `scripts/`, `.github/workflows/` va cac test; sau do executor doc lai source that de xac nhan tung phat hien.
+- Da xac nhan bang source: `getTeacherExamResults` chi co test notFound (`ownership.integration.test.ts:212`); test tao de E2E cho phep ca thanh cong lan that bai (`shared-layout.spec.ts:701`); ba ban logic expire (`attempt-service.ts:187`, `attempts/queries.ts:13`, `exams/queries.ts:70`) va ban giao vien khong dung `runSerializable`; `createUserAction` chi co test sai quyen; `proxy.ts` khong ton tai trong repo.
+- Chay lai va ghi ma thoat that: lint 0, typecheck 0, format:check 0, check:language 0, build 0.
+- `npm test` (parallel) EXIT=1 voi 1 fail `session-revocation.integration.test.ts:85`; chay rieng file do EXIT=0 3/3. Ket luan bo test khong hermetic khi chay full suite.
+- Luu review day du tai `docs/reviews/2026-12-08-requesting-code-review-whole-codebase.md` voi quyet dinh Accepted/Rejected cho tung phat hien.
+
+### AI sai o dau
+
+- Reviewer bao `npm test` pass 347/347, nhung khi chay parallel that thi fail 1 test (`session-revocation.integration.test.ts > revokes old session after lock`, `updateUserAction` tra `ok=false`); chay rieng file thi pass. Bao cao "347 pass" cua reviewer la qua tu tin, khong tai hien duoc.
+- Reviewer xep `playwright.config.ts:26` `reuseExistingServer` la finding Minor; day la hanh vi chuan cua Playwright, CI luon tao server moi, nen da Rejected.
+- Reviewer dan `docs/SECURITY.md:63` co `proxy.ts` nhung grep khong thay; chi `docs/ARCHITECTURE.md:136,291` la co that.
+- Lan chay `npm test` dau tien cua executor bi fail hang loat vi giu nguyen dau nhay cua `DATABASE_URL` (host bi hieu thanh `base`); da bo qua lan do va chay lai dung.
+
+### Limitations
+
+- Chua chay tu clean state (`npm ci` + xoa `.next`), moi bang chung tren cay lam viec hien tai.
+- Khong chay lai `npm run test:e2e` doc lap trong phien nay; reviewer bao 108 passed nhung raw stdout khong duoc luu, ghi "chua kiem chung".
+- Cay lam viec co file chua track (`e2e/a11y.spec.ts`, `e2e/responsive-360.spec.ts`, tai lieu, `scripts/perf-probe.mjs`) khong thuoc HEAD.
+
+---
+
+## 2026-12-08 - Dong cac lo hong test tu review toan codebase
+
+### Prompt nguyen van da dung
+
+> yes
+
+(Tiep noi review `docs/reviews/2026-12-08-requesting-code-review-whole-codebase.md`.)
+
+### Kiem tra tu chung minh
+
+- Them `src/features/exams/queries.integration.test.ts`: happy path `getTeacherExamResults` (I1), assert ca `examTitle` va tung dong `studentName/status/score/submittedAt`.
+- Them 3 test `createUserAction` (I4): tao user dung role + hash mat khau, chan username trung, chan mat khau ngan.
+- Them test route `answers` cho nhanh `invalid` (M1).
+- Sua E2E tao de thanh quyet dinh (I2): chi chap nhan `Da luu de thi.` va kiem tra de xuat hien trong danh sach; them E2E xuyen vai tro teacher tao de roi student thay de.
+- Tach `vitest.config.ts` thanh 2 project `unit` va `integration`; integration chay `fileParallelism: false` (M2); them script `test:unit` va `test:integration`.
+- Doi `ctx.ip` trong `src/features/auth/actions.integration.test.ts` sang `test-ip-${suffix}` de moi lan chay co IP rieng, tranh tich luy 20/15 phut lam test fail gia.
+- Da chay: lint EXIT=0, typecheck EXIT=0, `npm test` 59 file / 352 test pass (EXIT=0), format:check EXIT=0, build EXIT=0. `npm run test:unit` 48 file / 265 test (EXIT=0), `npm run test:integration` 11 file / 87 test (EXIT=0).
+- E2E moi: 4 test (2 test x 2 project) pass, `E2E_EXIT=0`.
+- Mutation check cho I1: doi tam `studentName` thanh `mutated`, test fail dung cho; da revert.
+- Hardening E2E offline: them `e2e/helpers/offline-queue.ts` va cho test doi hang doi IndexedDB ghi xong truoc khi reload; chay lai 5/5 pass. Da chay lai lint EXIT=0, typecheck EXIT=0, format:check EXIT=0, build EXIT=0.
+
+### AI sai o dau
+
+- Dung PowerShell `Set-Content -Encoding utf8` de sua E2E da lam hong UTF-8 (tieng Viet thanh mojibake `Ã¹ng`) va them BOM. Da `git restore` file va sua lai bang cong cu edit; xac nhan `mojibake false`, `BOM false`.
+- Lan chay `npm test` dau tien bi fail do giu nguyen dau nhay cua `DATABASE_URL`; da bo qua va chay lai dung.
+- Cac test I1/I4/M1 la characterization cho hanh vi da co, khong the "red first"; da danh gia bang mutation check cho I1 va doc lai source truoc khi chap nhan.
+- Sau khi tach project, 2 test `loginAction` van fail local vi IP rate-limit co dinh `203.0.113.10` tich luy 336 dong qua nhieu lan chay (nguong 20/15 phut); da doi IP theo tung lan chay va xoa dong cu trong `exam_test`, sau do pass.
+- CI PR #51 fail E2E offline tren pixel7 vi test reload ngay sau khi banner "mat ket noi" hien ra, trong khi giao dich IndexedDB chua chac da xong. Day la race co san trong test, khong phai loi refactor; da sua bang cach poll hang doi truoc khi reload.
+
+### Limitations
+
+- Chua chay lai toan bo E2E suite trong phien nay; chi chay 2 test moi (4 luot project).
+- Chua chay tu clean state (`npm ci` + xoa `.next`).
+
+---
+
 ## 2026-12-08 - Rerun bo test voi DATABASE_URL tu .env.test pass
 
 ### Prompt nguyen van da dung
