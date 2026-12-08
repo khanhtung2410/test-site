@@ -1,3 +1,33 @@
+## 2026-12-08 - Ghi nhan smoke production va harden E2E ngoai tuyen
+
+### Prompt nguyen van da dung
+
+> merge all track smoke
+>
+> Tra loi cau hoi: "Yes, PERFORMANCE.md only (Recommended)" va "Yes, follow-up PR (Recommended)".
+
+### Kiem tra tu chung minh
+
+- Da gop PR #49, #50, #51 vao `main` (squash) va theo doi CI + deploy. Run deploy `48064279585` (commit `7f9059c`) va `48065192516` (commit `3b44c82`) deu xanh, gom buoc `Production smoke (auth + perf)`. Run CI `48062839960` (commit `3edf36d`) fail job `e2e`
+  o `e2e/attempt-edge-cases.spec.ts:78` (project `pixel7`); CI cua hai commit sau xanh.
+- `docs/PERFORMANCE.md`: dien bang "Ket qua do production" bang so tu log smoke (7f9059c: 0,97 / 1,00 / 0,00; 3b44c82: 0,96 / 1,00 / 0,00), cap nhat cac dong trang thai con ghi "chua co run xanh".
+- `e2e/attempt-edge-cases.spec.ts`: sau banner "mat ket noi", poll `readQueuedAnswers` cho den khi dap an nam trong IndexedDB roi moi day `expiresAt` ve qua khu va bat mang lai. Nguyen nhan: banner hien ngay truoc khi giao dich IndexedDB commit, nen lan flush luc online co the thay hang doi rong, khong dat `terminalMessage`, va test chi thay trang ket qua.
+- Kiem chung tu clean state (xoa `.next`, `npm ci`, `npm run db:generate`) bang Node `spawnSync`, UTF-8, log tai `C:\Users\Hello\AppData\Local\Temp\opencode\verify-2026-12-08`: format:check 0, lint 0, typecheck 0, `npm test` 60 file / 353 test pass, build 0, check:language 0, E2E tracked 88/88 pass (`--workers=2`, 5,4 phut). E2E stress rieng 2 test ngoai tuyen x 3 lan (pixel7): 6/6 pass.
+
+### AI sai o dau
+
+- Lan doc log CI dau tien chi thay ten file va dong 78; phai tai day du log job `e2e` moi biet do la project `pixel7` va CI dat `retries: 0`.
+- Lan chay full E2E local voi 4 worker lam `e2e/shared-layout.spec.ts:705` (khong lien quan thay doi) timeout 30 s, ket qua 87/88. Chay rieng test do 2 lan deu pass (13,3 s va 13,4 s), nen ket luan la may local qua tai, khong phai hoi quy. Lan chay lai full suite voi `--workers=2` pass 88/88.
+- `npm run format` quet ca file chua track trong cay lam viec (`e2e/a11y.spec.ts`, `e2e/responsive-360.spec.ts`, ...) nhung khong sua file nao; khong them chung vao commit.
+
+### Limitations
+
+- Chua tai hien duoc race IndexedDB tren may local; bang chung la log CI `48062839960` va tinh chat bat dong bo cua giao dich IndexedDB. PR nay chua co ket qua CI rieng tai thoi diem ghi log.
+- So smoke lay tu log buoc `Production smoke (auth + perf)` cua hai run deploy; khong mo lai artifact `production-smoke`.
+- E2E chay tren database `exam_e2e` da migrate/seed san, khong tao lai database tu dau trong phien nay.
+
+---
+
 ## 2026-12-08 - Gop logic het gio attempt ve mot nguon
 
 ### Prompt nguyen van da dung

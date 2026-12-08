@@ -1,7 +1,7 @@
 # HIỆU NĂNG VÀ TRẢI NGHIỆM
 
-> **Trạng thái:** Mục tiêu cho Mốc 1. Đã đo `/login` trong CI; smoke production trên màn làm bài đã có script, chờ secret Vercel/DB và run thật.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-07)
+> **Trạng thái:** Mục tiêu cho Mốc 1. Đã đo `/login` trong CI; smoke production trên màn làm bài đã chạy xanh sau deploy `main` (bảng ở mục 7).
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-08)
 > **Quy tắc:** Mọi con số hiệu năng chỉ ghi ở file này. Tài liệu khác và PR chỉ link tới đây, không chép lại.
 
 ---
@@ -173,7 +173,7 @@ Phía LH 12 dùng đúng lệnh trên với `lighthouse@12.8.2`. Report LH 12 c�
 
 Giới hạn: số của probe (cột "Probe" ở bảng trên) được đo bằng Node API với `scripts/perf-probe.mjs`, file này **không** commit và cần cài `lighthouse`/`chrome-launcher` tạm thời, nên không tái lập được nguyên xi từ repo; lệnh CLI ở trên là đường tái lập đã ghi lại. Bảng "Kết quả đo production" vẫn là nơi duy nhất ghi số của production.
 
-Chưa kiểm chứng: chưa có run production nào dùng LH 13. Số production đầu tiên sẽ được điền vào bảng "Kết quả đo production" khi deploy xanh.
+Đã có run production dùng LH 13 sau deploy `main`; số và link nằm trong bảng "Kết quả đo production" ở mục 7.
 
 ---
 
@@ -219,8 +219,8 @@ Font Lexend và Source Sans 3 được self-host qua `next/font/google`, preload
 | Hạng mục | Trạng thái |
 |---|---|
 | Lighthouse CI | Đã cấu hình job `lighthouse`; có artifact cho `/login` (xem bảng dưới) |
-| Smoke production màn làm bài | Script + bước `deploy.yml` đã có; run `47883175549` fail ở bước đăng nhập vì `POST /login` trả 500 (Vercel thiếu `AUTH_SECRET`) |
-| Đo màn làm bài trên production | Chưa có run xanh |
+| Smoke production màn làm bài | Script + bước `deploy.yml` đã chạy xanh sau deploy `main` ngày 2026-12-08; xem bảng production bên dưới |
+| Đo màn làm bài trên production | Có run xanh ngày 2026-12-08; số ở bảng production bên dưới |
 | Đo 360 px | Chưa có |
 | Đo bàn phím | Chưa có |
 | p95 lưu đáp án | Chưa có |
@@ -241,6 +241,7 @@ Khi có kết quả, thêm bảng "Kết quả đo" bên dưới với ngày, co
 
 | Ngày | Commit | Môi trường | Median Performance | Median Accessibility | Median CLS | Run |
 |---|---|---|---|---|---|---|
-| Chưa có | - | - | - | - | - | - |
+| 2026-12-08 | 7f9059c | GitHub Actions ubuntu-latest, Lighthouse 13.7.0 mobile simulate, 3 lần, production | 0,97 | 1,00 | 0,00 | [48064279585](https://github.com/khanhtung2410/test-site/actions/runs/48064279585) |
+| 2026-12-08 | 3b44c82 | GitHub Actions ubuntu-latest, Lighthouse 13.7.0 mobile simulate, 3 lần, production | 0,96 | 1,00 | 0,00 | [48065192516](https://github.com/khanhtung2410/test-site/actions/runs/48065192516) |
 
-Chưa có run deploy production; không ghi "đạt" cho PERF-01 đến PERF-03. Khi có run, điền số và link run tại đây.
+Hai run deploy xanh ngày 2026-12-08 đều vượt ngưỡng PERF-01 đến PERF-03. Số lấy từ log bước `Production smoke (auth + perf)` của từng run; artifact `production-smoke` lưu report 7 ngày. Run CI của `3edf36d` fail ở job `e2e` (flake) nên deploy cho commit đó bị bỏ qua và không có số production.
