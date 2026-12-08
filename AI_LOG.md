@@ -1,3 +1,35 @@
+## 2026-12-08 - Dong cac lo hong test tu review toan codebase
+
+### Prompt nguyen van da dung
+
+> yes
+
+(Tiep noi review `docs/reviews/2026-12-08-requesting-code-review-whole-codebase.md`.)
+
+### Kiem tra tu chung minh
+
+- Them `src/features/exams/queries.integration.test.ts`: happy path `getTeacherExamResults` (I1), assert ca `examTitle` va tung dong `studentName/status/score/submittedAt`.
+- Them 3 test `createUserAction` (I4): tao user dung role + hash mat khau, chan username trung, chan mat khau ngan.
+- Them test route `answers` cho nhanh `invalid` (M1).
+- Sua E2E tao de thanh quyet dinh (I2): chi chap nhan `Da luu de thi.` va kiem tra de xuat hien trong danh sach; them E2E xuyen vai tro teacher tao de roi student thay de.
+- Tach `vitest.config.ts` thanh 2 project `unit` va `integration`; integration chay `fileParallelism: false` (M2); them script `test:unit` va `test:integration`.
+- Da chay: lint EXIT=0, typecheck EXIT=0, `npm test` 59 file / 352 test pass (EXIT=0), format:check EXIT=0, build EXIT=0. `npm run test:unit` 48 file / 265 test (EXIT=0), `npm run test:integration` 11 file / 87 test (EXIT=0).
+- E2E moi: 4 test (2 test x 2 project) pass, `E2E_EXIT=0`.
+- Mutation check cho I1: doi tam `studentName` thanh `mutated`, test fail dung cho; da revert.
+
+### AI sai o dau
+
+- Dung PowerShell `Set-Content -Encoding utf8` de sua E2E da lam hong UTF-8 (tieng Viet thanh mojibake `Ã¹ng`) va them BOM. Da `git restore` file va sua lai bang cong cu edit; xac nhan `mojibake false`, `BOM false`.
+- Lan chay `npm test` dau tien bi fail do giu nguyen dau nhay cua `DATABASE_URL`; da bo qua va chay lai dung.
+- Cac test I1/I4/M1 la characterization cho hanh vi da co, khong the "red first"; da danh gia bang mutation check cho I1 va doc lai source truoc khi chap nhan.
+
+### Limitations
+
+- Chua chay lai toan bo E2E suite trong phien nay; chi chay 2 test moi (4 luot project).
+- Chua chay tu clean state (`npm ci` + xoa `.next`).
+
+---
+
 ## 2026-12-08 - Rerun bo test voi DATABASE_URL tu .env.test pass
 
 ### Prompt nguyen van da dung

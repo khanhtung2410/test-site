@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedAttempt } from './helpers/attempt-fixture';
-import { loginAsAdmin, loginAsTeacher, loginAsUsername } from './helpers/auth';
+import { loginAsAdmin, loginAsStudent, loginAsTeacher, loginAsUsername } from './helpers/auth';
 
 test('body dùng Source Sans 3 và heading dùng Lexend', async ({ page }) => {
   await loginAsTeacher(page);
@@ -686,21 +686,37 @@ test('/teacher/exams?mode=create rejects closesAt not after opensAt', async ({ p
   await expect(page.getByText(/Đã tạo đề thi/)).toHaveCount(0);
 });
 
-test('/teacher/exams?mode=create accepts a past opensAt with a later closesAt', async ({
-  page,
-}) => {
+test('/teacher/exams?mode=create saves a new exam and lists it', async ({ page }) => {
+  const title = `Đề lưu thật ${Date.now()}`;
   await loginAsTeacher(page);
   await page.goto('/teacher/exams?mode=create');
-  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill('Đề kiểm tra');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill(title);
   await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
-  await page.getByLabel('Đóng lúc').fill('2026-12-31T17:00');
+  await page.getByLabel('Đóng lúc').fill('2030-12-31T17:00');
   await page.locator('input[name="questionIds"]').first().check();
 
   await page.getByRole('button', { name: 'Lưu đề thi' }).click();
 
-  await expect(page.getByText(/Đã lưu đề thi\.|Kiểm tra lại/)).toBeVisible();
-  // server action may reject depending on DB state
-  await expect(page.getByRole('alert').filter({ hasText: 'Thời gian đóng' })).toHaveCount(0);
+  await expect(page.getByText('Đã lưu đề thi.')).toBeVisible();
+  await page.goto('/teacher/exams');
+  await expect(page.getByRole('link', { name: title })).toBeVisible();
+});
+
+test('a teacher-created exam appears for the student', async ({ page }) => {
+  const title = `Đề xuyên vai trò ${Date.now()}`;
+  await loginAsTeacher(page);
+  await page.goto('/teacher/exams?mode=create');
+  await page.getByRole('textbox', { name: 'Tên đề thi' }).fill(title);
+  await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
+  await page.getByLabel('Đóng lúc').fill('2030-12-31T17:00');
+  await page.locator('input[name="questionIds"]').first().check();
+  await page.getByRole('button', { name: 'Lưu đề thi' }).click();
+  await expect(page.getByText('Đã lưu đề thi.')).toBeVisible();
+
+  await page.context().clearCookies();
+  await loginAsStudent(page);
+  await page.goto('/exams');
+  await expect(page.getByText(title)).toBeVisible();
 });
 
 test('/admin/users switches between mobile cards and desktop table at md', async ({ page }) => {
