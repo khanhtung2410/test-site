@@ -132,8 +132,7 @@ src/
 │   ├── attempts/      bắt đầu, làm tiếp, lưu, nộp, hết hạn
 │   ├── scoring/       hàm chấm thuần, thống kê
 │   └── shared/        db, domain types, validation, format ngày/giờ, permission helpers
-├── constants/         role, trạng thái, nhãn tiếng Việt
-└── proxy.ts           chỉ chuyển hướng UX, không phải lớp phân quyền
+└── constants/         role, trạng thái, nhãn tiếng Việt
 ```
 
 Mỗi feature tự chứa `components/`, `actions/` (hoặc `actions.ts`), `queries/`, `lib/`, `mocks/` nếu cần; test đặt cạnh code.
@@ -288,7 +287,7 @@ export async function requireRole(...roles: Role[]) {
 
 - Mọi page và Server Action gọi `requireRole` (hoặc `getSession`) ở đầu.
 - Bản ghi không thuộc người dùng → `notFound()` (404).
-- `src/proxy.ts` chỉ kiểm tra có cookie hợp lệ về hình thức để chuyển hướng sớm; **không** thay thế kiểm tra trong page/action.
+- Repo **không** có `src/proxy.ts` hay `middleware.ts`; mọi chặn quyền nằm trong page/action qua `requireRole`/`getSession`.
 
 ### 7.3. Ma trận quyền
 

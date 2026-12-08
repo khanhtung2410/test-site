@@ -1,3 +1,32 @@
+## 2026-12-08 - Review toan bo codebase ve chien luoc test
+
+### Prompt nguyen van da dung
+
+> use superpower skill to review whole code base, check for test not only unit. intergraation but whole work flow
+
+### Kiem tra tu chung minh
+
+- Dung skill `requesting-code-review`, dispatch reviewer `general` doc toan bo `src/`, `prisma/`, `e2e/`, `scripts/`, `.github/workflows/` va cac test; sau do executor doc lai source that de xac nhan tung phat hien.
+- Da xac nhan bang source: `getTeacherExamResults` chi co test notFound (`ownership.integration.test.ts:212`); test tao de E2E cho phep ca thanh cong lan that bai (`shared-layout.spec.ts:701`); ba ban logic expire (`attempt-service.ts:187`, `attempts/queries.ts:13`, `exams/queries.ts:70`) va ban giao vien khong dung `runSerializable`; `createUserAction` chi co test sai quyen; `proxy.ts` khong ton tai trong repo.
+- Chay lai va ghi ma thoat that: lint 0, typecheck 0, format:check 0, check:language 0, build 0.
+- `npm test` (parallel) EXIT=1 voi 1 fail `session-revocation.integration.test.ts:85`; chay rieng file do EXIT=0 3/3. Ket luan bo test khong hermetic khi chay full suite.
+- Luu review day du tai `docs/reviews/2026-12-08-requesting-code-review-whole-codebase.md` voi quyet dinh Accepted/Rejected cho tung phat hien.
+
+### AI sai o dau
+
+- Reviewer bao `npm test` pass 347/347, nhung khi chay parallel that thi fail 1 test (`session-revocation.integration.test.ts > revokes old session after lock`, `updateUserAction` tra `ok=false`); chay rieng file thi pass. Bao cao "347 pass" cua reviewer la qua tu tin, khong tai hien duoc.
+- Reviewer xep `playwright.config.ts:26` `reuseExistingServer` la finding Minor; day la hanh vi chuan cua Playwright, CI luon tao server moi, nen da Rejected.
+- Reviewer dan `docs/SECURITY.md:63` co `proxy.ts` nhung grep khong thay; chi `docs/ARCHITECTURE.md:136,291` la co that.
+- Lan chay `npm test` dau tien cua executor bi fail hang loat vi giu nguyen dau nhay cua `DATABASE_URL` (host bi hieu thanh `base`); da bo qua lan do va chay lai dung.
+
+### Limitations
+
+- Chua chay tu clean state (`npm ci` + xoa `.next`), moi bang chung tren cay lam viec hien tai.
+- Khong chay lai `npm run test:e2e` doc lap trong phien nay; reviewer bao 108 passed nhung raw stdout khong duoc luu, ghi "chua kiem chung".
+- Cay lam viec co file chua track (`e2e/a11y.spec.ts`, `e2e/responsive-360.spec.ts`, tai lieu, `scripts/perf-probe.mjs`) khong thuoc HEAD.
+
+---
+
 ## 2026-12-08 - Rerun bo test voi DATABASE_URL tu .env.test pass
 
 ### Prompt nguyen van da dung
