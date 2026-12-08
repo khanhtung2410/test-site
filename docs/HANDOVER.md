@@ -49,7 +49,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`, `lighthouse`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
-| Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; đã có Vercel project, database production, secret và một ADMIN production (`scripts/seed-prod-admin.ts`). Chưa có run xanh; run `47883175549` fail ở smoke và rollback, PR sửa đang mở. Xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
+| Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; đã có Vercel project, database production, secret và một ADMIN production (`scripts/seed-prod-admin.ts`). Chưa có run xanh; run `47883175549` fail ở smoke và rollback, PR sửa đang mở; run `47992705680` silent-skip khi không có migration pending, đã sửa bằng `always() && !cancelled()`. Xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
 | Kiểm chứng full check | [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md) | Output đầy đủ kèm `EXIT=` cho vòng clean-state của nhánh; skill `executing-plans` và `verification-before-completion` |
 
 ### Trạng thái kiểm chứng 2026-12-04
@@ -104,7 +104,7 @@ Ghi chú trạng thái:
 
 - [ ] Lighthouse CI đạt ngưỡng.
 - [ ] a11y: axe 0 serious/critical; bàn phím; 360 px.
-- [x] `deploy.yml` — đã có workflow, guard (kể cả kiểm tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production và rollback qua Vercel REST API; chưa có run xanh. Run `47883175549` fail ở smoke (login 500) và rollback (team token).
+- [x] `deploy.yml` — đã có workflow, guard (kể cả kiểm tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production và rollback qua Vercel REST API; chưa có run xanh. Run `47883175549` fail ở smoke (login 500) và rollback (team token). Run `47992705680` silent-skip khi không có migration pending, đã sửa bằng `always() && !cancelled()`.
 - [ ] Tài khoản demo 3 vai trò và video demo ≤ 3 phút.
 - [ ] Cập nhật `HANDOVER.md` lần cuối sau khi merge.
 

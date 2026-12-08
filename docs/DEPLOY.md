@@ -134,6 +134,8 @@ CI hoàn thành trên main, conclusion = success
 
 **Điều kiện chạy job:** mọi job sau `guard` đều yêu cầu `needs.guard.result == 'success'` **và** `needs.guard.outputs.ready == 'true'`. Chỉ kiểm tra `outputs.ready` là không đủ: GitHub cho job có điều kiện `if` chạy tiếp khi job phía trước fail, nên bước `Check Vercel runtime environment` fail vẫn có thể đi tới deploy.
 
+Khi không có migration pending, job `migrate` bị skip, và GitHub skip mọi job `needs` khi job đó không có `always()` trong điều kiện `if`. Vì vậy `bootstrap-admin` và `deploy` phải bắt đầu bằng `always() && !cancelled()`; điều kiện `if` của từng job vẫn tự kiểm tra `needs.<job>.result` để guard fail hoặc migrate fail vẫn chặn deploy.
+
 Khi thiếu secret, `guard` ghi thông báo rõ và các job phía sau bị skip — không có bước nào chạy deploy. Checkout luôn dùng `github.event.workflow_run.head_sha` để deploy đúng commit đã qua CI. Guard chỉ nhận `workflow_run` có `event == 'push'` và `head_repository.full_name == github.repository`, nên PR từ fork (kể cả với branch `main`) không trigger deploy.
 
 `vercel.json` đặt `"git": { "deploymentEnabled": false }` để Vercel không tự deploy khi push; file đã có trong repo. Mọi deploy đi qua workflow.
@@ -277,8 +279,8 @@ Smoke production tự xoá dữ liệu tạm; bước `if: always()` là lớp t
 | Smoke production | `scripts/smoke-perf.ts` + `scripts/smoke-cleanup.ts`; run `47883175549` fail ở login (500) |
 | Secret | 7 ở cấp repository, 3 `PROD_ADMIN_*` ở environment `production`; đủ để `guard` chạy |
 | Admin production | Đã tạo (`admin`, id `cmxe6sbrt0000dwwmzjyqmzgo`) |
-| URL production | `SITE_URL` trong secret; không ghi vào tài liệu |
-| Lần deploy xanh gần nhất | Chưa có; run `47883175549` fail |
+| URL production | https://test-site-kappa-dusky.vercel.app |
+| Lần deploy xanh gần nhất | Chưa có; run `47883175549` fail ở smoke và rollback, run `47992705680` silent-skip khi không có migration pending |
 
 Khi có run deploy xanh, cập nhật bảng này và link run. Không ghi "đã deploy" nếu không có link.
 

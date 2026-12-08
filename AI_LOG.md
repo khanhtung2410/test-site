@@ -1,3 +1,47 @@
+## 2026-12-08 - Rerun bo test voi DATABASE_URL tu .env.test pass
+
+### Prompt nguyen van da dung
+
+> rerun, get in .evn.test if pass, update docs file
+
+### Kiem tra tu chung minh
+
+- Danh gia lai toan bo bo test voi DATABASE_URL lay tu file .env.test (postgresql://postgres:Zaa135%40%23@localhost:5432/exam_test?schema=public).
+- Chay serial `npx vitest run --maxWorkers=1` -> EXIT=0, 58 test file pass, 347/347 test pass.
+
+### AI sai o dau
+
+- Khong can sua code cho 3 fail cua lan rerun truoc; fail do parallel execution / DB state, bo test pass khi chay serial voi env dung.
+
+### Limitations
+
+- Lan rerun truoc (parallel) con fail; bo test pass o che do serial.
+
+---
+
+## 2026-12-08 - Sua deploy bi skip im lang khi khong co migration pending
+
+### Prompt nguyen van da dung
+
+> Found a real defect: migrate is usually skipped (no pending migrations), and a job that needs a skipped job is skipped unless its if starts with always(). So bootstrap-admin and deploy never ran — run 47742957161 had the same silent skip. Production is still broken. Let me prove the semantics before fixing.
+>
+> Proven: without-always → skipped, with-always → success. That is the bug. Cleaning up and fixing.
+
+### Kiem tra tu chung minh
+
+- Xac minh run Deploy databaseId `47992705680` (HEAD `828c40d`, 2026-12-08T05:14:29Z): guard success, migrate-check success, migrate skipped, bootstrap-admin skipped, deploy skipped; ket qua run Deploy van success (silent skip).
+- Xac minh run Deploy databaseId `47742957161` (HEAD `01cd4c0`, 2026-12-07T03:31:23Z): migrate-check, migrate, deploy skipped.
+- RED: `git stash push -- .github/workflows/deploy.yml` -> `npx vitest run scripts/deploy-workflow.test.ts` (2 failed); `git stash pop`; rerun -> 4 passed.
+- `npx prettier --check .github/workflows/deploy.yml` -> clean.
+
+### AI sai o dau
+
+- Draft comment cua fix viet sai run `47993114072`; that run la run CI `test(ci): trigger the needs test on push`, khong phai run Deploy. Da sua thanh `47742957161` va `47992705680`.
+
+### Limitations
+
+- Chua co run deploy that sau khi apply `always() && !cancelled()`; fix dang trong working tree, chua commit.
+- `npm test`, `npm run test:e2e`, `npm run check:language` khong pass trong phien nay (DATABASE_URL cho integration/e2e; `.smoke/` local artifact co ky tu phi Viet/Anh).
 ---
 
 ## 2026-12-08 - Sửa deploy production: smoke 500, rollback team token, gate Lighthouse 13 và admin bootstrap
