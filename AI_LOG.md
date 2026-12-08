@@ -1,5 +1,53 @@
 ---
 
+## 2026-12-08 - Sửa deploy production: smoke 500, rollback team token, gate Lighthouse 13 và admin bootstrap
+
+### Prompt nguyên văn đã dùng
+
+> focus on why the LCP element is the exam-title `<h1>` with 88% render delay.
+>
+> lighthouse wont reach 85, smoke test and rollback fail on prod.
+>
+> when create pr, remember to update vercel deploy to create 1 admin so user can interact with app
+
+Ba lựa chọn của người dùng trong cùng phiên: nâng smoke lên Lighthouse 13 và giữ ngưỡng 0,85; sửa cả hai lỗi cấu hình production (thêm `AUTH_SECRET` vào Vercel env, thay `vercel rollback` bằng Vercel REST API); sinh mật khẩu admin production và không đổi mật khẩu đó ở các lần deploy sau.
+
+### Kiểm tra tự chứng minh
+
+- Dựng lại lỗi login production: `POST /login` trả **HTTP 500** kèm React error 441 khi Vercel project không có `AUTH_SECRET`; `src/features/auth/session.ts:17-22` ném lỗi khi biến thiếu hoặc dưới 32 byte. Đã thêm `AUTH_SECRET` vào Vercel project env bằng `POST /v10/projects/{id}/env?upsert=true` → **HTTP 201**, target `production`+`preview`.
+- Chứng minh token là team token, không phải token người dùng: `GET /v2/user` → **404** `{"error":{"code":"not_found","message":"User not found."}}`, trong khi `GET /v9/projects/{id}` → **200**. Đây là lý do mọi lệnh CLI (`vercel rollback`, `vercel inspect`, `vercel logs`) fail trước khi làm gì.
+- Chứng minh endpoint rollback đúng mà không đổi production: `POST /v9/projects/{id}/rollback/dpl_6BtJZg6rCjhHK895emuQLENkP6jW?teamId=...` trả **HTTP 422** `Cannot rollback to this deployment, as it the current production deployment.` — auth và project scoping đúng, chỉ từ chối vì đó là bản đang chạy.
+- Chứng minh LH12 khác LH13 trên cùng trang: report `.smoke/report-{1,2,3}.json` (LH 12.8.2) cho Performance 0,74-0,75, probe LH 13.7.0 cho 0,84-0,93; `observedLargestContentfulPaint` gần nhau nhưng LCP **mô phỏng** lệch 4-5 lần, LCP element là `h1` server-render ở cả hai. Chi tiết và cách tái lập: `docs/PERFORMANCE.md` mục 3.6-3.7.
+- Bootstrap admin chạy thật trên DB production: lần 1 `PROD_ADMIN_READY username=admin id=cmxe6sbrt0000dwwmzjyqmzgo created=true`; lần 2 `... created=false` cùng id — chứng minh idempotent và không đổi `passwordHash`.
+- Hai lớp chặn của bootstrap: `DATABASE_URL` localhost → `Error: Bootstrap admin không chạy trên database localhost`, `EXIT=1`; `PROD_ADMIN_PASSWORD=Demo@12345` → `EXIT=1` (ngắn hơn 12 ký tự).
+- Chuyển secret: `gh secret list --env production` có `PROD_ADMIN_USERNAME`, `PROD_ADMIN_PASSWORD`, `PROD_ADMIN_NAME`; `gh secret list` còn 7 secret hạ tầng ở cấp repository. Không xoá `AUTH_SECRET`/`DATABASE_URL` vì `migrate` chạy trong environment `migration-approval`.
+- Bộ kiểm tra từ trạng thái sạch tại commit `870fc87` (xây lại DB `exam_test_verify`, `npm ci` từ lockfile, `.next` đã xoá; các file chưa track đã `git stash` để cây làm việc đúng bằng commit): `node .smoke/clean-verify.mjs` → **12/12 PASS**, `npm test` 57 file / 343 test, `npm run test:e2e` **88 passed**, `npm run build` `Compiled successfully`. Toàn bộ output kèm `EXIT=` nằm trong `docs/reviews/2026-12-08-requesting-code-review.md`.
+- Vòng review `requesting-code-review`: 1 Critical (C1), 9 Important, 11 Minor. Đã sửa trong nhánh này: C1, I3, I5, I6, I8, I9, M11-M18, M20, M21, phần tài liệu của I2/I4/I7/M14, phần lib/test của I10. Từ chối, có lý do ghi trong file review: đổi sang `rollbackCandidate=true` và endpoint Vercel mới (I2, M14), gọi thêm `/v1/env` (I4), commit `scripts/perf-probe.mjs` (I7), bỏ username khỏi tài liệu vận hành (M20). Mọi mục đã xử lý nằm trong `docs/reviews/2026-12-08-requesting-code-review.md`.
+
+### AI sai ở đâu
+
+- **Chẩn đoán sai cơ chế lỗi smoke.** Tôi kết luận smoke timeout vì `page.waitForURL('**/exams')` chờ sự kiện `load`, và nói đổi sang `expect(page).toHaveURL` là sửa được. Thực tế `toHaveURL` cũng gọi `page.waitForURL` với `waitUntil: 'load'`, nên thay đổi đó **không** đổi ngữ nghĩa chờ; nguyên nhân là `POST /login` trả 500. Reviewer chỉ ra (M19); tôi đã sửa lại commit message và ghi đúng nguyên nhân trong `DEPLOY.md` mục 7.
+- **Tin vào CLI mà không kiểm tra nó gọi endpoint nào.** Tôi dùng `npx vercel ls --json` để lấy deployment id và chỉ phát hiện qua run `47883175549` rằng CLI gọi `/v2/user` trước và nhận 404. Lẽ ra phải thử lệnh trong đúng môi trường token trước khi đưa vào workflow.
+- **Đưa BOM vào commit message.** Tôi ghi message bằng `Out-File -Encoding utf8` của PowerShell; byte đầu của subject là `EF BB BF 66 69 78` (đã kiểm bằng `Buffer`). Phải `git commit --amend` lại với `fs.writeFileSync(..., 'utf8')`.
+- **Quoting PowerShell làm hỏng JSON gửi Vercel.** Lần đầu tạo env bằng here-string trong PowerShell, body bị cắt và request fail; phải làm lại bằng Node. Đây là cùng một lỗi với entry 2026-12-07 (PowerShell ghi UTF-16/BOM).
+- **Báo sai là repo hỏng khi `npm ci` fail.** Lần chạy sạch đầu tiên fail `EPERM ... next-swc.win32-x64-msvc.node` rồi cả loạt lệnh sau fail `'prisma' is not recognized`; tôi suýt ghi "bộ kiểm tra fail" thay vì nhận ra một tiến trình `next start` còn giữ file. Phải kill tiến trình, xoá `node_modules`, cài lại.
+- **Guard chỉ kiểm tra GitHub secret.** Bản đầu của tôi coi "đã có `AUTH_SECRET` trong GitHub secret" là đủ, nên lỗi 500 vẫn tái diễn được; phải thêm bước kiểm tra Vercel project env. Reviewer còn chỉ ra bản sửa đó **chưa có tác dụng** vì job con không kiểm tra `needs.guard.result` (C1).
+- **Ghim phiên bản thiếu.** Tôi viết `lighthouse@13` dù toàn bộ quyết định dựa trên 13.7.0; biên an toàn chỉ 0,01 nên một minor mới là đủ làm fail deploy (M19/I8).
+- **Hàm chẩn đoán có thể che lỗi thật.** `captureLoginFailure` gọi `allTextContents()` không có `.catch`, nếu page/context đã chết thì nó ném lỗi trong `catch` và mất thông báo timeout gốc (M13).
+- **Bootstrap bản đầu tự nâng quyền.** Nếu username trùng một tài khoản không phải ADMIN, script đặt `role=ADMIN`; và mỗi lần deploy lại mở khoá tài khoản đã bị khoá có chủ đích. Đã đổi thành dừng với lỗi, không sửa `locked` (I6).
+- **Chạy test trên DB cũ rồi báo fail.** Trước đó `npm test` trên `exam_test` có dữ liệu tồn dư cho 2 test fail; chạy lại trên DB mới tinh thì 343/343 pass. Không được kết luận từ DB bẩn.
+
+### Limitations
+
+- Rollback mới được chứng minh bằng phản hồi **422** khi rollback về chính bản đang chạy, chưa có lần rollback thật nào trên production.
+- Chưa có run deploy xanh: lần chạy thật sau merge mới là bằng chứng cho guard mới, `bootstrap-admin` trong workflow và gate Lighthouse 13.7.0 trên production.
+- Chẩn đoán runtime log của Vercel chưa kiểm chứng: `/v1/deployments/{id}/runtime-logs` trả 404, đường dẫn đúng `/v1/projects/{projectId}/deployments/{deploymentId}/runtime-logs` timeout 45 s, 0 byte.
+- Số LH 13 trong `PERFORMANCE.md` mục 3.6 lấy từ `scripts/perf-probe.mjs` chưa commit; mục 3.7 ghi lệnh CLI để tái lập nhưng chưa có ai chạy lại lệnh đó từ repo.
+- `npm run test:e2e` **88 passed** là con số của cây đúng bằng commit; khi chạy cùng máy với các spec chưa track (`e2e/a11y.spec.ts`, `e2e/responsive-360.spec.ts`) con số là 108. Các file đó ngoài phạm vi PR.
+- Chưa kiểm chứng được `rollbackCandidate` và các endpoint `/v7`, `/v10` mới của Vercel vì không còn token trong môi trường làm việc; đã ghi thành follow-up trong file review.
+
+---
+
 ## 2026-12-07 - Sua loi BOM package.json lam Vercel/CI build fail va them Lighthouse CI
 
 ### Prompt nguyen van da dung

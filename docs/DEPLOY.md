@@ -1,7 +1,7 @@
 # TRIỂN KHAI VÀ VẬN HÀNH PRODUCTION
 
-> **Trạng thái:** Chưa có Vercel project, database production, secret hay URL. `deploy.yml` đã có liveness check, smoke production (seed tạm, đăng nhập thật, Lighthouse mobile trên màn làm bài), cleanup và rollback; chưa chạy vì thiếu secret. `vercel.json` đã có với `git.deploymentEnabled: false`.
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-07)
+> **Trạng thái:** Production đã có Vercel project, database PostgreSQL managed, secret và URL. `deploy.yml` có liveness check, bootstrap admin, smoke production (seed tạm, đăng nhập thật, Lighthouse mobile trên màn làm bài), cleanup và rollback qua Vercel REST API. Run `47883175549` lỗi ở smoke và rollback; PR sửa hai lỗi đó đang mở.
+> **Ngày:** 2026-11-26 (cập nhật 2026-12-08)
 > **Liên quan:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md), [`PERFORMANCE.md`](PERFORMANCE.md).
 
 Tài liệu này mô tả cách đưa ứng dụng lên production **chỉ qua GitHub Actions**, cách chạy migration, rollback và dọn dữ liệu thử. Không deploy tay từ máy cá nhân.
@@ -41,9 +41,11 @@ npm run db:seed        # dữ liệu demo, chặn khi NODE_ENV=production
 - [ ] Repo GitHub có quyền admin để đặt branch protection.
 - [ ] Vercel project đã tạo và liên kết repo (Git integration **tắt**).
 - [ ] PostgreSQL production đã tạo; lấy chuỗi kết nối có SSL.
-- [ ] GitHub Environment `production` đã tạo, chứa secret.
+- [ ] GitHub Environment `production` đã tạo và chứa `PROD_ADMIN_USERNAME`, `PROD_ADMIN_PASSWORD`, `PROD_ADMIN_NAME`.
 - [ ] GitHub Environment `migration-approval` có required reviewer.
 - [ ] `AUTH_SECRET` production đã sinh bằng `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+- [ ] **`AUTH_SECRET` đã có trong Vercel project env**, không chỉ trong GitHub secret, ở **project scope** cho target `production` (không dùng team-level shared env: `guard` chỉ đọc project env). Thiếu biến này thì `createSession()` ném lỗi và `POST /login` trả 500.
+- [ ] `PROD_ADMIN_USERNAME` và `PROD_ADMIN_PASSWORD` đã đặt; đây là tài khoản ADMIN duy nhất được tạo tự động khi deploy.
 - [ ] Tên miền production đã chọn (TBD).
 
 ---
@@ -56,11 +58,20 @@ npm run db:seed        # dữ liệu demo, chặn khi NODE_ENV=production
 | `DIRECT_URL` | Không | production | Chỉ khi dùng connection pooler; dùng cho migration |
 | `AUTH_SECRET` | Có | tất cả | Khóa ký JWT; tối thiểu 32 byte; không commit |
 | `SITE_URL` | Có | production | Origin thật, dùng cho metadata và redirect |
+| `PROD_ADMIN_USERNAME` | Có | production | Username ADMIN đầu tiên; chữ thường, số, `.`, `_`, `-`, 3-32 ký tự |
+| `PROD_ADMIN_PASSWORD` | Có | production | Mật khẩu ADMIN đầu tiên; tối thiểu 12 ký tự; không commit |
+| `PROD_ADMIN_NAME` | Không | production | Tên hiển thị; mặc định "Quản trị viên" |
 | `NODE_ENV` | Tự động | tất cả | `production` trên Vercel |
 
 `.env.example` chỉ chứa tên biến và giá trị mẫu, không chứa secret thật. `.env*` đã nằm trong `.gitignore`.
 
-**GitHub Environment `production`:** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DATABASE_URL`, `DIRECT_URL` (dùng cho migration), `SITE_URL`. `guard` yêu cầu đủ cả sáu giá trị; thiếu thì mọi job deploy bị skip. Không đặt secret ở cấp repository.
+**GitHub secret hiện tại:** cấp **repository** gồm `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `AUTH_SECRET`; cấp **environment `production`** gồm `PROD_ADMIN_USERNAME`, `PROD_ADMIN_PASSWORD`, `PROD_ADMIN_NAME`. `guard` yêu cầu đủ mười giá trị trên; thiếu thì mọi job deploy bị skip.
+
+**Vì sao tách hai cấp:** `migrate` chạy trong environment `migration-approval` nên cần `DATABASE_URL` ở cấp repository (một job chỉ dùng được một environment); các biến còn lại không có lý do đó. `PROD_ADMIN_PASSWORD` là mật khẩu của tài khoản ADMIN duy nhất, nên nó **không** đặt ở cấp repository: bất kỳ workflow nào chạy code của repo cũng đọc được repo secret, còn environment secret chỉ job khai báo `environment: production` mới thấy.
+
+**Vercel project env (khác GitHub secret):** `DATABASE_URL`, `POSTGRES_URL`, `DATABASE_URL_POOLED`, `PRISMA_DATABASE_URL`, và `AUTH_SECRET` (thêm ngày 2026-12-08). Vercel chỉ áp biến môi trường cho deployment mới, nên thêm biến xong phải deploy lại mới có hiệu lực.
+
+**Giới hạn của `guard`:** bước kiểm tra đọc `GET /v9/projects/{id}/env` và chỉ thấy biến ở project scope; biến team-level shared env không được kiểm tra. Giá trị encrypted cũng không trả về nội dung, nên `guard` không kiểm tra được `AUTH_SECRET` dài ≥ 32 byte — việc đó do smoke production chứng minh (đăng nhập thật thành công).
 
 ---
 
@@ -74,8 +85,9 @@ File: `.github/workflows/ci.yml`. Chạy trên push vào `main` và mọi pull r
 | `test` | `npm ci`, `npm test` (Vitest) | Toàn bộ unit pass |
 | `build` | `npm ci`, `npm run db:generate`, `npm run build` (có `DATABASE_URL` giả), upload artifact `.next` | Build thành công |
 | `e2e` | `npm ci`, tải artifact `.next`, `npx playwright install --with-deps chromium`, `npm run test:e2e` | Toàn bộ E2E route pass |
+| `lighthouse` | Tải artifact `.next`, chạy `npx @lhci/cli autorun` trên `/login`, artifact `.lighthouseci` | Accessibility và CLS đạt; performance là `warn` |
 
-Job `e2e` phụ thuộc `build` vì `playwright.config.ts` chạy `next start` và cần `.next` có sẵn. Job `lighthouse` chưa có; dự kiến ở giai đoạn 5 theo [`PERFORMANCE.md`](PERFORMANCE.md).
+Job `e2e` phụ thuộc `build` vì `playwright.config.ts` chạy `next start` và cần `.next` có sẵn. Job `lighthouse` đo `/login` (màn bổ sung) với `categories:performance` ở mức `warn`; gate PERF-01 cho màn làm bài nằm ở smoke production, xem [`PERFORMANCE.md`](PERFORMANCE.md) mục 3.3 và 3.6.
 
 Run CI đầu tiên được kiểm chứng: `46122988347` (`https://github.com/khanhtung2410/test-site/actions/runs/46122988347`), bốn job `static`, `test`, `build`, `e2e` đều pass. Đây là bằng chứng workflow CI chạy được trên GitHub; không phải bằng chứng deploy production.
 
@@ -95,27 +107,32 @@ File: `.github/workflows/deploy.yml`. Chỉ chạy bằng GitHub Actions; không
 CI hoàn thành trên main, conclusion = success
   └── guard: kiểm tra secret trong environment production
         ├── thiếu secret → mọi job skip (không deploy tay)
+        ├── AUTH_SECRET thiếu trong Vercel project env → fail ngay
         └── đủ secret
               ├── migrate-check: prisma migrate status
               │     ├── không có migration mới → migrate skip
               │     └── có migration mới → job migrate (environment migration-approval)
               │           └── prisma migrate deploy
-              └── deploy (environment production)
-                    └── vercel pull → vercel build --prod → vercel deploy --prebuilt --prod
-                          ├── liveness check URL production
-                          ├── production smoke: seed tạm → đăng nhập thật → Lighthouse mobile /attempts/<id> → assert
-                          ├── smoke cleanup (if: always())
-                          └── thất bại → vercel rollback deployment trước
+              └── bootstrap-admin: tạo đúng 1 tài khoản ADMIN (idempotent)
+                    └── deploy (environment production)
+                          └── vercel pull → vercel build --prod → vercel deploy --prebuilt --prod
+                                ├── liveness check URL production
+                                ├── production smoke: seed tạm → đăng nhập thật → Lighthouse mobile /attempts/<id> → assert
+                                ├── smoke cleanup (if: always())
+                                └── thất bại → rollback bằng POST /v9/projects/{id}/rollback/{dpl}
 ```
 
 | Job | Environment | Vai trò |
 |---|---|---|
-| `guard` | `production` | Đọc secret; xuất `ready=true` khi đủ `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL` |
+| `guard` | `production` | Đọc secret; xuất `ready=true` khi đủ `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `AUTH_SECRET`, `PROD_ADMIN_USERNAME`, `PROD_ADMIN_PASSWORD`; kiểm tra `AUTH_SECRET` có trong Vercel project env |
 | `migrate-check` | `production` | `npx prisma migrate status`, xuất `pending` |
 | `migrate` | `migration-approval` | `npx prisma migrate deploy` khi có migration pending; cần reviewer |
-| `deploy` | `production` | Build và deploy Vercel prebuilt, liveness check, production smoke (auth + perf), cleanup, rollback |
+| `bootstrap-admin` | `production` | `npx tsx scripts/seed-prod-admin.ts` tạo đúng một ADMIN; chạy lại không đổi `passwordHash`/`locked`; username đã thuộc role khác thì dừng |
+| `deploy` | `production` | Build và deploy Vercel prebuilt, liveness check, production smoke (auth + perf), cleanup, rollback chỉ khi smoke fail |
 
-**Secret:** `guard` và `migrate-check` đọc secret từ `production`; `migrate` cần `DATABASE_URL` trong `migration-approval` vì một job chỉ dùng được một environment. Prisma sẽ được thêm ở giai đoạn 2; trước đó `migrate-check` trả `pending=false`.
+**Secret:** 7 secret hạ tầng ở cấp repository (`VERCEL_*`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `AUTH_SECRET`); 3 secret `PROD_ADMIN_*` ở environment `production`. `migrate` cần `DATABASE_URL` trong `migration-approval` vì một job chỉ dùng được một environment.
+
+**Điều kiện chạy job:** mọi job sau `guard` đều yêu cầu `needs.guard.result == 'success'` **và** `needs.guard.outputs.ready == 'true'`. Chỉ kiểm tra `outputs.ready` là không đủ: GitHub cho job có điều kiện `if` chạy tiếp khi job phía trước fail, nên bước `Check Vercel runtime environment` fail vẫn có thể đi tới deploy.
 
 Khi thiếu secret, `guard` ghi thông báo rõ và các job phía sau bị skip — không có bước nào chạy deploy. Checkout luôn dùng `github.event.workflow_run.head_sha` để deploy đúng commit đã qua CI. Guard chỉ nhận `workflow_run` có `event == 'push'` và `head_repository.full_name == github.repository`, nên PR từ fork (kể cả với branch `main`) không trigger deploy.
 
@@ -143,10 +160,14 @@ npm run db:migrate:deploy     # production: áp dụng migration
 npm run db:migrate:status     # kiểm tra trạng thái
 npm run db:generate           # generate Prisma Client
 npm run db:seed               # dữ liệu demo local/test
-npm run db:create-admin       # tạo admin đầu tiên cho production
+npx tsx scripts/seed-prod-admin.ts   # tạo admin đầu tiên cho production
 ```
 
-Các script `db:create`, `db:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:extra`, `db:seed` đã có trong `package.json`. Script `db:create-admin` cho production chưa có.
+Các script `db:create`, `db:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:extra`, `db:seed` đã có trong `package.json`. Admin production dùng `scripts/seed-prod-admin.ts` (đọc `DATABASE_URL`, `PROD_ADMIN_USERNAME`, `PROD_ADMIN_PASSWORD`, `PROD_ADMIN_NAME`), không dùng `npm run db:seed`: `prisma/seed.ts` chặn `NODE_ENV=production` và chỉ cho database local.
+
+`seed-prod-admin.ts` có ba lớp chặn: từ chối database `localhost`/`127.0.0.1`/`[::1]` (chặn database local, không phân biệt production với staging), từ chối mật khẩu dưới 12 ký tự, và chỉ in `username` + `id` — không in mật khẩu.
+
+Chạy lại là idempotent và **không sửa trạng thái đã có**: tài khoản đã là ADMIN thì giữ nguyên `passwordHash` và `locked` (khoá có chủ đích không bị mở lại khi deploy), script chỉ in `created=false locked=<giá trị>`. Nếu username đã tồn tại nhưng role khác ADMIN, script **dừng với lỗi** thay vì tự nâng quyền — người vận hành đổi secret hoặc xử lý thủ công.
 
 ### 6.3. Sửa dữ liệu cũ trước khi thêm ràng buộc `attempt_state_chk`
 
@@ -178,13 +199,16 @@ Script đọc `DATABASE_URL`, idempotent: chạy lại khi đã sạch trả `fo
 1. **Liveness check** (chỉ đọc): `GET /` và `GET /login` trả 200–399.
 2. **Production smoke (auth + perf)**:
    - `scripts/smoke-perf.ts` seed tạm một giáo viên, một học viên, một đề, một lượt làm `IN_PROGRESS` trong DB production; ghi `.smoke/manifest.json`.
-   - Đăng nhập thật qua `/login` bằng tài khoản học viên tạm (không dùng tài khoản người thật).
-   - Chạy Lighthouse mobile trên `/attempts/<id>` 3 lần, lấy median; assert Performance ≥ 0.85, Accessibility ≥ 0.90, CLS ≤ 0.1.
+   - Đăng nhập thật qua `/login` bằng tài khoản học viên tạm (không dùng tài khoản người thật); chờ URL `/exams` bằng `expect(page).toHaveURL(/\/exams$/)` giống `e2e/helpers/auth.ts`, không chờ sự kiện `load`.
+   - Nếu đăng nhập hoặc mở màn làm bài thất bại, script ghi `.smoke/login-failure.*` hoặc `.smoke/attempt-failure.*` (URL hiện tại, nội dung `role=alert`, console error, 500 ký tự đầu của body) rồi mới ném lỗi. Không ghi mật khẩu, cookie hay `AUTH_SECRET`; hàm chẩn đoán tự bắt lỗi để không che mất lỗi gốc.
+   - Chạy Lighthouse mobile **13.7.0** (ghim đúng bản đã đo) trên `/attempts/<id>` 3 lần, lấy median; assert theo PERF-01 đến PERF-03 trong [`PERFORMANCE.md`](PERFORMANCE.md). Không chép lại ngưỡng ở đây.
    - Xoá dữ liệu tạm trong `finally`.
    - `scripts/smoke-cleanup.ts` chạy ở bước `if: always()` để xoá lại nếu bước trên bị kill hoặc lỗi; idempotent theo manifest.
-   - Artifact `production-smoke` lưu report 7 ngày; không chứa cookie hay đáp án.
+   - Artifact `production-smoke` lưu report và các file `*-failure.*` 7 ngày; không chứa cookie hay đáp án.
    - Chỉ chạy trên `main` HEAD; không chạy trên PR/preview.
    - Không log `DATABASE_URL`, mật khẩu, cookie hay đáp án.
+
+**Lỗi đã gặp ở run `47883175549`:** smoke dừng ở `page.waitForURL: Timeout 20000ms exceeded. waiting for navigation to "**/exams" until "load"`. Nguyên nhân không phải navigation chậm: `POST /login` trả **500** vì Vercel project thiếu `AUTH_SECRET`, nên `createSession()` ném lỗi và không có redirect. Đã thêm `AUTH_SECRET` vào Vercel project env và đổi bước chờ URL; deploy lại mới áp biến môi trường mới.
 
 Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8. Cleanup có `continue-on-error: true` nên không kích hoạt rollback; nếu cleanup fail, kiểm tra `.smoke/manifest.json` và chạy lại `npm run smoke:cleanup`.
 
@@ -193,10 +217,34 @@ Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8
 ## 8. Rollback
 
 1. Xác định deployment production đang lỗi trên Vercel Dashboard.
-2. Chọn deployment trước đó còn tốt, bấm **Promote to Production** (hoặc dùng Vercel API với `VERCEL_TOKEN`).
+2. Chọn deployment trước đó còn tốt, bấm **Promote to Production** hoặc gọi Vercel REST API.
 3. Nếu lỗi do migration: **không** chạy down migration tự động. Đánh giá migration có phá dữ liệu không; nếu có, khôi phục backup và mở PR sửa.
 4. Ghi lại thời điểm, deployment ID, lý do và kết quả vào PR/issue tương ứng.
 5. Chạy lại smoke test sau rollback.
+
+### 8.1. API dùng trong workflow
+
+```text
+# Lấy deployment production đang chạy
+GET  https://api.vercel.com/v6/deployments?projectId={id}&teamId={org}&target=production&state=READY&limit=1
+
+# Rollback
+POST https://api.vercel.com/v9/projects/{id}/rollback/{dpl}?teamId={org}
+     Authorization: Bearer $VERCEL_TOKEN
+     Content-Type: application/json
+     body: {}
+```
+
+Không dùng `npx vercel rollback` hay `npx vercel ls` trong workflow. Token ở đây là **team token**: mọi lệnh CLI gọi `GET /v2/user` trước và nhận `404 User not found`, nên `vercel rollback dpl_...` fail với `Error: User not found. (404)` dù deployment id hoàn toàn hợp lệ. Run `47883175549` là bằng chứng.
+
+Kiểm chứng API ngày 2026-12-08 (không đổi production): `POST .../rollback/dpl_6BtJZg6rCjhHK895emuQLENkP6jW` trả `HTTP 422` với `Cannot rollback to this deployment, as it the current production deployment.` — endpoint đúng, token hợp lệ, chỉ từ chối vì đó là bản đang chạy. Trước đó cùng deployment id được `GET /v6/deployments?target=production` trả về, nên id không sai.
+
+**Khi nào workflow rollback:** chỉ khi deployment mới đã lên production (`steps.vercel.outcome == 'success'`) **và** chính bước smoke fail. Nếu `vercel pull`/`vercel build`/`vercel deploy` fail thì bản đang chạy vẫn là bản cũ, nên rollback không có gì để làm và Vercel trả 422; bước rollback coi 422 là "không cần rollback" và thoát 0, các mã khác mới fail. HTTP code và deployment id được ghi vào `$GITHUB_STEP_SUMMARY`.
+
+**Hai giới hạn đã biết:**
+
+- `GET /v6/deployments?...&limit=1` trả deployment READY **mới nhất**, không phải deployment đang phục vụ traffic. Sau một lần rollback, bản vừa bị gỡ vẫn READY và mới hơn bản tốt, nên lần deploy sau sẽ bắt đúng bản lỗi đó. Trước khi chạy lại, đọc id ở `$GITHUB_STEP_SUMMARY` và đối chiếu Dashboard; nếu sai thì promote thủ công.
+- Các endpoint trên (`/v6/deployments`, `/v9/projects/{id}/env`, `/v9/projects/{id}/rollback`) không còn nằm trong OpenAPI công bố của Vercel nhưng vẫn trả lời đúng (422 ở trên là bằng chứng). Giữ nguyên vì đã kiểm chứng; khi Vercel bỏ phiên bản cũ thì chuyển sang đường dẫn mới và chạy lại đúng phép thử 422 trước khi merge.
 
 Không rollback bằng cách revert commit rồi deploy lại nếu migration đã chạy; ưu tiên promote deployment cũ.
 
@@ -213,23 +261,26 @@ Mọi dữ liệu tạo khi kiểm tra production phải được xóa ngay sau 
 
 Smoke production tự xoá dữ liệu tạm; bước `if: always()` là lớp thứ hai. Sau mỗi lần chạy, kiểm tra lại bằng truy vấn đếm theo id trong manifest (manifest bị xoá khi cleanup thành công).
 
+**Ngoại lệ có chủ đích:** đúng một tài khoản ADMIN do `scripts/seed-prod-admin.ts` tạo (hiện tại username `admin`) là tài khoản vận hành thật, không phải dữ liệu thử; không xoá. Id của tài khoản ghi trong `AI_LOG.md` như bằng chứng chạy hai lần của bootstrap, không ghi ở đây. Mật khẩu của tài khoản này không ghi trong repo hay tài liệu — lấy từ secret `PROD_ADMIN_PASSWORD` (environment `production`) và nên đổi qua UI sau lần đăng nhập đầu.
+
 ---
 
 ## 10. Trạng thái hiện tại
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Vercel project | Chưa tạo |
-| Database production | Chưa tạo |
-| `ci.yml` | Đã có bốn job `static`, `test`, `build`, `e2e` và job `lighthouse` |
-| `deploy.yml` | Đã có trigger `workflow_run`, liveness check, smoke production, cleanup, rollback; chưa có run thật |
+| Vercel project | Đã tạo (project id trong secret `VERCEL_PROJECT_ID`) |
+| Database production | Đã tạo (PostgreSQL managed, có SSL) |
+| `ci.yml` | Đã có năm job `static`, `test`, `build`, `e2e`, `lighthouse` |
+| `deploy.yml` | Đã có trigger `workflow_run`, guard (kể cả kiểm tra Vercel env), bootstrap admin, liveness check, smoke production, cleanup, rollback qua REST API |
 | `vercel.json` | Đã có (`git.deploymentEnabled: false`) |
-| Smoke production | Đã có `scripts/smoke-perf.ts` và `scripts/smoke-cleanup.ts`; chưa chạy production |
-| Secret cho `production` và `migration-approval` | Chưa đặt; `guard` sẽ skip deploy |
-| URL production | TBD |
-| Lần deploy đầu tiên | Chưa có |
+| Smoke production | `scripts/smoke-perf.ts` + `scripts/smoke-cleanup.ts`; run `47883175549` fail ở login (500) |
+| Secret | 7 ở cấp repository, 3 `PROD_ADMIN_*` ở environment `production`; đủ để `guard` chạy |
+| Admin production | Đã tạo (`admin`, id `cmxe6sbrt0000dwwmzjyqmzgo`) |
+| URL production | `SITE_URL` trong secret; không ghi vào tài liệu |
+| Lần deploy xanh gần nhất | Chưa có; run `47883175549` fail |
 
-Khi có thông tin thật, cập nhật bảng này và link run deploy cuối cùng. Không ghi URL giả.
+Khi có run deploy xanh, cập nhật bảng này và link run. Không ghi "đã deploy" nếu không có link.
 
 ---
 
@@ -237,6 +288,11 @@ Khi có thông tin thật, cập nhật bảng này và link run deploy cuối c
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
+| `POST /login` trả 500, React error #441 | Vercel project env thiếu `AUTH_SECRET`; `createSession()` ném lỗi | Thêm `AUTH_SECRET` vào Vercel project env rồi deploy lại; `guard` đã kiểm tra biến này |
+| `vercel rollback` báo `User not found. (404)` | Token là team token, CLI gọi `/v2/user` | Dùng `POST /v9/projects/{id}/rollback/{dpl}?teamId=...` như mục 8.1 |
+| `vercel ls` / `vercel inspect` / `vercel logs` báo `not_linked` hoặc 404 | Thiếu `--scope`/`--project`, hoặc cùng lý do team token | Dùng REST API với `teamId` |
+| Bootstrap admin báo `không chạy trên database localhost` | Chạy nhầm với `.env` local | Đặt `DATABASE_URL` production trong môi trường chạy, không dựa vào `.env` |
+| Bootstrap admin báo `phải dài ít nhất 12 ký tự` | `PROD_ADMIN_PASSWORD` là mật khẩu demo | Đặt mật khẩu thật ≥ 12 ký tự trong secret |
 | Build báo `PrismaClientInitializationError` | Chưa `prisma generate` hoặc thiếu `DATABASE_URL` | Kiểm tra bước generate trong build; kiểm tra env |
 | Build báo bảng không tồn tại (`P2021`) | Chưa chạy migration | Chạy `prisma migrate deploy` trước/sau deploy theo quy trình |
 | Học viên không lưu được đáp án | Lượt đã hết hạn hoặc mất mạng | Kiểm tra `expiresAt`, log action, trạng thái mạng |

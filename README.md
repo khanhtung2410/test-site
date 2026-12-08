@@ -174,7 +174,7 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | `npm run db:generate` | Có | Generate Prisma Client |
 | `npm run db:seed` | Có | Dữ liệu demo local/test |
 | `npm run db:studio` | Có | Prisma Studio |
-| `npm run db:create-admin` | Kế hoạch | Tạo admin đầu tiên cho production |
+| `npx tsx scripts/seed-prod-admin.ts` | Có | Tạo đúng một ADMIN cho production; idempotent, không đổi mật khẩu/khoá đã có |
 | `npm run check:language` | Có | Kiểm tra quy tắc chữ Việt/Anh |
 | `npm run audit:production` | Kế hoạch | `npm audit --omit=dev --audit-level=high` |
 

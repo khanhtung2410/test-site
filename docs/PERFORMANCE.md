@@ -72,6 +72,8 @@ npx lhci autorun --collect.url=http://127.0.0.1:3000/login
 
 Script: `scripts/smoke-perf.ts`, `scripts/smoke-cleanup.ts`. Không chạy trên PR/preview. Không ghi mật khẩu, cookie hay đáp án vào log.
 
+Phiên bản Lighthouse dùng cho gate production: **13.7.0** (ghim exact `lighthouse@13.7.0` trong `scripts/smoke-perf.ts`). Job `lighthouse` của CI vẫn chạy `@lhci/cli` (Lighthouse 12.x) trên `/login` và chỉ là `warn`; phát biểu "gate dùng LH 13" chỉ đúng cho smoke production. Ngưỡng giữ nguyên như PERF-01 đến PERF-03. Lý do đổi và bằng chứng ở mục 3.6, cách tái lập ở mục 3.7.
+
 ### 3.4. Điều tra pre-check local (2026-12-07)
 
 Nguồn số liệu: `.superpowers/sdd/2026-12-07-attempt-performance/smoke-optimized/report-*.json` và `smoke-base/report-*.json` (Lighthouse mobile simulate, 3 lần). Đây là pre-check local, không phải bằng chứng đạt.
@@ -124,7 +126,7 @@ Sàn `/login` (cùng harness probe, không auth, chỉ case base, 2026-12-07):
 | login base smoke 1 lần (loại khỏi median 5 lần; ghi riêng vì là lượt sanity trước khi đo) | 0,81 | 863 | 828 | 0,00 | 337 | 1605 |
 | login base gộp 6 lượt (minh bạch) | 0,915 (0,81-0,98) | 818 | 375 | 0,00 | 337 | 1360 |
 
-Đối chứng `scripts/smoke-perf.ts` (cùng server/build, 2026-12-07): không chạy được trên Windows vì `spawnSync` gọi `npx.cmd` không có `shell:true` (exit null/EINVAL) trước khi tạo report; chưa có số từ harness smoke. Chưa đối chứng được với mục 3.3/3.4.
+Đối chứng `scripts/smoke-perf.ts` (cùng server/build, 2026-12-07): lúc đo thì script chưa chạy được trên Windows vì `spawnSync` gọi `npx.cmd` không có `shell:true` (exit null/EINVAL). Lỗi đó đã sửa ở PR #46 (`fec4020`); sau đó script chạy được, nhưng mới chạy tới bước Lighthouse chứ chưa có report hoàn chỉnh. Xem mục 3.6 cho quyết định phiên bản.
 
 Quan sát:
 - Blocking có tác dụng (transfer giảm: base 354 KB, nojs 199 KB, nofont 169 KB).
@@ -132,6 +134,46 @@ Quan sát:
 - No-font giảm transfer nhưng LCP xấu hơn (1309 ms, tăng đều so với base trong các vòng) và perf không tốt hơn base một cách ổn định; chưa giải thích. Nghi do request bị chặn thất bại; chưa kiểm chứng. Chưa kết luận "bỏ font".
 - Sàn `/login` cũng có TBT median 359 ms; chưa đủ để kết luận tách "chỉ app" hay "chỉ framework". Cần so với `/` hoặc route tối thiểu và cần bundle breakdown.
 - Chênh lệch lớn chưa giải thích so với mục 3.3/3.4 (LCP mô phỏng ~3,8-4,2 s, TBT 385-806 ms ở pre-check cũ; probe này LCP mô phỏng 773 ms, TBT 465 ms cho attempt). Đã so settings từ JSON hai harness (smoke-base/report-1.json LH 12.8.2 CLI vs probe base-1.json LH 13.7.0 Node API): formFactor/throttling/screenEmulation/onlyCategories giống nhau; khác chính là `lighthouseVersion`, `channel` (cli/node), `disableStorageReset` không xuất hiện ở LH12 JSON, và benchmarkIndex (1391 vs 1500). Quan trọng hơn: `observedLargestContentfulPaint` gần nhau (730 ms ở smoke-base vs 400 ms ở probe) nhưng `largest-contentfulPaint` mô phỏng lệch mạnh (3825 ms vs 933 ms). `speedIndex` mô phỏng cũng lệch (1980 vs 1034) dù observed speedIndex gần hơn (614 vs 430). Chưa kết luận nguyên nhân gốc; giả thuyết cần kiểm chứng: khác engine LH 12 vs 13 và/hoặc khác trace capture dẫn tới mô phỏng khác. Vì vậy chưa dùng kết quả probe Node API để kết luận gate; cần đối chứng cùng harness trên Linux/CI hoặc sửa smoke-perf Windows để chạy cùng config/version.
+
+### 3.6. Chọn Lighthouse 13 cho gate production (2026-12-08)
+
+Bối cảnh: run `47883175549` và các report cũ của smoke dùng `lighthouse@12` (12.8.2) cho Performance 0,74-0,75 trên `/attempts/<id>`, dưới ngưỡng 0,85. Cùng trang, cùng throttling, probe dùng LH 13.7.0 cho 0,84-0,93. Nguyên nhân cần tách: trang chậm thật hay mô hình mô phỏng của LH 12 khác.
+
+Bằng chứng (report cũ `.smoke/report-{1,2,3}.json` LH 12.8.2; probe `.smoke/probe/base-*.json` LH 13.7.0):
+
+| Harness | Phiên bản | LCP observed (ms) | LCP mô phỏng (ms) | Performance |
+|---|---|---:|---:|---|
+| Smoke cũ | 12.8.2 | 643-1082 | 3907-4303 | 0,74-0,75 |
+| Probe | 13.7.0 | 251-720 | 673-961 | 0,84-0,93 |
+
+Dữ kiện quyết định:
+- Request và byte gần như giống nhau giữa hai harness (~354-355 KiB, 23-24 request), cùng `throttlingMethod: simulate`, cùng form factor. Nên chênh lệch không đến từ payload.
+- LCP element ở cả hai đều là `h1` tiêu đề đề thi.
+- `observedLargestContentfulPaint` gần nhau (hàng trăm ms) nhưng LCP **mô phỏng** lệch 4-5 lần. Chênh lệch nằm ở mô hình mô phỏng của LH 12, không phải ở thời điểm paint thật.
+- Chặn toàn bộ JS chunk (`nojs`) vẫn cho `h1` là LCP ở 180-431 ms, nên `h1` là HTML server-render, không phải client render.
+- `nojs` giảm TBT từ 465 ms xuống 89 ms, nên JS/main thread vẫn là chi phí thật cần xử lý tiếp, chỉ là chưa phải nguyên nhân của 3,9 s mô phỏng.
+
+Quyết định: gate production chạy **`lighthouse@13.7.0`** (ghim exact trong `scripts/smoke-perf.ts`), giữ nguyên ngưỡng 0,85 / 0,90 / 0,1. Không dùng `lighthouse@13` trôi nổi: minor mới có thể đổi mô hình mô phỏng và làm fail deploy mà không có thay đổi code nào, trong khi biên an toàn chỉ 0,01 (run thấp nhất 0,84).
+
+Ghi nhận rủi ro: probe có run thấp nhất 0,84, sát ngưỡng; nếu deploy thật fail thì xử lý bằng giảm TBT/client JS (mục 3.5: nojs TBT 89 ms), không hạ ngưỡng.
+
+### 3.7. Tái lập phép đo LH 12 so với LH 13
+
+Số trong mục 3.6 lấy từ hai harness chạy trên cùng máy, cùng production build (`next build && next start`), cùng tài khoản và cùng URL `/attempts/<id>`. Cách tái lập phía LH 13 bằng CLI (không cần script probe):
+
+```bash
+npx --yes lighthouse@13.7.0 "http://127.0.0.1:3000/attempts/<attemptId>" \
+  --output=json --output-path=.smoke/lh13.json \
+  --only-categories=performance,accessibility \
+  --form-factor=mobile --throttling-method=simulate --quiet \
+  --extra-headers=.smoke/headers.json   # {"Cookie":"exam_session=<cookie>"}
+```
+
+Phía LH 12 dùng đúng lệnh trên với `lighthouse@12.8.2`. Report LH 12 của production nằm trong artifact `production-smoke` của run `47883175549`.
+
+Giới hạn: số của probe (cột "Probe" ở bảng trên) được đo bằng Node API với `scripts/perf-probe.mjs`, file này **không** commit và cần cài `lighthouse`/`chrome-launcher` tạm thời, nên không tái lập được nguyên xi từ repo; lệnh CLI ở trên là đường tái lập đã ghi lại. Bảng "Kết quả đo production" vẫn là nơi duy nhất ghi số của production.
+
+Chưa kiểm chứng: chưa có run production nào dùng LH 13. Số production đầu tiên sẽ được điền vào bảng "Kết quả đo production" khi deploy xanh.
 
 ---
 
@@ -177,11 +219,12 @@ Font Lexend và Source Sans 3 được self-host qua `next/font/google`, preload
 | Hạng mục | Trạng thái |
 |---|---|
 | Lighthouse CI | Đã cấu hình job `lighthouse`; có artifact cho `/login` (xem bảng dưới) |
-| Smoke production màn làm bài | Đã có script + bước trong `deploy.yml`; chưa có run production (chờ secret Vercel/DB) |
-| Đo màn làm bài | Chưa có run production |
+| Smoke production màn làm bài | Script + bước `deploy.yml` đã có; run `47883175549` fail ở bước đăng nhập vì `POST /login` trả 500 (Vercel thiếu `AUTH_SECRET`) |
+| Đo màn làm bài trên production | Chưa có run xanh |
 | Đo 360 px | Chưa có |
 | Đo bàn phím | Chưa có |
 | p95 lưu đáp án | Chưa có |
+| Phiên bản Lighthouse cho gate production | 13.7.0 (mục 3.6) |
 
 Khi có kết quả, thêm bảng "Kết quả đo" bên dưới với ngày, commit, môi trường và median. Không ghi "đạt" nếu chưa có artifact.
 
