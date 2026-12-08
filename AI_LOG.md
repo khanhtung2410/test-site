@@ -21,7 +21,7 @@
 
 ### Limitations
 
-- Chua sua IP co dinh trong `src/features/auth/actions.integration.test.ts` o nhanh nay; ghi nhan de xu ly o nhanh test.
+- Da doi IP co dinh trong `src/features/auth/actions.integration.test.ts` sang IP theo tung lan chay de nhanh nay tu dung doc lap; thay doi nay trung voi nhanh test nen se merge sach.
 - Chua chay lai E2E trong phien nay (refactor chi dong code server-side, khong doi UI).
 
 ---
