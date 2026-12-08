@@ -18,11 +18,12 @@
 
 - `npm test` tren nhanh nay fail 4 test khi chay parallel tren cung `exam_test`; da gop cau hinh project unit/integration (giong nhanh test) de integration chay serial.
 - Sau do con fail 2 test `loginAction`: co 336 dong `LoginAttempt` cua IP co dinh `203.0.113.10` tich luy qua nhieu lan chay, vuot nguong 20/15 phut nen ham tra som ma khong ghi attempt. Da xoa cac dong nay trong `exam_test` va chay lai pass. Day la van de isolation test, khong phai loi refactor.
+- CI PR #51 fail E2E `student-attempt` tren pixel7 vi test reload ngay sau banner "mat ket noi", khi giao dich IndexedDB chua chac xong. Day la race co san trong test; da them `e2e/helpers/offline-queue.ts` va poll hang doi truoc khi reload, chay lai 8/8 pass.
 
 ### Limitations
 
 - Da doi IP co dinh trong `src/features/auth/actions.integration.test.ts` sang IP theo tung lan chay de nhanh nay tu dung doc lap; thay doi nay trung voi nhanh test nen se merge sach.
-- Chua chay lai E2E trong phien nay (refactor chi dong code server-side, khong doi UI).
+- Da chay lai E2E `student-attempt.spec.ts` (pixel7, 8/8 pass) sau khi hardening; cac spec E2E khac khong chay lai trong phien nay.
 
 ---
 
