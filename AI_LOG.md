@@ -13,6 +13,7 @@
 - Them test route `answers` cho nhanh `invalid` (M1).
 - Sua E2E tao de thanh quyet dinh (I2): chi chap nhan `Da luu de thi.` va kiem tra de xuat hien trong danh sach; them E2E xuyen vai tro teacher tao de roi student thay de.
 - Tach `vitest.config.ts` thanh 2 project `unit` va `integration`; integration chay `fileParallelism: false` (M2); them script `test:unit` va `test:integration`.
+- Doi `ctx.ip` trong `src/features/auth/actions.integration.test.ts` sang `test-ip-${suffix}` de moi lan chay co IP rieng, tranh tich luy 20/15 phut lam test fail gia.
 - Da chay: lint EXIT=0, typecheck EXIT=0, `npm test` 59 file / 352 test pass (EXIT=0), format:check EXIT=0, build EXIT=0. `npm run test:unit` 48 file / 265 test (EXIT=0), `npm run test:integration` 11 file / 87 test (EXIT=0).
 - E2E moi: 4 test (2 test x 2 project) pass, `E2E_EXIT=0`.
 - Mutation check cho I1: doi tam `studentName` thanh `mutated`, test fail dung cho; da revert.
@@ -22,6 +23,7 @@
 - Dung PowerShell `Set-Content -Encoding utf8` de sua E2E da lam hong UTF-8 (tieng Viet thanh mojibake `Ã¹ng`) va them BOM. Da `git restore` file va sua lai bang cong cu edit; xac nhan `mojibake false`, `BOM false`.
 - Lan chay `npm test` dau tien bi fail do giu nguyen dau nhay cua `DATABASE_URL`; da bo qua va chay lai dung.
 - Cac test I1/I4/M1 la characterization cho hanh vi da co, khong the "red first"; da danh gia bang mutation check cho I1 va doc lai source truoc khi chap nhan.
+- Sau khi tach project, 2 test `loginAction` van fail local vi IP rate-limit co dinh `203.0.113.10` tich luy 336 dong qua nhieu lan chay (nguong 20/15 phut); da doi IP theo tung lan chay va xoa dong cu trong `exam_test`, sau do pass.
 
 ### Limitations
 
