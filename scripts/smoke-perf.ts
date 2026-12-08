@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium, expect, type Page } from '@playwright/test';
 import { closeAttemptFixtureClient, seedAttempt } from '../e2e/helpers/attempt-fixture';
 import {
   SMOKE_THRESHOLDS,
@@ -41,7 +41,9 @@ function runLighthouse(url: string, cookie: string, run: number): unknown {
   writeFileSync(headersPath, JSON.stringify({ Cookie: `exam_session=${cookie}` }));
   const args = [
     '--yes',
-    'lighthouse@12',
+    // Ghim đúng bản đã đo khi quyết định ngưỡng; `lighthouse@13` sẽ tự nhảy minor và
+    // có thể đổi mô hình mô phỏng LCP mà không có thay đổi code nào.
+    'lighthouse@13.7.0',
     url,
     '--output=json',
     `--output-path=${outputPath}`,
@@ -66,6 +68,42 @@ function runLighthouse(url: string, cookie: string, run: number): unknown {
     throw new Error(`Lighthouse lần ${run} thất bại với exit ${result.status ?? 'null'}`);
   }
   return JSON.parse(readFileSync(outputPath, 'utf8')) as unknown;
+}
+
+// Ghi lai du lieu chan doan khi mot buoc that bai: URL hien tai, thong bao loi,
+// console error va anh chup. Khong ghi password, cookie hay AUTH_SECRET.
+// Ham nay khong bao gio nem loi: neu no nem, loi that (timeout, 500) se bi che mat.
+async function captureFailure(
+  page: Page,
+  consoleErrors: string[],
+  name: 'login-failure' | 'attempt-failure',
+): Promise<void> {
+  try {
+    const report = {
+      url: page.url(),
+      alerts: await page
+        .locator('[role=alert]')
+        .allTextContents()
+        .catch(() => [] as string[]),
+      consoleErrors,
+      bodyExcerpt: (
+        await page
+          .locator('body')
+          .innerText()
+          .catch(() => '')
+      )
+        .replace(/\s+/g, ' ')
+        .slice(0, 500),
+    };
+    writeFileSync(`${REPORT_DIR}/${name}.json`, JSON.stringify(report, null, 2));
+    await page.screenshot({ path: `${REPORT_DIR}/${name}.png`, fullPage: false }).catch(() => {});
+    console.error('Failure diagnostics:', JSON.stringify(report));
+  } catch (diagnosticError) {
+    console.error(
+      'Không ghi được chẩn đoán:',
+      diagnosticError instanceof Error ? diagnosticError.message : String(diagnosticError),
+    );
+  }
 }
 
 async function main(): Promise<void> {
@@ -98,20 +136,37 @@ async function main(): Promise<void> {
     browser = await chromium.launch({ channel: 'chrome', headless: true, env: sanitizedEnv() });
     const context = await browser.newContext({ baseURL: siteUrl });
     const page = await context.newPage();
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    page.on('pageerror', (error) => consoleErrors.push(error.message));
 
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.getByLabel('Tên đăng nhập').fill(fixture.studentUsername);
-    await page.getByLabel('Mật khẩu').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await page.waitForURL('**/exams', { timeout: 20_000 });
+    try {
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.getByLabel('Tên đăng nhập').fill(fixture.studentUsername);
+      await page.getByLabel('Mật khẩu').fill(PASSWORD);
+      await page.getByRole('button', { name: 'Đăng nhập' }).click();
+      // Giống e2e/helpers/auth.ts: chờ URL thay vì chờ sự kiện 'load'. Smoke trước đây
+      // thất bại ở bước này vì login POST trả 500 (Vercel thiếu AUTH_SECRET).
+      await expect(page).toHaveURL(/\/exams$/, { timeout: 20_000 });
+    } catch (error) {
+      await captureFailure(page, consoleErrors, 'login-failure');
+      throw error;
+    }
 
     const session = (await context.cookies()).find((cookie) => cookie.name === 'exam_session');
     if (!session) throw new Error('Không lấy được cookie exam_session');
 
     const attemptPath = `/attempts/${fixture.attemptId}`;
-    await page.goto(attemptPath, { waitUntil: 'domcontentloaded' });
-    await page.waitForURL(`**${attemptPath}`, { timeout: 20_000 });
-    await page.getByText(fixture.examTitle).first().waitFor({ timeout: 20_000 });
+    try {
+      await page.goto(attemptPath, { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveURL(new RegExp(`${attemptPath}$`), { timeout: 20_000 });
+      await page.getByText(fixture.examTitle).first().waitFor({ timeout: 20_000 });
+    } catch (error) {
+      await captureFailure(page, consoleErrors, 'attempt-failure');
+      throw error;
+    }
 
     const reports = [1, 2, 3].map((run) =>
       runLighthouse(`${siteUrl}${attemptPath}`, session.value, run),

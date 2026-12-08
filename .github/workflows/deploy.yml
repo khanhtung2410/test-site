@@ -23,6 +23,9 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DIRECT_URL: ${{ secrets.DIRECT_URL }}
       SITE_URL: ${{ secrets.SITE_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      PROD_ADMIN_USERNAME: ${{ secrets.PROD_ADMIN_USERNAME }}
+      PROD_ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
@@ -30,18 +33,47 @@ jobs:
       - name: Check deployment secrets
         id: check
         run: |
-          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ] && [ -n "$DATABASE_URL" ] && [ -n "$DIRECT_URL" ] && [ -n "$SITE_URL" ]; then
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ] && [ -n "$DATABASE_URL" ] && [ -n "$DIRECT_URL" ] && [ -n "$SITE_URL" ] && [ -n "$AUTH_SECRET" ] && [ -n "$PROD_ADMIN_USERNAME" ] && [ -n "$PROD_ADMIN_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
             echo "Deployment secrets are configured."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Deployment secrets are not configured. Skipping deploy; no manual deploy is allowed."
           fi
+      # GitHub secret có thể có nhưng Vercel runtime thiếu (đã xảy ra: login 500 vì
+      # getSecret() ném lỗi khi AUTH_SECRET không tồn tại trong deployment).
+      # Chỉ đọc project env; biến team-level shared env không được kiểm tra, nên
+      # AUTH_SECRET phải đặt ở project scope cho target production (xem DEPLOY.md muc 3).
+      # Giá trị encrypted không trả về nội dung, vì vậy không kiểm tra được độ dài ở đây;
+      # smoke production mới là nơi chứng minh deployment dùng được biến đó.
+      - name: Check Vercel runtime environment
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          ENVS=$(curl -sS -f -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_ORG_ID")
+          printf '%s' "$ENVS" | node -e '
+            let body = "";
+            process.stdin.on("data", (chunk) => { body += chunk; });
+            process.stdin.on("end", () => {
+              const parsed = JSON.parse(body);
+              const found = (parsed.envs || []).some(
+                (entry) => entry.key === "AUTH_SECRET" && (entry.target || []).includes("production"),
+              );
+              if (!found) {
+                console.error("AUTH_SECRET is missing from the Vercel production environment.");
+                process.exit(1);
+              }
+              console.log("AUTH_SECRET is present in the Vercel production environment.");
+            });
+          '
 
   migrate-check:
     name: migrate-check
     needs: guard
-    if: needs.guard.outputs.ready == 'true'
+    # needs.guard.result là bắt buộc: một job dùng điều kiện if vẫn chạy tiếp khi job
+    # phía trước fail, nên chỉ kiểm tra outputs.ready thì bước env check fail vẫn deploy.
+    if: needs.guard.result == 'success' && needs.guard.outputs.ready == 'true'
     runs-on: ubuntu-latest
     environment: production
     outputs:
@@ -77,6 +109,7 @@ jobs:
     name: migrate
     needs: [guard, migrate-check]
     if: >-
+      needs.guard.result == 'success' &&
       needs.guard.outputs.ready == 'true' &&
       needs.migrate-check.outputs.pending == 'true'
     runs-on: ubuntu-latest
@@ -100,13 +133,51 @@ jobs:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: npx prisma migrate deploy
 
-  deploy:
-    name: deploy
+  # Tao dung 1 tai khoan ADMIN tren production de nguoi dung dang nhap duoc ngay
+  # sau deploy. Idempotent: khong doi mat khau cua tai khoan da ton tai.
+  bootstrap-admin:
+    name: bootstrap-admin
     needs: [guard, migrate-check, migrate]
     if: >-
+      needs.guard.result == 'success' &&
       needs.guard.outputs.ready == 'true' &&
       needs.migrate-check.result == 'success' &&
       (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npm run db:generate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Create production admin
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROD_ADMIN_USERNAME: ${{ secrets.PROD_ADMIN_USERNAME }}
+          PROD_ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
+          PROD_ADMIN_NAME: ${{ secrets.PROD_ADMIN_NAME }}
+        run: npx tsx scripts/seed-prod-admin.ts
+
+  deploy:
+    name: deploy
+    needs: [guard, migrate-check, migrate, bootstrap-admin]
+    if: >-
+      needs.guard.result == 'success' &&
+      needs.guard.outputs.ready == 'true' &&
+      needs.migrate-check.result == 'success' &&
+      (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') &&
+      needs.bootstrap-admin.result == 'success'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -132,14 +203,17 @@ jobs:
       - name: Build for Vercel
         run: npx vercel build --prod --token="$VERCEL_TOKEN"
       # Luu deployment production hien tai truoc khi deploy de rollback ve dung ban cu.
+      # Dung REST API thay vi `vercel ls`: token o day la team token, `vercel ls` va
+      # `vercel rollback` deu goi /v2/user va tra 404 "User not found".
       - name: Capture current production deployment
         id: previous
         run: |
           set -uo pipefail
           ID=""
           # Khong chan lan deploy dau tien: neu khong co ban cu thi de trong va tiep tuc.
-          if LIST=$(npx vercel ls --environment=production --status READY --json --limit 1 --token="$VERCEL_TOKEN" 2>/dev/null); then
-            ID=$(printf '%s' "$LIST" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);const first=d.deployments&&d.deployments[0];if(first&&first.id)process.stdout.write(first.id)}catch(e){}})') || ID=""
+          if LIST=$(curl -sS -f -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&target=production&state=READY&limit=1"); then
+            ID=$(printf '%s' "$LIST" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);const first=d.deployments&&d.deployments[0];if(first&&first.uid)process.stdout.write(first.uid)}catch(e){}})') || ID=""
           fi
           echo "id=$ID" >> "$GITHUB_OUTPUT"
           if [ -z "$ID" ]; then
@@ -162,6 +236,7 @@ jobs:
             [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]
           done
       - name: Production smoke (auth + perf)
+        id: smoke
         timeout-minutes: 15
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
@@ -179,13 +254,58 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: production-smoke
-          path: .smoke/report-*.json
+          path: |
+            .smoke/report-*.json
+            .smoke/login-failure.json
+            .smoke/login-failure.png
+            .smoke/attempt-failure.json
+            .smoke/attempt-failure.png
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
+      # Chỉ rollback khi deployment mới đã lên production và chính bước smoke fail.
+      # Nếu `vercel build`/`vercel deploy` fail thì bản đang chạy vẫn là bản cũ, và
+      # Vercel trả 422 "Cannot rollback to this deployment, as it the current
+      # production deployment" — fail ở đây chỉ gây nhiễu, không phục hồi gì.
       - name: Rollback on smoke failure
-        if: failure() && steps.previous.outputs.id != ''
+        if: >-
+          failure() &&
+          steps.vercel.outcome == 'success' &&
+          steps.smoke.outcome == 'failure' &&
+          steps.previous.outputs.id != ''
         run: |
-          echo "Smoke test failed. Rolling back to the captured previous production deployment."
-          npx vercel rollback "${{ steps.previous.outputs.id }}" --token="$VERCEL_TOKEN"
-          echo "Rerun the smoke test and record the deployment id."
+          set -uo pipefail
+          TARGET="${{ steps.previous.outputs.id }}"
+          echo "Smoke test failed. Rolling back to $TARGET"
+          CODE=$(curl -sS -o /tmp/rollback-body.txt -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            -H "Content-Type: application/json" -d '{}' \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/rollback/$TARGET?teamId=$VERCEL_ORG_ID")
+          cat /tmp/rollback-body.txt
+          echo ""
+          case "$CODE" in
+            200|201)
+              echo "Rolled back to $TARGET. Rerun the smoke test and record the deployment id."
+              ;;
+            422)
+              # Bản đích đã là production hiện tại: không có gì để rollback.
+              echo "Nothing to roll back: $TARGET is already the live production deployment."
+              ;;
+            *)
+              echo "Rollback failed with HTTP $CODE for $TARGET"
+              exit 1
+              ;;
+          esac
+      - name: Deployment summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy run"
+            echo ""
+            echo "- Deployment id before this run: \`${{ steps.previous.outputs.id }}\`"
+            echo "- New deployment URL: \`${{ steps.vercel.outputs.url }}\`"
+            echo "- Smoke: \`${{ steps.smoke.outcome }}\`"
+            echo ""
+            echo "Verify the captured id above after any rollback: the deployment that was"
+            echo "rolled back from stays READY and newer, so check before re-running."
+          } >> "$GITHUB_STEP_SUMMARY"
