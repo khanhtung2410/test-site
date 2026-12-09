@@ -40,7 +40,7 @@ export async function saveExamAction(
   const existingExam = input.examId
     ? await prisma.exam.findFirst({
         where: { id: input.examId, authorId: session.id },
-        select: { id: true, questions: { select: { questionId: true } } },
+        select: { id: true, closesAt: true, questions: { select: { questionId: true } } },
       })
     : null;
   if (input.examId && !existingExam) notFound();
@@ -54,6 +54,25 @@ export async function saveExamAction(
     select: { id: true },
   });
   if (ownedQuestions.length !== input.questionIds.length) notFound();
+
+  if (input.examId && existingExam && input.closesAt > existingExam.closesAt) {
+    const now = new Date();
+    const live = await prisma.attempt.aggregate({
+      where: { examId: existingExam.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
+      _max: { expiresAt: true },
+    });
+    const revealAtBefore = Math.max(
+      existingExam.closesAt.getTime(),
+      live._max.expiresAt?.getTime() ?? 0,
+    );
+    if (revealAtBefore <= now.getTime()) {
+      return {
+        ok: false,
+        message: 'Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở.',
+        fieldErrors: {},
+      };
+    }
+  }
 
   await prisma.$transaction(async (transaction) => {
     let examId: string;
