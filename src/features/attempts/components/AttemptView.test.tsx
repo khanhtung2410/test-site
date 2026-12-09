@@ -23,13 +23,13 @@ vi.mock('@/features/attempts/lib/offline-answers', () => ({
   savePendingAnswer: vi.fn(async () => undefined),
   cacheAnswer: vi.fn(async () => undefined),
   getQueuedAnswers: queuedAnswers.getQueuedAnswers,
-  removeQueuedAnswer: vi.fn(async () => undefined),
+  removeQueuedAnswerIfSeq: vi.fn(async () => true),
   clearAttemptQueue: vi.fn(async () => {
     queueState.cleared = true;
   }),
   getCurrentQuestionIndex: vi.fn(async () => null),
   saveCurrentQuestionIndex: vi.fn(async () => undefined),
-  nextClientSeq: vi.fn(() => 7),
+  reserveClientSeq: vi.fn(async () => 7),
 }));
 
 const router = { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() };

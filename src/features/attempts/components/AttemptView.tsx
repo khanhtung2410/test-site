@@ -20,8 +20,8 @@ import {
   clearAttemptQueue,
   getCurrentQuestionIndex,
   getQueuedAnswers,
-  nextClientSeq,
-  removeQueuedAnswer,
+  removeQueuedAnswerIfSeq,
+  reserveClientSeq,
   saveCurrentQuestionIndex,
   savePendingAnswer,
 } from '@/features/attempts/lib/offline-answers';
@@ -129,7 +129,11 @@ export function AttemptView({ attempt, questions, title }: Props) {
             return 'error';
           }
           if (body.status === 'accepted' || body.status === 'stale') {
-            await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
+            await removeQueuedAnswerIfSeq(
+              attempt.id,
+              item.questionId,
+              item.clientSeq,
+            ).catch(() => undefined);
             if (!cancelled) {
               setSavedByQuestion((current) => ({ ...current, [item.questionId]: true }));
             }
@@ -352,7 +356,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       if (state.ok) {
         setOfflineByFailure(false);
         setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
-        await removeQueuedAnswer(attempt.id, questionId).catch(() => undefined);
+        await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(() => undefined);
         return;
       }
       if (state.terminal) {
@@ -367,10 +371,15 @@ export function AttemptView({ attempt, questions, title }: Props) {
     }
   }
 
+  async function saveSelection(questionId: string, optionIds: string[]) {
+    const clientSeq = await reserveClientSeq(attempt.id, attempt.lastClientSeq);
+    await persist(questionId, optionIds, clientSeq);
+  }
+
   function toggleOption(optionId: string) {
     const next = toggleSelection(answers[question.id] ?? [], optionId, question.type);
     setAnswers((current) => ({ ...current, [question.id]: next }));
-    void persist(question.id, next, nextClientSeq(attempt.lastClientSeq));
+    void saveSelection(question.id, next).catch(() => undefined);
   }
 
   async function submit() {
