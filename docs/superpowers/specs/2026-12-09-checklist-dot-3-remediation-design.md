@@ -47,7 +47,8 @@ Toàn bộ A1–A7 đã được đối chiếu lại với code tại `e148058`
 ## 3. Ngoài phạm vi
 
 - Không thêm tính năng mới ngoài các sửa lỗi trên.
-- Không đổi mô hình dữ liệu ngoài một cột phục vụ A6 (xem D-03-06).
+- Không đổi mô hình dữ liệu ngoài hai cột phục vụ A2/A6: `AttemptAnswer.clientId`, `Exam.hiddenFromStudents`
+  (xem D-03-02, D-03-06). C3 nếu chọn per-session revocation chỉ được thêm migration khi chủ dự án duyệt C3.
 - Không làm lại giao diện, không đổi copy ngoài chỗ cần cho A2 (trạng thái "Chưa lưu").
 - Không xóa/khôi phục lịch sử PR #1–#53; D1 chỉ ghi nhận độ lệch và chặn tái diễn.
 - Không tự đổi branch protection trên GitHub khi chưa có quyết định của chủ dự án (D2 chỉ sửa
@@ -99,25 +100,66 @@ Lọc `expiresAt > now` là có chủ ý: lượt đã quá hạn nhưng chưa �
 Hệ quả chấp nhận: giáo viên rút ngắn `closesAt` thì đáp án vẫn khóa tới hạn của lượt cuối cùng
 đang làm. Đây là hành vi đúng, không phải hồi quy.
 
-### D-03-02 (A2, A3) — Bộ đếm `clientSeq` nằm trong IndexedDB, `stale` không phải "Đã lưu"
+**A1 khi gia hạn (review reconciliation):** `revealAt` khi đóng K1 luôn tính từ `closesAt`; chỉ tính
+`revealAt` sau khi shortening không đủ. Chọn mitigation `block-extend-after-reveal`: trong
+`saveExamAction`, khi update `closesAt` sang muộn hơn `exam.closesAt`, trước khi `update`, tính
+`revealAtTruocKhiSua` bằng `max(exam.closesAt, expiresAt lớn nhất của attempt IN_PROGRESS expiresAt > now)`.
+Nếu `revealAtTruocKhiSua <= now`, từ chối thay đổi; không tạo lượt mới và không chia sẻ đáp án đã lộ
+trong khoảng giữa reveal cũ và `closesAt` gia hạn. Không cần field mới vì không cho quay ngược
+tình trạng đã lộ; nếu product chọn `answersRevealedAt`, cần migration + test riêng thay vì tự thêm.
+
+Test bắt buộc: teacher cố gia hạn `closesAt` sau khi `revealAtTruocKhiSua <= now`; action không
+thành công, `closesAt` trong DB không đổi, `startAttempt` không tạo lượt sau reveal cũ trước
+`closesAt` gia hạn, kết quả đã lộ không lộ thêm khung chưa lộ. **Chỉ shortening không bị chặn
+bởi check extend.**
+
+### D-03-02 (A2, A3) — `clientSeq` + `clientId`, `stale` không phải "Đã lưu", không mất lựa chọn đa thiết bị
 
 **Các cách đã cân nhắc**
 
 - (a) Giữ bộ đếm module, chỉ nâng sàn khi render. Vẫn lùi sau reload và giữa hai tab.
 - (b) Lưu bộ đếm theo `attemptId` trong `attempt-state` của IndexedDB, cấp số qua một transaction
-  đọc-ghi. Hai tab cùng origin chia sẻ IndexedDB nên cùng một dãy số.
+  đọc-ghi. Hai tab cùng origin chia sẻ IndexedDB nên cùng một dãy số trong một browser profile.
+  Riêng `clientSeq` không đủ cho hai thiết bị.
+- (c) Chỉ dùng `clientSeq`, stale iff `existing.clientSeq > incoming.clientSeq`. **Loại** vì laptop
+  `seq=7`, phone `seq=1` cho phone `stale`; client sẽ ghi đè lựa chọn mới nhất bằng bản server cũ.
+  Review Focus #2 yêu cầu hai thiết bị.
 
-**Chọn (b).** `reserveClientSeq(attemptId, floor)` trả `max(floor, stored, fallback) + 1` và ghi
-lại trong cùng transaction. Không tăng `databaseVersion` vì object store không đổi; chỉ thêm
+**Chọn (b) + `clientId`.** `reserveClientSeq(attemptId, floor)` trả `max(floor, stored, fallback) + 1`
+và ghi lại trong cùng transaction. Không tăng `databaseVersion` vì object store không đổi; chỉ thêm
 trường `lastClientSeq` vào bản ghi state. `saveCurrentQuestionIndex` phải đọc-ghi để không xóa
 trường này.
 
-Với `stale`: server trả kèm `currentOptionIds` của bản ghi đang thắng. Client áp dụng giá trị
-server (đó là lựa chọn mới hơn của chính người dùng ở tab/thiết bị khác), đánh dấu đã lưu và
-chỉ xóa hàng đợi nếu `clientSeq` khớp. UI không còn hiện "Đã lưu" cho một lựa chọn bị bỏ.
+Thêm `clientId` random per browser profile, không phải user id. `clientId` lưu trong IndexedDB
+(share hai tab cùng origin); private mode/quota/IDB error có fallback random trong memory, vẫn gửi
+server. Incoming payload có `clientId` + `clientSeq`. Server check chính xác:
+
+```ts
+if (
+  existing &&
+  existing.clientId === incoming.clientId &&
+  existing.clientSeq > incoming.clientSeq
+) {
+  return { status: 'stale', currentOptionIds: existing.selectedOptionIds };
+}
+```
+
+Chỉ cùng `clientId` mới dùng `clientSeq` để phát hiện retry/đến muộn. **Khi `clientId` khác,
+`clientSeq` không so sánh; latest arrival wins** theo thời điểm server nhận write. Không dùng
+`savedAt`, không dùng counter toàn cục. Schema `AttemptAnswer` thêm `clientId String @default("")`;
+migration riêng, không gộp vào `Exam.hiddenFromStudents`. Bản cũ `clientId=''` không chặn
+incoming `clientId` ngẫu nhiên.
+
+Với `stale` (chỉ phát sinh trong cùng `clientId`, khi `existing.clientSeq > incoming.clientSeq`):
+server trả kèm `currentOptionIds` của bản ghi đang thắng. Client áp dụng giá trị server trừ khi
+một thao tác cục bộ cùng `clientId` có `clientSeq` lớn hơn đã phát sinh; đánh dấu trạng thái theo
+bản đang thắng; chỉ xóa hàng đợi nếu `clientSeq` khớp và không có bản mới hơn. UI không còn hiện
+"Đã lưu" cho một lựa chọn bị bỏ. A3 dùng `removeQueuedAnswerIfSeq`, không xóa `removeQueuedAnswer`
+không kiểm tra `clientSeq`.
 
 **Đã cân nhắc và loại:** cho client tải lại trang khi `stale` — mất các đáp án đang chờ chưa gửi,
-trái K4.
+trái K4. **K4 × hai thiết bị:** laptop `clientId=L`, `seq=7`; phone `clientId=P`, `seq=1`; phone
+sau đó `accepted` làm latest arrival, không `stale`. Review Focus #2 đúng.
 
 ### D-03-03 (A3) — Xóa hàng đợi theo `clientSeq`, không theo khóa
 
@@ -132,15 +174,24 @@ store `answers`: chỉ xóa khi bản ghi hiện tại có đúng `clientSeq` v�
 thế tính lại thời điểm, không dùng lại mốc cũ. Test truyền `clock: () => new Date('...')` để giữ
 tính xác định.
 
-### D-03-05 (A5) — Khóa hàng attempt trước khi đọc answers, Serializable cho mọi đường chốt
+### D-03-05 (A5) — Khóa hàng attempt trước khi đọc answers, lock-first Read Committed
 
 `finalizeAttempt` bắt đầu bằng `updateMany({ where: { id, status: 'IN_PROGRESS' }, data: { updatedAt: now } })`.
 Lệnh UPDATE chiếm khóa hàng; một `saveAnswer` đồng thời đang giữ khóa sẽ làm lệnh này chờ, và sau
 khi save commit thì `finalize` đọc được đáp án đó. Ngược lại, save đến sau khi chốt sẽ thấy
 `status != IN_PROGRESS` và trả `terminal`.
 
-Đường chốt nào cũng dùng `ATTEMPT_SERIALIZABLE_OPTIONS` (hiện `expireDueAttempts` dùng options
-không có `isolationLevel`).
+**Review reconciliation (A5):** `saveAnswer` không được giả sử đã có khóa; bắt buộc `updateMany`
+đầu transaction guarded `status='IN_PROGRESS'` + `expiresAt > now`, sau đó mới đọc question/answer.
+Chọn đường đơn giản hơn trong review: **lock-first trong cả `saveAnswer` và `finalizeAttempt`,
+giữ Read Committed `ATTEMPT_TRANSACTION_OPTIONS`, không chuyển đường chốt sang Serializable.**
+Mọi đường chốt gồm `submitAttemptAction`, `expireDueAttempts`, `getStudentAttempt`, `getStudentResult`
+và `startAttempt` phải đi qua `finalizeAttempt`; `submitAttemptAction`, `expireDueAttempts`, queries
+phải `runSerializable` nếu dùng Serializable, nhưng đường đã chọn không cần đổi. Baseline queries
+đã dùng `runSerializable`; không có `$transaction` trần ở hai chỗ `queries.ts`. `startAttempt` K3
+Serializable riêng không thuộc A5. `finalizeAttempt` không đọc answers trước lock; test phải instrument
+**`saveAnswer` thật** để hold row lock, không tạo holder `updateMany` test-made. Không bỏ sót
+answer đã commit trước khi `finalizeAttempt` lấy khóa.
 
 ### D-03-06 (A6) — Đề smoke ẩn khỏi học viên, mật khẩu ngẫu nhiên mỗi run, cleanup fail-closed
 
@@ -152,23 +203,36 @@ không có `isolationLevel`).
 - (c) Thêm cột `Exam.hiddenFromStudents Boolean @default(false)`, `listStudentExams` lọc
   `hiddenFromStudents: false`, fixture smoke đặt `true`.
 
-**Chọn (c).** Một migration nhỏ, rõ nghĩa, không đổi hành vi đề thường. Đánh đổi: schema có một
-cột chỉ dùng cho fixture; ghi rõ trong `docs/ERD.md` để người sau không hiểu nhầm là tính năng ẩn đề.
+**Chọn (c).** Migration A6 nhỏ, rõ nghĩa, không đổi hành vi đề thường. Đánh đổi: schema có thêm
+cột `hiddenFromStudents` cho A6, riêng với `AttemptAnswer.clientId` cho A2; `hiddenFromStudents` chỉ
+dùng cho fixture; ghi rõ trong `docs/ERD.md` để người sau không hiểu nhầm là tính năng ẩn đề.
 
 Kèm theo:
 
 - `seedAttempt` nhận `password` và `hashRounds`; smoke sinh mật khẩu bằng
   `randomBytes(24).toString('base64url')` và băm cost 12. E2E local giữ mặc định, không đổi.
-- `seedAttempt` nhận `tag` để id chứa `SMOKE_TAG`; `smoke-cleanup.ts` dọn theo tag khi không có
-  manifest (trường hợp seed lỗi giữa đường).
+- `seedAttempt` nhận `tag` để id/username generated **bắt đầu** `${tag}-`, không chỉ title chứa
+  `SMOKE_TAG`; `smoke-cleanup.ts` dọn theo tag khi không có manifest (trường hợp seed lỗi giữa
+  đường). Smoke tag `smoke-...`, không `local-verify`, không `e2e`, không tag rỗng/ngắn.
 - Bỏ `continue-on-error` ở bước `Smoke cleanup`: dọn thất bại làm job đỏ. Không rollback vì
   rollback chỉ gắn với `steps.smoke.outcome == 'failure'`.
+- **A6 cleanup safety (review reconciliation):** `deleteSmokeRowsByTag(connectionString, tag)`
+  chỉ chạy khi `tag.startsWith('smoke-')`, `tag.length >= MIN_SMOKE_TAG_LENGTH`, tag không rỗng/
+  ngắn, không `local-verify`. Không dùng `strpos(id, tag)`, không `LIKE '%tag%'`; match anchored
+  `starts_with(column, tag || '-')`. Trong transaction, count trước; abort + rollback nếu số hàng
+  would delete > số hàng fixture tạo; abort nếu match hàng thật hoặc hàng extra; test no-prefix,
+  short tag, no-substring, count cap + rollback. `SMOKE_TAG=smoke-${github.run_id}-${github.run_attempt}`.
 
 ### D-03-07 (A7) — `migrate status` fail-closed
 
-Chỉ khi output chứa `Database schema is up to date!` mới đặt `pending=false`. Output chứa dấu hiệu
-migration chưa áp dụng thì `pending=true`. Mọi trường hợp khác (lỗi mạng, migration failed, exit
-code khác 0 mà không rõ) làm bước đỏ, dừng deploy.
+Chỉ khi output chứa `Database schema is up to date!`, không có failed/pending/drift marker và
+exit code 0 mới đặt `pending=false`. Output chứa dấu hiệu migration chưa áp dụng **đúng wording
+của Prisma `7.10.1`** thì `pending=true`; không match `Following migration` trơn. `Following
+migration have failed`, `Following migrations have failed`, output
+`migration failed`, `P1001`, drift, empty, unknown, wrong exit làm bước đỏ, dừng deploy. **Failure
+patterns tested first.** Fixture output thật từ pinned Prisma: up-to-date, pending, failed,
+unreachable, drift; check `failed` không bị nhầm `pending`. Không hand-type output khi có thể
+capture output pinned version.
 
 ### D-03-08 (C1) — Rate limit tuần tự hóa theo username bằng advisory lock
 
@@ -192,6 +256,52 @@ cho hạ tầng, đóng phần còn lại kèm lý do; thêm `ignore` cho major 
 `eslint-config-next`/toolchain không còn phụ thuộc runtime cũ. #52 (npm minor/patch) merge nếu CI
 xanh.
 
+**Review reconciliation:** Không merge lẻ từng bump trong nhóm cần đi cùng. `actions/download-artifact`
+và `actions/upload-artifact` phải merge **trong một PR** vì mismatched majors có thể break artifact
+handoff giữa build và e2e giữa hai merges. Không order `download-artifact` trước `upload-artifact`
+thành hai PR. `checkout`/`setup-node` không phải chặn cặp artifact. Combined PR phải chạy `build` +
+`e2e` và artifact handoff. Source actual Dependabot branches include `download-artifact-8`,
+`upload-artifact-7`, `checkout-7`, `setup-node-6`.
+
+### D-03-11 (C2) — Secret mẫu không được production dùng; setup random Windows-safe
+
+Không chọn chỉ "sample secret dài >=32 byte". `.env.example` có thể chứa placeholder; `session.ts`
+bắt buộc `AUTH_SECRET` >=32 byte và thêm test production reject khi `secret === SAMPLE_AUTH_SECRET`.
+Production từ chối start/throw khi `NODE_ENV==='production'` và secret trùng sample. Sample không
+phải secret thật. `scripts/setup-env.mjs` dùng Node `crypto.randomBytes`, không dùng `openssl rand`;
+copy `.env.example` nếu thiếu `.env`, thay `AUTH_SECRET`, không in secret, không overwrite hiện có
+trừ `--force`. README setup dùng script này; production dùng secret manager. C6 `DIRECT_URL ?? DATABASE_URL`.
+
+### D-03-12 (C3) — Logout revocation scope cần quyết định chủ dự án
+
+Review chỉ ra `sessionVersion` increment khi logout sẽ ký hiệu revocation global, không chỉ session
+hiện tại. Học viên đang thi trên phone nhưng logout trên laptop sẽ mất phone session; offline queue
+không flush tới khi đăng nhập lại. Không tự chọn migration hay claim per-session. Chủ dự án phải chọn:
+
+- **Option A per-session:** JWT `jti`, revocation table nhỏ; `logoutAction` chỉ revoke `jti` hiện
+  tại; `getSession` reject token đã revoke; session khác cùng user còn sessionVersion khớp vẫn hoạt
+  động. Test phone remains logged in after laptop logout; current session revoked; token không reuse;
+  revocation table không cho token chưa revoke fail; cleanup policy nếu có.
+- **Option B accept global logout:** giữ `User.sessionVersion` increment; logout everywhere; test all
+  old tokens invalid; document cross-device/offline K4 impact; test login again restores offline flush.
+
+Task C3 bị block cho tới quyết định. Không implement `sessionVersion` increment unless Option B.
+C4 `notFoundResponse()` không phụ thuộc C3, implement riêng.
+
+### D-03-13 (D2) — Branch protection review required vs zero approvals
+
+Không chỉ sửa DEPLOY nói `0 approval`, khi `docs/CONTRIBUTING.md` vẫn nói "Chờ CI xanh và review".
+Chủ dự án chọn trước khi merge docs:
+
+- **Require one approval:** set GitHub `required_approving_review_count: 1`; cần mentor/collaborator
+  để sole owner không tự approve; revise CONTRIBUTING review text; verify `gh api` output.
+- **Accept zero approvals:** giữ `required_approving_review_count: 0`; sửa CONTRIBUTING phải nói
+  review không bắt buộc, nhưng checks vẫn bắt buộc; không claim review-required; verify `gh api`.
+- Không tự đổi branch protection hoặc claim conflict resolved khi chưa có output `gh api` sau khi
+  project owner chọn. Current actual config khi kiểm `2026-12-09`: `required_approving_review_count=0`,
+  `dismiss_stale_reviews=true`, `enforce_admins=true`, `strict=true`, contexts `static,test,build,e2e`,
+  `required_conversation_resolution=true`, `allow_force_pushes=false`.
+
 ## 6. Phân rã công việc và thứ tự
 
 Thứ tự A → B → C → D → E như checklist. Trong A, thứ tự theo phụ thuộc:
@@ -202,8 +312,8 @@ Thứ tự A → B → C → D → E như checklist. Trong A, thứ tự theo ph
 4. A6, A7 độc lập.
 
 Mỗi mục A là một PR có commit test đỏ riêng. B là các PR test thuần (trừ B5 có sửa một dòng bảng
-test và B6 sửa bảng nghiệm thu). C gộp theo chủ đề: C1; C2+C6; C3+C4; C5. D gộp theo tài liệu:
-D2; D3+D1; D4+D5.
+test và B6 sửa bảng nghiệm thu). C gộp theo chủ đề: C1; C2+C6; C3+C4 **sau khi chọn D-03-12**, trong đó C4 không phụ thuộc C3 nhưng không trình PR cùng scope
+trừ khi project owner cho; C5. D gộp theo tài liệu: D2 **sau khi chọn D-03-13**; D3+D1; D4+D5.
 
 Ước lượng: 15 PR. Vượt ngân sách ~12 của cả dự án, nên ghi rõ trong `docs/HANDOVER.md` rằng ngân
 sách đã bị vượt từ trước và đợt này chỉ thêm các PR nhỏ, mỗi PR một việc.

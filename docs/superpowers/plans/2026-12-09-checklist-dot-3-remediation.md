@@ -4,7 +4,7 @@
 
 **Mục tiêu:** Đưa 7 lỗi đúng/sai (A1–A7), 6 khoảng trống bằng chứng test (B1–B6), 6 điểm bảo mật/cấu hình (C1–C6) và các vấn đề quy trình/tài liệu (D1–D6) của checklist đợt 3 về trạng thái có bằng chứng, mỗi mục một PR nhỏ.
 
-**Kiến trúc:** Sửa tại chỗ theo tầng đã có (query → service → action/route → component). Không thêm tầng mới. Một migration duy nhất (`Exam.hiddenFromStudents`) cho A6. Bộ đếm `clientSeq` chuyển từ biến module sang IndexedDB. Mọi đường chốt lượt dùng chung `finalizeAttempt` khóa hàng trước khi đọc đáp án.
+**Kiến trúc:** Sửa tại chỗ theo tầng đã có (query → service → action/route → component). Không thêm tầng mới. Hai migration: `AttemptAnswer.clientId` cho A2 và `Exam.hiddenFromStudents` cho A6. Bộ đếm `clientSeq` chuyển từ biến module sang IndexedDB; mỗi browser profile có một `clientId` ngẫu nhiên. Mọi đường chốt lượt dùng chung `finalizeAttempt` khóa hàng trước khi đọc đáp án.
 
 **Stack:** Next.js 16.4.6 (App Router, Server Actions), Prisma 7.10.1 + PostgreSQL, Vitest 5 (unit/integration), Playwright, GitHub Actions.
 
@@ -15,6 +15,7 @@
 - Không làm trên `main`. Mỗi task: `git fetch origin`, tạo nhánh từ `origin/main`.
 - Mỗi PR < 400 dòng thay đổi không tính lockfile; một việc một PR.
 - A1–A7 và B1–B4 theo TDD: commit test đỏ riêng trước commit sửa.
+- B-series không chỉ cho "có thể xanh ngay". Bắt buộc mutation proof cho test mới: test xanh trước, tạm phá code (ví dụ đổi `<` thành `<=`, hoặc bỏ một guard), test phải đỏ, revert mutation, test xanh lại; lưu output `EXIT=1` và `EXIT=0`. Test chứng minh claim mới tính.
 - Trước mỗi PR chạy đủ: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run build`, `npm run check:language`; thêm `npm run test:e2e` khi hành vi đổi. Ghi output đầy đủ kèm `EXIT=` bằng Node `spawnSync` UTF-8 (`NO_COLOR=1`), không dùng chuyển hướng của PowerShell.
 - K1: không đưa `isCorrect`/đáp án đúng vào DTO, RSC payload, action response. Không thêm endpoint "kiểm tra đáp án".
 - K2: không dùng đồng hồ client để quyết định; `expiresAt` chỉ do server đặt.
@@ -59,7 +60,12 @@ git switch -c fix/a1-reveal-gating origin/main
 ```bash
 rm -rf .next
 npm ci
-cp .env.example .env
+```
+- [ ] Chuẩn bị `.env` local không commit: nếu `scripts/setup-env.mjs` đã có (Task 14 hoặc clone sau merge),
+  chạy `node scripts/setup-env.mjs`; ở baseline `e148058` chưa có script, copy `.env.example`
+  sang `.env` **nếu `.env` chưa tồn tại** rồi set `AUTH_SECRET` random >=32 byte. Hoặc chỉ chạy
+  baseline với `.env` local đã hợp lệ; không in secret. Không bắt buộc `cp` overwrite `.env` hiện có.
+```bash
 npm run db:create
 npm run db:migrate:deploy
 npm run db:seed
@@ -78,7 +84,9 @@ Chạy `npm test` và ghi lại số file/test pass (baseline). Không cần PR 
 **Files:**
 - Modify: `src/features/attempts/queries.ts:135-202`
 - Modify: `src/features/attempts/lib/attempt-time.ts:28`
+- Modify: `src/features/exams/actions.ts:58-72`
 - Test: `src/features/attempts/queries.integration.test.ts` (tạo mới)
+- Test: `src/features/exams/actions.integration.test.ts` (tạo mới hoặc dùng lại ở Task 10)
 
 **Interfaces:**
 - Consumes: `saveExamAction(_previousState, formData)` từ `@/features/exams/actions`; session fixture `@/test/session-fixture`.
@@ -105,6 +113,14 @@ it('mở đáp án khi mọi lượt đã kết thúc và closesAt đã qua', as
   // cùng dữ liệu nhưng attempt B đã SUBMITTED và now > 10:00Z
   expect(result.canReviewAnswers).toBe(true);
   expect(result.breakdown).toHaveLength(1);
+});
+
+it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
+  // exam closesAt đã qua; revealAt hiện tại <= now; attempt đã kết thúc; allowReview true
+  // gọi saveExamAction với closesAt muộn hơn closesAt cũ
+  expect(result.ok).toBe(false);
+  // closesAt trong DB không đổi; không có lượt mới trước hạn mở rộng
+  // và không tạo thêm khả năng chia sẻ đáp án đã lộ.
 });
 ```
 
@@ -138,6 +154,13 @@ const revealAt = new Date(
 Dùng `revealAt` cho `canReviewAttempt`, cho `Result.revealAt` và cho `breakdown`/`correctCount`.
 Đổi tên tham số thứ hai của `canReviewAttempt` thành `revealAt`.
 
+**A1 khi gia hạn:** Trong `saveExamAction`, khi `input.examId`, trong cùng transaction đọc `exam.opensAt`,
+`exam.closesAt`, `exam.allowReview`, `exam.attempts`... hoặc query `revealAt` hiện tại trước khi `update`.
+Nếu `input.closesAt > exam.closesAt` và `revealAtTruocKhiSua <= new Date()`, trả `{ ok: false, message: ... }`
+không update. `revealAtTruocKhiSua = max(exam.closesAt, max(expiresAt của attempts IN_PROGRESS expiresAt > now))`.
+Không chỉ kiểm tra `closesAt` sau update. Nếu người chủ dự án chọn mitigation khác của A1, thay bằng
+field `answersRevealedAt` + migration và test tương ứng; không bỏ test.
+
 - [ ] **Bước 5: Chạy test, xác nhận xanh**
 
 Run: `npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
@@ -163,16 +186,24 @@ Body: mô tả A1, tái hiện, test mới, output đầy đủ kèm `EXIT=`.
 - Modify: `src/features/attempts/actions.ts:71-100`
 - Modify: `src/features/shared/action-state.ts`
 - Modify: `src/app/api/attempts/[attemptId]/answers/route.ts`
+- Modify: `src/features/shared/validation.ts` (schema answer thêm `clientId`)
 - Modify: `src/features/attempts/components/AttemptView.tsx:105-162,328-374`
 - Modify: `src/features/attempts/components/AttemptView.test.tsx:21-33`
-- Test: `src/features/attempts/lib/offline-answers.test.ts` (tạo mới), `src/features/attempts/components/AttemptView.test.tsx`, `src/app/api/attempts/[attemptId]/answers/route.test.ts`
+- Modify: `prisma/schema.prisma` (`AttemptAnswer.clientId`)
+- Create: `prisma/migrations/20261209110000_attempt_answer_client_id/migration.sql`
+- Modify: `docs/ERD.md` (cột `AttemptAnswer.clientId`)
+- Test: `src/features/attempts/lib/offline-answers.test.ts` (tạo mới), `src/features/attempts/components/AttemptView.test.tsx`, `src/app/api/attempts/[attemptId]/answers/route.test.ts`, `src/features/attempts/lib/attempt-service.integration.test.ts`
 - Modify: `package.json` (devDependency `fake-indexeddb`)
 
 **Interfaces:**
 - Produces: `reserveClientSeq(attemptId: string, floor: number): Promise<number>`; bỏ `nextClientSeq`.
+- Produces: `getOrCreateClientId(): Promise<string>`; `clientId` random per browser profile, chia sẻ qua IndexedDB giữa hai tab cùng origin, có fallback ngẫu nhiên trong memory khi IndexedDB lỗi. Không dùng `clientId` từ client khác cho stale check ngoài trường hợp nó tự gửi `clientId` ngẫu nhiên của nó; server chỉ so sánh, không tin là user id.
 - Produces: `SaveAnswerResult = { status: 'saved' } | { status: 'stale'; currentOptionIds: string[] } | { status: 'terminal' } | { status: 'invalid' } | { status: 'not-found' }`.
+- Produces: incoming `clientId: string` + `clientSeq: number`; server `saveAnswer` nhận `clientId`.
+- Stale iff `existing.clientId === incoming.clientId && existing.clientSeq > incoming.clientSeq`. Khi `clientId` khác, **latest arrival wins**; không trả `stale`. Không so `savedAt` cho stale; không so `clientSeq` giữa hai browser.
 - Produces: `ActionState` thêm `stale?: boolean; currentOptionIds?: string[]`.
 - Consumes: bản ghi `attempt-state` có dạng `{ attemptId, currentQuestionIndex, lastClientSeq }`.
+- Prisma `AttemptAnswer.clientId String @default("")`; migration `ALTER TABLE "AttemptAnswer" ADD COLUMN "clientId" TEXT NOT NULL DEFAULT '';`; create/update đều ghi `clientId`. Hàng cũ `clientId=''` không chặn `clientId` ngẫu nhiên mới vì check không match.
 
 - [ ] **Bước 1: Cài `fake-indexeddb` và viết test đỏ cho bộ đếm**
 
@@ -183,7 +214,7 @@ npm i -D fake-indexeddb@^6
 ```ts
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { cacheAttempt, reserveClientSeq, saveCurrentQuestionIndex } from './offline-answers';
+import { cacheAttempt, getOrCreateClientId, reserveClientSeq, saveCurrentQuestionIndex } from './offline-answers';
 
 it('không lùi số sau khi tải lại trang', async () => {
   // cacheAttempt(attempt, title, questions) cho attemptId 'a1'
@@ -212,6 +243,13 @@ it('vẫn cấp số khi IndexedDB không mở được', async () => {
   });
   expect(await reserveClientSeq('a5', 5)).toBe(6);
   open.mockRestore();
+});
+
+it('giữ cùng clientId sau reload và chia sẻ cho hai tab cùng origin', async () => {
+  const first = await getOrCreateClientId();
+  const reloaded = await import('./offline-answers');
+  expect(await reloaded.getOrCreateClientId()).toBe(first);
+  // Hai instance module không được tạo hai clientId khi cùng đọc một profile IndexedDB.
 });
 ```
 
@@ -246,7 +284,7 @@ Expected: PASS 3 test.
 `answers/route.test.ts`:
 
 ```ts
-it('trả currentOptionIds khi server đã có bản mới hơn', async () => {
+it('trả currentOptionIds khi server đã có bản mới hơn trong cùng client', async () => {
   getSession.mockResolvedValue({ id: 's1', role: 'STUDENT' });
   saveAnswer.mockResolvedValue({ status: 'stale', currentOptionIds: ['o2'] });
   const response = await POST(request(validBody), ctx);
@@ -281,16 +319,35 @@ git add src/app/api/attempts/[attemptId]/answers/route.test.ts src/features/atte
 git commit -m "test(attempts): prove stale save must not report success"
 ```
 
+**A2 hai thiết bị (Review Focus #2):** integration test trên PostgreSQL thật cho cùng `attemptId`,
+cùng `questionId`, hai `clientId` khác nhau (`laptop`, `phone`):
+```
+laptop clientSeq=7 ghi o1 -> accepted
+phone  clientSeq=1 ghi o2 sau đó -> accepted   // không stale vì clientId khác; latest arrival wins
+```
+Phiên bản lỗi `existing.clientSeq > incoming.clientSeq` sẽ trả `stale`; test phải đỏ. Test thứ hai:
+```
+laptop clientSeq=8 ghi o3 sau đó -> accepted
+laptop clientSeq=7 đến muộn -> stale currentOptionIds=o3
+```
+chỉ retry/đến muộn trong cùng `clientId` mới bị `stale`. Khi `stale`, response trả bản server đang
+thắng; client không được ghi đè bản mới hơn cục bộ nếu một thao tác cùng client seq lớn hơn đã phát sinh;
+nếu không có thao tác mới hơn, áp `currentOptionIds`. (A3 kiểm hàng đợi không bị xóa nhầm.)
+
 - [ ] **Bước 8: Đổi hợp đồng `saveAnswer` và các nơi gọi**
 
-`saveAnswer` trả object theo interface ở trên; khi `existing.clientSeq > clientSeq` trả
-`{ status: 'stale', currentOptionIds: existing.selectedOptionIds }` (select thêm
-`selectedOptionIds`). `route.ts` map sang body; `saveAnswerAction` trả
-`{ ok: false, stale: true, currentOptionIds, message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.', fieldErrors: {} }`.
-`AttemptView`: `toggleOption` gọi `reserveClientSeq(attempt.id, attempt.lastClientSeq)` rồi
-`persist(question.id, next, seq)`; nhánh `stale` (flush và persist) áp `currentOptionIds` vào
-`answers`, đặt `savedByQuestion[questionId] = true`, xóa hàng đợi (Task 3 thay bằng kiểm tra seq),
-hiện `state.message`.
+`saveAnswer` trả object theo interface ở trên; chỉ khi
+`existing.clientId === incoming.clientId && existing.clientSeq > incoming.clientSeq` trả
+`{ status: 'stale', currentOptionIds: existing.selectedOptionIds }` (select thêm `selectedOptionIds`).
+Khi `existing.clientId !== incoming.clientId`, không so `clientSeq`; incoming write thành write mới
+nhất theo thời điểm server nhận, `latest arrival wins`, luôn `upsert` và không trả `stale`. Field DB
+là `AttemptAnswer.clientId`, không nhầm với `User.id`. `route.ts` map sang body; `saveAnswerAction`
+trả `{ ok: false, stale: true, currentOptionIds, message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.', fieldErrors: {} }`.
+`AttemptView`: `toggleOption` lấy `clientId = await getOrCreateClientId()`, gọi
+`reserveClientSeq(attempt.id, attempt.lastClientSeq)` rồi `persist(question.id, next, seq, clientId)`;
+nhánh `stale` (flush và persist) áp `currentOptionIds` vào `answers`, đặt `savedByQuestion[questionId] = true`,
+xóa hàng đợi qua `removeQueuedAnswerIfSeq` (Task 3 kiểm tra seq; không xóa seq mới hơn), hiện `state.message`.
+A3 khi `stale` chỉ xóa hàng đợi khi không có `clientSeq` cục bộ lớn hơn bản đã gửi.
 
 - [ ] **Bước 9: Chạy toàn bộ test liên quan, commit, mở PR**
 
@@ -366,7 +423,8 @@ PR title: `fix(attempts): delete queued answers only when their sequence is conf
 
 **Interfaces:**
 - Produces: `type Clock = () => Date`; `startAttempt({ examId, studentId, clock?: Clock })`, `saveAnswer({ ..., clock?: Clock })`, `expireDueAttemptsForStudent(studentId: string, clock?: Clock)`, `expireDueAttemptsForExam(examId: string, clock?: Clock)`.
-- Consumes: không đổi.
+- Consumes: caller không truyền `now`; caller không dùng client clock. `now` chỉ do server `clock`.
+- Compatibility: Task 4 đi trước Task 5; test có `clientId` nếu Task 2 đã merge, không làm giảm test A2.
 
 - [ ] **Bước 1: Viết test đỏ cho retry**
 
@@ -396,6 +454,15 @@ Cơ chế: transaction giữ khóa commit trong lúc `saveAnswer` đã `SELECT` 
 `saveAnswer` vì thế nhận `40001` và `runSerializable` chạy lại toàn bộ callback. Nếu thời gian
 được lấy ngoài callback (code cũ), lần chạy lại vẫn dùng `10:15:29.999Z` và test đỏ ở
 `result.status`.
+
+**Baseline check:** `saveAnswer` hiện đã `updateMany` khóa hàng `Attempt` và `updatedAt` trước khi
+đọc `AttemptQuestion` (`attempt-service.ts:244-248` baseline `e148058`); điểm cần sửa là `now`,
+không phải giả sử `saveAnswer` không ghi attempt row.
+
+**Fallback nếu không tạo được contention 40001:** test không phải "maybe red". Mock transaction
+để `$transaction` ném lỗi retryable `P2034`/`originalCode='40001'`/`kind='TransactionWriteConflict'`
+đúng một lần trên attempt đầu, sau đó chạy callback lại; assert `clock` được gọi ít nhất hai lần và
+hai lần thấy `clock()` khác nhau. Không kiểm `calls` trên test không thể tạo `40001`.
 
 - [ ] **Bước 2: Chạy, xác nhận đỏ; commit test đỏ**
 
@@ -428,41 +495,75 @@ PR title: `fix(attempts): evaluate the attempt clock inside the transaction on e
 ### Task 5: A5 — Chốt lượt khóa hàng trước khi đọc đáp án
 
 **Files:**
-- Modify: `src/features/attempts/lib/attempt-service.ts:187-204,286-350`
-- Modify: `src/features/attempts/queries.ts:93-99,147-153` (dùng `ATTEMPT_SERIALIZABLE_OPTIONS`)
+- Modify: `src/features/attempts/lib/attempt-service.ts:187-204,232-283,286-350`
+- Modify: `src/features/attempts/queries.ts:93-99,147-153`
+- Modify: `src/features/attempts/actions.ts:102-115` (`submitAttemptAction`)
 - Test: `src/features/attempts/lib/attempt-service.integration.test.ts`
+- Test: `src/features/attempts/actions.integration.test.ts` hoặc `src/features/attempts/lib/attempt-service.integration.test.ts` cho submit path thật
 
 **Interfaces:**
 - Consumes: `clock` từ Task 4.
 - Produces: `finalizeAttempt` giữ nguyên chữ ký, nhưng thứ tự bên trong là khóa → đọc → chấm → ghi.
 
-- [ ] **Bước 1: Viết test đỏ tất định**
+- [ ] **Bước 1: Viết test đỏ tất định bằng `saveAnswer` thật**
 
 ```ts
 it('không bỏ sót đáp án đã commit trước khi lượt bị chốt', async () => {
   // attempt expiresAt = T; câu 1 đúng, 5 điểm
   let release!: () => void;
-  const locked = new Promise<void>((resolve) => (release = resolve));
-  let seen!: () => void;
-  const ready = new Promise<void>((resolve) => (seen = resolve));
+  const paused = new Promise<void>((resolve) => (release = resolve));
+  let acquired!: () => void;
+  const lockAcquired = new Promise<void>((resolve) => (acquired = resolve));
 
-  const save = getPrisma().$transaction(async (tx) => {
-    await tx.attempt.updateMany({ where: { id: attemptId, status: 'IN_PROGRESS' }, data: { updatedAt: new Date() } });
-    seen();
-    await locked; // giữ khóa hàng trong lúc test bắt đầu chốt
-    await tx.attemptAnswer.create({ data: { attemptId, attemptQuestionId, selectedOptionIds: [correctId], savedAt: new Date(T - 1000) } });
+  const prisma = getPrisma();
+  const originalTransaction = prisma.$transaction.bind(prisma);
+  let intercept = true;
+  // Bọc transaction của chính saveAnswer: sau khi PostgreSQL trả về updateMany
+  // (đã giành row lock) và trước khi saveAnswer insert answer, tạm dừng transaction.
+  vi.spyOn(prisma, '$transaction').mockImplementation((operation, options) => {
+    if (!intercept) return originalTransaction(operation, options);
+    intercept = false;
+    return originalTransaction(async (tx) => {
+      const instrumentedTx = {
+        ...tx,
+        attempt: {
+          ...tx.attempt,
+          async updateMany(args: Parameters<typeof tx.attempt.updateMany>[0]) {
+            const result = await tx.attempt.updateMany(args);
+            acquired();
+            await paused;
+            return result;
+          },
+        },
+      };
+      return (operation as (client: typeof tx) => Promise<unknown>)(instrumentedTx as typeof tx);
+    }, options);
   });
 
-  await ready;
+  const save = saveAnswer({
+    attemptId,
+    studentId,
+    questionId: attemptQuestionId,
+    optionIds: [correctId],
+    clientSeq: 1,
+    clientId: 'review-device',
+    clock: () => new Date(T - 1000),
+  });
+  await lockAcquired;
   const expire = expireDueAttemptsForStudent(studentId, () => new Date(T + 1000));
-  await new Promise((r) => setTimeout(r, 200)); // expire đã chờ khóa
+  await new Promise((r) => setTimeout(r, 200)); // expire đã chạy tới chờ khóa, không chỉ đang khởi động
   release();
   await Promise.all([save, expire]);
 
-  const attempt = await getPrisma().attempt.findUnique({ where: { id: attemptId }, select: { score: true, status: true } });
+  const attempt = await prisma.attempt.findUnique({ where: { id: attemptId }, select: { score: true, status: true } });
   expect(attempt).toEqual({ score: 5, status: 'EXPIRED' });
 });
 ```
+
+Không dùng holder test-made `updateMany`; holder test-made chỉ chứng minh finalize chờ một khóa
+test tự tạo. Phần nào không instrument được transaction nội bộ thì test cạnh tranh `saveAnswer` +
+`expireDueAttemptsForStudent` bằng real PostgreSQL + barrier ở PostgreSQL, hoặc test inject
+`40001` cho A4; không giảm claim về holder test-made.
 
 - [ ] **Bước 2: Chạy, xác nhận đỏ**
 
@@ -489,8 +590,17 @@ if (!lock.count) {
 // rồi mới findUnique include questions/answers, chấm điểm, và update trạng thái + score
 ```
 
-Bỏ nhánh "nếu `attempt.status !== 'IN_PROGRESS'` trả ngay" ở đầu (đã được nhánh `lock.count` thay).
-Đổi `expireDueAttempts` và hai chỗ gọi trong `queries.ts` sang `ATTEMPT_SERIALIZABLE_OPTIONS`.
+Bỏ nhánh `if (attempt.status !== 'IN_PROGRESS') return ...` ở đầu (đã được nhánh `lock.count` thay).
+
+**Serializable check, chọn đường đơn giản hơn của review:** Giữ lock-first trong `finalizeAttempt`
+và `saveAnswer`, kiểm tra baseline `submitAttemptAction`, `getStudentAttempt`, `getStudentResult`,
+`expireDueAttempts` và hai/ nhiều chỗ gọi trong `queries.ts`; baseline hai chỗ `queries.ts`
+đã dùng `runSerializable`, không phải `$transaction` trần. Không đổi `ATTEMPT_TRANSACTION_OPTIONS`
+(Read Committed) sang `ATTEMPT_SERIALIZABLE_OPTIONS` cho đường chốt. `finalizeAttempt` +
+`saveAnswer` đã tuần tự hóa bằng khóa hàng `Attempt`; `startAttempt` K3 có thể giữ Serializable
+riêng không thuộc A5. Nếu implementation chọn Serializable thay vì đường này, mọi `$transaction`
+liên quan bắt buộc bọc `runSerializable`, kể cả `submitAttemptAction`; `40001`/P2034 không được
+thành 500. Ưu tiên lock-first + Read Committed vì không cần retry `40001`.
 
 - [ ] **Bước 5: Chạy test, chạy lặp 3 lần để chắc không chập chờn**
 
@@ -553,14 +663,42 @@ Ghi một dòng trong `docs/ERD.md`: cột chỉ dùng để ẩn đề fixture 
 - [ ] **Bước 4: Sinh mật khẩu ngẫu nhiên và dọn theo tag**
 
 `seedAttempt`: `const id = options.tag ?? tag();`, `hashSync(options.password ?? DEMO_PASSWORD, options.hashRounds ?? 4)`,
-chèn `hiddenFromStudents` vào câu INSERT `"Exam"`.
+chèn `hiddenFromStudents` vào câu INSERT `"Exam"`. Khi `options.tag` được truyền cho cleanup path,
+validate tag **safety before creating fixture** và prefix generated ids/usernames bằng tag; không chỉ
+set title. `id`, `teacherId`, `studentId`, `examId`, `attemptId`, `questionId`, `optionId`, `username`
+generated cho smoke đều bắt đầu `${tag}-`. `tag()` local không bắt đầu smoke không bị ảnh hưởng
+nếu không truyền `options.tag`.
 `smoke-perf.ts`: `const password = randomBytes(24).toString('base64url');` rồi truyền
 `{ tag: smokeTag, password, hashRounds: 12, hiddenFromStudents: true }`; đăng nhập bằng `password`
-(thay `PASSWORD`). `smoke-lib.ts`: thêm `deleteSmokeRowsByTag` xóa trong một transaction các hàng
-`Attempt`, `Exam`, `Question`, `User`, `LoginAttempt` có id/username chứa tag (`strpos(id, $1) > 0`).
-`smoke-cleanup.ts`: nếu không có manifest thì dùng `process.env.SMOKE_TAG` để gọi hàm trên.
-`deploy.yml`: bỏ `continue-on-error: true`, thêm `SMOKE_TAG: ${{ github.run_id }}-${{ github.run_attempt }}`
-vào env bước cleanup.
+(thay `PASSWORD`). `smokeTag` bắt buộc `smoke-...`, không dùng `local-verify`; ví dụ
+`smoke-local-verify-20261209`.
+
+`smoke-lib.ts`: `deleteSmokeRowsByTag(connectionString, tag): Promise<void>`:
+- **Validate before query:** `tag.startsWith('smoke-')`; `tag.length >= MIN_SMOKE_TAG_LENGTH`
+  (không nhỏ hơn `smoke-` + random suffix, đề xuất `16`; không mặc định `local-verify`).
+  Reject empty, short, no-prefix, `e2e`, `Demo`, `smoke` trơn. Không cho tag chứa `%`, `_`, `\`
+  hoặc whitespace nếu không escape; pattern match anchored không bị wildcard injection.
+- **Match anchored on prefix, not substring.** Không `strpos(id, tag)`, không `LIKE '%' + tag + '%'`.
+  Dùng PostgreSQL `starts_with(column, $1 || '-')` hoặc equivalent regex `^`. Check đúng prefix
+  `${tag}-`, không match một id thật nằm giữa hoặc cuối string. `User.username`, `Exam.id`,
+  `Question.id`, `Attempt.id`, `LoginAttempt.username`... chỉ match nếu generated bắt đầu `${tag}-`;
+  không delete LoginAttempt username không anchored.
+- **Bound + rollback:** trong **một transaction**, trước mọi DELETE, đếm số hàng match per table và
+  kiểm `counts`. `EXPECTED_SMOKE_ROWS` = số hàng `smoke-perf` thật sự tạo (User 2, Exam 1, Question 5
+  cho smoke perf, Attempt 1, LoginAttempt chỉ số đã quan sát/cấp cap, các bảng con phụ thuộc nếu count
+  trực tiếp); **abort transaction + throw if any count would exceed what fixture creates**, hoặc nếu
+  tổng số hàng sẽ xóa > total rows fixture creates. Không partial delete. Không match hàng thật.
+  Test chèn thêm một hàng match tag + hàng khác chứa tag ở giữa + hàng real; expect reject và
+  transaction rollback, không hàng nào bị xóa. Test invalid short/no-prefix tag reject trước query.
+- Xóa dependent `Attempt`, `Exam`, `Question`, `User`, `LoginAttempt`, và bảng con chỉ nếu count check
+  đã tính; dùng ids thu thập trước hoặc CASCADE nhưng vẫn check số hàng sẽ ảnh hưởng trước khi delete.
+
+`smoke-cleanup.ts`: nếu không có manifest thì dùng `process.env.SMOKE_TAG` để gọi hàm trên; invalid/
+short/no-prefix tag fail-closed, không print skip success; không `local-verify`. Không delete theo
+substring. `smoke-cleanup` khi không có tag không matching print `chưa kiểm chứng`, không claim cleanup.
+`deploy.yml`: bỏ `continue-on-error: true`, thêm
+`SMOKE_TAG: smoke-${{ github.run_id }}-${{ github.run_attempt }}` vào env bước cleanup; tag prefix
+`smoke-`, length đủ; match anchored on `${SMOKE_TAG}-`. `SMOKE_TAG` local chỉ dùng `smoke-...`.
 
 - [ ] **Bước 5: Kiểm tra migration và seed cục bộ**
 
@@ -568,17 +706,21 @@ vào env bước cleanup.
 npm run db:migrate:dev
 npx vitest run --project integration src/features/attempts/queries.integration.test.ts
 ```
-Expected: PASS. Không unit test `deleteSmokeRowsByTag` (cần DB thật); bằng chứng là bước 6 chạy
-smoke cục bộ rồi đếm hàng còn lại.
+Expected: PASS. Bắt buộc test `deleteSmokeRowsByTag` trên PostgreSQL thật hoặc unit test phần SQL
+không kết nối; không chỉ infer từ smoke. Test invalid tag (`''`, `x`, `local-verify`, `e2e_...`,
+`smoke-`, không `smoke-`), no-substring match, anchored prefix match, count cap + transaction abort,
+real rows not deleted, extra matching row rollback. Bước 6 chạy smoke cục bộ rồi đếm hàng còn lại.
 
 - [ ] **Bước 6: Chạy smoke cục bộ để chứng minh không dùng mật khẩu trong repo**
 
 ```bash
 npm run dev          # cửa sổ khác
-SMOKE_TAG=local-verify npm run smoke:perf
+SMOKE_TAG=smoke-local-verify-20261209 npm run smoke:perf
 npm run smoke:cleanup
 ```
-Expected: smoke xanh; sau cleanup, `SELECT count(*) FROM "Exam" WHERE title LIKE 'Đề smoke%'` trả 0.
+Expected: smoke xanh; sau cleanup, query hàng created by tag, không query substring title mơ hồ:
+`SELECT count(*) FROM "Exam" WHERE id LIKE 'smoke-local-verify-20261209-%'` trả 0; `User`, `Question`,
+`Attempt`, `LoginAttempt`, `Exam` matching rows trả 0. Không dùng `SMOKE_TAG=local-verify`.
 
 - [ ] **Bước 7: Commit, mở PR**
 
@@ -598,12 +740,39 @@ Body nêu rõ ba thay đổi và migration.
 - Produces: `classifyMigrateStatus(output: string, exitCode: number): 'pending' | 'up-to-date'` ném lỗi với mọi trường hợp không rõ.
 - CLI: `npx tsx scripts/migrate-status.ts` chạy `npx prisma migrate status`, in `pending=true|false`, exit 1 khi không phân loại được.
 
-- [ ] **Bước 1: Viết test đỏ**
+- [ ] **Bước 1: Viết test đỏ; test failure patterns first**
+
+**Real fixtures từ Prisma `prisma@7.10.1`, `@prisma/client@7.10.1`, pinned trong `package.json`.**
+Capture output thật (không sửa chuỗi bằng tay) từ DB test `exam_test`, không `prisma migrate reset`.
+Fixture directory ví dụ `scripts/__fixtures__/migrate-status/prisma-7.10.1/`. Cần output mỗi case,
+kèm `command`, `exitCode`, `DATABASE_URL database name`, `prisma migrate status --schema=...` không
+chứa secret. **Cases:**
+- `up-to-date`: output có `Database schema is up to date!`, exit 0. Baseline local `exam_dev` output
+  tại 2026-12-09 là `Database schema is up to date!`; vẫn capture `exam_test`.
+- `pending`: `Following migration have not yet been applied` / `Following migration have not yet...`
+  output thật, tên migration `Following migration` số ít hay `Following migrations` số nhiều,
+  exit 1. Không hand-type string.
+- `failed`: output `Following migration have failed` / `Following migrations have failed`,
+  `Migration ... failed`, output `migrate status` trên DB có
+  migration failed trong `_prisma_migrations`, exit 1. **Check failed before pending** vì message có
+  prefix `Following migration`, không được match `Following migration` trơn. Failed output không
+  được classify `pending`. Nếu không tạo được DB failed trên exam_test, test unit fixture output
+  đã capture + ghi `chưa kiểm chứng live failed state`, không claim real failed fixture.
+- `unreachable`: output `P1001`, can't reach database server, exit 1.
+- `drift`: output schema drift / migration mismatch / edited or deleted migration / manual changes,
+  exit 1 hoặc output lạ; không classify up-to-date/pending.
+- `empty`: `''`, exit 0 hoặc 1; throw.
+- `unknown`: output `Following migration ...` không rõ kind, `Following migration have failed`
+  shares prefix nhưng không phải pending marker; throw.
+- `exit-mismatch`: output `Database schema is up to date!` với exit 1; `Following...not yet...`
+  với exit 0; throw.
 
 ```ts
 it.each([
   ['Database schema is up to date!', 0, 'up-to-date'],
-  ['Following migration have not yet been applied:\n2026_x', 1, 'pending'],
+  ['Following migration have not yet been applied:\n2026_x', 1, 'pending'], // replace bằng real fixture Prisma 7.10.1
+  ['Following migration have failed:\n2026_x', 1, 'error'], // replace bằng real fixture Prisma 7.10.1
+  ['Following migration have failed:\n2026_x\nFollowing migration have not yet been applied', 1, 'error'],
   ['Error: P1001: Can\'t reach database server', 1, 'error'],
   ['', 1, 'error'],
 ])('phân loại output: %s', (output, code, expected) => {
@@ -611,6 +780,9 @@ it.each([
   else expect(classifyMigrateStatus(output, code)).toBe(expected);
 });
 ```
+Test `failed` trước `pending`, output failure fixtures trước positive patterns. Mutation proof: temporarily
+add `Following migration` trơn vào pending pattern; test `failed` phải đỏ; revert. Temporarily change
+`Following migration` real syntax `have not yet been applied` sai; pending test phải đỏ.
 
 - [ ] **Bước 2: Chạy, xác nhận đỏ; commit test đỏ**
 
@@ -624,10 +796,16 @@ git commit -m "test(deploy): prove migrate status check fails closed"
 
 - [ ] **Bước 3: Viết script và sửa workflow**
 
-`classifyMigrateStatus`: chỉ trả `up-to-date` khi output chứa `Database schema is up to date!` và
-exit code 0; trả `pending` khi output khớp `/not yet been applied|Following migration/i`; còn lại ném.
-Workflow: thay bước hiện tại bằng `npx tsx scripts/migrate-status.ts`, giữ `id: status` và
-`pending` output; bỏ `|| true`.
+`classifyMigrateStatus`: order checks **failed / unknown trước pending**, không regex `Following migration`
+trơn. Chỉ trả `up-to-date` khi output chứa `Database schema is up to date!`, không chứa failed/
+pending/drift markers, và exit code 0. Trả `pending` chỉ khi output khớp output thật của Prisma
+`migration(s)` + `have not yet been applied`, không khớp `have failed`, `failed`, `Following migration`
+trơn; ví dụ pattern `/Following migrations? have not yet been applied/i`, sửa chính xác sau khi đọc
+fixture Prisma `7.10.1`. Không dùng `/not yet been applied|Following migration/i`. Có `not yet
+been applied` phải đi cùng pending wording `Following migration(s)`, không match `Following migration
+have failed`. Mọi trường hợp khác ném. Workflow: thay bước hiện tại bằng `npx tsx scripts/migrate-status.ts`,
+giữ `id: status` và `pending` output; bỏ `|| true`. Unknown output, unreachable, failed, drift, empty,
+wrong exit + failed/pending/up-to-date output => step đỏ, deploy dừng.
 
 - [ ] **Bước 4: Chạy test và thử ba tình huống tại chỗ**
 
@@ -893,37 +1071,63 @@ PR title: `fix(auth): serialize login attempts so the rate limit cannot be raced
 
 ---
 
-### Task 14: C2, C6 — Secret mẫu dùng được và `DIRECT_URL` có tác dụng
+### Task 14: C2, C6 — Secret mẫu không được dùng production; `DIRECT_URL` có tác dụng
 
 **Files:**
 - Modify: `.env.example:2`
 - Modify: `README.md` (mục setup)
 - Modify: `prisma.config.ts`
-- Test: `src/features/auth/env-example.test.ts` (tạo mới)
+- Modify: `package.json` (script `setup:env`)
+- Create: `scripts/setup-env.mjs`
+- Modify: `src/features/auth/session.ts`
+- Test: `src/features/auth/session.test.ts` hoặc `src/features/auth/env-example.test.ts`, `scripts/setup-env.test.mjs` nếu tách logic
 
 **Interfaces:**
 - Produces: `prisma.config.ts` dùng `process.env.DIRECT_URL ?? process.env.DATABASE_URL`, ném lỗi rõ nếu cả hai thiếu.
+- Produces: `SAMPLE_AUTH_SECRET` export từ `session.ts` hoặc module env; `session.ts` không kiểm `getSecret()`
+  chỉ độ dài 32 byte; thêm check `if (process.env.NODE_ENV === 'production' && secret === SAMPLE_AUTH_SECRET) throw`.
+  Secret mẫu phải là placeholder >= 32 byte hoặc vẫn <32; production **luôn từ chối** khi bằng sample,
+  không được silently work. Local `NODE_ENV!='production'` dùng sample để `node scripts/setup-env.mjs`
+  không bắt buộc `openssl`.
+- `scripts/setup-env.mjs` (Node `crypto.randomBytes`, Windows-safe): nếu `.env` chưa có, copy `.env.example`;
+  thay `AUTH_SECRET="..."` hoặc `AUTH_SECRET=...` bằng `AUTH_SECRET="<random base64/url 32+ byte>"`;
+  không in secret; không overwrite `.env` hiện có trừ khi `--force`; exit rõ. `.env.example` chỉ chứa
+  sample `SAMPLE_AUTH_SECRET`, không chứa secret thật.
 
 - [ ] **Bước 1: Viết test đỏ**
 
 ```ts
-it('AUTH_SECRET mẫu dài ít nhất 32 byte', () => {
-  const line = readFileSync('.env.example', 'utf8').split('\n').find((row) => row.startsWith('AUTH_SECRET='));
-  const value = line!.slice('AUTH_SECRET='.length).replace(/^"|"$/g, '');
-  expect(new TextEncoder().encode(value).byteLength).toBeGreaterThanOrEqual(32);
+it('production từ chối AUTH_SECRET trùng sample', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('AUTH_SECRET', SAMPLE_AUTH_SECRET);
+  await expect(createSession({ id: 'u1', sessionVersion: 0 })).rejects.toThrow(/AUTH_SECRET/);
+  vi.unstubAllEnvs();
+});
+
+it('AUTH_SECRET random production hợp lệ nếu đủ byte', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('AUTH_SECRET', randomBytes(32).toString('base64'));
+  await expect(createSession({ id: 'u1', sessionVersion: 0 })).resolves.toBeUndefined();
+  vi.unstubAllEnvs();
 });
 ```
+Cần mock `cookies()` khi test `createSession`, hoặc export `getSecret` test trực tiếp nếu không muốn
+side effect. Test không log secret. Test `.env.example` nếu sample đã >=32 byte chỉ bổ sung, không
+thay test production rejection. **Không** require sample `.env.example` dùng được silently in production.
 
 - [ ] **Bước 2: Chạy, xác nhận đỏ; commit test đỏ**
 
-Run: `npx vitest run --project unit src/features/auth/env-example.test.ts`
-Expected: FAIL (22 byte).
+Run: `npx vitest run --project unit src/features/auth/session.test.ts src/features/auth/env-example.test.ts`
+Expected: FAIL ở test reject sample; test random chưa xanh trước khi implement.
 
-- [ ] **Bước 3: Sửa `.env.example` và README**
+- [ ] **Bước 3: Sửa `.env.example`, `session.ts`, `scripts/setup-env.mjs`, README**
 
-Giá trị mẫu: `AUTH_SECRET="dev-only-secret-change-me-0123456789abcdef"` (42 byte).
-README thêm một dòng dưới bước `cp .env.example .env`: tạo secret thật bằng
-`openssl rand -base64 32` và dán vào `.env`.
+Sample `.env.example`: `AUTH_SECRET="dev-only-secret-change-me-0123456789abcdef"` cho local test;
+để `getSecret()` chỉ reject matching sample khi `NODE_ENV==='production'`. Không dùng sample cho
+production. README thay `cp .env.example .env` trong setup phát triển bằng `node scripts/setup-env.mjs`
+(script tự copy + random secret); production dùng secret manager/`AUTH_SECRET`, không copy sample.
+README không còn hướng dẫn `openssl rand`; `openssl` không reliably available trên Windows. Package
+script `"setup:env": "node scripts/setup-env.mjs"`.
 
 - [ ] **Bước 4: Sửa `prisma.config.ts`**
 
@@ -938,32 +1142,40 @@ không có `DIRECT_URL` vẫn chạy bằng `DATABASE_URL`.
 
 - [ ] **Bước 5: Commit, mở PR**
 
-PR title: `fix(config): make the sample secret valid and route migrations through DIRECT_URL`.
+PR title: `fix(config): reject sample secret in production and route migrations through DIRECT_URL`.
 
 ---
 
 ### Task 15: C3, C4 — Đăng xuất thu hồi token; không dùng chung `Response`
 
-**Files:**
-- Modify: `src/features/auth/actions.ts:71-74`
+**C3 blocked on explicit project-owner decision:** Xem D-03-12. **Không implement `sessionVersion`
+increment khi chưa chọn Option B.** Ban đầu chọn Option A per-session `jti` + revocation table hay
+Option B accept global logout không được agent tự quyết. C4 có thể tách PR riêng không phụ thuộc C3.
+
+**Files chung C4:**
 - Modify: `src/app/api/attempts/[attemptId]/answers/route.ts:5,20,42`
 - Modify: `src/app/api/attempts/[attemptId]/clock/route.ts:4,13,19`
-- Test: `src/features/auth/actions.integration.test.ts`, `src/app/api/attempts/[attemptId]/answers/route.test.ts`, `src/app/api/attempts/[attemptId]/clock/route.test.ts`
+- Test: `src/app/api/attempts/[attemptId]/answers/route.test.ts`, `src/app/api/attempts/[attemptId]/clock/route.test.ts`
+
+**C3 Option A files nếu project owner chọn per-session revocation:**
+- Modify: `src/features/auth/actions.ts`, `src/features/auth/session.ts`
+- Create migration `RevokedSession` + update `prisma/schema.prisma`, `docs/ERD.md`
+- Test: `src/features/auth/actions.integration.test.ts`, `src/features/auth/session.integration.test.ts` nếu có
+
+**C3 Option B files nếu project owner chọn accept global logout:**
+- Modify: `src/features/auth/actions.ts`, `docs/SECURITY.md`, `docs/HUONG_DAN_VAN_HANH.md`, `docs/CONTRIBUTING.md`
+  chọn đúng file sản phẩm; test `src/features/auth/actions.integration.test.ts`
 
 **Interfaces:**
-- Produces: `logoutAction()` tăng `User.sessionVersion` của người đang đăng nhập trước khi xóa cookie.
-- Produces: `notFoundResponse(): Response` tạo `new Response(null, { status: 404 })` mỗi lần gọi.
+- Produces `notFoundResponse(): Response` tạo `new Response(null, { status: 404 })` mỗi lần gọi.
+- **Option A:** JWT `jti`; `revokedSession` table keyed `jti`; `logoutAction()` chỉ revoke session hiện
+  tại + delete cookie; `getSession()` reject revoked token; sessionVersion vẫn hỗ trợ global revocation.
+- **Option B:** `logoutAction()` increment `User.sessionVersion` của người đang đăng nhập + delete cookie;
+  document global logout everywhere + offline K4 trade-off.
 
-- [ ] **Bước 1: Viết test đỏ**
+- [ ] **Bước 1: C4 test đỏ**
 
 ```ts
-it('đăng xuất tăng sessionVersion để token cũ không dùng lại được', async () => {
-  // tạo user sessionVersion 0; mock getSession trả { id }
-  await logoutAction();
-  const user = await prisma.user.findUnique({ where: { id }, select: { sessionVersion: true } });
-  expect(user?.sessionVersion).toBe(1);
-});
-
 it('hai request 404 trả hai đối tượng Response khác nhau', async () => {
   const first = await POST(request, context);
   const second = await POST(request, context);
@@ -971,32 +1183,28 @@ it('hai request 404 trả hai đối tượng Response khác nhau', async () => 
   expect(first.status).toBe(404);
 });
 ```
+Chạy test hai route; expected FAIL vì trả chung `Response`. Commit test đỏ riêng.
 
-- [ ] **Bước 2: Chạy, xác nhận đỏ; commit test đỏ**
+- [ ] **Bước 2: C4 implement**
+Bỏ hằng `NOT_FOUND`, thêm `function notFoundResponse() { return new Response(null, { status: 404 }); }`
+và thay **tất cả** chỗ trả 404 shared (answers + clock; baseline kiểm tra số chỗ, không chỉ ba nếu code
+đã đổi). Không tái sử dụng `Response`. Test cả hai route.
 
-Run: `npx vitest run --project unit "src/app/api/attempts/[attemptId]/answers/route.test.ts" && npx vitest run --project integration src/features/auth/actions.integration.test.ts`
-Expected: FAIL cả hai.
+- [ ] **Bước 3: C3 test đỏ sau quyết định**
+**Option A test:** hai session cùng user `jtiA`,`jtiB`. `logoutAction()` cho session `jtiA`.
+`jtiA` không dùng lại được; `jtiB` vẫn `getSession()` hợp lệ; token chưa revoke không bị reject
+vì `jti`; old `jtiA` không tạo session; `sessionVersion` không increment. **Phiên phone không bị
+logout khi laptop logout; offline queue phone không bị chặn vì logout session khác.**
+**Option B test:** sessionVersion 0 -> 1; token `sv=0` không dùng lại được; token session khác
+cùng user cũng không dùng lại được; document global logout + test login again + offline flush.
+K2×K4 invariant cho answer đã queue trên phone khi logout laptop phải được explicitly chosen:
+Option A không mất phone; Option B phone không flush until re-login, project owner chấp nhận hoặc
+reject Option B.
 
-- [ ] **Bước 3: Cài đặt**
-
-`logoutAction`:
-
-```ts
-const session = await getSession();
-if (session) {
-  await getPrisma().user.update({ where: { id: session.id }, data: { sessionVersion: { increment: 1 } } });
-}
-await deleteSession();
-```
-
-(`getSession` lấy từ `./session`; thêm vào mock của test hiện có.)
-
-Hai route: bỏ hằng `NOT_FOUND`, thêm `function notFoundResponse() { return new Response(null, { status: 404 }); }`
-và thay ba chỗ trả về.
-
-- [ ] **Bước 4: Chạy test và bộ kiểm tra, commit, mở PR**
-
-PR title: `fix(auth): revoke sessions on logout and never reuse a Response object`.
+- [ ] **Bước 4: C3 implement nếu unblocked; chạy test, bộ kiểm tra, commit, mở PR**
+C3+C4 không merge chung trừ khi project owner cho scope. PR title tùy lựa chọn:
+`fix(auth): revoke only the current session on logout` hoặc `fix(auth): accept global logout revocation`.
+C4-only PR title: `fix(auth): never reuse a Response object`.
 
 ---
 
@@ -1027,11 +1235,24 @@ PR title: `chore: remove unused mock modules and their tests`.
 
 ---
 
-### Task 17: D2 — Tài liệu branch protection khớp API thực tế
+### Task 17: D2 — Tài liệu branch protection khớp API thực tế **và** CONTRIBUTING
 
-**Files:**
-- Modify: `docs/DEPLOY.md:94-96`
-- Modify: `docs/HANDOVER.md:77`
+**Blocked on explicit project-owner decision:** D-03-13. Không chỉ document `0 approval` nếu
+`docs/CONTRIBUTING.md` vẫn yêu cầu review. Không tự đổi GitHub branch protection khi chưa có
+quyết định chủ dự án. Cần chọn **Require one approval** hoặc **Accept zero approvals**.
+
+**Files nếu chọn Require one approval:**
+- Modify: `docs/DEPLOY.md:94-96`, `docs/HANDOVER.md:77`, `docs/CONTRIBUTING.md`
+- GitHub admin action (project owner, không phải agent nếu chưa được phép): `required_approving_review_count=1`.
+- Cần mentor/collaborator để sole owner không tự approve PR của mình. Nếu không có collaborator,
+  không claim require one approval; quay về choose Accept zero approvals.
+
+**Files nếu chọn Accept zero approvals:**
+- Modify: `docs/DEPLOY.md`, `docs/HANDOVER.md`, `docs/CONTRIBUTING.md`
+- Không cần đổi GitHub setting vì actual `required_approving_review_count=0`.
+- CONTRIBUTING phải sửa wording "Chờ CI xanh và review; không tự merge..." cho đúng: checks bắt
+  buộc, approval không bắt buộc; không claim review-required. Phần review records vẫn bắt buộc
+  theo AGENTS, nhưng không nói GitHub requires approving review.
 
 **Interfaces:** không có.
 
@@ -1040,22 +1261,25 @@ PR title: `chore: remove unused mock modules and their tests`.
 ```bash
 gh api repos/khanhtung2410/test-site/branches/main/protection
 ```
+Capture output bằng Node `spawnSync`, UTF-8, không PowerShell redirection.
 
-Kết quả tại 2026-12-09: `required_approving_review_count: 0`, `dismiss_stale_reviews: true`,
+Kết quả tại 2026-12-09 trước quyết định: `required_approving_review_count: 0`, `dismiss_stale_reviews: true`,
 `enforce_admins.enabled: true`, `strict: true`, `contexts: [static, test, build, e2e]`,
-`required_conversation_resolution.enabled: true`, `allow_force_pushes.enabled: false`.
+`required_conversation_resolution.enabled: true`, `allow_force_pushes.enabled: false`. Context `lighthouse`
+có chạy trên PR nhưng không nằm required list này.
 
-- [ ] **Bước 2: Sửa tài liệu cho đúng**
+- [ ] **Bước 2: Chọn và sửa tài liệu cho đúng**
 
-`DEPLOY.md` mục 4: bỏ "1 approval", ghi `0 approval` và dán output rút gọn kèm ngày. Sửa mục
-ngoại lệ: các PR #15–#53 merge được **vì cấu hình không yêu cầu approval**, không phải vì bypass;
-`enforce_admins=true` vẫn đúng và không có nghĩa là có review. Giữ đoạn #7–#14 (merge trước khi
-bật protection) kèm ngày.
-`HANDOVER.md:77`: cùng nội dung, một dòng, có ngày kiểm tra.
+`DEPLOY.md` mục 4 không viết "1 approval" hay "0 approval" nếu chưa verify API. Dán output rút gọn
+kèm ngày và output `gh api` đầy đủ hoặc link run đã lưu. Các PR #15–#53 merge được **không chứng
+minh** có/không có review khi chỉ xem protection hiện tại; nếu viết ngoại lệ phải trích nguồn cũ
+đã check, không claim protection made merge impossible. Giữ đoạn #7–#14 kèm ngày nếu đã verify.
+`HANDOVER.md`: một dòng link + ngày kiểm tra, không lặp chi tiết. Sửa CONTRIBUTING trong PR này,
+không để hai quy trình trái nhau.
 
 - [ ] **Bước 3: Commit, mở PR**
 
-PR title: `docs: record the real branch protection (zero required approvals)`.
+PR title: `docs: reconcile branch protection review requirements`.
 
 ---
 
@@ -1074,9 +1298,11 @@ PR title: `docs: record the real branch protection (zero required approvals)`.
 
 - [ ] **Bước 1: Chốt một dòng trạng thái**
 
-`HANDOVER.md` mục đầu: trạng thái hiện tại (sản phẩm chạy được, production `/api/health` ok, Mốc 1
-đạt ngày 2026-12-09 theo checklist đợt 3), link checklist nguồn. Các file khác thay khối trạng thái
-bằng một câu link về `HANDOVER.md`, không lặp chi tiết.
+`HANDOVER.md` mục đầu: trạng thái hiện tại (sản phẩm chạy được, production `/api/health` ok nếu
+đã có output kiểm chứng; **Mốc 1 chưa được chấp nhận, not yet accepted**, không ghi `Mốc 1 đạt`
+trước khi Task 20 có bằng chứng; nếu muốn ghi thì Task 18 chạy sau Task 20 hoặc sửa trong Task 20).
+Link checklist nguồn. Các file khác thay khối trạng thái bằng một câu link về `HANDOVER.md`, không
+lặp chi tiết. Không claim `Mốc 1 đạt ngày ...` khi Task 20 chưa hoàn thành.
 
 - [ ] **Bước 2: Xóa chữ trạng thái cũ**
 
@@ -1121,9 +1347,13 @@ gh run view 48062839960 --log-failed
 gh run list --workflow=ci.yml --branch=main --limit 10 --json databaseId,conclusion,headSha
 ```
 
-Ghi vào file review: lỗi ở test nào, thông điệp, nguyên nhân (banner offline xuất hiện trước khi
-giao dịch IndexedDB commit — đã sửa bằng poll trong PR #53), commit sửa, và bằng chứng ổn định
-(10 run gần nhất trên `main`).
+**Không pre-write root cause.** Chạy `gh run view` trước, đọc log thất bại, rồi mới ghi. File review
+chỉ ghi những gì output cho thấy: test nào, project nào, thông điệp, file/line, commit SHA, command,
+EXIT, artifact nếu có. Nguyên nhân phải trích từ log hoặc điều tra kiểm chứng; nếu chưa verify ghi
+`chưa kiểm chứng`. Không prefill nguyên nhân banner/IndexedDB/PR #53; nếu log thật nói vậy, trích
+log rồi link commit sửa. Bằng chứng ổn định `10 run gần nhất trên main` chỉ ghi khi output
+`gh run list` có đủ run `success`, kèm commit SHA; không claim trước output. Sử dụng
+`systematic-debugging`, lưu review theo template, không bỏ finding.
 
 - [ ] **Bước 2: Xử lý PR Dependabot theo nhóm**
 
@@ -1131,9 +1361,15 @@ giao dịch IndexedDB commit — đã sửa bằng poll trong PR #53), commit s�
 gh pr checks 30; gh pr checks 31; gh pr checks 32; gh pr checks 33; gh pr checks 52
 ```
 
-Quy tắc: PR xanh và cần cho hạ tầng thì merge theo thứ tự `download-artifact` → `upload-artifact`,
-rồi `checkout`/`setup-node`; PR đỏ thì đọc log và đóng kèm lý do. Không merge lẻ từng bump khi
-cùng một nhóm cần đi cùng nhau.
+Quy tắc: PR xanh và cần cho hạ tầng thì merge. **`actions/download-artifact` +
+`actions/upload-artifact` phải merge chung trong một PR** vì mismatched majors có thể break artifact
+handoff giữa build và e2e giữa hai merge; không merge lẻ `download-artifact` trước `upload-artifact`.
+Các PR khác như `checkout`/`setup-node` không bắt buộc đi cùng; không merge lẻ trong cặp artifact. Cần combine remote
+branches `origin/dependabot/github_actions/actions/download-artifact-8` +
+`origin/dependabot/github_actions/actions/upload-artifact-7` trong một combined PR hoặc update một PR
+để bump cả hai cùng lúc; run full `build` + `e2e`, không chỉ `gh pr checks`. PR đỏ thì đọc log và
+đóng kèm lý do. Không merge lẻ từng bump khi cùng một nhóm cần đi cùng nhau. Source check baseline
+branch `origin/dependabot/github_actions/actions/download-artifact-8`, `origin/dependabot/github_actions/actions/upload-artifact-7`.
 
 - [ ] **Bước 3: Cấu hình `ignore` cho major chưa dùng được**
 
@@ -1168,7 +1404,7 @@ PR title: `ci: record the e2e flake root cause and clean up dependabot majors`.
 ```bash
 git clone https://github.com/khanhtung2410/test-site.git C:/Users/Hello/AppData/Local/Temp/opencode/acceptance
 cd C:/Users/Hello/AppData/Local/Temp/opencode/acceptance
-cp .env.example .env
+node scripts/setup-env.mjs
 npm ci
 npm run db:create
 npm run db:migrate:deploy
@@ -1194,8 +1430,12 @@ vai trò, ngày tạo, link run deploy cuối cùng.
 
 - [ ] **Bước 4: Video demo không quá 3 phút (chủ dự án thực hiện)**
 
-Bốn tình huống: làm bài bình thường; tải lại giữa chừng; mất mạng rồi có lại; hết giờ; cộng nộp ở
-hai tab. Lưu link video trong `HANDOVER.md`.
+**Bốn tình huống** (video không quá 3 phút; không nói sai số lượng; kịch bản thường không được
+đếm riêng nếu không drop một tình huống khác): tải lại giữa chừng; mất mạng rồi có lại; hết giờ;
+cộng nộp ở hai tab. `Ruling:` bỏ kịch bản `làm bài bình thường` khỏi video ba phút vì bốn tình
+huống biên chứng minh K4/K2/K3 tốt hơn; test/smoke kịch bản thường vẫn đã có; nếu mentor muốn giữ
+năm phần thì tăng thời lượng hoặc ghi video dài hơn, không claim `3 phút`. Lưu link video trong
+`HANDOVER.md`. Luồng `làm bài bình thường` không bị xóa khỏi test, chỉ không nằm trong list video.
 
 - [ ] **Bước 5: Dọn dữ liệu thử production**
 
