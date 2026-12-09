@@ -516,4 +516,28 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     expect(result.breakdown).toHaveLength(1);
     expect(result.revealAt).toBe('2026-12-10T10:00:00.000Z');
   });
+
+  it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:05:00.000Z'));
+
+    const form = new FormData();
+    form.set('examId', doneExamId);
+    form.set('title', 'Đề A1');
+    form.set('durationMinutes', '30');
+    form.set('maxAttempts', '5');
+    form.set('allowReview', 'on');
+    form.set('opensAt', '2026-12-09T23:00');
+    form.set('closesAt', '2026-12-10T18:00');
+    form.set('questionIds', sourceQuestionId);
+
+    const state = await saveExamAction(initialActionState, form);
+
+    expect(state.ok).toBe(false);
+    const exam = await prisma.exam.findUnique({
+      where: { id: doneExamId },
+      select: { closesAt: true },
+    });
+    expect(exam?.closesAt.toISOString()).toBe('2026-12-10T10:00:00.000Z');
+  });
 });
