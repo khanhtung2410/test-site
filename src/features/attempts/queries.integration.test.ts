@@ -1,19 +1,25 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const ctx = vi.hoisted(() => ({
   suffix: 'queries_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
   studentId: '',
+  teacherId: '',
+  otherStudentId: '',
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/auth/session', () => ({
-  requireRole: async () => ({
-    id: ctx.studentId,
-    name: 'Student',
-    username: 'queries_student',
-    role: 'STUDENT',
-  }),
+  requireRole: async (...roles: string[]) => {
+    const role = roles.includes('TEACHER') ? 'TEACHER' : 'STUDENT';
+    return {
+      id: role === 'TEACHER' ? ctx.teacherId : ctx.studentId,
+      name: role,
+      username: role.toLowerCase(),
+      role,
+    };
+  },
 }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -24,17 +30,32 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { getPrisma } from '@/features/shared/db';
+import { initialActionState } from '@/features/shared/action-state';
+import { saveExamAction } from '@/features/exams/actions';
 import { getStudentAttempt, getStudentResult, listStudentExams } from './queries';
 
 const prisma = getPrisma();
 const suffix = ctx.suffix;
 ctx.studentId = 'user_' + suffix + '_student';
-const teacherId = 'user_' + suffix + '_teacher';
+ctx.teacherId = 'user_' + suffix + '_teacher';
+ctx.otherStudentId = 'user_' + suffix + '_other';
+const teacherId = ctx.teacherId;
+const otherStudentId = ctx.otherStudentId;
 const examId = 'exam_' + suffix;
 const attemptId = 'attempt_' + suffix;
 const openExamId = 'exam_' + suffix + '_open';
 const openAttemptId = 'attempt_' + suffix + '_open';
 const examPattern = examId + '%';
+const sourceQuestionId = 'question_' + suffix + '_a1';
+const revealExamId = 'exam_' + suffix + '_reveal';
+const revealAttemptAId = 'attempt_' + suffix + '_reveal_a';
+const revealAttemptBId = 'attempt_' + suffix + '_reveal_b';
+const doneExamId = 'exam_' + suffix + '_done';
+const doneAttemptAId = 'attempt_' + suffix + '_done_a';
+const doneAttemptBId = 'attempt_' + suffix + '_done_b';
+const staleExamId = 'exam_' + suffix + '_stale';
+const staleAttemptId = 'attempt_' + suffix + '_stale_a';
+const staleLiveAttemptId = 'attempt_' + suffix + '_stale_b';
 
 async function cleanup() {
   await prisma.$executeRawUnsafe(
@@ -56,7 +77,80 @@ async function cleanup() {
   await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id = ANY($1)', [
     teacherId,
     ctx.studentId,
+    otherStudentId,
   ]);
+}
+
+type SeededAttempt = {
+  id: string;
+  attemptNumber: number;
+  studentId: string;
+  status: 'IN_PROGRESS' | 'SUBMITTED';
+  startedAt: Date;
+  expiresAt: Date;
+  submittedAt?: Date;
+};
+
+async function seedExam({
+  id,
+  closesAt,
+  attempts,
+}: {
+  id: string;
+  closesAt: Date;
+  attempts: SeededAttempt[];
+}) {
+  await prisma.exam.create({
+    data: {
+      id,
+      authorId: teacherId,
+      title: 'Đề A1',
+      durationMinutes: 30,
+      maxAttempts: 5,
+      allowReview: true,
+      opensAt: new Date('2026-12-09T16:00:00.000Z'),
+      closesAt,
+      questions: { create: { questionId: sourceQuestionId, sortOrder: 0 } },
+    },
+  });
+  for (const attempt of attempts) {
+    const submitted = attempt.status === 'SUBMITTED';
+    await prisma.attempt.create({
+      data: {
+        id: attempt.id,
+        examId: id,
+        studentId: attempt.studentId,
+        attemptNumber: attempt.attemptNumber,
+        seed: attempt.id,
+        allowReview: true,
+        status: attempt.status,
+        startedAt: attempt.startedAt,
+        expiresAt: attempt.expiresAt,
+        submittedAt: submitted ? (attempt.submittedAt ?? attempt.expiresAt) : null,
+        score: submitted ? 5 : null,
+        maxScore: 5,
+        durationSeconds: 1800,
+        extraSeconds: 0,
+        windowClosesAt: closesAt,
+        questions: {
+          create: [
+            {
+              id: attempt.id + '_q1',
+              text: 'Câu A1',
+              type: 'SINGLE',
+              points: 5,
+              sortOrder: 0,
+              isCorrect: submitted ? true : null,
+              awardedPoints: submitted ? 5 : null,
+              options: {
+                create: [{ id: attempt.id + '_q1_a', text: 'Đúng', isCorrect: true, sortOrder: 0 }],
+              },
+            },
+          ],
+        },
+      },
+    });
+  }
 }
 
 beforeAll(async () => {
@@ -77,6 +171,95 @@ beforeAll(async () => {
         name: 'Student',
         passwordHash: 'hash',
         role: 'STUDENT',
+      },
+      {
+        id: otherStudentId,
+        username: 'other_' + suffix,
+        name: 'Other Student',
+        passwordHash: 'hash',
+        role: 'STUDENT',
+      },
+    ],
+  });
+  await prisma.question.create({
+    data: {
+      id: sourceQuestionId,
+      authorId: teacherId,
+      text: 'Câu A1 nguồn',
+      type: 'SINGLE',
+      points: 5,
+      options: {
+        create: [{ id: sourceQuestionId + '_a', text: 'Đúng', isCorrect: true, sortOrder: 0 }],
+      },
+    },
+  });
+  await seedExam({
+    id: revealExamId,
+    closesAt: new Date('2026-12-10T10:00:00.000Z'),
+    attempts: [
+      {
+        id: revealAttemptAId,
+        attemptNumber: 1,
+        studentId: ctx.studentId,
+        status: 'SUBMITTED',
+        startedAt: new Date('2026-12-10T08:00:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:20:00.000Z'),
+        submittedAt: new Date('2026-12-10T08:15:00.000Z'),
+      },
+      {
+        id: revealAttemptBId,
+        attemptNumber: 2,
+        studentId: ctx.studentId,
+        status: 'IN_PROGRESS',
+        startedAt: new Date('2026-12-10T08:25:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:55:00.000Z'),
+      },
+    ],
+  });
+  await seedExam({
+    id: doneExamId,
+    closesAt: new Date('2026-12-10T10:00:00.000Z'),
+    attempts: [
+      {
+        id: doneAttemptAId,
+        attemptNumber: 1,
+        studentId: ctx.studentId,
+        status: 'SUBMITTED',
+        startedAt: new Date('2026-12-10T08:00:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:20:00.000Z'),
+        submittedAt: new Date('2026-12-10T08:15:00.000Z'),
+      },
+      {
+        id: doneAttemptBId,
+        attemptNumber: 2,
+        studentId: ctx.studentId,
+        status: 'SUBMITTED',
+        startedAt: new Date('2026-12-10T08:25:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:55:00.000Z'),
+        submittedAt: new Date('2026-12-10T08:50:00.000Z'),
+      },
+    ],
+  });
+  await seedExam({
+    id: staleExamId,
+    closesAt: new Date('2026-12-10T10:00:00.000Z'),
+    attempts: [
+      {
+        id: staleAttemptId,
+        attemptNumber: 1,
+        studentId: ctx.studentId,
+        status: 'SUBMITTED',
+        startedAt: new Date('2026-12-10T08:00:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:20:00.000Z'),
+        submittedAt: new Date('2026-12-10T08:15:00.000Z'),
+      },
+      {
+        id: staleLiveAttemptId,
+        attemptNumber: 1,
+        studentId: otherStudentId,
+        status: 'IN_PROGRESS',
+        startedAt: new Date('2026-12-10T08:30:00.000Z'),
+        expiresAt: new Date('2026-12-10T09:00:00.000Z'),
       },
     ],
   });
@@ -272,5 +455,65 @@ describe('listStudentExams', () => {
       status: 'closed',
     });
     expect(typeof exam?.serverNow).toBe('string');
+  });
+});
+
+describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', () => {
+  function shortenWindowForm(closesAtLocal: string) {
+    const form = new FormData();
+    form.set('examId', revealExamId);
+    form.set('title', 'Đề A1');
+    form.set('durationMinutes', '30');
+    form.set('maxAttempts', '5');
+    form.set('allowReview', 'on');
+    form.set('opensAt', '2026-12-09T23:00');
+    form.set('closesAt', closesAtLocal);
+    form.set('questionIds', sourceQuestionId);
+    return form;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('giữ đáp án khóa khi còn lượt khác làm được dù closesAt bị rút ngắn', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T08:50:00.000Z'));
+
+    const state = await saveExamAction(initialActionState, shortenWindowForm('2026-12-10T15:30'));
+    expect(state.ok).toBe(true);
+    const shortened = await prisma.exam.findUnique({
+      where: { id: revealExamId },
+      select: { closesAt: true },
+    });
+    expect(shortened?.closesAt.toISOString()).toBe('2026-12-10T08:30:00.000Z');
+
+    const result = await getStudentResult(revealAttemptAId);
+
+    expect(result.canReviewAnswers).toBe(false);
+    expect(result.breakdown).toEqual([]);
+    expect(result.revealAt).toBe('2026-12-10T08:55:00.000Z');
+  });
+
+  it('mở đáp án khi mọi lượt đã kết thúc và closesAt đã qua', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:05:00.000Z'));
+
+    const result = await getStudentResult(doneAttemptAId);
+
+    expect(result.canReviewAnswers).toBe(true);
+    expect(result.breakdown).toHaveLength(1);
+    expect(result.revealAt).toBe('2026-12-10T10:00:00.000Z');
+  });
+
+  it('không giữ đáp án khóa vì lượt IN_PROGRESS đã quá hạn nhưng chưa chốt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:05:00.000Z'));
+
+    const result = await getStudentResult(staleAttemptId);
+
+    expect(result.canReviewAnswers).toBe(true);
+    expect(result.breakdown).toHaveLength(1);
+    expect(result.revealAt).toBe('2026-12-10T10:00:00.000Z');
   });
 });

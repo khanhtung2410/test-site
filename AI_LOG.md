@@ -1,3 +1,30 @@
+## 2026-12-09 - A1: dap an chi mo khi khong con luot nao ghi duoc
+
+### Prompt nguyen van da dung
+
+> "read and create plan" (checklist dot 3) va lua chon "Subagent-driven (Recommended)".
+
+### Kiem tra tu chung minh
+
+- Doc lai code tai `e148058`: `getStudentResult` dung `attempt.exam.closesAt` song, `saveExamAction` sua duoc khung gio bat ky luc nao. Da viet test tich hop goi that `saveExamAction` de rut `closesAt`, roi goi `getStudentResult`; test do truoc khi sua (`canReviewAnswers` true thay vi false).
+- Sua `getStudentResult`: `revealAt = max(closesAt, max expiresAt cua cac luot IN_PROGRESS co expiresAt > now)`; dung `revealAt` cho ca cong mo, `Result.revealAt`, `breakdown`/`correctCount`. Doi ten tham so `canReviewAttempt(..., revealAt, now)`.
+- Kiem chung tren nhanh `fix/a1-reveal-gating` bang Node `spawnSync`, UTF-8: lint 0, typecheck 0, `npm test` 60 file / 356 test pass (EXIT=0), format 0, language 0, build 0, E2E 110/110 pass tren `exam_e2e`.
+- Gia tri `revealAt` trong test la `2026-12-10T08:55:00.000Z`; ke hoach ban dau ghi 10:00Z la sai so hoc, da sua truoc khi giao viec.
+
+### AI sai o dau
+
+- Ke hoach dat ten file test la "tao moi" nhung `queries.integration.test.ts` da ton tai tu #35; agent thi hanh phai bo sung vao file cu thay vi tao moi. Da ghi nhan va sua ke hoach cho cac task sau.
+- Ke hoach tinh `revealAt` bang `max(closesAt, expiresAt)` nhung lai ky vong 10:00Z (la `windowClosesAt`). Loi nay chi lo ra khi doi chieu tung dong truoc khi giao viec.
+- Da dispatch mot subagent "kiem tra tien do" khong can thiet; no chi tra "idle" va ton them mot luot. Quy trinh dung la cho thong bao cua subagent, khong tu tao viec gia.
+
+### Limitations
+
+- Chua do chi phi truy van `aggregate` moi lan xem ket qua; index hien co khong gom `examId`. Moi so do hieu nang phai nam trong `docs/PERFORMANCE.md`, chua do trong phien nay.
+- Chua co test cho nhanh `closesAt` muon hon `expiresAt` cua luot dang lam (nhanh con lai cua `Math.max`); ghi lai de bo sung sau.
+- Chua cap nhat cau chu `docs/SPEC.md` D-11/FR-26 ("de da dong") cho khop hanh vi moi; de giai doan D.
+
+---
+
 ## 2026-12-08 - Ghi nhan smoke production va harden E2E ngoai tuyen
 
 ### Prompt nguyen van da dung
