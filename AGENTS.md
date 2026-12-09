@@ -42,6 +42,22 @@ Additional safety rules:
 - Never return a Prisma object across the server/client boundary; map to an explicit DTO.
 - Never add a "check answer" endpoint or UI during an attempt.
 
+## 2A. Testing strategy (integration and E2E first)
+
+Test priority is **integration and E2E first, unit tests second**. Exam behavior (K1-K8) is proven against the real stack, not against mocks:
+
+1. **E2E (Playwright, production build)** for user-visible flows: login, start/save/submit, reload recovery, offline queue flush, expiry, review gating, keyboard operation, responsive 360px, accessibility (axe). E2E runs against the production build (`next build && next start`), never the dev server.
+2. **Integration (Vitest + real PostgreSQL `exam_test` / `exam_e2e`)** for invariants: transactions, row locks, concurrent submit/expiry, snapshot isolation, session revocation, authorization. Concurrency tests (K3) never mock the database; control ordering with explicit row locks or barriers, never with sleeps, and rerun flaky-prone concurrency tests 3 times.
+3. **Unit tests** only for pure functions: scoring (`scoreAttempt`), shuffle, attempt-time math, validation schemas, session claim parsing. A unit test never substitutes for the integration or E2E proof of the same invariant.
+
+Additional techniques, required where they match the risk:
+
+- **Snapshot tests** guard shapes that must not drift: attempt/result DTOs, route and Server Action responses, and the client payload during an attempt (K1: snapshots must never contain `isCorrect` or correct answers). Update a snapshot only with a reviewed diff that explains the shape change; a snapshot failure on an invariant is a blocker, not a routine refresh.
+- **Property-based tests and fuzzing** for pure, adversarial logic: all-or-nothing scoring (empty, all correct, missing, extra, all wrong), shuffle determinism and permutation properties, expiry boundary (`savedAt < expiresAt`, `now == expiresAt`), and untrusted input schemas (answer payloads, form data). Fuzz inputs must assert invariants (never crash is not enough; assert score/state/authorization outcomes). Introduce a property library (for example `fast-check`) together with the first real property test, not before; until then, table-driven boundary cases are mandatory and are not called fuzzing.
+- **Mutation testing** for K2-K7 guards: a test that cannot fail when the guard is broken proves nothing. Required as a minimum: mutation proof per B-series style test (temporarily change `<` to `<=`, or drop a guard; the test must go red with `EXIT=1`; revert and record `EXIT=0`). When a mutation runner (for example Stryker) is introduced, surviving mutants in scoring, expiry, lock ordering, or authorization paths are blockers. A passing suite with surviving mutants on an invariant is not evidence the invariant holds.
+
+Evidence: every PR pastes the full output with `EXIT=` (rule 7 and 12). Never inflate timeouts to hide a race; fix the ordering or record the flake as a finding.
+
 ## 3. Tools — Superpowers for OpenCode
 
 Source of truth: <https://github.com/obra/superpowers/blob/main/docs/README.opencode.md>.

@@ -1,3 +1,74 @@
+## 2026-12-09 - Reconcile checklist dot-3 plan with review
+
+### Prompt nguyên văn đã dùng
+
+Prompt đầu tiên, nguyên văn:
+
+> merge #54, read the new plan and spect
+> Design problems
+> A2: clientSeq is only ordered within one browser, so stale can discard the newest choice across devices. The IndexedDB counter fixes reloads and multiple tabs. Two devices keep separate counters, though. Say the laptop saved question 5 at seq 7, and the phone, after a later choice, sends seq 1. The server calls the phone's write stale, and the client then overwrites the user's newest answer with the older server value. That is a K4 violation, and Review Focus #2 promises "two devices". Fix: add a random clientId per browser profile and treat a write as stale only when existing.clientId === incoming.clientId && existing.clientSeq > incoming.clientSeq. Across different clients, the latest arrival wins. This needs a column, so the plan's "single migration" claim breaks.
+> C2: a valid sample secret in .env.example becomes a forged-session risk. Today the 22-byte sample fails fast. A 42-byte public secret that works silently is dangerous if anyone copies the file to production. Make session.ts refuse to start in production when the secret matches the sample, with a test. Also, openssl rand isn't reliably available on Windows, which your paths suggest you use. A small scripts/setup-env.mjs that writes a random secret would be safer than the README line.
+> C3: logout bumping sessionVersion signs the user out everywhere. A student taking an exam on a phone who logs out on a second device loses the phone session, and the offline queue can't flush until they log in again. Decide this explicitly with the mentor. Options are a per-session jti with a small revocation table, or accept global logout and document it plus a test.
+> A5: the lock-first design is right, but the plan doesn't prove it with the real code. The test's "holder" transaction takes the row lock itself. It shows finalize waits for a test-made lock, not for the real saveAnswer. If saveAnswer doesn't write the attempt row, nothing contends with finalize in production. Make saveAnswer take the same lock first, for example an updateMany guarded on status and expiresAt. Also check the Serializable switch: if the two queries.ts call sites use $transaction directly without the retry wrapper, a 40001 conflict becomes a 500 on the results page. The simpler path is lock-first in both writers at Read Committed, with no Serializable change.
+> A1: there is still a K1 hole on extension. revealAt fixes shortening. If the teacher extends closesAt after answers were revealed, new attempts can start and the revealed answers can be shared. Either block extending closesAt once any reveal has happened, or record the first reveal time and refuse later extensions. Add a test for it.
+> A6: cleanup by substring is a destructive command on production. strpos(id, tag) could match real rows if the tag is short or mis-set (local-verify is one environment variable away from a production run). Require a smoke- prefix and a minimum length, match anchored on the prefix, and abort the transaction if more rows would be deleted than the fixture creates.
+> A7: classification depends on hand-typed strings. Capture real prisma migrate status outputs from your pinned Prisma version (up to date, pending, failed, unreachable, drift) and use them as test fixtures. Check the failed case especially, because its message may share the "Following migration" prefix and be misread as pending. Test the failure patterns first.
+> Process problems
+> Task 18 claims "Mốc 1 đạt" before the evidence exists (Task 20 comes later), which breaks your own evidence rule. Write the status after Task 20, or say "not yet accepted".
+> Task 19 pre-writes the root cause of the E2E failure before reading the log. Read gh run view first and then write it.
+> Dependabot: the plan says not to merge grouped bumps one by one, then orders download-artifact and upload-artifact as separate merges. Mismatched majors can break the artifact handoff between your build and e2e jobs in between. Merge them in one PR.
+> D2: documenting zero required approvals isn't enough, because CONTRIBUTING.md says review is required. Decide now whether to require one approval, which a sole owner can't give without the mentor as a collaborator.
+> B-series tests: they exist to prove tests check what they claim, and they may pass immediately. A mutation proof is stronger than a "maybe red" note: temporarily break the code (for example change < to <=) and show the test fails.
+> Smaller points
+> A4's test only triggers a 40001 if saveAnswer writes the attempt row. Otherwise, inject the conflict directly and assert the clock is called twice.
+> Task 20 says "four scenarios" and lists five, which won't fit a 3-minute video.
+> consider this review too
+> continue
+
+Thêm gói cho hỏi sau:
+
+> create goal to dont have to read plan and spect every time
+
+Thêm lệnh sau:
+
+> continue
+
+### Kiểm tra tự chứng minh
+
+- Goal persistent bang `todowrite`; source docs da doc mot lan, khong can read lai moi turn. Plan `docs/superpowers/plans/2026-12-09-checklist-dot-3-remediation.md`, spec `docs/superpowers/specs/2026-12-09-checklist-dot-3-remediation-design.md`.
+- Da diem lai source thuc te baseline `e148058`; verified `saveAnswer` baseline da `updateMany`, `submitAttemptAction`, `expireDueAttempts`, `queries.ts` Serializable/runSerializable, C2 `.env.example` sample 22 byte, session `sessionVersion`, C4 shared `NOT_FOUND`, C3 logout only cookie, C6 `DATABASE_URL`, A1/A4/A5/A6/A7 gaps. Local `fix/a2-a3-client-seq` da co A2/A3 in-progress nhung khong co `clientId`, khong duoc dung thay verification baseline.
+- Sua PR #54 plan/spec, khong sua production code. Revisions: A1 extension, A2 `clientId`, migration count, A4 clock, A5 real `saveAnswer`, lock-first Read Committed, A6 safe cleanup, A7 real Prisma fixtures + failed-before-pending, C2 `SAMPLE_AUTH_SECRET` + `scripts/setup-env.mjs`, C3 explicit per-session `jti` revocation vs global logout block, C4, D2 decision block, Task18 not-yet-accepted, Task19 no pre-written cause, Dependabot combined PR, B mutation proof, Task20 four scenarios + setup env.
+- Thêm muc `2A. Testing strategy` vao `AGENTS.md` theo yeu cau chu du an: uu tien integration va E2E hon unit test; them snapshot, property-based/fuzzing va mutation testing cho cac invariant K1-K8, co mutation proof bat buoc va bang chung `EXIT=`.
+- Review record `docs/reviews/2026-12-09-receiving-code-review.md`; accepted findings: A1, A2, A4, A4-test, A5, A5-serializable, A6, A7, C2, C3 concern + corrected blocked plan, C4 preserved, D2 concern + corrected blocked plan, Task18, Task19, Dependabot artifacts + condition, B1-B6, Task20 count + setup, language/verification process. Rejected: `A5-saveAnswer-lock` sub-condition because baseline `attempt-service.ts:244-248` does `attempt.updateMany`; `A5-serializable` false premise because baseline query call sites use `runSerializable`, corrected plan no Serializable switch; no finding silently dropped. C3/D2 implementation remains blocked on mentor/project-owner decision, not rejected.
+- C2 recommendation applies review instead of original plan Task14 valid sample. `scripts/setup-env.mjs`, production sample rejection, README setup change are plan changes only.
+- Verification pending in review file + PR; no claim `đạt/pass` yet.
+
+### AI sai ở đâu
+
+- Ban đầu coi branch checkout nhầm `fix/a2-a3-client-seq`; da verify `git rev-parse`, checkout lai `docs/dot-3-plan`, xoa temp diff accidental `docs/_tmp-diff.txt`.
+- Ban đầu doc sai argument name read tool; no file content changed. Ban dau dung `&&`/`head`/`tail`/PowerShell `Select-String` cho PowerShell 5.1; mot vai output bi mojibake hoac loi parse; no repo file was written by those failed commands.
+- Merge `gh pr merge 54 --squash --delete-branch` failed: head behind base. `--admin` attempt failed `4 of 4 required status checks are expected`; no merge happened. No force-push, no history rewrite, no `prisma migrate reset`.
+- Ban dau de `npx prisma migrate status 2>&1`; PowerShell rendered native stderr as NativeCommandError; output said `Database schema is up to date!`, but full verification must use Node `spawnSync`, UTF-8, `NO_COLOR=1`, exit code. No DB migration run.
+- Nhieu edit lon hon can format + check-language; revision currently `chưa kiểm chứng`. Review record intentionally doesn't claim original checklist `Mốc 1 đạt`; `Mốc 1` Task18 remains not-yet-accepted until Task20.
+- Scenario selection Task20 chooses which four, explicitly `Ruling`; if mentor wants `làm bài bình thường`, need replace one scenario or video longer, not claim `3 phút`.
+- `docs/CONTRIBUTING` in one draft was corrected to `docs/CONTRIBUTING.md`.
+- Original PR body verification output is older baseline, not evidence for revised PR; new output pending.
+
+### Limitations
+
+- PR #54 docs-only revision; no code, migration, config, test, PR branch protection change.
+- C3 per-session revocation vs accept global logout requires explicit mentor/project-owner choice. K4 phone/laptop and offline flush conflict documented; no claim resolved.
+- D2 require one approval vs accept zero + CONTRIBUTING reconciliation requires project-owner choice; sole owner needs mentor/collaborator if require approval. Actual protection recorded but not changed.
+- A1 choose `block-extend-after-reveal`, no `answersRevealedAt`, but runtime test not added. Stronger historical reveal tracking only if project owner picks it.
+- A2 cross-device test planned, implementation not merged in PR #54; local `fix/a2-a3-client-seq` not claimed complete. `clientId` needs migration + server/client updates + tests. `clientSeq` stale semantics updated.
+- A4/A5 test scaffolding in plan not run; `runSerializable`, real PostgreSQL contention, `40001`/P2034, retry test not verified in this repo. Baseline says `saveAnswer` has `updateMany`; finalize reorder pending.
+- A6 `EXPECTED_SMOKE_ROWS`, actual generated fixture prefixes/counts must match real `seedAttempt`, production cleanup not run; destructive scenario intentionally blocked until reviewed test. No query against production.
+- A7 real `prisma migrate status` fixtures for pending/failed/drift not captured; up-to-date observed on `exam_dev`, pinned Prisma `7.10.1`; failed pattern names in plan must be corrected from real output before implementing. No deploy.
+- Full checks pending clean `npm ci`, `.next`, `npm run lint`, `typecheck`, `test`, `format:check`, `build`, `check:language`, `test:e2e`, `EXIT=`. Original PR checks are stale for revised head. Review record not a `requesting-code-review` round; independent mentor review still required.
+- `docs/reviews/TEMPLATE.md`, `docs/CONTRIBUTING.md`, `docs/SPEC.md`, `docs/REQUIREMENTS.md` not changed in this PR; product spec changes only inside `docs/superpowers/` plan/spec per request.
+
+---
+
 ## 2026-12-09 - A1: dap an chi mo khi khong con luot nao ghi duoc
 
 ### Prompt nguyen van da dung
