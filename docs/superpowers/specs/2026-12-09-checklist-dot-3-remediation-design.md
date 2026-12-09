@@ -1,9 +1,10 @@
 # Thiết kế: xử lý checklist đợt 3 (K1, K2, K4, bảo mật, quy trình)
 
 **Ngày:** 2026-12-09
-**Base:** `main` tại `e148058` (PR #15–#53)
-**Nguồn yêu cầu:** `checklist-dot-3 (2).html` do mentor gửi
-**Trạng thái:** chờ chủ dự án duyệt trước khi triển khai
+**Base:** checklist `main` tại `e148058` (PR #15–#53); verified revise trên latest `origin/main`
+`dcb0753` (PR #55 đã merge A1 `revealAt` core); verify Task0 lại trước mỗi PR.
+**Nguồn yêu cầu:** `checklist-dot-3 (2).html` do mentor gửi + review reconciliation chủ dự án
+**Trạng thái:** revised; chờ chủ dự án duyệt + các blocked decisions C3/D2; PR #54 chưa merge.
 
 ## 1. Ý định và lý do
 

@@ -45,7 +45,7 @@ Năm lớp đầu vào mà spec không nói hết nhưng dễ làm sai người 
 **Files:** không sửa file.
 
 **Interfaces:**
-- Consumes: `main` tại `e148058`.
+- Consumes: checklist baseline `e148058`; verify against latest `origin/main`; sau khi merge PR #55 base `dcb0753`, branch mới từ `origin/main`, không reset về `e148058`.
 - Produces: log baseline dùng để so sánh ở các PR sau.
 
 - [ ] **Bước 1: Đồng bộ và tạo nhánh cho task đầu tiên**
@@ -85,7 +85,7 @@ Chạy `npm test` và ghi lại số file/test pass (baseline). Không cần PR 
 - Modify: `src/features/attempts/queries.ts:135-202`
 - Modify: `src/features/attempts/lib/attempt-time.ts:28`
 - Modify: `src/features/exams/actions.ts:58-72`
-- Test: `src/features/attempts/queries.integration.test.ts` (tạo mới)
+- Test: `src/features/attempts/queries.integration.test.ts` (đã có; append test; PR #55 đã merge A1 core)
 - Test: `src/features/exams/actions.integration.test.ts` (tạo mới hoặc dùng lại ở Task 10)
 
 **Interfaces:**
@@ -94,30 +94,16 @@ Chạy `npm test` và ghi lại số file/test pass (baseline). Không cần PR 
 
 - [ ] **Bước 1: Viết test đỏ**
 
+**Đã có trên `main` sau PR #55, không viết lại:** `giữ đáp án khóa...`, `mở đáp án...`,
+test shortening/revealAt trong `queries.integration.test.ts`. Baseline evidence PR #55.
+
+**Test đỏ mới cho review A1-extension** (`src/features/exams/actions.integration.test.ts`, session fixture
+teacher + exam ownership):
 ```ts
-// @vitest-environment node
-// mock 'server-only', 'next/navigation', 'next/cache', 'next/headers' theo mẫu
-// src/features/shared/action-authorization.integration.test.ts:1-30
-it('giữ đáp án khóa khi còn lượt khác làm được dù closesAt bị rút ngắn', async () => {
-  // exam: opensAt 16:00Z hôm trước, closesAt 10:00Z, allowReview true, 1 câu 5 điểm
-  // attempt A: SUBMITTED, expiresAt 08:20Z, windowClosesAt 10:00Z, điểm 5
-  // attempt B: IN_PROGRESS, expiresAt 08:55Z, windowClosesAt 10:00Z
-  // gọi saveExamAction với closesAt = '2026-12-10T08:30:00.000Z' (rút ngắn)
-  const result = await getStudentResult(attemptA);
-  expect(result.canReviewAnswers).toBe(false);
-  expect(result.breakdown).toEqual([]);
-  expect(result.revealAt).toBe('2026-12-10T08:55:00.000Z');
-});
-
-it('mở đáp án khi mọi lượt đã kết thúc và closesAt đã qua', async () => {
-  // cùng dữ liệu nhưng attempt B đã SUBMITTED và now > 10:00Z
-  expect(result.canReviewAnswers).toBe(true);
-  expect(result.breakdown).toHaveLength(1);
-});
-
 it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
   // exam closesAt đã qua; revealAt hiện tại <= now; attempt đã kết thúc; allowReview true
-  // gọi saveExamAction với closesAt muộn hơn closesAt cũ
+  // saveExamAction valid formData cho examId + toàn bộ field hiện có; chỉ tăng closesAt
+  const result = await saveExamAction(initialActionState, formData);
   expect(result.ok).toBe(false);
   // closesAt trong DB không đổi; không có lượt mới trước hạn mở rộng
   // và không tạo thêm khả năng chia sẻ đáp án đã lộ.
@@ -126,33 +112,23 @@ it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
 
 - [ ] **Bước 2: Chạy test, xác nhận đỏ**
 
-Run: `npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
-Expected: FAIL ở test đầu (`canReviewAnswers` là `true`).
+Run: `npx vitest run --project integration src/features/exams/actions.integration.test.ts -t "chặn gia hạn"`
+Expected: FAIL; `result.ok` là `true`, `closesAt` bị update muộn hơn. Chạy thêm
+`npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
+để confirm A1 core đã merge không regression. Không viết test đỏ cho phần đã xanh trên `main`.
 
 - [ ] **Bước 3: Commit test đỏ**
 
 ```bash
-git add src/features/attempts/queries.integration.test.ts
-git commit -m "test(attempts): prove K1 reveal must wait for live attempts"
+git add src/features/exams/actions.integration.test.ts
+git commit -m "test(exams): prove closesAt cannot extend after reveal"
 ```
 
-- [ ] **Bước 4: Sửa `getStudentResult`**
+- [ ] **Bước 4: Implement chỉ phần review A1-extension**
 
-Thay `attempt.exam.closesAt` bằng mốc tính theo D-03-01:
-
-```ts
-const now = new Date();
-const live = await getPrisma().attempt.aggregate({
-  where: { examId: attempt.examId, status: 'IN_PROGRESS', expiresAt: { gt: now } },
-  _max: { expiresAt: true },
-});
-const revealAt = new Date(
-  Math.max(attempt.exam.closesAt.getTime(), live._max.expiresAt?.getTime() ?? 0),
-);
-```
-
-Dùng `revealAt` cho `canReviewAttempt`, cho `Result.revealAt` và cho `breakdown`/`correctCount`.
-Đổi tên tham số thứ hai của `canReviewAttempt` thành `revealAt`.
+**`getStudentResult` revealAt core trên `main` đã dùng `revealAt`** cho `canReviewAttempt`,
+`Result.revealAt`, `breakdown`/`correctCount`; không sửa lại. Không rename `canReviewAttempt`
+nếu đã rename trên `main`. Chỉ thêm guard trong `saveExamAction`.
 
 **A1 khi gia hạn:** Trong `saveExamAction`, khi `input.examId`, trong cùng transaction đọc `exam.opensAt`,
 `exam.closesAt`, `exam.allowReview`, `exam.attempts`... hoặc query `revealAt` hiện tại trước khi `update`.
@@ -163,17 +139,17 @@ field `answersRevealedAt` + migration và test tương ứng; không bỏ test.
 
 - [ ] **Bước 5: Chạy test, xác nhận xanh**
 
-Run: `npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
-Expected: PASS cả hai test.
+Run: `npx vitest run --project integration src/features/exams/actions.integration.test.ts src/features/attempts/queries.integration.test.ts`
+Expected: PASS A1 core + A1 extension + K5 không regression.
 
 - [ ] **Bước 6: Chạy bộ kiểm tra đầy đủ, commit, mở PR**
 
 ```bash
-git add src/features/attempts/queries.ts src/features/attempts/lib/attempt-time.ts
-git commit -m "fix(attempts): gate answer reveal on attempts that can still write"
+git add src/features/exams/actions.ts src/features/exams/actions.integration.test.ts
+git commit -m "fix(exams): block extending closesAt after answers are revealed"
 ```
 
-PR title: `fix(attempts): keep answers locked while another attempt can still be saved`.
+PR title: `fix(exams): keep revealed answers locked when extending close time`.
 Body: mô tả A1, tái hiện, test mới, output đầy đủ kèm `EXIT=`.
 
 ---
@@ -456,8 +432,8 @@ Cơ chế: transaction giữ khóa commit trong lúc `saveAnswer` đã `SELECT` 
 `result.status`.
 
 **Baseline check:** `saveAnswer` hiện đã `updateMany` khóa hàng `Attempt` và `updatedAt` trước khi
-đọc `AttemptQuestion` (`attempt-service.ts:244-248` baseline `e148058`); điểm cần sửa là `now`,
-không phải giả sử `saveAnswer` không ghi attempt row.
+đọc `AttemptQuestion` (`attempt-service.ts:244-248` baseline `e148058`; verify latest `origin/main`);
+điểm cần sửa là `now`, không phải giả sử `saveAnswer` không ghi attempt row.
 
 **Fallback nếu không tạo được contention 40001:** test không phải "maybe red". Mock transaction
 để `$transaction` ném lỗi retryable `P2034`/`originalCode='40001'`/`kind='TransactionWriteConflict'`

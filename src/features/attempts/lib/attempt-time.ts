@@ -25,6 +25,6 @@ export function getAttemptWindowWarning({
   return { shouldWarn, remainingWindowSeconds: Math.floor(remainingWindowSeconds) };
 }
 
-export function canReviewAttempt(allowReviewAtStart: boolean, closesAt: Date, now: Date): boolean {
-  return allowReviewAtStart && now >= closesAt;
+export function canReviewAttempt(allowReviewAtStart: boolean, revealAt: Date, now: Date): boolean {
+  return allowReviewAtStart && now >= revealAt;
 }
