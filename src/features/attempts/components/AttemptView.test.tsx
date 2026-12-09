@@ -12,6 +12,7 @@ const queuedAnswers = vi.hoisted(() => ({
   ),
 }));
 const queueRemove = vi.hoisted(() => ({ removeQueuedAnswerIfSeq: vi.fn(async () => true) }));
+const queueSeq = vi.hoisted(() => ({ reserveClientSeq: vi.fn(async () => 7) }));
 const queueState = vi.hoisted(() => ({ cleared: false }));
 
 vi.mock('@/features/attempts/actions', () => ({
@@ -30,7 +31,7 @@ vi.mock('@/features/attempts/lib/offline-answers', () => ({
   }),
   getCurrentQuestionIndex: vi.fn(async () => null),
   saveCurrentQuestionIndex: vi.fn(async () => undefined),
-  reserveClientSeq: vi.fn(async () => 7),
+  reserveClientSeq: queueSeq.reserveClientSeq,
 }));
 
 const router = { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() };
@@ -89,6 +90,14 @@ function deferred() {
   return { promise, resolve };
 }
 
+function deferredNumber() {
+  let resolve!: (value: number) => void;
+  const promise = new Promise<number>((innerResolve) => {
+    resolve = innerResolve;
+  });
+  return { promise, resolve };
+}
+
 beforeEach(() => {
   saveAnswerAction.mockReset();
   submitAttemptAction.mockReset();
@@ -96,6 +105,8 @@ beforeEach(() => {
   queuedAnswers.getQueuedAnswers.mockResolvedValue([]);
   queueRemove.removeQueuedAnswerIfSeq.mockReset();
   queueRemove.removeQueuedAnswerIfSeq.mockResolvedValue(true);
+  queueSeq.reserveClientSeq.mockReset();
+  queueSeq.reserveClientSeq.mockResolvedValue(7);
   queueState.cleared = false;
   router.refresh.mockReset();
   router.push.mockReset();
@@ -204,6 +215,51 @@ describe('AttemptView', () => {
     await waitFor(() => expect(screen.getByLabelText('Đáp án A')).toBeChecked());
     expect(screen.getByLabelText('Đáp án B')).not.toBeChecked();
     expect(savedStatus()).toHaveTextContent('Chưa lưu');
+  });
+
+  it('giữ lựa chọn mới nhất khi phản hồi stale của lần chọn trước về muộn', async () => {
+    const firstSave = deferred();
+    const secondSave = deferred();
+    saveAnswerAction.mockImplementation(async (input) => {
+      const data = input as { optionIds: string[] };
+      return data.optionIds.includes('o1') ? firstSave.promise : secondSave.promise;
+    });
+    const secondReservation = deferredNumber();
+    queueSeq.reserveClientSeq
+      .mockResolvedValueOnce(7)
+      .mockReturnValueOnce(secondReservation.promise);
+
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+    fireEvent.click(screen.getByLabelText('Đáp án A'));
+    await waitFor(() => expect(saveAnswerAction).toHaveBeenCalledTimes(1));
+
+    // Chọn B trong lúc lần cấp số thứ hai còn chờ: mô phỏng đúng khoảng thời gian
+    // trước khi máy này kịp ghi nhận clientSeq mới.
+    fireEvent.click(screen.getByLabelText('Đáp án B'));
+    expect(screen.getByLabelText('Đáp án B')).toBeChecked();
+
+    firstSave.resolve({
+      ok: false,
+      stale: true,
+      currentOptionIds: ['o1'],
+      message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
+      fieldErrors: {},
+    });
+    await waitFor(() =>
+      expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7),
+    );
+
+    expect(screen.getByLabelText('Đáp án B')).toBeChecked();
+    expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
+    expect(savedStatus()).toHaveTextContent('Chưa lưu');
+
+    secondReservation.resolve(8);
+    await waitFor(() => expect(saveAnswerAction).toHaveBeenCalledTimes(2));
+    expect(savedStatus()).toHaveTextContent('Chưa lưu');
+
+    secondSave.resolve({ ok: true, message: 'Đã lưu.', fieldErrors: {} });
+    await waitFor(() => expect(savedStatus()).toHaveTextContent('Đã lưu'));
   });
 
   it('nộp bài qua server action rồi chuyển sang trang kết quả', async () => {
