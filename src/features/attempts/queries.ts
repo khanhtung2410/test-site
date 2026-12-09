@@ -161,7 +161,15 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
   });
   if (!attempt || attempt.status === 'IN_PROGRESS') notFound();
 
-  const canReviewAnswers = canReviewAttempt(attempt.allowReview, attempt.exam.closesAt, new Date());
+  // D-03-01: answers stay locked while any attempt on this exam can still save.
+  const live = await getPrisma().attempt.aggregate({
+    where: { examId: attempt.examId, status: 'IN_PROGRESS', expiresAt: { gt: now } },
+    _max: { expiresAt: true },
+  });
+  const revealAt = new Date(
+    Math.max(attempt.exam.closesAt.getTime(), live._max.expiresAt?.getTime() ?? 0),
+  );
+  const canReviewAnswers = canReviewAttempt(attempt.allowReview, revealAt, now);
   const breakdown = canReviewAnswers
     ? attempt.questions.map((question) => ({
         questionId: question.id,
@@ -195,7 +203,7 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
         ((attempt.submittedAt ?? attempt.expiresAt).getTime() - attempt.startedAt.getTime()) / 1000,
       ),
     ),
-    revealAt: attempt.exam.closesAt.toISOString(),
+    revealAt: revealAt.toISOString(),
     breakdown,
     canReviewAnswers,
   };
