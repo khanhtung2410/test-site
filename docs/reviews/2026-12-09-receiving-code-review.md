@@ -44,7 +44,7 @@
 
 - C3 final implementation can't be accepted/rejected technically until project owner chooses Option A or B; plan no longer silently picks `sessionVersion`.
 - D2 final branch protection can't be changed by agent without explicit project-owner decision; actual `gh api` output recorded, final desired output not yet verified.
-- Full check output for this PR not yet attached; `chưa kiểm chứng`, to be replaced by complete `EXIT=` output. No claim `đạt/pass` without output.
+- Full local check output da dinh kem trong PR body #54 (muc Testing); bang EXIT tom tat o muc Output kiem chung duoi day. Local verification chay tren worktree sach tam tai head `ad69de6` (docs-only changes sau do chi sua file review nay, khong doi code).
 - `npm run check:language` must scan new tracked content after `git add`; clean verification avoids current untracked scratch.
 - K2-K7 implementation tests for Tasks 1-15 are not implemented in this docs-only review round; review verifies plan correctness, not code fix.
 
@@ -62,7 +62,21 @@
 
 ## Output kiểm chứng
 
-Chưa kiểm chứng. Khi chạy verification, dán toàn bộ stdout/stderr + `EXIT=` của `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run build`, `npm run check:language`, `npm run test:e2e`, clean `npm ci`, clean `.next`, PR checks. Không claim `đạt/pass` từ run trước.
+Da chay tu worktree sach tam (Node `spawnSync`, UTF-8, `NO_COLOR=1`; `db:generate` truoc `typecheck`/`test`; URL `exam_test`/`exam_e2e` suy tu `.env`, khong in secret). Toan bo stdout/stderr dinh kem trong PR body #54 muc Testing; tom tat EXIT:
+
+- `npm ci`: EXIT=0 (598 packages)
+- `npm run db:generate`: EXIT=0
+- `npm run db:migrate:deploy` (exam_test): EXIT=0
+- `npm run lint`: EXIT=0
+- `npm run typecheck`: EXIT=0
+- `npm test`: EXIT=0 (60 test files, 356 tests passed)
+- `npm run format:check`: EXIT=0
+- `npm run build`: EXIT=0
+- `npm run check:language`: EXIT=0
+- `npm run db:migrate:deploy` + `npm run db:seed` (exam_e2e): EXIT=0
+- `npm run test:e2e`: EXIT=0 (90 passed, 2.5m)
+
+Luu y trung thuc: hai lan chay truoc do fail do runner cua agent (chay `typecheck`/`test` truoc `db:generate`; URL hardcode sai mat khau; E2E vuot timeout khi chua migrate/seed `exam_e2e`). Ket qua tren la lan chay sau khi sua runner, khong phai regression code. CI tren PR van la cong cu kiem chung cuoi truoc merge.
 
 ## Giới hạn
 
