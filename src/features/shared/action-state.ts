@@ -3,6 +3,8 @@ export type ActionState = {
   message: string;
   fieldErrors: Record<string, string[]>;
   terminal?: boolean;
+  stale?: boolean;
+  currentOptionIds?: string[];
   code?: 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS';
 };
 

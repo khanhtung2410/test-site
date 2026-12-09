@@ -58,6 +58,17 @@ function isOnline() {
   return typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine;
 }
 
+/**
+ * Còn bản ghi nào cho câu này trong hàng đợi không. Dùng để quyết định có được
+ * áp đáp án của máy chủ khi nhận `stale` hay phải giữ lựa chọn mới hơn của máy
+ * này (K4). IndexedDB không đọc được thì coi như không còn hàng đợi.
+ */
+async function hasQueuedAnswer(attemptId: string, questionId: string): Promise<boolean> {
+  const queued = await getQueuedAnswers(attemptId).catch(() => null);
+  if (queued === null) return false;
+  return queued.some((answer) => answer.questionId === questionId);
+}
+
 export function AttemptView({ attempt, questions, title }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
@@ -77,6 +88,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [serverNow, setServerNow] = useState(attempt.serverNow);
 
   const indexRef = useRef(index);
+  const latestSeqRef = useRef<Record<string, number>>({});
   const flushRef = useRef<() => Promise<FlushOutcome>>(async () => 'done');
   const flushingRef = useRef<Promise<FlushOutcome> | null>(null);
   const flushPendingRef = useRef(false);
@@ -123,18 +135,35 @@ export function AttemptView({ attempt, questions, title }: Props) {
             }),
           });
           if (response.status === 404) return 'not-found';
-          const body = (await response.json().catch(() => null)) as { status?: string } | null;
+          const body = (await response.json().catch(() => null)) as {
+            status?: string;
+            currentOptionIds?: string[];
+          } | null;
           if (!body) {
             if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
             return 'error';
           }
           if (body.status === 'accepted' || body.status === 'stale') {
-            await removeQueuedAnswerIfSeq(
+            const removed = await removeQueuedAnswerIfSeq(
               attempt.id,
               item.questionId,
               item.clientSeq,
-            ).catch(() => undefined);
+            ).catch(() => false);
+            const stillQueued = !removed && (await hasQueuedAnswer(attempt.id, item.questionId));
             if (!cancelled) {
+              if (stillQueued) {
+                // Còn lựa chọn mới hơn đang chờ: giữ nguyên lựa chọn của máy này.
+                continue;
+              }
+              if (body.status === 'stale') {
+                if (body.currentOptionIds) {
+                  setAnswers((current) => ({
+                    ...current,
+                    [item.questionId]: body.currentOptionIds ?? [],
+                  }));
+                }
+                setErrorMessage('Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.');
+              }
               setSavedByQuestion((current) => ({ ...current, [item.questionId]: true }));
             }
             continue;
@@ -355,8 +384,30 @@ export function AttemptView({ attempt, questions, title }: Props) {
       });
       if (state.ok) {
         setOfflineByFailure(false);
-        setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
         await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(() => undefined);
+        if (latestSeqRef.current[questionId] === clientSeq) {
+          setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
+        }
+        return;
+      }
+      if (state.stale) {
+        setOfflineByFailure(false);
+        // Đã có lựa chọn mới hơn của máy này: không áp đáp án cũ của máy chủ.
+        if (latestSeqRef.current[questionId] !== clientSeq) return;
+        const removed = await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(
+          () => false,
+        );
+        if (!removed && (await hasQueuedAnswer(attempt.id, questionId))) {
+          // Hàng đợi còn bản mới hơn: giữ lựa chọn của máy này và để lượt đẩy sau lưu tiếp.
+          setErrorMessage(state.message);
+          return;
+        }
+        if (state.currentOptionIds) {
+          const currentOptionIds = state.currentOptionIds;
+          setAnswers((current) => ({ ...current, [questionId]: currentOptionIds }));
+        }
+        setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
+        setErrorMessage(state.message);
         return;
       }
       if (state.terminal) {
@@ -373,12 +424,15 @@ export function AttemptView({ attempt, questions, title }: Props) {
 
   async function saveSelection(questionId: string, optionIds: string[]) {
     const clientSeq = await reserveClientSeq(attempt.id, attempt.lastClientSeq);
+    latestSeqRef.current[questionId] = clientSeq;
     await persist(questionId, optionIds, clientSeq);
   }
 
   function toggleOption(optionId: string) {
     const next = toggleSelection(answers[question.id] ?? [], optionId, question.type);
     setAnswers((current) => ({ ...current, [question.id]: next }));
+    // Hiện "Chưa lưu" ngay, không đợi cấp số và gọi server xong.
+    setSavedByQuestion((current) => ({ ...current, [question.id]: false }));
     void saveSelection(question.id, next).catch(() => undefined);
   }
 

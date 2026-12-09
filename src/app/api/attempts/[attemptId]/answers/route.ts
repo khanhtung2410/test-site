@@ -6,7 +6,6 @@ const NOT_FOUND = new Response(null, { status: 404 });
 
 const RESULT_STATUS = {
   saved: 'accepted',
-  stale: 'stale',
   invalid: 'invalid',
   terminal: 'terminal',
 } as const;
@@ -39,10 +38,15 @@ export async function POST(
     clientSeq: parsed.data.clientSeq,
     now: new Date(),
   });
-  if (result === 'not-found') return NOT_FOUND;
+  if (result.status === 'not-found') return NOT_FOUND;
 
-  return Response.json(
-    { status: RESULT_STATUS[result] },
-    { headers: { 'cache-control': 'no-store' } },
-  );
+  const headers = { 'cache-control': 'no-store' };
+  if (result.status === 'stale') {
+    return Response.json(
+      { status: 'stale', currentOptionIds: result.currentOptionIds },
+      { headers },
+    );
+  }
+
+  return Response.json({ status: RESULT_STATUS[result.status] }, { headers });
 }

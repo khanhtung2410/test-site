@@ -620,7 +620,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         where: { id: seeded.attemptId },
         select: { status: true },
       });
-      expect(result).toBe('terminal');
+      expect(result).toEqual({ status: 'terminal' });
       expect(attempt?.status).toBe('EXPIRED');
       expect(
         await getPrisma().attemptAnswer.count({ where: { attemptId: seeded.attemptId } }),
@@ -655,8 +655,8 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         where: { attemptQuestionId: seeded.questionId },
         select: { selectedOptionIds: true, clientSeq: true },
       });
-      expect(newer).toBe('saved');
-      expect(older).toBe('stale');
+      expect(newer).toEqual({ status: 'saved' });
+      expect(older).toEqual({ status: 'stale', currentOptionIds: [seeded.correct] });
       expect(answer).toEqual({ selectedOptionIds: [seeded.correct], clientSeq: 5 });
     });
 
@@ -676,7 +676,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         now: new Date('2026-12-03T10:16:00.000Z'),
       });
 
-      expect(result).toBe('invalid');
+      expect(result).toEqual({ status: 'invalid' });
     });
   });
 });

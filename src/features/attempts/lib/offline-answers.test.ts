@@ -62,10 +62,7 @@ describe('reserveClientSeq', () => {
   it('hai lời gọi song song nhận hai số khác nhau', async () => {
     await cache('a2');
 
-    const [left, right] = await Promise.all([
-      reserveClientSeq('a2', 0),
-      reserveClientSeq('a2', 0),
-    ]);
+    const [left, right] = await Promise.all([reserveClientSeq('a2', 0), reserveClientSeq('a2', 0)]);
 
     expect(new Set([left, right]).size).toBe(2);
   });

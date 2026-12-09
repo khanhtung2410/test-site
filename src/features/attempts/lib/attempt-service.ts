@@ -211,7 +211,12 @@ export async function expireDueAttemptsForExam(examId: string, now: Date) {
   return expireDueAttempts({ examId }, now);
 }
 
-export type SaveAnswerResult = 'saved' | 'stale' | 'terminal' | 'invalid' | 'not-found';
+export type SaveAnswerResult =
+  | { status: 'saved' }
+  | { status: 'stale'; currentOptionIds: string[] }
+  | { status: 'terminal' }
+  | { status: 'invalid' }
+  | { status: 'not-found' };
 
 export async function saveAnswer({
   attemptId,
@@ -234,38 +239,40 @@ export async function saveAnswer({
         where: { id: attemptId, studentId },
         select: { id: true, status: true, expiresAt: true },
       });
-      if (!attempt) return 'not-found';
-      if (attempt.status !== 'IN_PROGRESS') return 'terminal';
+      if (!attempt) return { status: 'not-found' };
+      if (attempt.status !== 'IN_PROGRESS') return { status: 'terminal' };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
-        return 'terminal';
+        return { status: 'terminal' };
       }
 
       const active = await transaction.attempt.updateMany({
         where: { id: attempt.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
         data: { updatedAt: now },
       });
-      if (!active.count) return 'terminal';
+      if (!active.count) return { status: 'terminal' };
 
       const question = await transaction.attemptQuestion.findFirst({
         where: { id: questionId, attemptId: attempt.id },
         include: { options: { select: { id: true } } },
       });
-      if (!question) return 'invalid';
+      if (!question) return { status: 'invalid' };
 
       const allowed = new Set(question.options.map((option) => option.id));
       if (
         optionIds.some((optionId) => !allowed.has(optionId)) ||
         (question.type === 'SINGLE' && optionIds.length > 1)
       ) {
-        return 'invalid';
+        return { status: 'invalid' };
       }
 
       const existing = await transaction.attemptAnswer.findUnique({
         where: { attemptQuestionId: question.id },
-        select: { clientSeq: true },
+        select: { clientSeq: true, selectedOptionIds: true },
       });
-      if (existing && existing.clientSeq > clientSeq) return 'stale';
+      if (existing && existing.clientSeq > clientSeq) {
+        return { status: 'stale', currentOptionIds: existing.selectedOptionIds };
+      }
 
       await transaction.attemptAnswer.upsert({
         where: { attemptQuestionId: question.id },
@@ -278,7 +285,7 @@ export async function saveAnswer({
         },
         update: { selectedOptionIds: optionIds, savedAt: now, clientSeq },
       });
-      return 'saved';
+      return { status: 'saved' };
     }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
 }

@@ -207,18 +207,19 @@ sequenceDiagram
     else còn hạn
         A->>A: kiểm tra optionIds thuộc câu
         A->>DB: upsert AttemptAnswer (attemptId, attemptQuestionId, clientSeq)
-        A-->>B: { status: "accepted" } hoặc { status: "stale" }
+        A-->>B: { status: "accepted" } hoặc { status: "stale", currentOptionIds }
     end
     A->>DB: COMMIT
 ```
 
-`saveAnswer` **không** trả đáp án đúng, không trả điểm. Kết quả là một trong `saved | stale | terminal | invalid | not-found`. Browser nhận `accepted | stale | terminal | invalid`; `not-found` trả 404 giống mọi trường hợp không có quyền. Bản ghi có `clientSeq` nhỏ hơn bản đã lưu bị bỏ qua (`stale`), nên request đến muộn không ghi đè lựa chọn mới.
+`saveAnswer` **không** trả đáp án đúng, không trả điểm. Kết quả là một trong `{ status: saved }`, `{ status: stale, currentOptionIds }`, `{ status: terminal }`, `{ status: invalid }`, `{ status: not-found }`; `currentOptionIds` chỉ là lựa chọn của chính học viên đang thắng trên máy chủ. Browser nhận `accepted | stale | terminal | invalid`; `stale` kèm `currentOptionIds`; `not-found` trả 404 giống mọi trường hợp không có quyền. Bản ghi có `clientSeq` nhỏ hơn bản đã lưu bị bỏ qua (`stale`), nên request đến muộn không ghi đè lựa chọn mới.
 
 Hàng đợi offline (D-21):
 
 - `AttemptView` ghi mỗi lựa chọn vào IndexedDB (`answers`) kèm `clientSeq` tăng dần và `currentQuestionIndex`, rồi mới gọi Server Action.
-- Khi mất mạng, UI hiện cảnh báo và giữ hàng đợi. Khi có mạng lại hoặc tải lại trang, `AttemptView` đẩy hàng đợi qua `POST /api/attempts/[attemptId]/answers` theo thứ tự `clientSeq`, chỉ một lần đẩy chạy tại một thời điểm; đáp án đã lưu được xóa khỏi hàng đợi.
-- `clientSeq` là bộ đếm logic, không phải mili giây; `nextClientSeq(floor)` nhận mốc lớn nhất server đã nhận (`Attempt.lastClientSeq`) để lần tải lại không sinh số nhỏ hơn.
+- Khi mất mạng, UI hiện cảnh báo và giữ hàng đợi. Khi có mạng lại hoặc tải lại trang, `AttemptView` đẩy hàng đợi qua `POST /api/attempts/[attemptId]/answers` theo thứ tự `clientSeq`, chỉ một lần đẩy chạy tại một thời điểm; một bản ghi chỉ bị xóa khỏi hàng đợi khi đúng `clientSeq` của nó được xác nhận (`removeQueuedAnswerIfSeq`), nên xác nhận bản cũ không xóa lựa chọn mới hơn.
+- `clientSeq` là bộ đếm logic, không phải mili giây; `reserveClientSeq(attemptId, floor)` cấp số trong một transaction đọc-ghi trên object store `attempt-state` và lấy `max(floor, số đã lưu) + 1`. Hai tab cùng origin dùng chung IndexedDB nên dùng chung một dãy số; tải lại trang không lùi số. `floor` là `Attempt.lastClientSeq`, mốc lớn nhất server đã nhận. Nếu IndexedDB không mở được, bộ đếm dự phòng trong bộ nhớ vẫn cấp số và việc lưu qua server không bị chặn.
+- Khi server trả `stale`, `AttemptView` chỉ áp `currentOptionIds` nếu sau khi xóa bản ghi theo `clientSeq` không còn bản ghi mới hơn cho cùng câu trong hàng đợi; nếu còn, giao diện giữ lựa chọn mới của máy này và hiện "Chưa lưu".
 - Trang offline tĩnh `public/offline-attempt.html` + `offline-attempt.js` được service worker phục vụ khi điều hướng `/attempts/[id]` thất bại; trang này đọc snapshot trong IndexedDB và tự nạp lại khi có sự kiện `online`.
 - Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED` hoặc khi đăng xuất.
 
