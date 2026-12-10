@@ -534,10 +534,90 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     const state = await saveExamAction(initialActionState, form);
 
     expect(state.ok).toBe(false);
+    expect(state.message).toBeTruthy();
     const exam = await prisma.exam.findUnique({
       where: { id: doneExamId },
       select: { closesAt: true },
     });
     expect(exam?.closesAt.toISOString()).toBe('2026-12-10T10:00:00.000Z');
+  });
+
+  it('vẫn cho gia hạn khi đáp án chưa mở vì closesAt còn ở tương lai', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:05:00.000Z'));
+
+    const form = new FormData();
+    form.set('examId', openExamId);
+    form.set('title', 'Đề đang làm');
+    form.set('durationMinutes', '30');
+    form.set('maxAttempts', '2');
+    form.set('allowReview', 'on');
+    form.set('opensAt', '2026-12-09T23:00');
+    form.set('closesAt', '2099-01-03T00:00');
+    form.set('questionIds', sourceQuestionId);
+
+    const state = await saveExamAction(initialActionState, form);
+
+    expect(state.ok).toBe(true);
+    const exam = await prisma.exam.findUnique({
+      where: { id: openExamId },
+      select: { closesAt: true },
+    });
+    expect(exam?.closesAt.toISOString()).toBe('2099-01-02T17:00:00.000Z');
+  });
+
+  it('vẫn cho gia hạn khi còn lượt IN_PROGRESS ghi được sau mốc closesAt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T08:50:00.000Z'));
+
+    const liveExamId = 'exam_' + suffix + '_extend_live';
+    await prisma.exam.create({
+      data: {
+        id: liveExamId,
+        authorId: teacherId,
+        title: 'Đề còn lượt ghi được',
+        durationMinutes: 30,
+        maxAttempts: 5,
+        allowReview: true,
+        opensAt: new Date('2026-12-10T08:00:00.000Z'),
+        closesAt: new Date('2026-12-10T08:20:00.000Z'),
+      },
+    });
+    await prisma.attempt.create({
+      data: {
+        id: liveExamId + '_a',
+        examId: liveExamId,
+        studentId: ctx.studentId,
+        attemptNumber: 1,
+        seed: 'seed-extend-live',
+        allowReview: true,
+        status: 'IN_PROGRESS',
+        startedAt: new Date('2026-12-10T08:25:00.000Z'),
+        expiresAt: new Date('2026-12-10T08:55:00.000Z'),
+        maxScore: 5,
+        durationSeconds: 1800,
+        extraSeconds: 0,
+        windowClosesAt: new Date('2026-12-10T10:00:00.000Z'),
+      },
+    });
+
+    const form = new FormData();
+    form.set('examId', liveExamId);
+    form.set('title', 'Đề còn lượt ghi được');
+    form.set('durationMinutes', '30');
+    form.set('maxAttempts', '5');
+    form.set('allowReview', 'on');
+    form.set('opensAt', '2026-12-10T15:00');
+    form.set('closesAt', '2026-12-10T19:00');
+    form.set('questionIds', sourceQuestionId);
+
+    const state = await saveExamAction(initialActionState, form);
+
+    expect(state.ok).toBe(true);
+    const exam = await prisma.exam.findUnique({
+      where: { id: liveExamId },
+      select: { closesAt: true },
+    });
+    expect(exam?.closesAt.toISOString()).toBe('2026-12-10T12:00:00.000Z');
   });
 });
