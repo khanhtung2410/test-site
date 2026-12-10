@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium, expect, type Page } from '@playwright/test';
@@ -13,7 +14,6 @@ import {
   type SmokeManifest,
 } from './smoke-lib';
 
-const PASSWORD = 'Demo@12345';
 const REPORT_DIR = '.smoke';
 
 function requiredEnv(name: string): string {
@@ -41,8 +41,6 @@ function runLighthouse(url: string, cookie: string, run: number): unknown {
   writeFileSync(headersPath, JSON.stringify({ Cookie: `exam_session=${cookie}` }));
   const args = [
     '--yes',
-    // Ghim đúng bản đã đo khi quyết định ngưỡng; `lighthouse@13` sẽ tự nhảy minor và
-    // có thể đổi mô hình mô phỏng LCP mà không có thay đổi code nào.
     'lighthouse@13.7.0',
     url,
     '--output=json',
@@ -70,9 +68,6 @@ function runLighthouse(url: string, cookie: string, run: number): unknown {
   return JSON.parse(readFileSync(outputPath, 'utf8')) as unknown;
 }
 
-// Ghi lai du lieu chan doan khi mot buoc that bai: URL hien tai, thong bao loi,
-// console error va anh chup. Khong ghi password, cookie hay AUTH_SECRET.
-// Ham nay khong bao gio nem loi: neu no nem, loi that (timeout, 500) se bi che mat.
 async function captureFailure(
   page: Page,
   consoleErrors: string[],
@@ -109,7 +104,11 @@ async function captureFailure(
 async function main(): Promise<void> {
   const siteUrl = requiredEnv('SITE_URL').replace(/\/+$/, '');
   const databaseUrl = requiredEnv('DATABASE_URL');
-  const smokeTag = process.env.SMOKE_TAG ?? `local-${Date.now()}`;
+  const rawTag = process.env.SMOKE_TAG ?? `smoke-local-${Date.now()}`;
+  if (!rawTag.startsWith('smoke-') || rawTag.length < 16) {
+    throw new Error('SMOKE_TAG phải bắt đầu bằng smoke- và đủ dài (>=16).');
+  }
+  const smokeTag = rawTag;
 
   mkdirSync(REPORT_DIR, { recursive: true });
 
@@ -117,10 +116,15 @@ async function main(): Promise<void> {
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
     await assertSmokeSchema(databaseUrl);
+    const password = randomBytes(24).toString('base64url');
     const fixture = await seedAttempt({
       questionCount: 5,
       answeredCount: 2,
       title: `Đề smoke ${smokeTag}`,
+      tag: smokeTag,
+      password,
+      hashRounds: 12,
+      hiddenFromStudents: true,
     });
     if (!fixture.attemptId) throw new Error('Fixture không tạo attempt');
 
@@ -145,10 +149,8 @@ async function main(): Promise<void> {
     try {
       await page.goto('/login', { waitUntil: 'domcontentloaded' });
       await page.getByLabel('Tên đăng nhập').fill(fixture.studentUsername);
-      await page.getByLabel('Mật khẩu').fill(PASSWORD);
+      await page.getByLabel('Mật khẩu').fill(password);
       await page.getByRole('button', { name: 'Đăng nhập' }).click();
-      // Giống e2e/helpers/auth.ts: chờ URL thay vì chờ sự kiện 'load'. Smoke trước đây
-      // thất bại ở bước này vì login POST trả 500 (Vercel thiếu AUTH_SECRET).
       await expect(page).toHaveURL(/\/exams$/, { timeout: 20_000 });
     } catch (error) {
       await captureFailure(page, consoleErrors, 'login-failure');

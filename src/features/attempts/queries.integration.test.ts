@@ -463,6 +463,42 @@ describe('listStudentExams', () => {
     });
     expect(typeof exam?.serverNow).toBe('string');
   });
+
+  it('không trả đề hiddenFromStudents cho học viên', async () => {
+    await prisma.exam.create({
+      data: {
+        id: 'exam_' + suffix + '_hidden',
+        authorId: teacherId,
+        title: 'Đề smoke',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-11-01T00:00:00.000Z'),
+        closesAt: new Date('2099-01-01T00:00:00.000Z'),
+        hiddenFromStudents: true,
+      },
+    });
+    await prisma.exam.create({
+      data: {
+        id: 'exam_' + suffix + '_visible',
+        authorId: teacherId,
+        title: 'Đề hiện',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-11-01T00:00:00.000Z'),
+        closesAt: new Date('2099-01-01T00:00:00.000Z'),
+        hiddenFromStudents: false,
+      },
+    });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'));
+
+    const exams = await listStudentExams();
+    const titles = exams.map((exam) => exam.title);
+
+    expect(titles).toContain('Đề hiện');
+    expect(titles).not.toContain('Đề smoke');
+  });
 });
 
 describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', () => {
