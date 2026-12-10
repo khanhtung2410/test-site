@@ -211,7 +211,10 @@ async function expireDueAttempts(where: Prisma.AttemptWhereInput, clock: Clock):
   );
 }
 
-export async function expireDueAttemptsForStudent(studentId: string, clock: Clock = () => new Date()) {
+export async function expireDueAttemptsForStudent(
+  studentId: string,
+  clock: Clock = () => new Date(),
+) {
   return expireDueAttempts({ studentId }, clock);
 }
 

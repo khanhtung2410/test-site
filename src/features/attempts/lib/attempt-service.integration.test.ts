@@ -655,13 +655,9 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
 
       const client = getPrisma();
-      const original = client.$transaction.bind(client) as (
-        ...args: unknown[]
-      ) => Promise<unknown>;
+      const original = client.$transaction.bind(client) as (...args: unknown[]) => Promise<unknown>;
       let calls = 0;
-      const spy = vi.spyOn(client, '$transaction').mockImplementation(((
-        ...args: unknown[]
-      ) => {
+      const spy = vi.spyOn(client, '$transaction').mockImplementation(((...args: unknown[]) => {
         calls += 1;
         if (calls > 1) return original(...args);
         const callback = args[0] as (transaction: unknown) => Promise<unknown>;
