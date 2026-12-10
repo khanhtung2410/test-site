@@ -14,7 +14,7 @@ import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
 export async function listStudentExams(): Promise<StudentExam[]> {
   const session = await requireRole('STUDENT');
   const now = new Date();
-  await expireDueAttemptsForStudent(session.id, now);
+  await expireDueAttemptsForStudent(session.id);
   const exams = await getPrisma().exam.findMany({
     include: {
       questions: { select: { question: { select: { points: true } } } },
@@ -58,7 +58,7 @@ export async function listStudentExams(): Promise<StudentExam[]> {
 
 export async function listStudentResults() {
   const session = await requireRole('STUDENT');
-  await expireDueAttemptsForStudent(session.id, new Date());
+  await expireDueAttemptsForStudent(session.id);
   const attempts = await getPrisma().attempt.findMany({
     where: { studentId: session.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
     include: { exam: { select: { title: true } } },

@@ -392,6 +392,10 @@ afterAll(async () => {
   await cleanup();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('getStudentResult', () => {
   it('trả câu hỏi theo id thật và tách prompt khỏi id', async () => {
     const result = await getStudentResult(attemptId);
@@ -441,6 +445,9 @@ describe('getStudentAttempt', () => {
 
 describe('listStudentExams', () => {
   it('trả attemptsUsed, cửa sổ đóng và serverNow', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-03T00:00:00.000Z'));
+
     const exams = await listStudentExams();
     const exam = exams.find((item) => item.id === examId);
 

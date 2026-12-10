@@ -27,6 +27,13 @@ const SERIALIZABLE_ATTEMPTS = 5;
 const SERIALIZABLE_BACKOFF_MS = 20;
 
 /**
+ * Server-side clock. Callers never pass a `Date` captured before the transaction:
+ * the clock is evaluated inside the transaction callback so a retry after a
+ * serialization conflict uses the time of the winning attempt (K2/K3).
+ */
+export type Clock = () => Date;
+
+/**
  * Giao dịch của luồng làm bài rất ngắn, nhưng máy CI chạy nhiều worker có thể giữ
  * kết nối hoặc hàng khóa lâu hơn hạn mặc định 5 giây của Prisma. Nới hạn để một
  * lần chốt lượt không biến thành lỗi P2028; quyền quyết định trạng thái vẫn ở server.
@@ -89,15 +96,15 @@ async function findAttemptWithSnapshot(
 export async function startAttempt({
   examId,
   studentId,
-  now,
+  clock = () => new Date(),
 }: {
   examId: string;
   studentId: string;
-  now: Date;
+  clock?: Clock;
 }) {
-  const time = now;
   return await runSerializable(() =>
     getPrisma().$transaction(async (transaction) => {
+      const now = clock();
       const exam = await transaction.exam.findUnique({
         where: { id: examId },
         include: {
@@ -114,15 +121,15 @@ export async function startAttempt({
       });
 
       if (!exam) throw new AttemptStartError('NOT_FOUND');
-      if (exam.closesAt <= time) throw new AttemptStartError('CLOSED');
-      if (exam.opensAt > time) throw new AttemptStartError('NOT_OPEN');
+      if (exam.closesAt <= now) throw new AttemptStartError('CLOSED');
+      if (exam.opensAt > now) throw new AttemptStartError('NOT_OPEN');
 
       const current = exam.attempts[0];
-      if (current && current.expiresAt > time) {
+      if (current && current.expiresAt > now) {
         return await findAttemptWithSnapshot(transaction, current.id);
       }
 
-      if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', time);
+      if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', now);
 
       const count = await transaction.attempt.count({
         where: { examId, studentId },
@@ -133,7 +140,7 @@ export async function startAttempt({
       }
       if (exam.questions.length === 0) throw new AttemptStartError('NO_ATTEMPTS');
 
-      const startedAt = time;
+      const startedAt = now;
       const windowClosesAt = exam.closesAt;
       const durationSeconds = exam.durationMinutes * 60;
       const expiresAt = getAttemptExpiresAt(startedAt, exam.durationMinutes, windowClosesAt);
@@ -184,15 +191,16 @@ export async function startAttempt({
   );
 }
 
-async function expireDueAttempts(where: Prisma.AttemptWhereInput, now: Date): Promise<number> {
+async function expireDueAttempts(where: Prisma.AttemptWhereInput, clock: Clock): Promise<number> {
   const due = await getPrisma().attempt.findMany({
-    where: { ...where, status: 'IN_PROGRESS', expiresAt: { lte: now } },
+    where: { ...where, status: 'IN_PROGRESS', expiresAt: { lte: clock() } },
     select: { id: true },
   });
   if (!due.length) return 0;
 
   return await runSerializable(() =>
     getPrisma().$transaction(async (transaction) => {
+      const now = clock();
       let expired = 0;
       for (const attempt of due) {
         const status = await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
@@ -203,12 +211,15 @@ async function expireDueAttempts(where: Prisma.AttemptWhereInput, now: Date): Pr
   );
 }
 
-export async function expireDueAttemptsForStudent(studentId: string, now: Date) {
-  return expireDueAttempts({ studentId }, now);
+export async function expireDueAttemptsForStudent(
+  studentId: string,
+  clock: Clock = () => new Date(),
+) {
+  return expireDueAttempts({ studentId }, clock);
 }
 
-export async function expireDueAttemptsForExam(examId: string, now: Date) {
-  return expireDueAttempts({ examId }, now);
+export async function expireDueAttemptsForExam(examId: string, clock: Clock = () => new Date()) {
+  return expireDueAttempts({ examId }, clock);
 }
 
 export type SaveAnswerResult =
@@ -225,7 +236,7 @@ export async function saveAnswer({
   optionIds,
   clientSeq,
   clientId,
-  now,
+  clock = () => new Date(),
 }: {
   attemptId: string;
   studentId: string;
@@ -233,10 +244,11 @@ export async function saveAnswer({
   optionIds: string[];
   clientSeq: number;
   clientId: string;
-  now: Date;
+  clock?: Clock;
 }): Promise<SaveAnswerResult> {
   return await runSerializable(() =>
     getPrisma().$transaction(async (transaction) => {
+      const now = clock();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId },
         select: { id: true, status: true, expiresAt: true },
@@ -299,6 +311,18 @@ export async function finalizeAttempt(
   status: Extract<AttemptStatus, 'SUBMITTED' | 'EXPIRED'>,
   now: Date,
 ) {
+  const locked = await transaction.attempt.updateMany({
+    where: { id: attemptId, status: 'IN_PROGRESS' },
+    data: { updatedAt: now },
+  });
+  if (!locked.count) {
+    const current = await transaction.attempt.findUnique({
+      where: { id: attemptId },
+      select: { status: true },
+    });
+    return current?.status ?? null;
+  }
+
   const attempt = await transaction.attempt.findUnique({
     where: { id: attemptId },
     include: {
