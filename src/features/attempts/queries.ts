@@ -16,6 +16,7 @@ export async function listStudentExams(): Promise<StudentExam[]> {
   const now = new Date();
   await expireDueAttemptsForStudent(session.id);
   const exams = await getPrisma().exam.findMany({
+    where: { hiddenFromStudents: false },
     include: {
       questions: { select: { question: { select: { points: true } } } },
       attempts: {

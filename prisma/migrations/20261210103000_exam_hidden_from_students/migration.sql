@@ -1,0 +1,1 @@
+ALTER TABLE "Exam" ADD COLUMN "hiddenFromStudents" BOOLEAN NOT NULL DEFAULT false;

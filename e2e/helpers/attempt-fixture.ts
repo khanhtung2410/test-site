@@ -38,6 +38,10 @@ type SeedOptions = {
   score?: number;
   title?: string;
   withAttempt?: boolean;
+  hiddenFromStudents?: boolean;
+  tag?: string;
+  password?: string;
+  hashRounds?: number;
 };
 
 export type AttemptFixture = {
@@ -136,7 +140,17 @@ function optionText(questionIndex: number, optionIndex: number): string {
 
 export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFixture> {
   const client = await getClient();
-  const id = tag();
+  const rawTag = options.tag ?? tag();
+  if (options.tag !== undefined) {
+    if (!rawTag.startsWith('smoke-') || rawTag.length < 16) {
+      throw new Error('options.tag phải bắt đầu bằng smoke- và đủ dài (>=16).');
+    }
+    if (/[%_\\\s]/.test(rawTag)) {
+      throw new Error('options.tag không được chứa ký tự %, _, \\ hoặc khoảng trắng.');
+    }
+  }
+  const id = rawTag;
+  const tagPrefix = id + '-';
   const questionCount = options.questionCount ?? 2;
   const answeredCount = Math.min(options.answeredCount ?? 0, questionCount);
   const status = options.status ?? 'IN_PROGRESS';
@@ -149,23 +163,28 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
   const closesAt = options.closesAt ?? new Date(now.getTime() + 2 * 60 * 60 * 1000);
   const timestamp = now.toISOString();
 
-  const teacherId = `e2e_teacher_${id}`;
-  const studentId = `e2e_student_${id}`;
-  const studentUsername = `student_${id}`;
-  const examId = `e2e_exam_${id}`;
-  const examTitle = options.title ?? `Đề E2E ${id}`;
-  const attemptId = options.withAttempt === false ? null : `e2e_attempt_${id}`;
+  const teacherId = options.tag ? `${tagPrefix}teacher` : `e2e_teacher_${id}`;
+  const studentId = options.tag ? `${tagPrefix}student` : `e2e_student_${id}`;
+  const studentUsername = options.tag ? `${tagPrefix}student` : `student_${id}`;
+  const examId = options.tag ? `${tagPrefix}exam` : `e2e_exam_${id}`;
+  const examTitle = options.title ?? (options.tag ? `Đề smoke ${id}` : `Đề E2E ${id}`);
+  const attemptId =
+    options.withAttempt === false
+      ? null
+      : options.tag
+        ? `${tagPrefix}attempt`
+        : `e2e_attempt_${id}`;
   const questionIds: string[] = [];
   const optionIdsByQuestion: string[][] = [];
   const attemptQuestionIds: string[] = [];
   const attemptOptionIdsByQuestion: string[][] = [];
 
-  const passwordHash = hashSync(DEMO_PASSWORD, 4);
+  const passwordHash = hashSync(options.password ?? DEMO_PASSWORD, options.hashRounds ?? 4);
   await client.query(
     'INSERT INTO "User" (id, username, name, "passwordHash", role, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7), ($8,$9,$10,$11,$12,$6,$7)',
     [
       teacherId,
-      `teacher_${id}`,
+      options.tag ? `${tagPrefix}teacher` : `teacher_${id}`,
       'Giáo viên E2E',
       passwordHash,
       'TEACHER',
@@ -180,9 +199,15 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
   );
 
   const questions = Array.from({ length: questionCount }, (_, questionIndex) => {
-    const questionId = `e2e_q_${id}_${questionIndex}`;
+    const questionId = options.tag
+      ? `${tagPrefix}q_${questionIndex}`
+      : `e2e_q_${id}_${questionIndex}`;
     questionIds.push(questionId);
-    const optionIds = [0, 1].map((optionIndex) => `e2e_o_${id}_${questionIndex}_${optionIndex}`);
+    const optionIds = [0, 1].map((optionIndex) =>
+      options.tag
+        ? `${tagPrefix}o_${questionIndex}_${optionIndex}`
+        : `e2e_o_${id}_${questionIndex}_${optionIndex}`,
+    );
     optionIdsByQuestion.push(optionIds);
     return {
       questionId,
@@ -192,7 +217,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
   });
 
   await client.query(
-    'INSERT INTO "Exam" (id, "authorId", title, "durationMinutes", "maxAttempts", "opensAt", "closesAt", "allowReview", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    'INSERT INTO "Exam" (id, "authorId", title, "durationMinutes", "maxAttempts", "opensAt", "closesAt", "allowReview", "hiddenFromStudents", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
     [
       examId,
       teacherId,
@@ -202,6 +227,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
       (options.opensAt ?? new Date(now.getTime() - 60 * 60 * 1000)).toISOString(),
       closesAt.toISOString(),
       options.allowReview ?? false,
+      options.hiddenFromStudents ?? false,
       timestamp,
       timestamp,
     ],
@@ -265,10 +291,14 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
     );
 
     for (const [questionIndex, question] of questions.entries()) {
-      const attemptQuestionId = `e2e_aq_${id}_${questionIndex}`;
+      const attemptQuestionId = options.tag
+        ? `${tagPrefix}aq_${questionIndex}`
+        : `e2e_aq_${id}_${questionIndex}`;
       attemptQuestionIds.push(attemptQuestionId);
-      const attemptOptionIds = question.optionIds.map(
-        (_optionId, optionIndex) => `e2e_ao_${id}_${questionIndex}_${optionIndex}`,
+      const attemptOptionIds = question.optionIds.map((_optionId, optionIndex) =>
+        options.tag
+          ? `${tagPrefix}ao_${questionIndex}_${optionIndex}`
+          : `e2e_ao_${id}_${questionIndex}_${optionIndex}`,
       );
       attemptOptionIdsByQuestion.push(attemptOptionIds);
       const answered = questionIndex < answeredCount;
@@ -290,7 +320,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
         await client.query(
           'INSERT INTO "AttemptOption" (id, "attemptQuestionId", "sourceOptionId", text, "isCorrect", "sortOrder") VALUES ($1,$2,$3,$4,$5,$6)',
           [
-            `e2e_ao_${id}_${questionIndex}_${optionIndex}`,
+            attemptOptionIds[optionIndex],
             attemptQuestionId,
             optionId,
             optionText(questionIndex, optionIndex),
@@ -303,7 +333,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
         await client.query(
           'INSERT INTO "AttemptAnswer" (id, "attemptId", "attemptQuestionId", "selectedOptionIds", "savedAt", "clientSeq") VALUES ($1,$2,$3,$4,$5,$6)',
           [
-            `e2e_ans_${id}_${questionIndex}`,
+            options.tag ? `${tagPrefix}ans_${questionIndex}` : `e2e_ans_${id}_${questionIndex}`,
             attemptId,
             attemptQuestionId,
             [attemptOptionIds[0]!],

@@ -98,16 +98,17 @@ model QuestionTag {
 }
 
 model Exam {
-  id              String   @id @default(cuid())
-  authorId        String
-  title           String
-  durationMinutes Int
-  maxAttempts     Int
-  opensAt         DateTime
-  closesAt        DateTime
-  allowReview     Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  authorId           String
+  title              String
+  durationMinutes    Int
+  maxAttempts        Int
+  opensAt            DateTime
+  closesAt           DateTime
+  allowReview        Boolean  @default(false)
+  hiddenFromStudents Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
   questions ExamQuestion[]
