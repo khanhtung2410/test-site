@@ -192,6 +192,28 @@ npm run db:migrate:deploy
 Script đọc `DATABASE_URL`, idempotent: chạy lại khi đã sạch trả `found=0`,
 `updated=0`.
 
+### 6.4. Database local từng chạy nhánh thử `clientId` chưa merge
+
+Nhánh thử A2 từng áp một migration `20261209150000_add_client_id_to_attempt_answer`
+(migration này **không** có trong repo). Database nào đã chạy nó sẽ có cột
+`AttemptAnswer.clientId` kiểu nullable, không default, kèm unique index sai
+`AttemptAnswer_attemptId_clientId_key`, và một dòng lịch sử không còn file tương ứng.
+Migration chính thức `20261209110000_attempt_answer_client_id` tự xóa cột/index sai
+rồi thêm lại cột đúng, nhưng **không** xóa dòng lịch sử kia.
+
+Với database dev/test bị ảnh hưởng, xóa đúng một dòng lịch sử rồi chạy lại deploy
+(không dùng `migrate reset`):
+
+```sql
+DELETE FROM _prisma_migrations
+WHERE migration_name = '20261209150000_add_client_id_to_attempt_answer';
+```
+
+Sau đó `npm run db:migrate:deploy` (hoặc `npm run db:migrate:extra`) và kiểm tra
+`column_default` của `AttemptAnswer.clientId` là `''::text`, không còn unique index
+`AttemptAnswer_attemptId_clientId_key`. Database chưa từng chạy nhánh thử không cần
+bước này.
+
 ---
 
 ## 7. Smoke test production
