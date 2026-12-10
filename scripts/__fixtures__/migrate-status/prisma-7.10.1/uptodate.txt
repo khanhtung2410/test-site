@@ -1,0 +1,15 @@
+﻿npx.exe : Loaded Prisma config from prisma.config.ts.
+At line:1 char:215
++ ... env:DATABASE_URL=$url; $r = (& npx prisma migrate status 2>&1 | Out-S ...
++                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "exam_test", schema "public" at "localhost:5432"
+
+5 migrations found in prisma/migrations
+
+Database schema is up to date!
+

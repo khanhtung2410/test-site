@@ -1,0 +1,25 @@
+﻿npx.exe : Loaded Prisma config from prisma.config.ts.
+At line:1 char:306
++ ... :DATABASE_URL=$tmpUrl; $r = (& npx prisma migrate status 2>&1 | Out-S ...
++                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Loaded Prisma c...isma.config.ts.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "exam_fixture_tmp_failed", schema "public" at "localhost"
+
+5 migrations found in prisma/migrations
+Your local migration history and the migrations table from your database are different:
+
+The last common migration is: 20261201034417_init
+
+The migrations have not yet been applied:
+20261201171154_attempt_review_snapshot
+20261203154823_attempt_clock_hard_close
+20261209110000_attempt_answer_client_id
+20261210103000_exam_hidden_from_students
+
+The migration from the database are not found locally in prisma/migrations:
+20261299999999_broken
+
