@@ -1,3 +1,68 @@
+## 2026-12-10 - A2+A3: clientId theo hồ sơ trình duyệt và sửa migration
+
+### Prompt nguyên văn đã dùng
+
+> What did we do so far?
+
+Sau bản tóm tắt trạng thái, prompt nguyên văn kế tiếp:
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Công việc cụ thể (hoàn tất Task 2+3 của `docs/superpowers/plans/2026-12-09-checklist-dot-3-remediation.md`,
+gồm `clientId`, migration, test biên và mở PR) do agent suy ra từ plan; prompt review độc lập là template
+`code-reviewer.md` của skill `requesting-code-review`, không phải prompt người dùng.
+
+### Kiểm tra tự chứng minh
+
+- Test đỏ trước khi sửa: `offline-answers.test.ts` báo `first.getOrCreateClientId is not a function`
+  (2 failed); integration test báo lưu cùng `clientId` chưa giữ `clientId` và lưu khác `clientId` bị
+  trả `stale` sai (2 failed), `EXIT=1`.
+- Sau khi sửa: unit file 11/11, integration file 18/18, route + `AttemptView` 28/28, tất cả `EXIT=0`.
+- Kiểm tra DB thật bằng script `pg` chỉ đọc: `exam_dev` và `exam_test` có cột `clientId` kiểu nullable
+  không default và unique index sai từ migration thử chưa merge; `COUNT("clientId") = 0` nên không mất
+  dữ liệu thật. Sau khi sửa, cả `exam_dev`, `exam_test`, `exam_e2e` đều có `clientId TEXT NOT NULL
+  DEFAULT ''`, không còn `AttemptAnswer_attemptId_clientId_key`.
+- Bộ kiểm tra đầy đủ trên cây cuối: lint, typecheck, `npm test` (373 test), format, language, build,
+  seed `exam_e2e`, E2E 90/90; xem output dán trong `docs/reviews/2026-12-10-requesting-code-review-a2-a3.md`
+  và PR.
+- Review độc lập: 0 Critical, 2 Important (đều là tài liệu/ghi nhận bề mặt A2b), 5 Minor; quyết định
+  Accepted/Rejected cho từng mục nằm trong file review.
+
+### AI sai ở đâu
+
+- Phiên trước (cùng dòng công việc) đã dựng `@@unique([attemptId, clientId])` và migration thử
+  `20261209150000_add_client_id_to_attempt_answer` với cột nullable. Unique đó sẽ chặn đáp án thứ hai
+  của cùng một client trong cùng lượt, tức là làm hỏng K4; commit đó không được merge và được giữ trên
+  nhánh an toàn `wip/raw-clientid-main-20261210`.
+- Agent chạy `prisma migrate deploy` trước khi kiểm tra DB, nên gặp `P3018` vì cột đã tồn tại; sau đó
+  phải `migrate resolve --rolled-back`, xóa một dòng lịch sử migration thử ở `exam_dev`/`exam_test`, và
+  viết migration tự sửa (drop cột/index sai rồi thêm lại). Đáng lẽ phải inspect DB trước khi deploy.
+- Tăng version IndexedDB từ 4 lên 5 làm E2E đỏ 4 test (`VersionError`) vì helper và trang tĩnh vẫn mở
+  version 4. Đã sửa helper mở không ghim version và bump trang tĩnh lên 5; nếu chạy E2E sớm hơn thì đã
+  thấy ngay.
+- Lần đầu thêm import `getOrCreateClientId` nhưng test dùng instance động nên lint báo biến không dùng,
+  và Prettier báo lệch format; cả hai đã sửa trước khi chạy bộ kiểm tra cuối.
+- Bài học encoding của phiên trước vẫn đúng: không dùng `Get-Content`/`Set-Content` của PowerShell 5.1
+  để sửa file UTF-8; lần này chỉ dùng `read`/`edit`/`write`.
+
+### Kết quả review
+
+- Accepted: I1 (ghi rõ trang tĩnh để `clientId=''` tới A2b trong `docs/ARCHITECTURE.md`), I2
+  (`docs/DEPLOY.md` §6.4 về dòng `_prisma_migrations` thừa), M4 (thêm test biên seq bằng nhau, legacy
+  `''` và hai lời gọi đồng thời), M7 (cập nhật ledger).
+- Rejected: M3 (`removeQueuedAnswerIfSeq` chỉ so seq; đổi clientId khi hàng đợi còn sống là bất khả thi
+  vì cùng một `openDatabase`), M5 (chỉ báo "Chưa lưu" khi tìm thấy đúng bản ghi của câu; không mất dữ liệu),
+  M6 (bộ đếm trang tĩnh thuộc A2b). Lý do chi tiết trong file review.
+
+### Giới hạn
+
+- Chưa thử hai tab đồng thời trên trình duyệt thật; chỉ `Promise.all` trên `fake-indexeddb` và hai
+  `clientId` khác nhau trên PostgreSQL thật.
+- Trang tĩnh chưa gửi `clientId`; A2b vẫn mở.
+- Chưa kiểm chứng Safari/iOS thật.
+
+---
+
 ## 2026-12-10 - A1 mở rộng: khóa gia hạn closesAt sau khi lộ đáp án
 
 ### Prompt nguyên văn đã dùng
