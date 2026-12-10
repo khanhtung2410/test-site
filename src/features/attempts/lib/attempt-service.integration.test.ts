@@ -737,6 +737,97 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       }
     });
 
+    it('scores an answer saved before expiresAt', async () => {
+      const seeded = await seedForSave(
+        'boundary-before',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+      );
+      await getPrisma().attemptAnswer.create({
+        data: {
+          attemptId: seeded.attemptId,
+          attemptQuestionId: seeded.questionId,
+          selectedOptionIds: [seeded.correct],
+          savedAt: new Date('2026-12-03T10:19:59.999Z'),
+        },
+      });
+
+      await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(
+          transaction,
+          seeded.attemptId,
+          'EXPIRED',
+          new Date('2026-12-03T10:20:00.001Z'),
+        ),
+      );
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: seeded.attemptId },
+        select: { status: true, score: true },
+      });
+      expect(attempt).toMatchObject({ status: 'EXPIRED', score: 5 });
+    });
+
+    it('does not score an answer saved exactly at expiresAt', async () => {
+      const seeded = await seedForSave(
+        'boundary-equal',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+      );
+      await getPrisma().attemptAnswer.create({
+        data: {
+          attemptId: seeded.attemptId,
+          attemptQuestionId: seeded.questionId,
+          selectedOptionIds: [seeded.correct],
+          savedAt: new Date('2026-12-03T10:20:00.000Z'),
+        },
+      });
+
+      await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(
+          transaction,
+          seeded.attemptId,
+          'EXPIRED',
+          new Date('2026-12-03T10:20:00.001Z'),
+        ),
+      );
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: seeded.attemptId },
+        select: { status: true, score: true },
+      });
+      expect(attempt).toMatchObject({ status: 'EXPIRED', score: 0 });
+    });
+
+    it('rejects a save whose clock equals expiresAt', async () => {
+      const seeded = await seedForSave(
+        'boundary-save',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+      );
+
+      const result = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 1,
+        clientId: 'client-boundary-save',
+        clock: () => new Date('2026-12-03T10:20:00.000Z'),
+      });
+
+      const attempt = await getPrisma().attempt.findUnique({
+        where: { id: seeded.attemptId },
+        select: { status: true },
+      });
+      const answerCount = await getPrisma().attemptAnswer.count({
+        where: { attemptId: seeded.attemptId },
+      });
+      expect(result).toEqual({ status: 'terminal' });
+      expect(attempt?.status).toBe('EXPIRED');
+      expect(answerCount).toBe(0);
+    });
+
     it('trả terminal và không ghi đáp án khi đã quá expiresAt', async () => {
       const seeded = await seedForSave(
         'late',
