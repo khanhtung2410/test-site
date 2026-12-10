@@ -67,7 +67,6 @@ export async function getTeacherExamResults(examId: string) {
   });
   if (!examAccess) notFound();
 
-  const now = new Date();
   await expireDueAttemptsForExam(examId);
 
   const exam = await getPrisma().exam.findFirst({

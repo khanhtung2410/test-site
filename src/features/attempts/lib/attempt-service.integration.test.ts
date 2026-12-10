@@ -653,13 +653,22 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       const releasePromise = new Promise<void>((resolve) => {
         release = resolve;
       });
+      let expireLocking!: () => void;
+      const expireLockingPromise = new Promise<void>((resolve) => {
+        expireLocking = resolve;
+      });
 
       const client = getPrisma();
-      const original = client.$transaction.bind(client) as (...args: unknown[]) => Promise<unknown>;
+      const original = client.$transaction.bind(client) as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
       let calls = 0;
-      const spy = vi.spyOn(client, '$transaction').mockImplementation(((...args: unknown[]) => {
+      const spy = vi.spyOn(client, '$transaction').mockImplementation(((
+        ...args: unknown[]
+      ) => {
         calls += 1;
-        if (calls > 1) return original(...args);
+        const callNumber = calls;
+        if (callNumber > 2) return original(...args);
         const callback = args[0] as (transaction: unknown) => Promise<unknown>;
         const options = args[1];
         return original(async (transaction: unknown) => {
@@ -670,14 +679,41 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
             };
             [key: string]: unknown;
           };
+          if (callNumber === 1) {
+            const attempt = new Proxy(tx.attempt, {
+              get(target, property) {
+                if (property === 'updateMany') {
+                  return async (updateArgs: unknown) => {
+                    const result = await target.updateMany(updateArgs);
+                    acquired();
+                    await releasePromise;
+                    return result;
+                  };
+                }
+                const value = Reflect.get(target, property);
+                return typeof value === 'function' ? value.bind(target) : value;
+              },
+            });
+            const instrumented = new Proxy(tx, {
+              get(target, property) {
+                if (property === 'attempt') return attempt;
+                const value = Reflect.get(target, property);
+                return typeof value === 'function' ? value.bind(target) : value;
+              },
+            });
+            return callback(instrumented);
+          }
+          // callNumber === 2: expire transaction
+          let expireUpdateCount = 0;
           const attempt = new Proxy(tx.attempt, {
             get(target, property) {
               if (property === 'updateMany') {
                 return async (updateArgs: unknown) => {
-                  const result = await target.updateMany(updateArgs);
-                  acquired();
-                  await releasePromise;
-                  return result;
+                  expireUpdateCount += 1;
+                  if (expireUpdateCount === 1) {
+                    expireLocking();
+                  }
+                  return target.updateMany(updateArgs);
                 };
               }
               const value = Reflect.get(target, property);
@@ -711,7 +747,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           studentId,
           () => new Date('2026-12-03T10:20:00.001Z'),
         );
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await expireLockingPromise;
         release();
 
         const [saved, expiredCount] = await Promise.all([savePromise, expirePromise]);
