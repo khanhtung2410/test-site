@@ -1,3 +1,37 @@
+## 2026-12-10 - A4+A5+B1: dong ho ben trong transaction, khoa truoc finalize, kiem tra bien (K2/K3/K7)
+
+### Prompt nguyen van da dung
+
+> What did we do so far?
+
+Tiep tuc phien lam viec sau khi AI_LOG da co muc A2+A3. Truyen thong hop: tong hop tien do bao gom PR #57 da merge squash d16b6ac va yeu cau "do it your self, merge, pull, create"; "Continue if you have next steps...". Review bang skill requesting-code-review voi subagent general (doc-only) tren d16b6ac..b270044, ro rang cho A4/A5/B1 theo plan va rulings R12-R14.
+
+### Tu kiem chung minh
+
+- A4: red test retry Serializable conflict ro rang trang thai terminal va khong ghi khi clock bi giat lui sau retry; sau clock() ben trong transaction thi xanh.
+- A5: red test khoa-hang voi spy $transaction, pause sau updateMany lock cua saveAnswer, expire buoc phai doi; sau lock-first trong finalize thi xanh. Harden sau review: doi thanh signal truoc khi expire goi updateMany lock dau tien (bo sleep 200ms).
+- B1: bo sung test bien gioi savedAt < expiresAt (-1ms tinh, bang nhau khong tinh, save bang expiresAt terminal khong ghi row). Mutation proof: < -> <= lam test bang nhau fail (EXIT=1), revert pass (EXIT=0).
+- Sua review: bo clock khoi expect route test, xoa now khong dung trong exams/queries.
+- Kiem chung cuoi (runner Node, .env.test cho integration): npm run lint/typecheck/npm test (381 test, 61 files)/format:check/check:language/build + db:seed vao exam_e2e + npm run test:e2e deu EXIT=0 (capture trong log tam; 3 test flaky chromium da chay lai rieng pass). Chi tiet day du se co trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- git apply --cached tren patch script sinh ra bao applied nhung index khong doi -> phai dung git add voi duong dan quoted.
+- Su dung regex toan cuc thay "time" trong attempt-service.ts lam hong import attempt-time thanh attempt-now va doi mot so comment -> sua lai bang edit.
+- A5 test ban dau dung setTimeout 200ms de cho expiry; reviewer chi ra rui ro false-green -> thay bang barrier expireLockingPromise.
+- Quen dong bo route test sau khi bo truyen clock -> unit test fail, da sua.
+- A1 queries.integration.test.ts fail vi fixture expiresAt co dinh 2026-12-10T08:55 bi expire do thoi gian that khi chay cung file -> pin fake time 2026-11-03 trong test do (pre-existing).
+- E2E 3 file flaky qua thoi gian; chay lai tung test pass, va full chromium 90/90 pass sau khi seed dung DATABASE_URL exam_e2e qua runner.
+
+### Gioi han
+
+- Chua chay clean clone + npm ci tu zero trong phien nay ngoai lan npm ci luc dau; bang chung la ket qua runner vua chay kem EXIT=0. Nen cho CI xac nhan neu can.
+- A4 retry test van giu sleep 300ms (rui ro thap theo danh gia review).
+- submitAttemptAction van dung new Date() trong transaction, ngoai pham vi A4.
+- Khong dat con so vao doc ngoai docs/PERFORMANCE.md.
+
+---
+
 ## 2026-12-10 - A2+A3: clientId theo hồ sơ trình duyệt và sửa migration
 
 ### Prompt nguyên văn đã dùng
