@@ -85,8 +85,7 @@ Chạy `npm test` và ghi lại số file/test pass (baseline). Không cần PR 
 - Modify: `src/features/attempts/queries.ts:135-202`
 - Modify: `src/features/attempts/lib/attempt-time.ts:28`
 - Modify: `src/features/exams/actions.ts:58-72`
-- Test: `src/features/attempts/queries.integration.test.ts` (đã có; append test; PR #55 đã merge A1 core)
-- Test: `src/features/exams/actions.integration.test.ts` (tạo mới hoặc dùng lại ở Task 10)
+- Test: `src/features/attempts/queries.integration.test.ts` (đã có; append test A1-extension vào describe A1; PR #55 đã merge A1 core)
 
 **Interfaces:**
 - Consumes: `saveExamAction(_previousState, formData)` từ `@/features/exams/actions`; session fixture `@/test/session-fixture`.
@@ -97,8 +96,8 @@ Chạy `npm test` và ghi lại số file/test pass (baseline). Không cần PR 
 **Đã có trên `main` sau PR #55, không viết lại:** `giữ đáp án khóa...`, `mở đáp án...`,
 test shortening/revealAt trong `queries.integration.test.ts`. Baseline evidence PR #55.
 
-**Test đỏ mới cho review A1-extension** (`src/features/exams/actions.integration.test.ts`, session fixture
-teacher + exam ownership):
+**Test đỏ mới cho review A1-extension** (append vào `src/features/attempts/queries.integration.test.ts`,
+describe A1; dùng lại mock session teacher + `seedExam` đã có):
 ```ts
 it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
   // exam closesAt đã qua; revealAt hiện tại <= now; attempt đã kết thúc; allowReview true
@@ -112,7 +111,7 @@ it('chặn gia hạn closesAt sau khi đáp án đã mở', async () => {
 
 - [ ] **Bước 2: Chạy test, xác nhận đỏ**
 
-Run: `npx vitest run --project integration src/features/exams/actions.integration.test.ts -t "chặn gia hạn"`
+Run: `npx vitest run --project integration src/features/attempts/queries.integration.test.ts -t "chặn gia hạn"`
 Expected: FAIL; `result.ok` là `true`, `closesAt` bị update muộn hơn. Chạy thêm
 `npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
 để confirm A1 core đã merge không regression. Không viết test đỏ cho phần đã xanh trên `main`.
@@ -120,7 +119,7 @@ Expected: FAIL; `result.ok` là `true`, `closesAt` bị update muộn hơn. Ch�
 - [ ] **Bước 3: Commit test đỏ**
 
 ```bash
-git add src/features/exams/actions.integration.test.ts
+git add src/features/attempts/queries.integration.test.ts
 git commit -m "test(exams): prove closesAt cannot extend after reveal"
 ```
 
@@ -139,13 +138,13 @@ field `answersRevealedAt` + migration và test tương ứng; không bỏ test.
 
 - [ ] **Bước 5: Chạy test, xác nhận xanh**
 
-Run: `npx vitest run --project integration src/features/exams/actions.integration.test.ts src/features/attempts/queries.integration.test.ts`
+Run: `npx vitest run --project integration src/features/attempts/queries.integration.test.ts`
 Expected: PASS A1 core + A1 extension + K5 không regression.
 
 - [ ] **Bước 6: Chạy bộ kiểm tra đầy đủ, commit, mở PR**
 
 ```bash
-git add src/features/exams/actions.ts src/features/exams/actions.integration.test.ts
+git add src/features/exams/actions.ts src/features/attempts/queries.integration.test.ts
 git commit -m "fix(exams): block extending closesAt after answers are revealed"
 ```
 

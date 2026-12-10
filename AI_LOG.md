@@ -1,3 +1,63 @@
+## 2026-12-10 - A1 mở rộng: khóa gia hạn closesAt sau khi lộ đáp án
+
+### Prompt nguyên văn đã dùng
+
+> What did we do so far?
+
+Sau bản tóm tắt trạng thái, prompt nguyên văn kế tiếp:
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Công việc cụ thể (review + bổ sung test cho nhánh `fix/a1-extension-guard`) do agent tự suy ra từ
+Task 1 của `docs/superpowers/plans/2026-12-09-checklist-dot-3-remediation.md`; prompt review độc lập
+là template `code-reviewer.md` của skill `requesting-code-review`, không phải prompt người dùng.
+
+### Kiểm tra tự chứng minh
+
+- Dải review: `d10b666..31a97eb` (commit test đỏ `88ce905` trước commit fix `31a97eb`). Guard nằm ở
+  `src/features/exams/actions.ts:58-75`: chỉ chặn khi `input.closesAt > existingExam.closesAt` và
+  `max(existingExam.closesAt, max expiresAt của lượt IN_PROGRESS còn hạn) <= now`; từ chối trước
+  `$transaction`, không update, không `revalidatePath`.
+- Reviewer độc lập xác nhận: công thức khớp `getStudentResult` (`queries.ts:164-171`) và D-03-01;
+  ủy quyền giữ nguyên; K1/K2/K5 không bị ảnh hưởng.
+- Bổ sung sau review tại `2866a5f`: hai test "vẫn cho gia hạn" (closesAt tương lai; closesAt đã qua
+  nhưng còn lượt IN_PROGRESS `expiresAt > now`), assertion `state.message`, và sửa các tham chiếu
+  `actions.integration.test.ts` còn sót trong plan. Hai test này xanh ngay vì hành vi đã đúng; chúng
+  chứng minh chiều ngược lại, không phải test đỏ mới.
+- Bộ kiểm tra đầy đủ trên worktree sạch `verify-a1b` tại `2866a5f` (xóa `.next`, `npm ci`):
+  `npm ci` 0, migrate `exam_test` 0, `db:generate` 0, lint 0, typecheck 0, `npm test` 60 file /
+  359 test pass 0, format 0, build 0, language 0, migrate `exam_e2e` 0, seed 0, E2E 90/90 pass 0,
+  `SUMMARY_EXIT=0`. Log: `C:\Users\Hello\AppData\Local\Temp\opencode\verify-a1b-full.log`.
+- Review file: `docs/reviews/2026-12-10-requesting-code-review-a1-extension.md` (R1-R6, có quyết định
+  Accepted/Rejected cho từng mục).
+
+### AI sai ở đâu
+
+- Lần chạy verify đầu trong worktree mới quên `prisma generate`; typecheck đỏ `EXIT=2` với hàng loạt
+  `Cannot find module '@/generated/prisma/client'`. Thêm bước `db:generate` mới xanh. Worktree cũ
+  đã có sẵn thư mục generated nên lỗi này bị che ở lần chạy trước.
+- Dùng `Set-Content` sửa file test: PowerShell 5.1 đọc UTF-8 thành ANSI, ghi ra mojibake (chữ Đ/ề
+  biến thành chuỗi ký tự Latin-1) và thêm BOM. Phải `git checkout` khôi phục rồi sửa lại bằng edit tool.
+- Runner Node tự viết lấy nguyên cả dấu nháy của `DATABASE_URL` trong `.env.test`, Prisma báo
+  `Can't reach database server at base`; phải strip dấu nháy.
+- Test dương đầu tiên đặt `windowClosesAt` 08:20 nhỏ hơn `expiresAt` 08:55 nên vi phạm constraint
+  `attempt_window_close_chk`; phải dùng snapshot 10:00 như luồng thật (đề bị rút ngắn sau khi lượt
+  đã bắt đầu).
+- Edit đầu tiên làm rơi dòng `const state = await saveExamAction(...)`, test đỏ giả
+  `ReferenceError: state is not defined`; sửa ngay sau khi đọc lỗi.
+- Bộ test ban đầu chỉ chứng minh chiều chặn, thiếu chiều "vẫn cho gia hạn"; reviewer bắt được (R1).
+  Đây là lỗ hổng thật trong test do chính agent viết, không phải đề xuất thừa.
+
+### Giới hạn
+
+- TOCTOU giữa lần đọc `revealAt` và `exam.update` chưa xử lý (plan cho phép đọc trước update).
+- Đề đã đóng trong quá khứ nhưng chưa từng có lượt vẫn bị chặn gia hạn theo đúng công thức D-03-01;
+  cần mentor quyết nếu muốn nới.
+- Chưa đo chi phí thêm một truy vấn `aggregate` mỗi lần lưu đề; mọi số đo hiệu năng phải nằm trong
+  `docs/PERFORMANCE.md`.
+
+---
+
 ## 2026-12-09 - Reconcile checklist dot-3 plan with review
 
 ### Prompt nguyên văn đã dùng
