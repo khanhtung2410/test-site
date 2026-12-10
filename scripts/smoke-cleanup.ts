@@ -1,5 +1,4 @@
 import { Client } from 'pg';
-import { deleteSmokeRows, readManifest, removeManifest, type SmokeManifest } from './smoke-lib';
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -28,7 +27,6 @@ export async function deleteSmokeRowsByTag(connectionString: string, tag: string
   try {
     await client.query('BEGIN');
     const prefix = `${tag}-`;
-    // Count-check logic (simplified): verify we only touch prefixed rows by scanning ids/usernames
     const examRows = await client.query<{ id: string }>(
       'SELECT id FROM "Exam" WHERE id LIKE $1 OR id = $2',
       [`${prefix}%`, tag],
@@ -39,10 +37,9 @@ export async function deleteSmokeRowsByTag(connectionString: string, tag: string
         throw new Error(`Exam id không khớp prefix: ${r.id}`);
       }
     }
-    // Use starts_with anchored behavior via prefix match enforced
     const userRows = await client.query<{ id: string; username: string }>(
-      `SELECT id, username FROM "User" WHERE id LIKE $1 OR username LIKE $2`,
-      [`${prefix}%`, `${prefix}%`],
+      'SELECT id, username FROM "User" WHERE id LIKE $1 OR username LIKE $1',
+      [`${prefix}%`],
     );
     for (const r of userRows.rows) {
       if (!r.id.startsWith(prefix) && !r.username.startsWith(prefix)) {
@@ -101,22 +98,9 @@ export async function deleteSmokeRowsByTag(connectionString: string, tag: string
 
 async function main(): Promise<void> {
   const databaseUrl = requiredEnv('DATABASE_URL');
-  const manifest = readManifest();
-  if (manifest) {
-    if (
-      !manifest.smokeTag.startsWith('smoke-') ||
-      manifest.smokeTag.length < MIN_SMOKE_TAG_LENGTH
-    ) {
-      throw new Error('Manifest smokeTag không hợp lệ.');
-    }
-    await deleteSmokeRowsByTag(databaseUrl, manifest.smokeTag);
-    removeManifest();
-    console.log(`Đã xoá dữ liệu smoke (manifest) ${manifest.smokeTag}.`);
-    return;
-  }
   const tag = process.env.SMOKE_TAG;
   if (!tag) {
-    console.log('chưa kiểm chứng: không có manifest và không có SMOKE_TAG.');
+    console.log('chưa kiểm chứng: không có SMOKE_TAG.');
     return;
   }
   await deleteSmokeRowsByTag(databaseUrl, tag);

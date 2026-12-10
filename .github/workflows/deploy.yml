@@ -249,13 +249,13 @@ jobs:
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SMOKE_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
+          SMOKE_TAG: smoke-${{ github.run_id }}-${{ github.run_attempt }}
         run: npx tsx scripts/smoke-perf.ts
       - name: Smoke cleanup
         if: always()
-        continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMOKE_TAG: smoke-${{ github.run_id }}-${{ github.run_attempt }}
         run: npx tsx scripts/smoke-cleanup.ts
       - name: Upload smoke report
         if: always()
