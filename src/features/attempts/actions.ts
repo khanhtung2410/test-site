@@ -84,17 +84,27 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
     questionId: parsed.data.questionId,
     optionIds: parsed.data.optionIds,
     clientSeq: parsed.data.clientSeq,
+    clientId: parsed.data.clientId,
     studentId: session.id,
     now: new Date(),
   });
 
-  if (result === 'not-found') notFound();
-  if (result === 'terminal') {
+  if (result.status === 'not-found') notFound();
+  if (result.status === 'terminal') {
     revalidatePath(`/attempts/${parsed.data.attemptId}/result`);
     return { ok: false, terminal: true, message: 'Bài làm đã kết thúc.', fieldErrors: {} };
   }
-  if (result === 'invalid') {
+  if (result.status === 'invalid') {
     return { ok: false, message: 'Đáp án không hợp lệ.', fieldErrors: {} };
+  }
+  if (result.status === 'stale') {
+    return {
+      ok: false,
+      stale: true,
+      currentOptionIds: result.currentOptionIds,
+      message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
+      fieldErrors: {},
+    };
   }
   return { ok: true, message: 'Đã lưu.', fieldErrors: {} };
 }

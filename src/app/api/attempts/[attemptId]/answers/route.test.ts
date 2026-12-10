@@ -23,7 +23,7 @@ function request(body: unknown) {
   });
 }
 
-const validBody = { questionId: 'q1', optionIds: ['o1'], clientSeq: 4 };
+const validBody = { questionId: 'q1', optionIds: ['o1'], clientSeq: 4, clientId: 'client-1' };
 
 beforeEach(() => {
   getSession.mockReset();
@@ -42,7 +42,7 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
 
   it('trả 404 khi bài làm thuộc học viên khác', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
-    saveAnswer.mockResolvedValue('not-found');
+    saveAnswer.mockResolvedValue({ status: 'not-found' });
 
     const response = await POST(request(validBody), ctx);
 
@@ -63,7 +63,7 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
 
   it('trả accepted khi lưu thành công', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
-    saveAnswer.mockResolvedValue('saved');
+    saveAnswer.mockResolvedValue({ status: 'saved' });
 
     const response = await POST(request(validBody), ctx);
     const body = await response.json();
@@ -76,13 +76,14 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
       questionId: 'q1',
       optionIds: ['o1'],
       clientSeq: 4,
+      clientId: 'client-1',
       now: expect.any(Date),
     });
   });
 
   it('trả terminal khi bài đã kết thúc', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
-    saveAnswer.mockResolvedValue('terminal');
+    saveAnswer.mockResolvedValue({ status: 'terminal' });
 
     const response = await POST(request(validBody), ctx);
 
@@ -90,18 +91,19 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
     await expect(response.json()).resolves.toEqual({ status: 'terminal' });
   });
 
-  it('trả stale khi clientSeq cũ hơn bản đã lưu', async () => {
+  it('trả stale kèm currentOptionIds khi server đã có bản mới hơn', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
-    saveAnswer.mockResolvedValue('stale');
+    saveAnswer.mockResolvedValue({ status: 'stale', currentOptionIds: ['o2'] });
 
     const response = await POST(request(validBody), ctx);
 
-    await expect(response.json()).resolves.toEqual({ status: 'stale' });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ status: 'stale', currentOptionIds: ['o2'] });
   });
 
   it('trả invalid khi đáp án không thuộc câu hỏi của bài làm', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
-    saveAnswer.mockResolvedValue('invalid');
+    saveAnswer.mockResolvedValue({ status: 'invalid' });
 
     const response = await POST(request(validBody), ctx);
 

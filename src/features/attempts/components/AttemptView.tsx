@@ -19,9 +19,10 @@ import {
   cacheAttempt,
   clearAttemptQueue,
   getCurrentQuestionIndex,
+  getOrCreateClientId,
   getQueuedAnswers,
-  nextClientSeq,
-  removeQueuedAnswer,
+  removeQueuedAnswerIfSeq,
+  reserveClientSeq,
   saveCurrentQuestionIndex,
   savePendingAnswer,
 } from '@/features/attempts/lib/offline-answers';
@@ -58,6 +59,27 @@ function isOnline() {
   return typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine;
 }
 
+/**
+ * Còn bản ghi nào cho câu này trong hàng đợi không. Dùng để quyết định có được
+ * áp đáp án của máy chủ khi nhận `stale` hay phải giữ lựa chọn mới hơn của máy
+ * này (K4). IndexedDB không đọc được thì coi như không còn hàng đợi.
+ */
+async function hasQueuedAnswer(attemptId: string, questionId: string): Promise<boolean> {
+  const queued = await getQueuedAnswers(attemptId).catch(() => null);
+  if (queued === null) return false;
+  return queued.some((answer) => answer.questionId === questionId);
+}
+
+/**
+ * So sánh hai lựa chọn theo tập mã đáp án, không phụ thuộc thứ tự (câu chọn nhiều).
+ * Dùng để biết một phản hồi của máy chủ còn ứng với lựa chọn đang hiện trên màn hình không.
+ */
+function sameSelection(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) return false;
+  const leftSet = new Set(left);
+  return left.length === leftSet.size && right.every((optionId) => leftSet.has(optionId));
+}
+
 export function AttemptView({ attempt, questions, title }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
@@ -77,6 +99,9 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [serverNow, setServerNow] = useState(attempt.serverNow);
 
   const indexRef = useRef(index);
+  // Lựa chọn đang hiển thị, cập nhật đồng bộ ngay trong sự kiện chọn đáp án.
+  // Phản hồi của server chỉ được đổi giao diện khi vẫn khớp lựa chọn này (K4).
+  const answersRef = useRef<Record<string, string[]>>(attempt.answers);
   const flushRef = useRef<() => Promise<FlushOutcome>>(async () => 'done');
   const flushingRef = useRef<Promise<FlushOutcome> | null>(null);
   const flushPendingRef = useRef(false);
@@ -120,17 +145,43 @@ export function AttemptView({ attempt, questions, title }: Props) {
               questionId: item.questionId,
               optionIds: item.optionIds,
               clientSeq: item.clientSeq,
+              clientId: item.clientId,
             }),
           });
           if (response.status === 404) return 'not-found';
-          const body = (await response.json().catch(() => null)) as { status?: string } | null;
+          const body = (await response.json().catch(() => null)) as {
+            status?: string;
+            currentOptionIds?: string[];
+          } | null;
           if (!body) {
             if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
             return 'error';
           }
           if (body.status === 'accepted' || body.status === 'stale') {
-            await removeQueuedAnswer(attempt.id, item.questionId).catch(() => undefined);
-            if (!cancelled) {
+            const removed = await removeQueuedAnswerIfSeq(
+              attempt.id,
+              item.questionId,
+              item.clientSeq,
+            ).catch(() => false);
+            const stillQueued = !removed && (await hasQueuedAnswer(attempt.id, item.questionId));
+            if (stillQueued) {
+              // Còn lựa chọn mới hơn đang chờ: giữ nguyên lựa chọn của máy này.
+              continue;
+            }
+            // Chỉ đổi giao diện khi phản hồi vẫn ứng với lựa chọn đang hiển thị.
+            const isCurrent = sameSelection(
+              answersRef.current[item.questionId] ?? [],
+              item.optionIds,
+            );
+            if (!cancelled && isCurrent) {
+              if (body.status === 'stale' && body.currentOptionIds !== undefined) {
+                answersRef.current = {
+                  ...answersRef.current,
+                  [item.questionId]: body.currentOptionIds,
+                };
+                setAnswers(answersRef.current);
+                setErrorMessage('Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.');
+              }
               setSavedByQuestion((current) => ({ ...current, [item.questionId]: true }));
             }
             continue;
@@ -202,11 +253,10 @@ export function AttemptView({ attempt, questions, title }: Props) {
           for (const item of [...queued].sort((left, right) => left.clientSeq - right.clientSeq)) {
             latest.set(item.questionId, item.optionIds);
           }
-          setAnswers((current) => {
-            const merged = { ...current };
-            for (const [questionId, optionIds] of latest) merged[questionId] = optionIds;
-            return merged;
-          });
+          const merged = { ...answersRef.current };
+          for (const [questionId, optionIds] of latest) merged[questionId] = optionIds;
+          answersRef.current = merged;
+          setAnswers(merged);
           setSavedByQuestion((current) => {
             const merged = { ...current };
             for (const questionId of latest.keys()) merged[questionId] = false;
@@ -325,7 +375,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
     );
   }
 
-  async function persist(questionId: string, optionIds: string[], clientSeq: number) {
+  async function persist(
+    questionId: string,
+    optionIds: string[],
+    clientSeq: number,
+    clientId: string,
+  ) {
     setSavedByQuestion((current) => ({ ...current, [questionId]: false }));
     setErrorMessage('');
     try {
@@ -335,6 +390,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
           questionId,
           optionIds,
           clientSeq,
+          clientId,
           savedAt: new Date().toISOString(),
         },
         indexRef.current,
@@ -348,11 +404,37 @@ export function AttemptView({ attempt, questions, title }: Props) {
         questionId,
         optionIds,
         clientSeq,
+        clientId,
       });
       if (state.ok) {
         setOfflineByFailure(false);
+        await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(() => undefined);
+        // Phản hồi của lần chọn cũ không được báo lưu cho lựa chọn mới hơn.
+        if (sameSelection(answersRef.current[questionId] ?? [], optionIds)) {
+          setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
+        }
+        return;
+      }
+      if (state.stale) {
+        setOfflineByFailure(false);
+        // Bản ghi ứng với clientSeq này phải rời hàng đợi kể cả khi UI không đổi.
+        const removed = await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(
+          () => false,
+        );
+        // Người học đã chọn đáp án khác sau khi gửi: phản hồi này không còn quyền đổi UI.
+        if (!sameSelection(answersRef.current[questionId] ?? [], optionIds)) return;
+        if (!removed && (await hasQueuedAnswer(attempt.id, questionId))) {
+          // Hàng đợi còn bản mới hơn: giữ lựa chọn của máy này và để lượt đẩy sau lưu tiếp.
+          setErrorMessage(state.message);
+          return;
+        }
+        if (state.currentOptionIds !== undefined) {
+          const currentOptionIds = state.currentOptionIds;
+          answersRef.current = { ...answersRef.current, [questionId]: currentOptionIds };
+          setAnswers(answersRef.current);
+        }
         setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
-        await removeQueuedAnswer(attempt.id, questionId).catch(() => undefined);
+        setErrorMessage(state.message);
         return;
       }
       if (state.terminal) {
@@ -367,10 +449,21 @@ export function AttemptView({ attempt, questions, title }: Props) {
     }
   }
 
+  async function saveSelection(questionId: string, optionIds: string[]) {
+    const clientId = await getOrCreateClientId();
+    const clientSeq = await reserveClientSeq(attempt.id, attempt.lastClientSeq);
+    await persist(questionId, optionIds, clientSeq, clientId);
+  }
+
   function toggleOption(optionId: string) {
-    const next = toggleSelection(answers[question.id] ?? [], optionId, question.type);
-    setAnswers((current) => ({ ...current, [question.id]: next }));
-    void persist(question.id, next, nextClientSeq(attempt.lastClientSeq));
+    const next = toggleSelection(answersRef.current[question.id] ?? [], optionId, question.type);
+    // Ghi lựa chọn mới vào ref ngay, trước mọi await: phản hồi đến muộn của lần chọn
+    // trước chỉ được đổi giao diện khi vẫn khớp lựa chọn đang hiển thị (K4).
+    answersRef.current = { ...answersRef.current, [question.id]: next };
+    setAnswers(answersRef.current);
+    // Hiện "Chưa lưu" ngay, không đợi cấp số và gọi server xong.
+    setSavedByQuestion((current) => ({ ...current, [question.id]: false }));
+    void saveSelection(question.id, next).catch(() => undefined);
   }
 
   async function submit() {

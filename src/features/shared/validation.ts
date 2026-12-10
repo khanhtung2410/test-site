@@ -125,6 +125,7 @@ export const answerSchema = z
     questionId: z.string().min(1),
     optionIds: z.array(z.string().min(1)).max(6),
     clientSeq: z.coerce.number().int().min(0).default(0),
+    clientId: z.string().max(191).default(''),
   })
   .superRefine((value, context) => {
     if (new Set(value.optionIds).size !== value.optionIds.length) {
@@ -141,6 +142,7 @@ export const answerInputSchema = z
     questionId: z.string().min(1),
     optionIds: z.array(z.string().min(1)).max(6),
     clientSeq: z.coerce.number().int().min(0).default(0),
+    clientId: z.string().max(191).default(''),
   })
   .superRefine((value, context) => {
     if (new Set(value.optionIds).size !== value.optionIds.length) {

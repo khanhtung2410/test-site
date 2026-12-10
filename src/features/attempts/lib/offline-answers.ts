@@ -7,6 +7,7 @@ export type PendingAnswer = {
   questionId: string;
   optionIds: string[];
   clientSeq: number;
+  clientId: string;
   savedAt: string;
 };
 
@@ -22,18 +23,113 @@ const databaseName = 'exam-offline-answers';
 const storeName = 'answers';
 const stateStoreName = 'attempt-state';
 const attemptStoreName = 'attempt-cache';
-const databaseVersion = 4;
+const clientStoreName = 'client-profile';
+const clientIdRecordKey = 'clientId';
+const databaseVersion = 5;
 
-let lastClientSeq = 0;
+type AttemptState = {
+  attemptId: string;
+  currentQuestionIndex?: number;
+  lastClientSeq?: number;
+};
 
 /**
- * Số thứ tự tăng dần theo client cho mỗi lần chọn đáp án.
- * Server dùng số này để bỏ qua bản ghi cũ đến muộn. `floor` là mốc lớn nhất
- * server đã nhận để lần tải lại không sinh số nhỏ hơn (K4).
+ * Bộ đếm dự phòng khi IndexedDB không dùng được. Số thật nằm trong object
+ * store `attempt-state` để tải lại trang hoặc mở tab thứ hai không lùi số (K4).
  */
-export function nextClientSeq(floor = 0): number {
-  lastClientSeq = Math.max(floor, lastClientSeq + 1);
-  return lastClientSeq;
+let fallbackSeq = 0;
+
+/**
+ * `clientId` dự phòng khi IndexedDB không dùng được. `clientId` thật được lưu
+ * trong object store `client-profile`, nên tải lại trang và hai tab cùng origin
+ * vẫn dùng chung một giá trị. Đây là id ngẫu nhiên của trình duyệt, không phải
+ * id người dùng.
+ */
+let fallbackClientId = '';
+
+function randomClientId(): string {
+  const cryptoObject = globalThis.crypto;
+  if (cryptoObject && typeof cryptoObject.randomUUID === 'function') {
+    return cryptoObject.randomUUID();
+  }
+  return `client-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Trả `clientId` của hồ sơ trình duyệt này, tạo mới một lần nếu chưa có.
+ * Chạy trong một transaction readwrite nên hai tab cùng origin không sinh hai
+ * id khác nhau. IndexedDB lỗi vẫn trả id trong bộ nhớ để không chặn việc lưu.
+ */
+export async function getOrCreateClientId(): Promise<string> {
+  try {
+    const database = await openDatabase();
+    try {
+      const value = await new Promise<string>((resolve, reject) => {
+        const transaction = database.transaction(clientStoreName, 'readwrite');
+        const store = transaction.objectStore(clientStoreName);
+        const request = store.get(clientIdRecordKey);
+        let clientId = '';
+        request.onsuccess = () => {
+          const record = request.result as { key: string; value: string } | undefined;
+          clientId = record?.value || randomClientId();
+          if (!record?.value) store.put({ key: clientIdRecordKey, value: clientId });
+        };
+        request.onerror = () =>
+          reject(request.error ?? new Error('Không đọc được clientId ngoại tuyến.'));
+        transaction.oncomplete = () => resolve(clientId);
+        transaction.onerror = () =>
+          reject(transaction.error ?? new Error('Không ghi được clientId ngoại tuyến.'));
+        transaction.onabort = () =>
+          reject(transaction.error ?? new Error('Không ghi được clientId ngoại tuyến.'));
+      });
+      fallbackClientId = value;
+      return value;
+    } finally {
+      database.close();
+    }
+  } catch {
+    if (!fallbackClientId) fallbackClientId = randomClientId();
+    return fallbackClientId;
+  }
+}
+
+/**
+ * Cấp số thứ tự tăng dần cho mỗi lần chọn đáp án của một bài làm.
+ * Server dùng số này để bỏ qua bản ghi cũ đến muộn. `floor` là mốc lớn nhất
+ * server đã nhận, nên số cấp ra luôn lớn hơn mốc đó kể cả sau khi tải lại.
+ * IndexedDB lỗi không được chặn việc lưu qua server: khi đó dùng bộ đếm module.
+ */
+export async function reserveClientSeq(attemptId: string, floor: number): Promise<number> {
+  try {
+    const database = await openDatabase();
+    try {
+      const next = await new Promise<number>((resolve, reject) => {
+        const transaction = database.transaction(stateStoreName, 'readwrite');
+        const store = transaction.objectStore(stateStoreName);
+        const request = store.get(attemptId);
+        let reserved = 0;
+        request.onsuccess = () => {
+          const record = request.result as AttemptState | undefined;
+          reserved = Math.max(floor, record?.lastClientSeq ?? 0, fallbackSeq) + 1;
+          store.put({ ...record, attemptId, lastClientSeq: reserved });
+        };
+        request.onerror = () =>
+          reject(request.error ?? new Error('Không đọc được bộ đếm ngoại tuyến.'));
+        transaction.oncomplete = () => resolve(reserved);
+        transaction.onerror = () =>
+          reject(transaction.error ?? new Error('Không ghi được bộ đếm ngoại tuyến.'));
+        transaction.onabort = () =>
+          reject(transaction.error ?? new Error('Không ghi được bộ đếm ngoại tuyến.'));
+      });
+      fallbackSeq = Math.max(fallbackSeq, next);
+      return next;
+    } finally {
+      database.close();
+    }
+  } catch {
+    fallbackSeq = Math.max(floor, fallbackSeq) + 1;
+    return fallbackSeq;
+  }
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -48,6 +144,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!request.result.objectStoreNames.contains(attemptStoreName)) {
         request.result.createObjectStore(attemptStoreName, { keyPath: 'attemptId' });
+      }
+      if (!request.result.objectStoreNames.contains(clientStoreName)) {
+        request.result.createObjectStore(clientStoreName, { keyPath: 'key' });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -124,10 +223,12 @@ export async function savePendingAnswer(
         );
         attemptStore.put(cached);
         transaction.objectStore(storeName).put(answer);
-        transaction.objectStore(stateStoreName).put({
-          attemptId: answer.attemptId,
-          currentQuestionIndex,
-        });
+        const stateStore = transaction.objectStore(stateStoreName);
+        const stateRequest = stateStore.get(answer.attemptId);
+        stateRequest.onsuccess = () => {
+          const state = stateRequest.result as AttemptState | undefined;
+          stateStore.put({ ...state, attemptId: answer.attemptId, currentQuestionIndex });
+        };
       };
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
@@ -159,7 +260,12 @@ export async function cacheAnswer(
           cached.attempt.currentQuestionIndex = currentQuestionIndex;
           attemptStore.put(cached);
         }
-        transaction.objectStore(stateStoreName).put({ attemptId, currentQuestionIndex });
+        const stateStore = transaction.objectStore(stateStoreName);
+        const stateRequest = stateStore.get(attemptId);
+        stateRequest.onsuccess = () => {
+          const state = stateRequest.result as AttemptState | undefined;
+          stateStore.put({ ...state, attemptId, currentQuestionIndex });
+        };
       };
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
@@ -179,23 +285,75 @@ export async function getQueuedAnswers(attemptId: string): Promise<PendingAnswer
   return all.filter((answer) => answer.attemptId === attemptId);
 }
 
-export function removeQueuedAnswer(attemptId: string, questionId: string): Promise<undefined> {
-  return transactStore(storeName, 'readwrite', (store) => store.delete([attemptId, questionId]));
+/**
+ * Xóa một lựa chọn khỏi hàng đợi chỉ khi bản ghi hiện tại đúng là bản ghi vừa
+ * được server xác nhận. Xác nhận một `clientSeq` cũ không được xóa lựa chọn
+ * mới hơn đang chờ (K4). Trả về `true` khi đã xóa.
+ */
+export async function removeQueuedAnswerIfSeq(
+  attemptId: string,
+  questionId: string,
+  clientSeq: number,
+): Promise<boolean> {
+  const database = await openDatabase();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readwrite');
+      const store = transaction.objectStore(storeName);
+      const request = store.get([attemptId, questionId]);
+      let removed = false;
+      request.onsuccess = () => {
+        const entry = request.result as PendingAnswer | undefined;
+        if (entry?.clientSeq === clientSeq) {
+          store.delete([attemptId, questionId]);
+          removed = true;
+        }
+      };
+      request.onerror = () =>
+        reject(request.error ?? new Error('Không đọc được hàng đợi ngoại tuyến.'));
+      transaction.oncomplete = () => resolve(removed);
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Không xóa được hàng đợi ngoại tuyến.'));
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Không xóa được hàng đợi ngoại tuyến.'));
+    });
+  } finally {
+    database.close();
+  }
 }
 
-export function saveCurrentQuestionIndex(
+/** Lưu câu đang xem mà không ghi đè các trường khác của bản ghi `attempt-state`. */
+export async function saveCurrentQuestionIndex(
   attemptId: string,
   currentQuestionIndex: number,
-): Promise<IDBValidKey> {
-  return transactStore(stateStoreName, 'readwrite', (store) =>
-    store.put({ attemptId, currentQuestionIndex }),
-  );
+): Promise<void> {
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(stateStoreName, 'readwrite');
+      const store = transaction.objectStore(stateStoreName);
+      const request = store.get(attemptId);
+      request.onsuccess = () => {
+        const state = request.result as AttemptState | undefined;
+        store.put({ ...state, attemptId, currentQuestionIndex });
+      };
+      request.onerror = () =>
+        reject(request.error ?? new Error('Không đọc được dữ liệu ngoại tuyến.'));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Không cập nhật được dữ liệu ngoại tuyến.'));
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Không cập nhật được dữ liệu ngoại tuyến.'));
+    });
+  } finally {
+    database.close();
+  }
 }
 
 export async function getCurrentQuestionIndex(attemptId: string): Promise<number | null> {
-  const state = await transactStore<
-    { attemptId: string; currentQuestionIndex: number } | undefined
-  >(stateStoreName, 'readonly', (store) => store.get(attemptId));
+  const state = await transactStore<AttemptState | undefined>(stateStoreName, 'readonly', (store) =>
+    store.get(attemptId),
+  );
   return state?.currentQuestionIndex ?? null;
 }
 

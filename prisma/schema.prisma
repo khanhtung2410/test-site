@@ -198,6 +198,7 @@ model AttemptAnswer {
   selectedOptionIds String[]
   savedAt           DateTime @default(now())
   clientSeq         Int      @default(0)
+  clientId          String   @default("")
 
   attempt         Attempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)

@@ -1,6 +1,6 @@
 (() => {
   const databaseName = 'exam-offline-answers';
-  const databaseVersion = 4;
+  const databaseVersion = 5;
   const attemptId = decodeURIComponent(location.pathname.split('/')[2] || '');
   const root = document.getElementById('attempt');
   let attempt;

@@ -613,6 +613,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         questionId: seeded.questionId,
         optionIds: [seeded.correct],
         clientSeq: 1,
+        clientId: 'client-late',
         now: new Date('2026-12-03T10:16:00.000Z'),
       });
 
@@ -620,14 +621,14 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         where: { id: seeded.attemptId },
         select: { status: true },
       });
-      expect(result).toBe('terminal');
+      expect(result).toEqual({ status: 'terminal' });
       expect(attempt?.status).toBe('EXPIRED');
       expect(
         await getPrisma().attemptAnswer.count({ where: { attemptId: seeded.attemptId } }),
       ).toBe(0);
     });
 
-    it('bỏ qua clientSeq cũ và giữ đáp án mới hơn', async () => {
+    it('bỏ qua clientSeq cũ trong cùng clientId và giữ đáp án mới hơn', async () => {
       const seeded = await seedForSave(
         'seq',
         '2026-12-03T10:15:00.000Z',
@@ -640,6 +641,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         questionId: seeded.questionId,
         optionIds: [seeded.correct],
         clientSeq: 5,
+        clientId: 'client-seq',
         now: new Date('2026-12-03T10:16:00.000Z'),
       });
       const older = await saveAnswer({
@@ -648,16 +650,138 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         questionId: seeded.questionId,
         optionIds: [seeded.wrong],
         clientSeq: 3,
+        clientId: 'client-seq',
         now: new Date('2026-12-03T10:17:00.000Z'),
       });
 
       const answer = await getPrisma().attemptAnswer.findUnique({
         where: { attemptQuestionId: seeded.questionId },
-        select: { selectedOptionIds: true, clientSeq: true },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
       });
-      expect(newer).toBe('saved');
-      expect(older).toBe('stale');
-      expect(answer).toEqual({ selectedOptionIds: [seeded.correct], clientSeq: 5 });
+      expect(newer).toEqual({ status: 'saved' });
+      expect(older).toEqual({ status: 'stale', currentOptionIds: [seeded.correct] });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.correct],
+        clientSeq: 5,
+        clientId: 'client-seq',
+      });
+    });
+
+    it('khác clientId: lượt đến sau thắng kể cả clientSeq nhỏ hơn', async () => {
+      const seeded = await seedForSave(
+        'devices',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const laptop = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 7,
+        clientId: 'laptop',
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const phone = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'phone',
+        now: new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(laptop).toEqual({ status: 'saved' });
+      expect(phone).toEqual({ status: 'saved' });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'phone',
+      });
+    });
+
+    it('cùng clientId và cùng clientSeq: lượt sau vẫn thắng (idempotent)', async () => {
+      const seeded = await seedForSave(
+        'equal',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const first = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 4,
+        clientId: 'client-equal',
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const retry = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 4,
+        clientId: 'client-equal',
+        now: new Date('2026-12-03T10:16:01.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(first).toEqual({ status: 'saved' });
+      expect(retry).toEqual({ status: 'saved' });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.wrong],
+        clientSeq: 4,
+        clientId: 'client-equal',
+      });
+    });
+
+    it('bản ghi cũ clientId rỗng không chặn clientId mới dù clientSeq nhỏ hơn', async () => {
+      const seeded = await seedForSave(
+        'legacy',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const legacy = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 9,
+        clientId: '',
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const current = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'client-new',
+        now: new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(legacy).toEqual({ status: 'saved' });
+      expect(current).toEqual({ status: 'saved' });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'client-new',
+      });
     });
 
     it('trả invalid khi chọn đáp án không thuộc câu hỏi', async () => {
@@ -673,10 +797,11 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         questionId: seeded.questionId,
         optionIds: ['option-khac'],
         clientSeq: 1,
+        clientId: 'client-invalid',
         now: new Date('2026-12-03T10:16:00.000Z'),
       });
 
-      expect(result).toBe('invalid');
+      expect(result).toEqual({ status: 'invalid' });
     });
   });
 });
