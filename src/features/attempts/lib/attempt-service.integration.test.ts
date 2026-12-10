@@ -638,6 +638,105 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(answerCount).toBe(0);
     });
 
+    it('expire waits for a save holding the row lock and scores the answer just written', async () => {
+      const seeded = await seedForSave(
+        'lockrace',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:20:00.000Z',
+      );
+
+      let acquired!: () => void;
+      let release!: () => void;
+      const acquiredPromise = new Promise<void>((resolve) => {
+        acquired = resolve;
+      });
+      const releasePromise = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      const client = getPrisma();
+      const original = client.$transaction.bind(client) as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let calls = 0;
+      const spy = vi.spyOn(client, '$transaction').mockImplementation(((
+        ...args: unknown[]
+      ) => {
+        calls += 1;
+        if (calls > 1) return original(...args);
+        const callback = args[0] as (transaction: unknown) => Promise<unknown>;
+        const options = args[1];
+        return original(async (transaction: unknown) => {
+          const tx = transaction as {
+            attempt: {
+              updateMany: (args: unknown) => Promise<unknown>;
+              [key: string]: unknown;
+            };
+            [key: string]: unknown;
+          };
+          const attempt = new Proxy(tx.attempt, {
+            get(target, property) {
+              if (property === 'updateMany') {
+                return async (updateArgs: unknown) => {
+                  const result = await target.updateMany(updateArgs);
+                  acquired();
+                  await releasePromise;
+                  return result;
+                };
+              }
+              const value = Reflect.get(target, property);
+              return typeof value === 'function' ? value.bind(target) : value;
+            },
+          });
+          const instrumented = new Proxy(tx, {
+            get(target, property) {
+              if (property === 'attempt') return attempt;
+              const value = Reflect.get(target, property);
+              return typeof value === 'function' ? value.bind(target) : value;
+            },
+          });
+          return callback(instrumented);
+        }, options);
+      }) as unknown as typeof client.$transaction);
+
+      try {
+        const savePromise = saveAnswer({
+          attemptId: seeded.attemptId,
+          studentId,
+          questionId: seeded.questionId,
+          optionIds: [seeded.correct],
+          clientSeq: 1,
+          clientId: 'client-lockrace',
+          clock: () => new Date('2026-12-03T10:19:59.999Z'),
+        });
+        await acquiredPromise;
+
+        const expirePromise = expireDueAttemptsForStudent(
+          studentId,
+          () => new Date('2026-12-03T10:20:00.001Z'),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        release();
+
+        const [saved, expiredCount] = await Promise.all([savePromise, expirePromise]);
+        const attempt = await getPrisma().attempt.findUnique({
+          where: { id: seeded.attemptId },
+          select: { status: true, score: true },
+        });
+        const answerCount = await getPrisma().attemptAnswer.count({
+          where: { attemptId: seeded.attemptId },
+        });
+
+        expect(saved).toEqual({ status: 'saved' });
+        expect(expiredCount).toBe(1);
+        expect(answerCount).toBe(1);
+        expect(attempt).toMatchObject({ status: 'EXPIRED', score: 5 });
+      } finally {
+        release();
+        spy.mockRestore();
+      }
+    });
+
     it('trả terminal và không ghi đáp án khi đã quá expiresAt', async () => {
       const seeded = await seedForSave(
         'late',
