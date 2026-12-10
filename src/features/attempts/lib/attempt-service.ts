@@ -308,6 +308,18 @@ export async function finalizeAttempt(
   status: Extract<AttemptStatus, 'SUBMITTED' | 'EXPIRED'>,
   now: Date,
 ) {
+  const locked = await transaction.attempt.updateMany({
+    where: { id: attemptId, status: 'IN_PROGRESS' },
+    data: { updatedAt: now },
+  });
+  if (!locked.count) {
+    const current = await transaction.attempt.findUnique({
+      where: { id: attemptId },
+      select: { status: true },
+    });
+    return current?.status ?? null;
+  }
+
   const attempt = await transaction.attempt.findUnique({
     where: { id: attemptId },
     include: {
