@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 import {
   cacheAttempt,
+  getOrCreateClientId,
   getQueuedAnswers,
   removeQueuedAnswerIfSeq,
   reserveClientSeq,
@@ -85,7 +86,7 @@ describe('reserveClientSeq', () => {
     vi.resetModules();
     const reloaded = await import('./offline-answers');
     await reloaded.savePendingAnswer(
-      { attemptId: 'a7', questionId: 'q1', optionIds: ['A'], clientSeq: seeded + 1, savedAt },
+      { attemptId: 'a7', questionId: 'q1', optionIds: ['A'], clientSeq: seeded + 1, clientId: 'client-test', savedAt },
       1,
     );
 
@@ -120,17 +121,47 @@ describe('reserveClientSeq', () => {
   });
 });
 
+describe('getOrCreateClientId', () => {
+  it('giữ cùng clientId sau reload và giữa hai instance module', async () => {
+    vi.resetModules();
+    const first = await import('./offline-answers');
+    const value = await first.getOrCreateClientId();
+    expect(value.length).toBeGreaterThanOrEqual(16);
+
+    vi.resetModules();
+    const reloaded = await import('./offline-answers');
+    expect(await reloaded.getOrCreateClientId()).toBe(value);
+  });
+
+  it('vẫn cấp clientId khi IndexedDB không mở được', async () => {
+    vi.resetModules();
+    const isolated = await import('./offline-answers');
+    const open = vi.spyOn(globalThis.indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    try {
+      const first = await isolated.getOrCreateClientId();
+      const second = await isolated.getOrCreateClientId();
+      expect(first.length).toBeGreaterThanOrEqual(16);
+      expect(second).toBe(first);
+    } finally {
+      open.mockRestore();
+    }
+  });
+});
+
 describe('removeQueuedAnswerIfSeq', () => {
   const savedAt = '2099-01-01T00:00:00.000Z';
 
   it('không xóa lựa chọn mới hơn khi xác nhận một seq cũ', async () => {
     await cache('a4');
     await savePendingAnswer(
-      { attemptId: 'a4', questionId: 'q1', optionIds: ['A'], clientSeq: 8, savedAt },
+      { attemptId: 'a4', questionId: 'q1', optionIds: ['A'], clientSeq: 8, clientId: 'client-test', savedAt },
       0,
     );
     await savePendingAnswer(
-      { attemptId: 'a4', questionId: 'q1', optionIds: ['B'], clientSeq: 9, savedAt },
+      { attemptId: 'a4', questionId: 'q1', optionIds: ['B'], clientSeq: 9, clientId: 'client-test', savedAt },
       0,
     );
 
