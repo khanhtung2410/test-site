@@ -706,6 +706,84 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
     });
 
+    it('cùng clientId và cùng clientSeq: lượt sau vẫn thắng (idempotent)', async () => {
+      const seeded = await seedForSave(
+        'equal',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const first = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 4,
+        clientId: 'client-equal',
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const retry = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 4,
+        clientId: 'client-equal',
+        now: new Date('2026-12-03T10:16:01.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(first).toEqual({ status: 'saved' });
+      expect(retry).toEqual({ status: 'saved' });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.wrong],
+        clientSeq: 4,
+        clientId: 'client-equal',
+      });
+    });
+
+    it('bản ghi cũ clientId rỗng không chặn clientId mới dù clientSeq nhỏ hơn', async () => {
+      const seeded = await seedForSave(
+        'legacy',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const legacy = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 9,
+        clientId: '',
+        now: new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const current = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'client-new',
+        now: new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(legacy).toEqual({ status: 'saved' });
+      expect(current).toEqual({ status: 'saved' });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.wrong],
+        clientSeq: 1,
+        clientId: 'client-new',
+      });
+    });
+
     it('trả invalid khi chọn đáp án không thuộc câu hỏi', async () => {
       const seeded = await seedForSave(
         'invalid',

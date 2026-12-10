@@ -139,6 +139,18 @@ describe('getOrCreateClientId', () => {
     expect(await reloaded.getOrCreateClientId()).toBe(value);
   });
 
+  it('hai lời gọi đồng thời vẫn trả cùng một clientId', async () => {
+    vi.resetModules();
+    const isolated = await import('./offline-answers');
+
+    const [first, second] = await Promise.all([
+      isolated.getOrCreateClientId(),
+      isolated.getOrCreateClientId(),
+    ]);
+
+    expect(second).toBe(first);
+  });
+
   it('vẫn cấp clientId khi IndexedDB không mở được', async () => {
     vi.resetModules();
     const isolated = await import('./offline-answers');
