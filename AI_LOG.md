@@ -36,8 +36,8 @@ là template `code-reviewer.md` của skill `requesting-code-review`, không ph�
 - Lần chạy verify đầu trong worktree mới quên `prisma generate`; typecheck đỏ `EXIT=2` với hàng loạt
   `Cannot find module '@/generated/prisma/client'`. Thêm bước `db:generate` mới xanh. Worktree cũ
   đã có sẵn thư mục generated nên lỗi này bị che ở lần chạy trước.
-- Dùng `Set-Content` sửa file test: PowerShell 5.1 đọc UTF-8 thành ANSI, ghi ra mojibake
-  (`Đề A1` thành `Äá» A1`) và thêm BOM. Phải `git checkout` khôi phục rồi sửa lại bằng edit tool.
+- Dùng `Set-Content` sửa file test: PowerShell 5.1 đọc UTF-8 thành ANSI, ghi ra mojibake (chữ Đ/ề
+  biến thành chuỗi ký tự Latin-1) và thêm BOM. Phải `git checkout` khôi phục rồi sửa lại bằng edit tool.
 - Runner Node tự viết lấy nguyên cả dấu nháy của `DATABASE_URL` trong `.env.test`, Prisma báo
   `Can't reach database server at base`; phải strip dấu nháy.
 - Test dương đầu tiên đặt `windowClosesAt` 08:20 nhỏ hơn `expiresAt` 08:55 nên vi phạm constraint
