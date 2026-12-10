@@ -23,8 +23,7 @@ gồm `clientId`, migration, test biên và mở PR) do agent suy ra từ plan; 
   dữ liệu thật. Sau khi sửa, cả `exam_dev`, `exam_test`, `exam_e2e` đều có `clientId TEXT NOT NULL
   DEFAULT ''`, không còn `AttemptAnswer_attemptId_clientId_key`.
 - Bộ kiểm tra đầy đủ trên cây cuối: lint, typecheck, `npm test` (373 test), format, language, build,
-  seed `exam_e2e`, E2E 90/90; xem output dán trong `docs/reviews/2026-12-10-requesting-code-review-a2-a3.md`
-  và PR.
+  seed `exam_e2e`, E2E 90/90; xem output dán trong   `docs/reviews/2026-12-10-requesting-code-review-a2-a3.md` và PR #57.
 - Review độc lập: 0 Critical, 2 Important (đều là tài liệu/ghi nhận bề mặt A2b), 5 Minor; quyết định
   Accepted/Rejected cho từng mục nằm trong file review.
 
