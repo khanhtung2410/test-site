@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 import {
   cacheAttempt,
-  getOrCreateClientId,
   getQueuedAnswers,
   removeQueuedAnswerIfSeq,
   reserveClientSeq,
@@ -86,7 +85,14 @@ describe('reserveClientSeq', () => {
     vi.resetModules();
     const reloaded = await import('./offline-answers');
     await reloaded.savePendingAnswer(
-      { attemptId: 'a7', questionId: 'q1', optionIds: ['A'], clientSeq: seeded + 1, clientId: 'client-test', savedAt },
+      {
+        attemptId: 'a7',
+        questionId: 'q1',
+        optionIds: ['A'],
+        clientSeq: seeded + 1,
+        clientId: 'client-test',
+        savedAt,
+      },
       1,
     );
 
@@ -157,11 +163,25 @@ describe('removeQueuedAnswerIfSeq', () => {
   it('không xóa lựa chọn mới hơn khi xác nhận một seq cũ', async () => {
     await cache('a4');
     await savePendingAnswer(
-      { attemptId: 'a4', questionId: 'q1', optionIds: ['A'], clientSeq: 8, clientId: 'client-test', savedAt },
+      {
+        attemptId: 'a4',
+        questionId: 'q1',
+        optionIds: ['A'],
+        clientSeq: 8,
+        clientId: 'client-test',
+        savedAt,
+      },
       0,
     );
     await savePendingAnswer(
-      { attemptId: 'a4', questionId: 'q1', optionIds: ['B'], clientSeq: 9, clientId: 'client-test', savedAt },
+      {
+        attemptId: 'a4',
+        questionId: 'q1',
+        optionIds: ['B'],
+        clientSeq: 9,
+        clientId: 'client-test',
+        savedAt,
+      },
       0,
     );
 

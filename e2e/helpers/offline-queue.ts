@@ -14,7 +14,7 @@ type QueuedAnswer = {
 export function readQueuedAnswers(page: Page, attemptId: string): Promise<QueuedAnswer[]> {
   return page.evaluate(async (id: string): Promise<QueuedAnswer[]> => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('exam-offline-answers', 4);
+      const request = indexedDB.open('exam-offline-answers');
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error('Khong mo duoc IndexedDB'));
     });
