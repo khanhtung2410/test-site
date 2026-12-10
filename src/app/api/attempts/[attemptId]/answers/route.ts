@@ -36,6 +36,7 @@ export async function POST(
     questionId: parsed.data.questionId,
     optionIds: parsed.data.optionIds,
     clientSeq: parsed.data.clientSeq,
+    clientId: parsed.data.clientId,
     now: new Date(),
   });
   if (result.status === 'not-found') return NOT_FOUND;

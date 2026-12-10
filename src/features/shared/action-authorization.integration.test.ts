@@ -169,6 +169,7 @@ describe('action authorization (K8)', () => {
           questionId: ids.questionId,
           optionIds: [],
           clientSeq: 0,
+          clientId: 'client-auth',
         }),
     },
     {

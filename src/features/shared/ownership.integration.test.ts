@@ -248,6 +248,7 @@ describe('ownership 404 is indistinguishable (K8)', () => {
           questionId: 'any',
           optionIds: ['any'],
           clientSeq: 1,
+          clientId: 'client-owner',
         }),
       ).rejects.toBe(nav.notFoundError);
       await expect(
@@ -256,6 +257,7 @@ describe('ownership 404 is indistinguishable (K8)', () => {
           questionId: 'any',
           optionIds: ['any'],
           clientSeq: 1,
+          clientId: 'client-owner',
         }),
       ).rejects.toBe(nav.notFoundError);
     });

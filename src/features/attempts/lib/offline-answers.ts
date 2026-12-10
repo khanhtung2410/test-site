@@ -7,6 +7,7 @@ export type PendingAnswer = {
   questionId: string;
   optionIds: string[];
   clientSeq: number;
+  clientId: string;
   savedAt: string;
 };
 
@@ -22,7 +23,9 @@ const databaseName = 'exam-offline-answers';
 const storeName = 'answers';
 const stateStoreName = 'attempt-state';
 const attemptStoreName = 'attempt-cache';
-const databaseVersion = 4;
+const clientStoreName = 'client-profile';
+const clientIdRecordKey = 'clientId';
+const databaseVersion = 5;
 
 type AttemptState = {
   attemptId: string;
@@ -35,6 +38,60 @@ type AttemptState = {
  * store `attempt-state` để tải lại trang hoặc mở tab thứ hai không lùi số (K4).
  */
 let fallbackSeq = 0;
+
+/**
+ * `clientId` dự phòng khi IndexedDB không dùng được. `clientId` thật được lưu
+ * trong object store `client-profile`, nên tải lại trang và hai tab cùng origin
+ * vẫn dùng chung một giá trị. Đây là id ngẫu nhiên của trình duyệt, không phải
+ * id người dùng.
+ */
+let fallbackClientId = '';
+
+function randomClientId(): string {
+  const cryptoObject = globalThis.crypto;
+  if (cryptoObject && typeof cryptoObject.randomUUID === 'function') {
+    return cryptoObject.randomUUID();
+  }
+  return `client-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Trả `clientId` của hồ sơ trình duyệt này, tạo mới một lần nếu chưa có.
+ * Chạy trong một transaction readwrite nên hai tab cùng origin không sinh hai
+ * id khác nhau. IndexedDB lỗi vẫn trả id trong bộ nhớ để không chặn việc lưu.
+ */
+export async function getOrCreateClientId(): Promise<string> {
+  try {
+    const database = await openDatabase();
+    try {
+      const value = await new Promise<string>((resolve, reject) => {
+        const transaction = database.transaction(clientStoreName, 'readwrite');
+        const store = transaction.objectStore(clientStoreName);
+        const request = store.get(clientIdRecordKey);
+        let clientId = '';
+        request.onsuccess = () => {
+          const record = request.result as { key: string; value: string } | undefined;
+          clientId = record?.value || randomClientId();
+          if (!record?.value) store.put({ key: clientIdRecordKey, value: clientId });
+        };
+        request.onerror = () =>
+          reject(request.error ?? new Error('Không đọc được clientId ngoại tuyến.'));
+        transaction.oncomplete = () => resolve(clientId);
+        transaction.onerror = () =>
+          reject(transaction.error ?? new Error('Không ghi được clientId ngoại tuyến.'));
+        transaction.onabort = () =>
+          reject(transaction.error ?? new Error('Không ghi được clientId ngoại tuyến.'));
+      });
+      fallbackClientId = value;
+      return value;
+    } finally {
+      database.close();
+    }
+  } catch {
+    if (!fallbackClientId) fallbackClientId = randomClientId();
+    return fallbackClientId;
+  }
+}
 
 /**
  * Cấp số thứ tự tăng dần cho mỗi lần chọn đáp án của một bài làm.
@@ -87,6 +144,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!request.result.objectStoreNames.contains(attemptStoreName)) {
         request.result.createObjectStore(attemptStoreName, { keyPath: 'attemptId' });
+      }
+      if (!request.result.objectStoreNames.contains(clientStoreName)) {
+        request.result.createObjectStore(clientStoreName, { keyPath: 'key' });
       }
     };
     request.onsuccess = () => resolve(request.result);

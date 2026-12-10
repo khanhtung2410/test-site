@@ -23,7 +23,7 @@ function request(body: unknown) {
   });
 }
 
-const validBody = { questionId: 'q1', optionIds: ['o1'], clientSeq: 4 };
+const validBody = { questionId: 'q1', optionIds: ['o1'], clientSeq: 4, clientId: 'client-1' };
 
 beforeEach(() => {
   getSession.mockReset();
@@ -76,6 +76,7 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
       questionId: 'q1',
       optionIds: ['o1'],
       clientSeq: 4,
+      clientId: 'client-1',
       now: expect.any(Date),
     });
   });

@@ -84,6 +84,7 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
     questionId: parsed.data.questionId,
     optionIds: parsed.data.optionIds,
     clientSeq: parsed.data.clientSeq,
+    clientId: parsed.data.clientId,
     studentId: session.id,
     now: new Date(),
   });

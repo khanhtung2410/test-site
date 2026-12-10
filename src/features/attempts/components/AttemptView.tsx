@@ -19,6 +19,7 @@ import {
   cacheAttempt,
   clearAttemptQueue,
   getCurrentQuestionIndex,
+  getOrCreateClientId,
   getQueuedAnswers,
   removeQueuedAnswerIfSeq,
   reserveClientSeq,
@@ -144,6 +145,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
               questionId: item.questionId,
               optionIds: item.optionIds,
               clientSeq: item.clientSeq,
+              clientId: item.clientId,
             }),
           });
           if (response.status === 404) return 'not-found';
@@ -373,7 +375,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
     );
   }
 
-  async function persist(questionId: string, optionIds: string[], clientSeq: number) {
+  async function persist(
+    questionId: string,
+    optionIds: string[],
+    clientSeq: number,
+    clientId: string,
+  ) {
     setSavedByQuestion((current) => ({ ...current, [questionId]: false }));
     setErrorMessage('');
     try {
@@ -383,6 +390,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
           questionId,
           optionIds,
           clientSeq,
+          clientId,
           savedAt: new Date().toISOString(),
         },
         indexRef.current,
@@ -396,6 +404,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
         questionId,
         optionIds,
         clientSeq,
+        clientId,
       });
       if (state.ok) {
         setOfflineByFailure(false);
@@ -441,8 +450,9 @@ export function AttemptView({ attempt, questions, title }: Props) {
   }
 
   async function saveSelection(questionId: string, optionIds: string[]) {
+    const clientId = await getOrCreateClientId();
     const clientSeq = await reserveClientSeq(attempt.id, attempt.lastClientSeq);
-    await persist(questionId, optionIds, clientSeq);
+    await persist(questionId, optionIds, clientSeq, clientId);
   }
 
   function toggleOption(optionId: string) {

@@ -13,6 +13,7 @@ const queuedAnswers = vi.hoisted(() => ({
 }));
 const queueRemove = vi.hoisted(() => ({ removeQueuedAnswerIfSeq: vi.fn(async () => true) }));
 const queueSeq = vi.hoisted(() => ({ reserveClientSeq: vi.fn(async () => 7) }));
+const queueClient = vi.hoisted(() => ({ getOrCreateClientId: vi.fn(async () => 'client-1') }));
 const queueState = vi.hoisted(() => ({ cleared: false }));
 
 vi.mock('@/features/attempts/actions', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/features/attempts/lib/offline-answers', () => ({
   getCurrentQuestionIndex: vi.fn(async () => null),
   saveCurrentQuestionIndex: vi.fn(async () => undefined),
   reserveClientSeq: queueSeq.reserveClientSeq,
+  getOrCreateClientId: queueClient.getOrCreateClientId,
 }));
 
 const router = { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() };
@@ -107,6 +109,8 @@ beforeEach(() => {
   queueRemove.removeQueuedAnswerIfSeq.mockResolvedValue(true);
   queueSeq.reserveClientSeq.mockReset();
   queueSeq.reserveClientSeq.mockResolvedValue(7);
+  queueClient.getOrCreateClientId.mockReset();
+  queueClient.getOrCreateClientId.mockResolvedValue('client-1');
   queueState.cleared = false;
   router.refresh.mockReset();
   router.push.mockReset();
@@ -141,6 +145,7 @@ describe('AttemptView', () => {
         questionId: 'q1',
         optionIds: ['o1'],
         clientSeq: 7,
+        clientId: 'client-1',
       }),
     );
     expect(savedStatus()).toHaveTextContent('Chưa lưu');
@@ -193,6 +198,7 @@ describe('AttemptView', () => {
       questionId: 'q1',
       optionIds: ['o2'],
       clientSeq: 9,
+      clientId: 'client-1',
       savedAt: '2099-01-01T00:00:00.000Z',
     };
     saveAnswerAction.mockResolvedValue({
@@ -327,6 +333,7 @@ describe('AttemptView', () => {
               questionId: 'q1',
               optionIds: ['o2'],
               clientSeq: 3,
+              clientId: 'client-1',
               savedAt: '2099-01-01T00:00:00.000Z',
             },
           ],
@@ -370,6 +377,7 @@ describe('AttemptView', () => {
         questionId: 'q1',
         optionIds: ['o2'],
         clientSeq: 3,
+        clientId: 'client-1',
         savedAt: '2099-01-01T00:00:00.000Z',
       },
     ]);

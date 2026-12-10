@@ -224,6 +224,7 @@ export async function saveAnswer({
   questionId,
   optionIds,
   clientSeq,
+  clientId,
   now,
 }: {
   attemptId: string;
@@ -231,6 +232,7 @@ export async function saveAnswer({
   questionId: string;
   optionIds: string[];
   clientSeq: number;
+  clientId: string;
   now: Date;
 }): Promise<SaveAnswerResult> {
   return await runSerializable(() =>
@@ -268,9 +270,9 @@ export async function saveAnswer({
 
       const existing = await transaction.attemptAnswer.findUnique({
         where: { attemptQuestionId: question.id },
-        select: { clientSeq: true, selectedOptionIds: true },
+        select: { clientSeq: true, clientId: true, selectedOptionIds: true },
       });
-      if (existing && existing.clientSeq > clientSeq) {
+      if (existing && existing.clientId === clientId && existing.clientSeq > clientSeq) {
         return { status: 'stale', currentOptionIds: existing.selectedOptionIds };
       }
 
@@ -282,8 +284,9 @@ export async function saveAnswer({
           selectedOptionIds: optionIds,
           savedAt: now,
           clientSeq,
+          clientId,
         },
-        update: { selectedOptionIds: optionIds, savedAt: now, clientSeq },
+        update: { selectedOptionIds: optionIds, savedAt: now, clientSeq, clientId },
       });
       return { status: 'saved' };
     }, ATTEMPT_SERIALIZABLE_OPTIONS),

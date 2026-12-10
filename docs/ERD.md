@@ -1,7 +1,7 @@
 # ERD — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`; migration `20261203154823_attempt_clock_hard_close` thêm cột đồng hồ HARD_CLOSE và `clientSeq` (áp dụng qua `db:migrate:deploy`).
-> **Ngày:** 2026-11-26 (cập nhật 2026-12-04)
+> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`; migration `20261203154823_attempt_clock_hard_close` thêm cột đồng hồ HARD_CLOSE và `clientSeq` (áp dụng qua `db:migrate:deploy`); migration `20261209110000_attempt_answer_client_id` thêm `AttemptAnswer.clientId` cho A2.
+> **Ngày:** 2026-12-10 (cập nhật 2026-12-10)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3 và 7.
 
 Sơ đồ dưới đây là mô hình logic cho MVP. Các entity "Should" (lớp học, import CSV) chưa có trong MVP và không nằm trong ERD này.
@@ -124,6 +124,7 @@ erDiagram
         String attemptQuestionId FK
         String selectedOptionIds "String[]"
         Int clientSeq "default 0, chan ban ghi cu den muon"
+        String clientId "id ngau nhien moi trinh duyet, default rong"
         DateTime savedAt
     }
 
