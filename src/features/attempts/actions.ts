@@ -38,7 +38,7 @@ export async function startAttemptAction(
 
   let attemptId: string;
   try {
-    const attempt = await startAttempt({ examId, studentId: session.id, now: new Date() });
+    const attempt = await startAttempt({ examId, studentId: session.id });
     attemptId = attempt.id;
   } catch (error) {
     if (error instanceof AttemptStartError) {
@@ -86,7 +86,6 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
     clientSeq: parsed.data.clientSeq,
     clientId: parsed.data.clientId,
     studentId: session.id,
-    now: new Date(),
   });
 
   if (result.status === 'not-found') notFound();

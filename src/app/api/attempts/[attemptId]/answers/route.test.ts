@@ -77,7 +77,7 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
       optionIds: ['o1'],
       clientSeq: 4,
       clientId: 'client-1',
-      now: expect.any(Date),
+      clock: expect.any(Function),
     });
   });
 
