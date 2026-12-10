@@ -49,7 +49,254 @@ Reviewer nêu rõ các mục sau và controller đồng ý để ngoài phạm v
 
 ## Output kiểm chứng
 
-<!-- CHECK_OUTPUT -->
+`	ext
+
+=== npm run lint ===
+
+> test-site@0.1.0 lint
+> eslint
+
+EXIT=0
+
+=== npm run typecheck ===
+
+> test-site@0.1.0 typecheck
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+EXIT=0
+
+=== npm test ===
+
+> test-site@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/thuc tap/test-site
+
+
+ Test Files  61 passed (61)
+      Tests  376 passed (376)
+   Start at  15:12:13
+   Duration  41.79s (setup 42%, environment 26%, tests 21%, import 6%, transform 4%, worker 1%)
+
+EXIT=0
+
+=== npm run format:check ===
+
+> test-site@0.1.0 format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT=0
+
+=== npm run check:language ===
+
+> test-site@0.1.0 check:language
+> node scripts/check-language.mjs
+
+All tracked text files use Vietnamese and English letters only.
+EXIT=0
+
+=== npm run build ===
+
+> test-site@0.1.0 build
+> prisma generate && next build
+
+
+✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 369ms
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.production, .env
+✓ Running next.config.ts took 262ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.4s
+  Running TypeScript ...
+  Finished TypeScript in 6.9s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/17) ...
+  Generating static pages using 7 workers (4/17) 
+  Generating static pages using 7 workers (8/17) 
+  Generating static pages using 7 workers (12/17) 
+✓ Generating static pages using 7 workers (17/17) in 1847ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ D /admin/users
+├   /admin/users/[userId]
+│ └ ◐ /admin/users/[userId]
+├ D /api/attempts/[attemptId]/answers
+├ D /api/attempts/[attemptId]/clock
+├ D /api/health
+├   /attempts/[attemptId]
+│ └ ◐ /attempts/[attemptId]
+├   /attempts/[attemptId]/result
+│ └ ◐ /attempts/[attemptId]/result
+├ D /exams
+├ ○ /login
+├ D /results
+├ D /teacher/exams
+├   /teacher/exams/[examId]
+│ └ ◐ /teacher/exams/[examId]
+├   /teacher/exams/[examId]/results
+│ └ ◐ /teacher/exams/[examId]/results
+├ D /teacher/questions
+├   /teacher/questions/[questionId]
+│ └ ◐ /teacher/questions/[questionId]
+└ D /teacher/questions/new
+
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+D  (Dynamic)            server-rendered on demand
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+EXIT=0
+
+=== npm run db:seed (exam_e2e) ===
+
+> test-site@0.1.0 db:seed
+> prisma db seed
+
+Running seed command `tsx prisma/seed.ts` ...
+{"users":14,"tags":3,"questions":15,"exams":72,"attempts":10,"attemptQuestions":22,"attemptOptions":56,"attemptAnswers":17,"loginAttempts":1416}
+
+The seed command has been executed.
+Loaded Prisma config from prisma.config.ts.
+
+EXIT=0
+
+=== npm run test:e2e (exam_e2e) ===
+
+> test-site@0.1.0 test:e2e
+> playwright test
+
+
+Running 90 tests using 4 workers
+
+  ✓   4 [chromium] › e2e\attempt-edge-cases.spec.ts:54:1 › đáp án ngoại tuyến sau hết giờ không được tính và UI báo rõ (29.6s)
+  ✓   3 [chromium] › e2e\attempt-edge-cases.spec.ts:6:1 › hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả (29.9s)
+  ✓   2 [chromium] › e2e\k1-answer-leak.spec.ts:220:1 › hết giờ: không marker đáp án trong phản hồi hết hạn (38.6s)
+  ✓   6 [chromium] › e2e\routes.spec.ts:12:3 › /exams returns 200 and shows Vietnamese content (10.0s)
+  ✓   1 [chromium] › e2e\k1-answer-leak.spec.ts:78:1 › đề còn mở: không marker đáp án trong HTML, RSC và mọi phản hồi (40.6s)
+  ✓   7 [chromium] › e2e\routes.spec.ts:12:3 › /login returns 200 and shows Vietnamese content (2.7s)
+  ✓  10 [chromium] › e2e\routes.spec.ts:22:1 › /attempts/unknown shows the generic 404 page (5.6s)
+  ✓   8 [chromium] › e2e\routes.spec.ts:12:3 › /teacher/questions returns 200 and shows Vietnamese content (8.1s)
+  ✓   9 [chromium] › e2e\routes.spec.ts:12:3 › /admin/users returns 200 and shows Vietnamese content (7.6s)
+  ✓  11 [chromium] › e2e\shared-layout.spec.ts:5:1 › body dùng Source Sans 3 và heading dùng Lexend (5.9s)
+  ✓  12 [chromium] › e2e\shared-layout.spec.ts:33:1 › /teacher/questions shows the shared teacher navigation (6.8s)
+  ✓  13 [chromium] › e2e\shared-layout.spec.ts:51:1 › /admin/users shows the shared admin navigation (7.3s)
+  ✓  14 [chromium] › e2e\shared-layout.spec.ts:68:1 › /teacher/exams shows matching desktop and mobile rows (8.1s)
+  ✓  15 [chromium] › e2e\shared-layout.spec.ts:79:1 › /admin/users shows the users table or empty state from real data (7.1s)
+  ✓  16 [chromium] › e2e\shared-layout.spec.ts:94:1 › /admin/users keeps the nav link active (6.5s)
+  ✓   5 [chromium] › e2e\keyboard-attempt.spec.ts:22:1 › hoc vien co the lam bai bang ban phim (35.2s)
+  ✓  17 [chromium] › e2e\shared-layout.spec.ts:102:1 › drawer closes and drops dialog semantics when the viewport reaches lg (7.0s)
+  ✓  19 [chromium] › e2e\shared-layout.spec.ts:140:1 › /attempts/[attemptId] navigator keeps answer status without a visual check mark (6.4s)
+  ✓  18 [chromium] › e2e\shared-layout.spec.ts:125:1 › drawer link click returns focus to the open button (8.0s)
+  ✓  20 [chromium] › e2e\shared-layout.spec.ts:168:1 › /attempts/[attemptId] question navigator grid fits at 1000px (6.8s)
+  ✓  22 [chromium] › e2e\shared-layout.spec.ts:297:1 › /attempts/[attemptId] toggles the review flag on the current question (4.5s)
+  ✓  21 [chromium] › e2e\shared-layout.spec.ts:258:1 › /attempts/[attemptId]/result shows the locked answer screen (6.0s)
+  ✓  23 [chromium] › e2e\shared-layout.spec.ts:325:1 › /attempts/[attemptId] desktop sidebar shows the running timer and progress (7.0s)
+  ✓  24 [chromium] › e2e\shared-layout.spec.ts:365:1 › /attempts/[attemptId] question sheet works at Pixel 7 width (6.8s)
+  ✓  25 [chromium] › e2e\shared-layout.spec.ts:398:1 › /admin/users desktop uses a fixed sidebar with an active link (7.4s)
+  ✓  26 [chromium] › e2e\shared-layout.spec.ts:470:1 › /admin/users mobile drawer opens, closes and restores focus (8.7s)
+  ✓  28 [chromium] › e2e\shared-layout.spec.ts:542:1 › /admin/users uses one uppercase h1 and a named table section with badges (6.6s)
+  ✓  27 [chromium] › e2e\shared-layout.spec.ts:528:1 › /teacher/exams marks the query link active after client navigation (8.1s)
+  ✓  29 [chromium] › e2e\shared-layout.spec.ts:579:1 › /teacher/questions uses one uppercase h1 and a named table section with badges (6.2s)
+  ✓  30 [chromium] › e2e\shared-layout.spec.ts:605:1 › /teacher/exams?mode=create exposes VR-06 and VR-07 input bounds (6.6s)
+  ✓  31 [chromium] › e2e\shared-layout.spec.ts:617:1 › /teacher/exams?mode=create keeps the title required (4.8s)
+  ✓  32 [chromium] › e2e\shared-layout.spec.ts:626:1 › /teacher/exams?mode=create rejects a duration outside 1-480 (4.7s)
+  ✓  33 [chromium] › e2e\shared-layout.spec.ts:640:1 › /teacher/exams?mode=create rejects attempts outside 1-10 (5.1s)
+  ✓  35 [chromium] › e2e\shared-layout.spec.ts:676:1 › /teacher/exams?mode=create rejects closesAt not after opensAt (5.8s)
+  ✓  34 [chromium] › e2e\shared-layout.spec.ts:654:1 › /teacher/exams?mode=create marks both time inputs invalid when one is missing (6.1s)
+  ✓  36 [chromium] › e2e\shared-layout.spec.ts:689:1 › /teacher/exams?mode=create saves a new exam and lists it (8.8s)
+  ✓  38 [chromium] › e2e\shared-layout.spec.ts:722:1 › /admin/users switches between mobile cards and desktop table at md (4.9s)
+  ✓  39 [chromium] › e2e\shared-layout.spec.ts:737:1 › /teacher/exams?mode=create keeps question checkboxes centered and unshrunk (5.1s)
+  ✓  37 [chromium] › e2e\shared-layout.spec.ts:705:1 › a teacher-created exam appears for the student (12.8s)
+  ✓  41 [chromium] › e2e\student-attempt.spec.ts:37:1 › tải lại trang giữ nguyên đáp án đã lưu (13.8s)
+  ✓  43 [chromium] › e2e\student-attempt.spec.ts:119:1 › hết giờ thì chuyển sang trang kết quả (9.8s)
+  ✓  42 [chromium] › e2e\student-attempt.spec.ts:56:1 › đáp án chọn ngoại tuyến được đẩy lên khi có mạng lại (14.5s)
+  ✓  40 [chromium] › e2e\student-attempt.spec.ts:10:1 › học viên bắt đầu, trả lời, nộp bài và thấy kết quả thật (17.3s)
+  ✓  44 [chromium] › e2e\teacher-questions.spec.ts:103:1 › teacher thấy danh sách câu hỏi thật từ seed (3.3s)
+  ✓  45 [chromium] › e2e\teacher-questions.spec.ts:114:1 › teacher mở câu hỏi, sửa và lưu thật vào máy chủ (4.4s)
+  ✓  47 [pixel7] › e2e\attempt-edge-cases.spec.ts:54:1 › đáp án ngoại tuyến sau hết giờ không được tính và UI báo rõ (3.9s)
+  ✓  46 [pixel7] › e2e\attempt-edge-cases.spec.ts:6:1 › hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả (4.8s)
+  ✓  51 [pixel7] › e2e\routes.spec.ts:12:3 › /exams returns 200 and shows Vietnamese content (4.0s)
+  ✓  52 [pixel7] › e2e\routes.spec.ts:12:3 › /login returns 200 and shows Vietnamese content (1.1s)
+  ✓  53 [pixel7] › e2e\routes.spec.ts:12:3 › /teacher/questions returns 200 and shows Vietnamese content (3.2s)
+  ✓  49 [pixel7] › e2e\k1-answer-leak.spec.ts:220:1 › hết giờ: không marker đáp án trong phản hồi hết hạn (10.4s)
+  ✓  48 [pixel7] › e2e\k1-answer-leak.spec.ts:78:1 › đề còn mở: không marker đáp án trong HTML, RSC và mọi phản hồi (14.5s)
+  ✓  50 [pixel7] › e2e\keyboard-attempt.spec.ts:22:1 › hoc vien co the lam bai bang ban phim (13.2s)
+  ✓  55 [pixel7] › e2e\routes.spec.ts:22:1 › /attempts/unknown shows the generic 404 page (3.3s)
+  ✓  54 [pixel7] › e2e\routes.spec.ts:12:3 › /admin/users returns 200 and shows Vietnamese content (4.3s)
+  ✓  57 [pixel7] › e2e\shared-layout.spec.ts:33:1 › /teacher/questions shows the shared teacher navigation (3.3s)
+  ✓  58 [pixel7] › e2e\shared-layout.spec.ts:51:1 › /admin/users shows the shared admin navigation (3.4s)
+  ✓  56 [pixel7] › e2e\shared-layout.spec.ts:5:1 › body dùng Source Sans 3 và heading dùng Lexend (4.4s)
+  ✓  59 [pixel7] › e2e\shared-layout.spec.ts:68:1 › /teacher/exams shows matching desktop and mobile rows (4.2s)
+  ✓  61 [pixel7] › e2e\shared-layout.spec.ts:94:1 › /admin/users keeps the nav link active (3.6s)
+  ✓  60 [pixel7] › e2e\shared-layout.spec.ts:79:1 › /admin/users shows the users table or empty state from real data (4.0s)
+  ✓  62 [pixel7] › e2e\shared-layout.spec.ts:102:1 › drawer closes and drops dialog semantics when the viewport reaches lg (4.4s)
+  ✓  63 [pixel7] › e2e\shared-layout.spec.ts:125:1 › drawer link click returns focus to the open button (4.9s)
+  ✓  65 [pixel7] › e2e\shared-layout.spec.ts:168:1 › /attempts/[attemptId] question navigator grid fits at 1000px (3.9s)
+  ✓  64 [pixel7] › e2e\shared-layout.spec.ts:140:1 › /attempts/[attemptId] navigator keeps answer status without a visual check mark (4.1s)
+  ✓  66 [pixel7] › e2e\shared-layout.spec.ts:258:1 › /attempts/[attemptId]/result shows the locked answer screen (3.8s)
+  ✓  67 [pixel7] › e2e\shared-layout.spec.ts:297:1 › /attempts/[attemptId] toggles the review flag on the current question (3.9s)
+  ✓  69 [pixel7] › e2e\shared-layout.spec.ts:365:1 › /attempts/[attemptId] question sheet works at Pixel 7 width (3.8s)
+  ✓  68 [pixel7] › e2e\shared-layout.spec.ts:325:1 › /attempts/[attemptId] desktop sidebar shows the running timer and progress (4.9s)
+  ✓  70 [pixel7] › e2e\shared-layout.spec.ts:398:1 › /admin/users desktop uses a fixed sidebar with an active link (4.9s)
+  ✓  71 [pixel7] › e2e\shared-layout.spec.ts:470:1 › /admin/users mobile drawer opens, closes and restores focus (4.9s)
+  ✓  72 [pixel7] › e2e\shared-layout.spec.ts:528:1 › /teacher/exams marks the query link active after client navigation (5.3s)
+  ✓  73 [pixel7] › e2e\shared-layout.spec.ts:542:1 › /admin/users uses one uppercase h1 and a named table section with badges (4.3s)
+  ✓  74 [pixel7] › e2e\shared-layout.spec.ts:579:1 › /teacher/questions uses one uppercase h1 and a named table section with badges (3.7s)
+  ✓  75 [pixel7] › e2e\shared-layout.spec.ts:605:1 › /teacher/exams?mode=create exposes VR-06 and VR-07 input bounds (2.8s)
+  ✓  78 [pixel7] › e2e\shared-layout.spec.ts:640:1 › /teacher/exams?mode=create rejects attempts outside 1-10 (2.9s)
+  ✓  76 [pixel7] › e2e\shared-layout.spec.ts:617:1 › /teacher/exams?mode=create keeps the title required (3.8s)
+  ✓  77 [pixel7] › e2e\shared-layout.spec.ts:626:1 › /teacher/exams?mode=create rejects a duration outside 1-480 (4.2s)
+  ✓  79 [pixel7] › e2e\shared-layout.spec.ts:654:1 › /teacher/exams?mode=create marks both time inputs invalid when one is missing (6.1s)
+  ✓  80 [pixel7] › e2e\shared-layout.spec.ts:676:1 › /teacher/exams?mode=create rejects closesAt not after opensAt (4.1s)
+  ✓  83 [pixel7] › e2e\shared-layout.spec.ts:722:1 › /admin/users switches between mobile cards and desktop table at md (3.5s)
+  ✓  81 [pixel7] › e2e\shared-layout.spec.ts:689:1 › /teacher/exams?mode=create saves a new exam and lists it (7.4s)
+  ✓  84 [pixel7] › e2e\shared-layout.spec.ts:737:1 › /teacher/exams?mode=create keeps question checkboxes centered and unshrunk (4.1s)
+  ✓  82 [pixel7] › e2e\shared-layout.spec.ts:705:1 › a teacher-created exam appears for the student (7.8s)
+  ✓  86 [pixel7] › e2e\student-attempt.spec.ts:37:1 › tải lại trang giữ nguyên đáp án đã lưu (5.1s)
+  ✓  87 [pixel7] › e2e\student-attempt.spec.ts:56:1 › đáp án chọn ngoại tuyến được đẩy lên khi có mạng lại (5.4s)
+  ✓  85 [pixel7] › e2e\student-attempt.spec.ts:10:1 › học viên bắt đầu, trả lời, nộp bài và thấy kết quả thật (7.0s)
+  ✓  89 [pixel7] › e2e\teacher-questions.spec.ts:103:1 › teacher thấy danh sách câu hỏi thật từ seed (1.8s)
+  ✓  88 [pixel7] › e2e\student-attempt.spec.ts:119:1 › hết giờ thì chuyển sang trang kết quả (7.1s)
+  ✓  90 [pixel7] › e2e\teacher-questions.spec.ts:114:1 › teacher mở câu hỏi, sửa và lưu thật vào máy chủ (3.3s)
+
+  90 passed (3.0m)
+[WebServer] (node:17744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:18612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT=0
+
+SUMMARY_EXIT=0
+`
 
 ## Giới hạn
 
