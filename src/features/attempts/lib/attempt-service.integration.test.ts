@@ -600,6 +600,40 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       return { attemptId, questionId, correct, wrong };
     }
 
+    it('retry sau xung đột Serializable phải tính lại thời gian', async () => {
+      const seeded = await seedForSave(
+        'retry',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:15:30.000Z',
+      );
+
+      const holder = getPrisma().$transaction(async (transaction) => {
+        await transaction.attempt.updateMany({
+          where: { id: seeded.attemptId },
+          data: { updatedAt: new Date() },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+
+      const pending = saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 1,
+        clientId: 'client-retry',
+        now: new Date('2026-12-03T10:15:29.999Z'),
+      });
+      await holder;
+      const result = await pending;
+
+      const answerCount = await getPrisma().attemptAnswer.count({
+        where: { attemptId: seeded.attemptId },
+      });
+      expect(result).toEqual({ status: 'terminal' });
+      expect(answerCount).toBe(0);
+    });
+
     it('trả terminal và không ghi đáp án khi đã quá expiresAt', async () => {
       const seeded = await seedForSave(
         'late',
