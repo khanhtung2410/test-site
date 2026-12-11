@@ -163,12 +163,12 @@ describe('K5 snapshot survives real teacher actions (B3)', () => {
     expect(attempt).toEqual({ score: 5, maxScore: 5 });
     expect(snapshot?.text).toBe('Cau hoi goc');
     expect(snapshot?.points).toBe(5);
+    const expectedSnapshotOptions = [...snapshotQuestion.options]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((option) => ({ text: option.text, isCorrect: option.isCorrect }));
     expect(
       snapshot?.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
-    ).toEqual([
-      { text: 'Dap an dung', isCorrect: true },
-      { text: 'Dap an sai', isCorrect: false },
-    ]);
+    ).toEqual(expectedSnapshotOptions);
     expect(source?.text).toBe('Cau hoi da sua');
     expect(source?.points).toBe(10);
     expect(source?.options.map((option) => option.isCorrect)).toEqual([false, true]);

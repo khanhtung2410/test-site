@@ -1,3 +1,33 @@
+## 2026-12-11 - B4: K6 shuffle deterministic via startAttempt (integration)
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b4-k6-shuffle-start-attempt` tu `origin/main` sau khi #65 merge (`d48795a`).
+- Task 11/B4 (test): them integration test K6 trong `src/features/attempts/lib/attempt-service.integration.test.ts`:
+  - tao exam 8 cau, moi cau 3 option
+  - start 2 attempt cho 2 hoc vien khac nhau (cung exam) va reload attempt dau
+  - assert `seedA != seedB`, reload giu nguyen attempt/question order
+  - so sanh question order va option order voi `shuffle(..., seed, 'questions'|'questionId')` expected
+- Targeted PASS: `vitest --project integration ...attempt-service.integration.test.ts -t "K6: hai luot"` EXIT=0.
+- Fix nho lien quan on dinh test B3 (phat hien khi chay full suite tren nhanh nay): `src/features/exams/actions.integration.test.ts` so sanh snapshot option theo thu tu snapshot da tao (sortOrder) thay vi hard-code order.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/b4-clean-verify.txt` (co 1 lan fail format truoc khi prettier sua), `C:/Users/Hello/AppData/Local/Temp/opencode/b4-final-verify.txt` (co 1 lan fail do flaky B3 ordering), rerun sau fix PASS.
+
+### AI sai o dau (vi du cu the)
+
+- Khi chen test B4 bang Node script, lan dau bi loi quoting/shell va phai sua lai bang edit truc tiep.
+- Full suite tren nhanh B4 fail 1 test B3 do assertion hard-code thu tu option snapshot; day la test brittle (khong phai regression K6). Da sua assertion theo sortOrder snapshot.
+- Da quen tao review file truoc khi commit; can bo sung truoc khi push/PR.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi runtime/UI behavior).
+- K6 integration test chung minh deterministic order qua `startAttempt` + `shuffle()`; khong claim cho moi kieu du lieu ngoai fixture da tao.
+
+---
 ## 2026-12-11 - B3: K5 real teacher actions integration tests
 
 ### Prompt nguyen van da dung
