@@ -1,3 +1,25 @@
+## 2026-12-11 - C4: fresh 404 Response per request
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c4-notfound-response-fresh` tu `origin/main` sau khi #68 merge.
+- Task 15/C4: thay `NOT_FOUND` Response singleton bang `notFoundResponse()` trong `answers/route.ts` va `clock/route.ts`; them test moi route assert 2 lan 404 tra 2 object Response khac nhau.
+- Targeted PASS: 2 route test files, 11 tests.
+
+### AI sai o dau (vi du cu the)
+
+- Patch test bang string replace co the fail neu mojibake khac nhau; can kiem tra sau khi chen.
+
+### Gioi han
+
+- Khong lam C3 (blocked: can owner chon Option A/B).
+- Chua chay full clean-state verify luc viet entry nay.
+
+---
 ## 2026-12-11 - C2,C6: reject sample AUTH_SECRET in production and setup env script
 
 ### Prompt nguyen van da dung
