@@ -3,17 +3,17 @@
 - **Skill:** verification-before-completion
 - **Pham vi:** Bang chung test cho K1-K8 sau dot sua checklist dot 3 (A1-A7, B1, B5, B6); thay cho bang 2026-12-06 khi bang nay duoc cap nhat.
 - **Base:** `origin/main` tai `3659f32` (sau PR #59, #60, #61).
-- **Head:** commit test cua nhanh `test/b5-b6-acceptance-evidence` (xem lich su git; tai lieu nay nam o commit ke tiep).
-- **CI:** xem PR cua nhanh `test/b5-b6-acceptance-evidence`; PR body dan day du output kem `EXIT=`.
+- **Head:** `33e7072` (commit test cuoi cua nhanh `test/b5-b6-acceptance-evidence`; tai lieu nay nam o commit tai lieu ngay sau do).
+- **CI:** job `test` va `e2e` cua PR thuoc nhanh nay; PR body dan day du output kem `EXIT=`.
 
 ## Bang K1-K8
 
 | Ma | Tieu chi | Test / E2E | Trang thai |
 |---|---|---|---|
-| K1 | Khong lo dap an dung trong HTML/RSC/network response khi dang lam bai, het han, ket qua bi khoa | `e2e/k1-answer-leak.spec.ts`; `src/features/attempts/components/ResultTable.test.tsx`; `src/features/shared/domain/types.test.ts` | Co bang chung; CI job `test` va `e2e` |
-| K2 | Thoi gian do server quyet dinh (`expiresAt`, clock, expire/finalize) | `src/features/attempts/lib/attempt-time.test.ts`; `src/features/attempts/lib/attempt-service.integration.test.ts` (B1: `savedAt < expiresAt`, save bang `expiresAt`, save sau han; A4: retry Serializable doc lai clock trong transaction); `src/features/attempts/attempt-schema.integration.test.ts`; `e2e/student-attempt.spec.ts` | Co bang chung; `answers/route.test.ts` va `clock/route.test.ts` chi la test anh xa trang thai, khong tinh la bang chung K2 |
-| K3 | Trang thai attempt ro rang, idempotent start/submit, mot active attempt | `src/features/attempts/lib/attempt-service.integration.test.ts` (start idempotent, parallel starts); `src/features/attempts/attempt-schema.integration.test.ts`; `src/features/attempts/lib/attempt-retry.test.ts`; `e2e/attempt-edge-cases.spec.ts` | Mot phan: thieu B2 (submit chay song song voi expire tren PostgreSQL that) - Task 9 trong `docs/superpowers/plans/2026-12-10-checklist-dot-3-remaining-batch.md` |
-| K4 | Khong mat dap an khi reload/offline; bo qua luu sau `expiresAt` | `e2e/student-attempt.spec.ts`; `e2e/attempt-edge-cases.spec.ts`; `src/features/attempts/components/AttemptView.test.tsx`; `src/features/attempts/components/AttemptQueueCleanup.test.tsx`; `src/features/attempts/lib/attempt-service.integration.test.ts` (A2/A3: `clientSeq`, `clientId`); `answers/route.test.ts` (anh xa trang thai) | Co bang chung; `answers/route.test.ts` khong tinh la bang chung K4 |
+| K1 | Khong lo dap an dung trong HTML/RSC/network response khi dang lam bai, het han, ket qua bi khoa | `e2e/k1-answer-leak.spec.ts` (bang chung chinh); `src/features/attempts/components/ResultTable.test.tsx`; `src/features/shared/domain/types.test.ts` (chi kiem tra shape DTO) | Co bang chung; CI job `test` va `e2e` |
+| K2 | Thoi gian do server quyet dinh (`expiresAt`, clock, expire/finalize) | `src/features/attempts/lib/attempt-time.test.ts`; `src/features/attempts/lib/attempt-service.integration.test.ts` (B1: `savedAt < expiresAt`, save bang `expiresAt`, save sau han; A4: retry Serializable doc lai clock trong transaction); `src/features/attempts/lib/attempt-schema.integration.test.ts`; `e2e/student-attempt.spec.ts` | Co bang chung; `src/app/api/attempts/[attemptId]/answers/route.test.ts` va `src/app/api/attempts/[attemptId]/clock/route.test.ts` chi la test anh xa trang thai, khong tinh la bang chung K2 |
+| K3 | Trang thai attempt ro rang, idempotent start/submit, mot active attempt | `src/features/attempts/lib/attempt-service.integration.test.ts` (start idempotent, parallel starts); `src/features/attempts/lib/attempt-schema.integration.test.ts`; `src/features/attempts/lib/attempt-retry.test.ts`; `e2e/attempt-edge-cases.spec.ts` | Mot phan: thieu B2 (submit chay song song voi expire tren PostgreSQL that) - Task 9 trong `docs/superpowers/plans/2026-12-10-checklist-dot-3-remaining-batch.md` |
+| K4 | Khong mat dap an khi reload/offline; bo qua luu sau `expiresAt` | `e2e/student-attempt.spec.ts`; `e2e/attempt-edge-cases.spec.ts`; `src/features/attempts/components/AttemptView.test.tsx`; `src/features/attempts/components/AttemptQueueCleanup.test.tsx`; `src/features/attempts/lib/attempt-service.integration.test.ts` (A2/A3: `clientSeq`, `clientId`); `src/app/api/attempts/[attemptId]/answers/route.test.ts` (anh xa trang thai) | Co bang chung; route test khong tinh la bang chung K4 |
 | K5 | Snapshot cau hoi/dap an; sua de sau khi bat dau khong doi diem cu | `src/features/attempts/lib/attempt-service.integration.test.ts` (snapshot rows, scoring ignores later question edits); `src/features/questions/queries.test.ts` | Mot phan: thieu B3 (sua cau hoi/de sau khi bat dau qua Server Action that) - Task 10 trong roadmap |
 | K6 | Shuffle on dinh theo attempt seed, cham theo option ID | `src/features/attempts/lib/shuffle.test.ts`; `src/features/scoring/score-attempt.test.ts` | Mot phan: thieu B4 (thu tu on dinh qua `startAttempt` giua hai attempt va khi doc lai) - Task 11 trong roadmap |
 | K7 | Cham diem all-or-nothing, khong partial credit/negative marking | `src/features/scoring/score-attempt.test.ts` (MULTI: empty, all correct, missing, extra, all wrong; SINGLE dung; SINGLE chon sai; cau khong co dap an dung; id trung; cau khong tra loi) | Co bang chung; CI job `test` |
@@ -23,4 +23,5 @@
 
 - Bang nay ghi dung trang thai tai commit Head: B2, B3, B4 chua co test, duoc danh dau "mot phan" thay vi danh dau dat. Cac Task 9-11 se cap nhat lai bang nay khi test tuong ung duoc merge.
 - Khong sua file `docs/reviews/2026-12-06-acceptance-k1-k8.md`; file cu giu nguyen lam lich su.
+- Ten file theo plan ngay 2026-12-09; bang duoc tao va cap nhat ngay 2026-12-11.
 - Khong chup lai output E2E rieng cho tai lieu nay; bang chung E2E nam o job `e2e` cua PR va duoc dan trong PR body.
