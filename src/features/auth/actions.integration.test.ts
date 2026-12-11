@@ -90,6 +90,30 @@ describe('loginAction', () => {
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
+  it('khong cho vuot 5 lan sai khi 10 request sai cung luc', async () => {
+    const uname = username('burst');
+    const passwordHash = await hash('correct-password', 4);
+    await prisma.user.create({
+      data: { username: uname, name: 'Burst', passwordHash, role: 'STUDENT' },
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => {
+        const fd = new FormData();
+        fd.set('username', uname);
+        fd.set('password', 'wrong-password');
+        return loginAction({ message: '', fieldErrors: {} }, fd);
+      }),
+    );
+
+    expect(results).toHaveLength(10);
+    const attempts = await prisma.loginAttempt.count({
+      where: { username: uname, success: false },
+    });
+    expect(attempts).toBe(5);
+    expect(createSessionMock).not.toHaveBeenCalled();
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
   it('rejects locked account even with correct password', async () => {
     const uname = username('locked');
     const passwordHash = await hash('correct-password', 4);

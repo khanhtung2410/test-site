@@ -1,3 +1,28 @@
+## 2026-12-11 - C1: login rate limit serialized against race
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c1-login-rate-limit-race` tu `origin/main` sau khi #66 merge (`cbcf5cd`).
+- Task 13/C1: sua `src/features/auth/actions.ts` de kiem tra/ghi `LoginAttempt` trong mot transaction va lay `pg_advisory_xact_lock(hashtext(username))` theo username; khi da bi chan thi tra ve invalid ma khong chay compare bcrypt hay tao session.
+- Them integration test burst: 10 request sai dong thoi cho cung username -> chi 5 ban ghi `LoginAttempt` that bai, khong tao session/redirect.
+- Cap nhat `docs/SECURITY.md` (T-09) mo ta co che chong race.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/c1-clean-verify.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Chua chay `npm run test:e2e` local truoc PR cho thay doi auth; can dua vao CI e2e va ghi ro gioi han.
+- Review file lan dau co the dinh ky tu khong ASCII khi copy log; da can than khi tao file.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` local.
+- Rate limit van la co che theo DB/count hien co (username+IP window 15 phut); C1 chi sua race cho username path bang advisory lock + transaction.
+
+---
 ## 2026-12-11 - B4: K6 shuffle deterministic via startAttempt (integration)
 
 ### Prompt nguyen van da dung
