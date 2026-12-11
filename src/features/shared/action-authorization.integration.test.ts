@@ -49,6 +49,7 @@ const studentId = 'user_' + suffix + '_student';
 const adminId = 'user_' + suffix + '_admin';
 const examId = 'exam_' + suffix;
 const questionId = 'question_' + suffix;
+const writeQuestionId = 'question_' + suffix + '_write';
 const optionId = 'option_' + suffix;
 const attemptId = 'attempt_' + suffix;
 
@@ -64,8 +65,10 @@ async function cleanup() {
   await prisma.attempt.deleteMany({ where: { id: attemptId } });
   await prisma.examQuestion.deleteMany({ where: { examId } });
   await prisma.exam.deleteMany({ where: { id: examId } });
-  await prisma.questionOption.deleteMany({ where: { questionId } });
-  await prisma.question.deleteMany({ where: { id: questionId } });
+  await prisma.questionOption.deleteMany({
+    where: { questionId: { in: [questionId, writeQuestionId] } },
+  });
+  await prisma.question.deleteMany({ where: { id: { in: [questionId, writeQuestionId] } } });
   await prisma.user.deleteMany({ where: { id: { in: [adminId, teacherId, studentId] } } });
 }
 
@@ -114,6 +117,19 @@ describe('action authorization (K8)', () => {
       },
     });
 
+    await prisma.question.create({
+      data: {
+        id: writeQuestionId,
+        authorId: teacherId,
+        text: 'Cau hoi K8 goc',
+        type: 'SINGLE',
+        points: 1,
+        options: {
+          create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }],
+        },
+      },
+    });
+
     await prisma.exam.create({
       data: {
         id: examId,
@@ -150,10 +166,23 @@ describe('action authorization (K8)', () => {
     await cleanup();
   });
 
+  function questionUpdateForm(questionId: string) {
+    const formData = new FormData();
+    formData.set('questionId', questionId);
+    formData.set('text', 'Cau hoi K8 da sua');
+    formData.set('type', 'SINGLE');
+    formData.set('points', '1');
+    formData.append('options', 'Dung');
+    formData.append('options', 'Sai');
+    formData.append('correctIndexes', '0');
+    return formData;
+  }
+
   const CASES: {
     name: string;
     permissions: Permission[];
     call: (ids: { attemptId: string; questionId: string }) => Promise<unknown>;
+    assertAllowed?: (ids: { attemptId: string; questionId: string }) => Promise<void>;
   }[] = [
     {
       name: 'startAttemptAction',
@@ -180,12 +209,26 @@ describe('action authorization (K8)', () => {
     {
       name: 'saveQuestionAction',
       permissions: ['questions.create', 'questions.update'],
-      call: () => saveQuestionAction(initialActionState, new FormData()),
+      call: () => saveQuestionAction(initialActionState, questionUpdateForm(writeQuestionId)),
+      assertAllowed: async () => {
+        const stored = await prisma.question.findUnique({
+          where: { id: writeQuestionId },
+          select: { text: true },
+        });
+        expect(stored?.text).toBe('Cau hoi K8 da sua');
+      },
     },
     {
       name: 'archiveQuestionAction',
       permissions: ['questions.archive'],
-      call: (ids) => archiveQuestionAction(ids.questionId),
+      call: () => archiveQuestionAction(writeQuestionId),
+      assertAllowed: async () => {
+        const stored = await prisma.question.findUnique({
+          where: { id: writeQuestionId },
+          select: { archivedAt: true },
+        });
+        expect(stored?.archivedAt).toBeInstanceOf(Date);
+      },
     },
     {
       name: 'saveExamAction',
@@ -235,8 +278,8 @@ describe('action authorization (K8)', () => {
               () => null,
               (error: unknown) => error,
             );
-            expect(outcome).not.toBe(nav.notFoundError);
-            expect(outcome).not.toBe(nav.redirectError);
+            expect(outcome).toBeNull();
+            await actionCase.assertAllowed?.(ids);
           },
         );
       }

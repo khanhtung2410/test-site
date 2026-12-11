@@ -71,7 +71,7 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 | `session-revocation.test.ts` | Khóa tài khoản/đổi vai trò/đặt lại mật khẩu làm phiên cũ hết hiệu lực ở request kế tiếp | ✅ đã chạy xanh (`src/features/auth/session-revocation.integration.test.ts`) |
 | `last-admin.test.ts` | Không khóa/hạ vai trò admin cuối cùng | ✅ đã chạy xanh (trong `src/features/users/actions.integration.test.ts`, case song song) |
 
-Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 ## Điều chưa chốt
 

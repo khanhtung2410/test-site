@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo. K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e` (bảng tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md)); chưa có CodeQL, secret scan chuyên dụng hoặc bằng chứng deploy production.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo. K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e` (bảng tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md)); chưa có CodeQL, secret scan chuyên dụng hoặc bằng chứng deploy production.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 

@@ -1,6 +1,6 @@
 # KIẾN TRÚC — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT, `requireRole`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+> **Trạng thái:** scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT, `requireRole`, luồng học viên thật và các màn teacher/admin đã nối query/action thật trên `main`. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 > **Ngày:** 2026-11-26 (cập nhật 2026-12-04)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3. Tài liệu này giải thích **cách** xây, không lặp lại **vì sao** chọn sản phẩm.
 
@@ -408,7 +408,7 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 ## 13. Chưa có / chưa làm
 
 - Chưa có deploy production đã kiểm chứng; chưa có URL production.
-- K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e`; nghiệm thu chính thức cần link CI xanh của commit/PR (xem [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md)).
+- K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e`; nghiệm thu chính thức cần link CI xanh của commit/PR (xem [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md)).
 - Chưa có import CSV, thống kê câu, lớp học (Should).
 - Xem lại bài kèm đáp án đúng đã có ở mức DTO/trang kết quả khi `allowReview` và đề đã đóng; chưa có màn hình xem lại đầy đủ.
 - Chưa có cron; nếu chủ dự án muốn quét hết hạn nền, thêm Route Handler + Vercel Cron ở phiên bản sau.

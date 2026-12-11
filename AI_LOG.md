@@ -1,3 +1,36 @@
+## 2026-12-11 - Task 12 (B5,B6): bang nghiem thu K1-K8 va bang chung ghi DB
+
+### Prompt nguyen van da dung
+
+> continue
+
+> (chon) Merge #61 + #59, then Task 12 (Recommended)
+
+### Tu kiem chung minh
+
+- B5: them test `khong cong diem khi cau mot dap an chon sai` trong `src/features/scoring/score-attempt.test.ts` (SINGLE, chon `option-a`, dap an dung `option-b`).
+- B6: `src/features/shared/action-authorization.integration.test.ts` doc lai DB sau `saveQuestionAction` (text doi thanh `Cau hoi K8 da sua`) va `archiveQuestionAction` (`archivedAt` la Date); them fixture `writeQuestionId` rieng de khong dung chung question cua attempt; nhanh duoc phep assert `outcome` la null (khong throw).
+- Mutation proof: B5 `return false` -> `continue` cho `EXIT=1` (2 test do, gom test moi), revert `EXIT=0`; B6 `text: input.text` -> `text: 'Cau hoi K8'` cho `EXIT=1`, revert `EXIT=0`; B6 `archivedAt: new Date()` -> `null` cho `EXIT=1`, revert `EXIT=0`.
+- Review bang skill `requesting-code-review` (subagent `general`, read-only) tren `3659f32..0b3fb55`: 9 finding (0 Critical, 5 Important, 4 Minor), tat ca **Accepted**, 0 Rejected. File `docs/reviews/2026-12-11-requesting-code-review.md`. Sau review da sua: Head SHA, duong dan test, 4 link tai lieu cu (HANDOVER, ARCHITECTURE, SECURITY, PERMISSIONS), tach fixture, assert outcome null.
+- Tao bang nghiem thu moi `docs/reviews/2026-12-09-acceptance-k1-k8.md`; B2/B3/B4 (K3/K5/K6) ghi "Mot phan" dung trang thai, khong sua file 2026-12-06.
+- Verify clean state: xoa `.next`, `npm ci`, `npm run db:generate`, `lint`, `typecheck`, `npm test` (62 file, 393 test), `format:check`, `check:language`, `build` deu `EXIT=0`. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/task12-verify-run2.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau bang nghiem thu ghi Head la "commit test cua nhanh" thay vi SHA; reviewer chi ra AGENTS muc 8; da sua thanh `33e7072`.
+- Chep duong dan tu bang cu nen ghi thieu `lib/` (`src/features/attempts/attempt-schema.integration.test.ts`); reviewer doi chieu filesystem va bat loi.
+- Ban dau B6 dung chung `questionId` voi attempt fixture, tao phu thuoc thu tu giua cac case; da tach `writeQuestionId`.
+- Ban dau nhanh duoc phep chi assert "khong phai notFound/redirect" nen van pass neu action throw loi khac; doi thanh `expect(outcome).toBeNull()`.
+- Plan chi neu sua link trong HANDOVER, quen ARCHITECTURE/SECURITY/PERMISSIONS van tro bang cu; reviewer bat, da sua ca 4.
+- Khi merge PR #59 sau #61 gap `GraphQL: 4 of 4 required status checks are expected` vi #59 BEHIND; phai `gh pr update-branch 59 --rebase` roi merge lai.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` local trong phien nay (chi doi test/unit, integration, tai lieu; khong doi hanh vi); dua vao job `e2e` cua CI.
+- Chua co link CI run cua commit Head trong acceptance doc luc commit; bo sung sau khi PR mo.
+- B2/B3/B4 chua lam (Task 9-11), bang nghiem thu ghi dung "Mot phan".
+
+---
 ## 2026-12-11 - A7: migrate status fail-closed (Task 7)
 
 ### Prompt nguyen van da dung
