@@ -79,25 +79,15 @@ docker run --name exam-postgres \
   -d postgres:16
 ```
 
-### 4.2. Tạo file môi trường
+### 4.2. Tao file moi truong
 
 ```bash
-cp .env.example .env
+npm run setup:env
 ```
 
-Điền tối thiểu:
+Lenh nay tao `.env` tu `.env.example` va sinh `AUTH_SECRET` ngau nhien (Node crypto, chay duoc tren Windows).
 
-```dotenv
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_dev?schema=public"
-AUTH_SECRET="<chuỗi random>"
-SITE_URL="http://localhost:3000"
-```
-
-Tạo `AUTH_SECRET`:
-
-```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
-```
+Neu can tao thu cong, copy `.env.example` thanh `.env` roi dat `AUTH_SECRET` la chuoi ngau nhien toi thieu 32 byte. Production phai dung secret that tu secret store/Environment; khong dung gia tri mau.
 
 `.env` và `.env.local` đã nằm trong `.gitignore`; chỉ `.env.example` được commit.
 

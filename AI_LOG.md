@@ -1,3 +1,33 @@
+## 2026-12-11 - C2,C6: reject sample AUTH_SECRET in production and setup env script
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c2-c6-auth-env-setup` tu `origin/main` sau khi #67 merge (`bd0d1e5`).
+- Task 14 (C2,C6):
+  - `src/features/auth/session.ts`: export `SAMPLE_AUTH_SECRET` + `getAuthSecretBytes()`; reject secret <32 bytes va reject sample secret khi `NODE_ENV=production`.
+  - `src/features/auth/session.test.ts`: unit tests cho missing/short/sample-in-prod/sample-outside-prod/random-prod.
+  - `prisma.config.ts`: dung `DIRECT_URL ?? DATABASE_URL`, throw ro rang neu thieu ca hai.
+  - `.env.example`: thay sample bang placeholder >=32 bytes (van la sample, bi chan o production).
+  - `scripts/setup-env.mjs` + `package.json` script `setup:env`: tao `.env` va sinh `AUTH_SECRET` ngau nhien bang Node crypto (Windows-safe).
+  - `README.md`: huong dan dung `npm run setup:env`, khong huong dan openssl.
+- Targeted test PASS: `vitest --project unit src/features/auth/session.test.ts` (5/5).
+- Full clean-state verify se duoc dan trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- Patch `session.ts` lan dau fail vi chuoi goc co ky tu encoding/mojibake khac voi pattern minh viet; phai sua lai bang cach cat theo marker.
+- Patch README lan dau khong match vi file co mojibake; phai thay theo khoang marker.
+
+### Gioi han
+
+- `npm run test:e2e` se chay trong clean verify neu duoc (behavior/config touched) hoac CI; can ghi ro trang thai thuc te.
+- Khong them co che validate env khi import module ngoai getAuthSecretBytes() de tranh side effect khi test/build.
+
+---
 ## 2026-12-11 - C1: login rate limit serialized against race
 
 ### Prompt nguyen van da dung
