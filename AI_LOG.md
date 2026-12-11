@@ -1,3 +1,32 @@
+## 2026-12-11 - B2: concurrent submit and expiry integration proof (K3)
+
+### Prompt nguyen van da dung
+
+> i merged, you pull on main, continue plan from checklist 3
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b2-concurrent-submit-expiry` tu `origin/main` (`30850cd`).
+- Task 9/B2 (TDD/test-first evidence): them 2 integration test PostgreSQL that trong `src/features/attempts/lib/attempt-service.integration.test.ts`:
+  - `hai lan nop song song cho dung mot diem va mot submittedAt`
+  - `nop va cham het han song song cho dung mot trang thai cuoi`
+- Doi ten test cu thanh `resumes an existing active attempt when one already exists` theo plan.
+- RED (sai test cua minh): lan dau 2 test moi fail vi dung option ID cua source question thay vi option ID snapshot (score=0). Sua test de lay `isCorrect` option tu snapshot attempt.
+- GREEN: chay lai test muc tieu 3 lan lien tiep: `RUN 1 EXIT=0`, `RUN 2 EXIT=0`, `RUN 3 EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-concurrent-runs2.txt`).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-clean-verify.txt`).
+
+### AI sai o dau (vi du cu the)
+
+- Test B2 dau tien tu viet bi FAIL 2/2 vi lay `seeded.correctOptionId` (ID option cua Question goc) de tao `AttemptAnswer`, trong khi cham diem K5/K6 dung `AttemptQuestionOption` snapshot (ID khac). Day la loi test, khong phai loi product; da sua bang cach doc option dung tu snapshot.
+- Luc dau chay targeted test bi tre/khong thay output vi shell timeout wrapper; da rerun bang Node spawnSync va ghi log file.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi hanh vi app, chi them integration test).
+- Test B2 goi truc tiep `finalizeAttempt`/service transaction (cung pattern voi integration test hien co), khong di qua `submitAttemptAction` vi action phu thuoc session/redirect va clock `new Date()` kho kiem soat; tinh dung trang thai cuoi van duoc bao ve boi DB transaction/finalize logic.
+- Cac loi bao mat/phu thuoc npm audit cu (1 low) khong thuoc pham vi.
+
+---
 ## 2026-12-11 - Task 12 (B5,B6): bang nghiem thu K1-K8 va bang chung ghi DB
 
 ### Prompt nguyen van da dung
