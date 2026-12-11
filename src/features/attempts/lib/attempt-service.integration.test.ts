@@ -497,7 +497,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(question).toEqual({ isCorrect: true, awardedPoints: 5 });
     });
 
-    it('startAttempt creates snapshot rows and scoring ignores later question edits', async () => {
+    it('startAttempt creates snapshot rows and scoring ignores later direct question edits (K5 SQL baseline)', async () => {
       const now = new Date('2026-12-03T10:15:00.000Z');
       const seeded = await seedExamWithQuestion(
         'snapshot',
