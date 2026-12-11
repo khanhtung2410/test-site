@@ -150,10 +150,23 @@ describe('action authorization (K8)', () => {
     await cleanup();
   });
 
+  function questionUpdateForm(questionId: string) {
+    const formData = new FormData();
+    formData.set('questionId', questionId);
+    formData.set('text', 'Cau hoi K8 da sua');
+    formData.set('type', 'SINGLE');
+    formData.set('points', '1');
+    formData.append('options', 'Dung');
+    formData.append('options', 'Sai');
+    formData.append('correctIndexes', '0');
+    return formData;
+  }
+
   const CASES: {
     name: string;
     permissions: Permission[];
     call: (ids: { attemptId: string; questionId: string }) => Promise<unknown>;
+    assertAllowed?: (ids: { attemptId: string; questionId: string }) => Promise<void>;
   }[] = [
     {
       name: 'startAttemptAction',
@@ -180,12 +193,26 @@ describe('action authorization (K8)', () => {
     {
       name: 'saveQuestionAction',
       permissions: ['questions.create', 'questions.update'],
-      call: () => saveQuestionAction(initialActionState, new FormData()),
+      call: (ids) => saveQuestionAction(initialActionState, questionUpdateForm(ids.questionId)),
+      assertAllowed: async (ids) => {
+        const stored = await prisma.question.findUnique({
+          where: { id: ids.questionId },
+          select: { text: true },
+        });
+        expect(stored?.text).toBe('Cau hoi K8 da sua');
+      },
     },
     {
       name: 'archiveQuestionAction',
       permissions: ['questions.archive'],
       call: (ids) => archiveQuestionAction(ids.questionId),
+      assertAllowed: async (ids) => {
+        const stored = await prisma.question.findUnique({
+          where: { id: ids.questionId },
+          select: { archivedAt: true },
+        });
+        expect(stored?.archivedAt).toBeInstanceOf(Date);
+      },
     },
     {
       name: 'saveExamAction',
@@ -237,6 +264,7 @@ describe('action authorization (K8)', () => {
             );
             expect(outcome).not.toBe(nav.notFoundError);
             expect(outcome).not.toBe(nav.redirectError);
+            await actionCase.assertAllowed?.(ids);
           },
         );
       }
