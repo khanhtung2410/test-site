@@ -1,3 +1,25 @@
+## 2026-12-11 - C5: remove unused auth/exams mocks
+
+### Prompt nguyen van da dung
+
+> continue c5
+
+### Tu kiem chung minh
+
+- Tao nhanh `chore/c5-remove-unused-mocks` tu `origin/main` sau khi #69 merge.
+- `rg "features/(auth|exams)/mocks" src` chi cho thay self-reference trong mock tests; khong co import runtime/app code.
+- Xoa `src/features/auth/mocks` va `src/features/exams/mocks`.
+- Full clean-state verify se dan trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co.
+
+### Gioi han
+
+- Khong doi runtime behavior; chi xoa mock/test mock khong duoc dung.
+
+---
 ## 2026-12-11 - C4: fresh 404 Response per request
 
 ### Prompt nguyen van da dung
