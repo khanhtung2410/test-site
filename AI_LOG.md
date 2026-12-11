@@ -1,3 +1,31 @@
+## 2026-12-11 - B3: K5 real teacher actions integration tests
+
+### Prompt nguyen van da dung
+
+> i merge, pull and continue plan for checklist 3
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b3-k5-real-actions` tu `origin/main` sau khi #64 merge (`60e4516`).
+- Task 10/B3 (TDD/test-first): them `src/features/exams/actions.integration.test.ts` (2 integration test, PostgreSQL that) cho K5:
+  - sua cau hoi qua `saveQuestionAction` sau khi da `startAttempt` -> snapshot text/points/options/correctness va diem giu nguyen; source question da doi.
+  - sua de qua `saveExamAction` sau khi da `startAttempt` -> `expiresAt`/`windowClosesAt`/`durationSeconds` cua attempt dang lam khong doi; exam duoc cap nhat.
+- RED dau tien: test sua de fail do assertion timezone (so sanh ISO UTC voi gio local string) va sua nham format input lam action tra `ok:false`; da sua test ve dung expectation UTC/local schema.
+- Targeted PASS: `vitest --project integration src/features/exams/actions.integration.test.ts` -> 2/2 PASS.
+- Dieu chinh ten test SQL baseline K5 trong `attempt-service.integration.test.ts` de ghi ro la baseline truc tiep SQL/transaction (B3 bo sung action-that).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b3-clean-verify.txt`; format duoc sua lai va recheck PASS).
+
+### AI sai o dau (vi du cu the)
+
+- Test B3 dau tien tu viet sai expectation timezone: dung `toISOString()` so voi `2026-12-03T10:40:00.000Z` trong khi schema parse datetime-local theo offset +07:00; da doi thanh `2026-12-03T03:40:00.000Z`.
+- Khi sua nhanh test bang shell quoting/escaping PowerShell bi loi va lam file con chuoi `10:40:00Z` sai; phai sua lai bang Node script.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi hanh vi runtime/UI, chi them integration test + doi ten test).
+- Khong claim K5 da duoc chung minh cho moi action sua de khac ngoai `saveExamAction`/`saveQuestionAction` da test.
+
+---
 ## 2026-12-11 - B2: concurrent submit and expiry integration proof (K3)
 
 ### Prompt nguyen van da dung
