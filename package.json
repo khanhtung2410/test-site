@@ -28,7 +28,8 @@
     "db:migrate:extra": "node scripts/migrate-extra-databases.mjs",
     "db:seed": "prisma db seed",
     "db:create": "node scripts/create-databases.mjs",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "setup:env": "node scripts/setup-env.mjs"
   },
   "overrides": {
     "@prisma/config": {

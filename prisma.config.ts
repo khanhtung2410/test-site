@@ -1,8 +1,13 @@
 import 'dotenv/config';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
+
+const migrationUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+if (!migrationUrl) {
+  throw new Error('Thieu DIRECT_URL hoac DATABASE_URL cho Prisma CLI');
+}
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
-  datasource: { url: env('DATABASE_URL') },
+  datasource: { url: migrationUrl },
 });
