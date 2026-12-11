@@ -1,3 +1,35 @@
+## 2026-12-11 - A7: migrate status fail-closed (Task 7)
+
+### Prompt nguyen van da dung
+
+> read plan from checklist 3 and 10 latest pr for context what have been done
+
+> continue
+
+> yes
+
+### Tu kiem chung minh
+
+- Tao fixture that tu Prisma 7.10.1 (exam_test/exam_e2e + DB tam): up-to-date (exit 0), pending (exit 1), unreachable P1001 (exit 1), drift/mismatch history (exit 1). Luu duoi `scripts/__fixtures__/migrate-status/prisma-7.10.1/`.
+- RED: `scripts/migrate-status.test.ts` fail vi module `scripts/migrate-status.ts` chua ton tai (7 tests, EXIT=1).
+- GREEN: them `scripts/migrate-status.ts` (classifyMigrateStatus fail-closed; chi up-to-date khi output sach + exit 0; chi pending khi dung marker pending Prisma 7.10.1 + exit 1; failed/drift/empty/unknown/conflict exit-code => throw). CLI ghi `pending=true|false` va append `GITHUB_OUTPUT`.
+- Deploy: `.github/workflows/deploy.yml` migrate-check dung `npx tsx scripts/migrate-status.ts` (bo `|| true` + grep). `scripts/deploy-workflow.test.ts` them assert fail-closed.
+- Verify full (Node spawnSync, NO_COLOR=1, DATABASE_URL tu .env.test cho test/build): lint/typecheck/npm test/format:check/check:language/build EXIT=0. E2E: `npm run db:seed` (exam_e2e) + `npm run test:e2e` EXIT=0. Log day du: `C:/Users/Hello/AppData/Local/Temp/opencode/task7-verify-full.txt`, `C:/Users/Hello/AppData/Local/Temp/opencode/task7-e2e.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Luc dau chay `npm run lint` qua runner spawnSync npm.cmd bi `EINVAL` tren Windows nen log chi co `EXIT=null`; phai chay lai bang shell runner + ghi log file.
+- Lan dau chay `npm test` trong full-check khong co `DATABASE_URL` (shell env) => 11 integration suites fail `DATABASE_URL chua duoc dat`; da rerun full checks voi `DATABASE_URL` tu `.env.test`.
+- Sua `docs/DEPLOY.md` lam vao ky tu mojibake co san khien `npm run check:language` fail; da restore file docs ve HEAD (khong sua docs) va rerun check:language PASS.
+- Chua tao duoc fixture "failed migration" that tu Prisma migrate status tren DB tam (chua tim duoc cach tao trang thai failed thu?n tu migration history local an toan); test bao phu failed/drift-mismatch bang pattern thuc te + case fail-closed, va classify van fail-closed.
+
+### Gioi han
+
+- Khong chay clean clone + npm ci tu zero trong phien nay.
+- Chua capture E2E lan dau (command bi timeout wrapper nhung khong ghi log); lan chay sau da seed exam_e2e va PASS, log duoc luu.
+- Khong doi hanh vi app runtime; chi sua script/workflow/test/docs lien quan A7.
+
+---
 ## 2026-12-10 - A4+A5+B1: dong ho ben trong transaction, khoa truoc finalize, kiem tra bien (K2/K3/K7)
 
 ### Prompt nguyen van da dung

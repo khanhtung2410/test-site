@@ -96,14 +96,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
-        run: |
-          STATUS=$(npx prisma migrate status 2>&1 || true)
-          echo "$STATUS"
-          if printf '%s' "$STATUS" | grep -Eiq '(has|have) not yet been applied'; then
-            echo "pending=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "pending=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: npx tsx scripts/migrate-status.ts
 
   migrate:
     name: migrate
