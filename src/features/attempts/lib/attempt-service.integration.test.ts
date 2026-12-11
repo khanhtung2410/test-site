@@ -9,6 +9,7 @@ import {
   finalizeAttempt,
   saveAnswer,
 } from './attempt-service';
+import { shuffle } from './shuffle';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -577,6 +578,116 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(idsSeen.size).toBe(1);
     });
 
+    it('K6: hai luot khac nhau co thu tu theo seed, reload giu nguyen', async () => {
+      const now = new Date('2026-12-03T10:15:00.000Z');
+      const name = 'k6_shuffle';
+      const base = ids(name);
+      const authorId = 'user_' + suffix + '_teacher';
+      const studentA = 'user_' + suffix + '_' + name + '_a';
+      const studentB = 'user_' + suffix + '_' + name + '_b';
+      const questionIds = Array.from({ length: 8 }, (_, i) => 'q_' + suffix + '_' + name + '_' + i);
+      const correctIds = questionIds.map((id) => id + '_correct');
+      const wrongIds = questionIds.map((id) => id + '_wrong');
+
+      await insertExam(base.examId, authorId, new Date('2026-12-03T10:45:00.000Z'), false);
+      await prisma.user.createMany({
+        data: [
+          {
+            id: studentA,
+            username: 'student_' + suffix + '_' + name + '_a',
+            name: 'A',
+            passwordHash: 'hash',
+            role: 'STUDENT',
+          },
+          {
+            id: studentB,
+            username: 'student_' + suffix + '_' + name + '_b',
+            name: 'B',
+            passwordHash: 'hash',
+            role: 'STUDENT',
+          },
+        ],
+      });
+
+      for (let i = 0; i < questionIds.length; i += 1) {
+        await prisma.question.create({
+          data: {
+            id: questionIds[i],
+            authorId,
+            text: 'Cau ' + i,
+            type: 'SINGLE',
+            points: 1,
+            options: {
+              create: [
+                { id: correctIds[i], text: 'Dung ' + i, isCorrect: true, sortOrder: 0 },
+                { id: wrongIds[i], text: 'Sai ' + i, isCorrect: false, sortOrder: 1 },
+                { id: questionIds[i] + '_extra', text: 'Phu ' + i, isCorrect: false, sortOrder: 2 },
+              ],
+            },
+          },
+        });
+        await prisma.examQuestion.create({
+          data: { examId: base.examId, questionId: questionIds[i], sortOrder: i },
+        });
+      }
+
+      const startedA = await startAttempt({
+        examId: base.examId,
+        studentId: studentA,
+        clock: () => now,
+      });
+      const startedB = await startAttempt({
+        examId: base.examId,
+        studentId: studentB,
+        clock: () => now,
+      });
+      const reloadedA = await startAttempt({
+        examId: base.examId,
+        studentId: studentA,
+        clock: () => now,
+      });
+
+      expect(startedA.seed).not.toBe(startedB.seed);
+      expect(reloadedA.id).toBe(startedA.id);
+
+      const examQuestions = questionIds.map((id) => ({ questionId: id }));
+      const expectedA = shuffle(examQuestions, startedA.seed, 'questions').map(
+        (item) => item.questionId,
+      );
+      const expectedB = shuffle(examQuestions, startedB.seed, 'questions').map(
+        (item) => item.questionId,
+      );
+      const orderA = [...startedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+      const orderB = [...startedB.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+      const orderReloadA = [...reloadedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+
+      expect(orderA).toEqual(expectedA);
+      expect(orderB).toEqual(expectedB);
+      expect(orderReloadA).toEqual(orderA);
+
+      for (const question of startedA.questions) {
+        const sourceOptions = [
+          { id: question.sourceQuestionId + '_correct' },
+          { id: question.sourceQuestionId + '_wrong' },
+          { id: question.sourceQuestionId + '_extra' },
+        ];
+        const expectedOptionOrder = shuffle(
+          sourceOptions,
+          startedA.seed,
+          question.sourceQuestionId!,
+        ).map((o) => o.id);
+        const actualOptionOrder = [...question.options]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((o) => o.sourceOptionId);
+        expect(actualOptionOrder).toEqual(expectedOptionOrder);
+      }
+    });
     it('hai lan nop song song cho dung mot diem va mot submittedAt', async () => {
       const seeded = await seedExamWithQuestion(
         'concurrent_submit',
