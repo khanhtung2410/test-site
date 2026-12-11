@@ -31,7 +31,7 @@ import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 
 type Props = { attempt: Attempt; questions: AttemptQuestion[]; title: ReactNode };
 
-type FlushOutcome = 'done' | 'terminal' | 'offline' | 'error' | 'not-found';
+type FlushOutcome = 'done' | 'terminal' | 'offline' | 'error' | 'not-found' | 'session-ended';
 
 const shade = 'fixed inset-0 bg-[var(--color-neutral-900)]/50';
 const sheet =
@@ -59,21 +59,12 @@ function isOnline() {
   return typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine;
 }
 
-/**
- * Còn bản ghi nào cho câu này trong hàng đợi không. Dùng để quyết định có được
- * áp đáp án của máy chủ khi nhận `stale` hay phải giữ lựa chọn mới hơn của máy
- * này (K4). IndexedDB không đọc được thì coi như không còn hàng đợi.
- */
 async function hasQueuedAnswer(attemptId: string, questionId: string): Promise<boolean> {
   const queued = await getQueuedAnswers(attemptId).catch(() => null);
   if (queued === null) return false;
   return queued.some((answer) => answer.questionId === questionId);
 }
 
-/**
- * So sánh hai lựa chọn theo tập mã đáp án, không phụ thuộc thứ tự (câu chọn nhiều).
- * Dùng để biết một phản hồi của máy chủ còn ứng với lựa chọn đang hiện trên màn hình không.
- */
 function sameSelection(left: string[], right: string[]): boolean {
   if (left.length !== right.length) return false;
   const leftSet = new Set(left);
@@ -92,6 +83,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
   const offline = offlineByFailure || !online;
   const [errorMessage, setErrorMessage] = useState('');
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [terminalMessage, setTerminalMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -99,8 +91,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [serverNow, setServerNow] = useState(attempt.serverNow);
 
   const indexRef = useRef(index);
-  // Lựa chọn đang hiển thị, cập nhật đồng bộ ngay trong sự kiện chọn đáp án.
-  // Phản hồi của server chỉ được đổi giao diện khi vẫn khớp lựa chọn này (K4).
   const answersRef = useRef<Record<string, string[]>>(attempt.answers);
   const flushRef = useRef<() => Promise<FlushOutcome>>(async () => 'done');
   const flushingRef = useRef<Promise<FlushOutcome> | null>(null);
@@ -148,11 +138,23 @@ export function AttemptView({ attempt, questions, title }: Props) {
               clientId: item.clientId,
             }),
           });
-          if (response.status === 404) return 'not-found';
+          if (response.status === 404) {
+            await clearAttemptQueue(attempt.id).catch(() => undefined);
+            return 'not-found';
+          }
           const body = (await response.json().catch(() => null)) as {
             status?: string;
             currentOptionIds?: string[];
+            code?: string;
           } | null;
+          if (response.status === 401 && body?.code === 'SESSION_ENDED') {
+            if (!cancelled) {
+              setSessionEnded(true);
+              setOfflineByFailure(false);
+              setErrorMessage('Phiên đăng nhập đã kết thúc. Đăng nhập lại để gửi đáp án đã lưu.');
+            }
+            return 'session-ended';
+          }
           if (!body) {
             if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
             return 'error';
@@ -165,10 +167,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
             ).catch(() => false);
             const stillQueued = !removed && (await hasQueuedAnswer(attempt.id, item.questionId));
             if (stillQueued) {
-              // Còn lựa chọn mới hơn đang chờ: giữ nguyên lựa chọn của máy này.
               continue;
             }
-            // Chỉ đổi giao diện khi phản hồi vẫn ứng với lựa chọn đang hiển thị.
             const isCurrent = sameSelection(
               answersRef.current[item.questionId] ?? [],
               item.optionIds,
@@ -212,8 +212,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
       return 'done';
     }
 
-    // Chỉ một lần đẩy hàng đợi chạy tại một thời điểm; nếu có yêu cầu mới trong lúc
-    // đang chạy thì chạy lại một lần nữa để không bỏ sót đáp án (K4).
     async function flushQueue(): Promise<FlushOutcome> {
       if (flushingRef.current) {
         flushPendingRef.current = true;
@@ -242,10 +240,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
           setIndex(stored);
         }
       } catch {
-        // IndexedDB không khả dụng: vẫn làm bài bình thường qua server.
+        // IndexedDB khong kha dung: van lam bai binh thuong qua server.
       }
-      // Đáp án chờ trong hàng đợi là lựa chọn mới nhất của máy này, hiển thị lại
-      // ngay cả khi máy chủ chưa xác nhận (K4: tải lại không mất đáp án).
       try {
         const queued = await getQueuedAnswers(attempt.id);
         if (!cancelled && queued.length) {
@@ -258,13 +254,13 @@ export function AttemptView({ attempt, questions, title }: Props) {
           answersRef.current = merged;
           setAnswers(merged);
           setSavedByQuestion((current) => {
-            const merged = { ...current };
-            for (const questionId of latest.keys()) merged[questionId] = false;
-            return merged;
+            const mergedSaved = { ...current };
+            for (const questionId of latest.keys()) mergedSaved[questionId] = false;
+            return mergedSaved;
           });
         }
       } catch {
-        // Không đọc được hàng đợi: giữ đáp án máy chủ đã trả về.
+        // Khong doc duoc hang doi: giu dap an may chu da tra ve.
       }
       await flushQueue();
     }
@@ -296,8 +292,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
       }
     }
 
-    // Hẹn đồng bộ đúng sau mốc hết hạn báo bởi server, cộng biên 1,5 giây để
-    // server chắc chắn đã qua hạn. Không dựa vào nhịp 30 giây để chuyển trang.
     function scheduleExpiryCheck(expiresAt: string, serverNow: string) {
       clearExpiryTimer();
       const untilExpiry = Date.parse(expiresAt) - Date.parse(serverNow);
@@ -306,9 +300,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
     }
 
     async function resyncClock() {
-      // Mỗi lần đồng hồ đếm về 0, cả hai Timer có thể gọi kiểm tra cùng lúc.
-      // Chỉ một request và một lần điều hướng được chạy để tránh vòng lặp
-      // replace() hủy lẫn nhau (K2: điều hướng không quyết định thay server).
       if (cancelled || navigatingRef.current || clockInFlightRef.current) return;
       clockInFlightRef.current = true;
       try {
@@ -327,12 +318,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
           data.status !== 'IN_PROGRESS' ||
           Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
         ) {
-          // Lượt đã hết hạn theo đồng hồ server. Đẩy hết đáp án đang chờ trước khi
-          // rời trang: điều hướng sớm sẽ xóa hàng đợi mà không báo cho người học
-          // (D-21 thắng K4 về mặt hiển thị, K2 vẫn quyết định hết hạn).
           clearExpiryTimer();
-          // Đã có thông báo D-21: để người học tự bấm "Xem kết quả", không
-          // điều hướng ngầm làm mất thông báo (K4/D-21).
           if (terminalRef.current) return;
           const outcome = await flushRef.current();
           if (cancelled || outcome !== 'done') return;
@@ -344,7 +330,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
         }
         scheduleExpiryCheck(data.expiresAt, data.serverNow);
       } catch {
-        // Mất mạng: giữ đồng hồ hiển thị hiện tại, không quyết định gì ở client.
+        // Mat mang: giu dong ho hien thi hien tai, khong quyet dinh gi o client.
       } finally {
         clockInFlightRef.current = false;
       }
@@ -396,7 +382,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
         indexRef.current,
       );
     } catch {
-      // Không ghi được IndexedDB: vẫn thử lưu qua server.
+      // Khong ghi duoc IndexedDB: van thu luu qua server.
     }
     try {
       const state = await saveAnswerAction({
@@ -409,7 +395,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
       if (state.ok) {
         setOfflineByFailure(false);
         await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(() => undefined);
-        // Phản hồi của lần chọn cũ không được báo lưu cho lựa chọn mới hơn.
         if (sameSelection(answersRef.current[questionId] ?? [], optionIds)) {
           setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
         }
@@ -417,14 +402,11 @@ export function AttemptView({ attempt, questions, title }: Props) {
       }
       if (state.stale) {
         setOfflineByFailure(false);
-        // Bản ghi ứng với clientSeq này phải rời hàng đợi kể cả khi UI không đổi.
         const removed = await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(
           () => false,
         );
-        // Người học đã chọn đáp án khác sau khi gửi: phản hồi này không còn quyền đổi UI.
         if (!sameSelection(answersRef.current[questionId] ?? [], optionIds)) return;
         if (!removed && (await hasQueuedAnswer(attempt.id, questionId))) {
-          // Hàng đợi còn bản mới hơn: giữ lựa chọn của máy này và để lượt đẩy sau lưu tiếp.
           setErrorMessage(state.message);
           return;
         }
@@ -443,6 +425,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
         setTerminalMessage(state.message || 'Bài làm đã kết thúc.');
         return;
       }
+      if (state.code === 'SESSION_ENDED') {
+        setSessionEnded(true);
+        setOfflineByFailure(false);
+        setErrorMessage(state.message);
+        return;
+      }
       setErrorMessage(state.message);
     } catch {
       setOfflineByFailure(true);
@@ -457,11 +445,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
 
   function toggleOption(optionId: string) {
     const next = toggleSelection(answersRef.current[question.id] ?? [], optionId, question.type);
-    // Ghi lựa chọn mới vào ref ngay, trước mọi await: phản hồi đến muộn của lần chọn
-    // trước chỉ được đổi giao diện khi vẫn khớp lựa chọn đang hiển thị (K4).
     answersRef.current = { ...answersRef.current, [question.id]: next };
     setAnswers(answersRef.current);
-    // Hiện "Chưa lưu" ngay, không đợi cấp số và gọi server xong.
     setSavedByQuestion((current) => ({ ...current, [question.id]: false }));
     void saveSelection(question.id, next).catch(() => undefined);
   }
@@ -549,12 +534,17 @@ export function AttemptView({ attempt, questions, title }: Props) {
         </div>
       )}
       {!offline && errorMessage && (
-        <p
+        <div
           role="alert"
-          className="mx-auto mt-4 max-w-6xl rounded-2xl border border-[var(--color-error)] bg-[var(--color-surface)] px-4 py-2 text-sm text-[var(--color-error)]"
+          className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-error)] bg-[var(--color-surface)] px-4 py-2 text-sm text-[var(--color-error)]"
         >
-          {errorMessage}
-        </p>
+          <p>{errorMessage}</p>
+          {sessionEnded && (
+            <a href="/login" className="font-medium underline">
+              Đăng nhập lại
+            </a>
+          )}
+        </div>
       )}
       <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
         <section className="min-w-0 flex-1">

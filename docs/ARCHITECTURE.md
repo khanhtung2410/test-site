@@ -222,7 +222,7 @@ Hàng đợi offline (D-21):
 - `clientSeq` là bộ đếm logic, không phải mili giây; `reserveClientSeq(attemptId, floor)` cấp số trong một transaction đọc-ghi trên object store `attempt-state` và lấy `max(floor, số đã lưu) + 1`. Hai tab cùng origin dùng chung IndexedDB nên dùng chung một dãy số; tải lại trang không lùi số. `floor` là `Attempt.lastClientSeq`, mốc lớn nhất server đã nhận. Nếu IndexedDB không mở được, bộ đếm dự phòng trong bộ nhớ vẫn cấp số và việc lưu qua server không bị chặn.
 - Khi server trả `stale`, `AttemptView` chỉ áp `currentOptionIds` khi lựa chọn đang hiển thị vẫn đúng lựa chọn đã gửi kèm `clientSeq` đó (so sánh theo tập mã đáp án) và sau khi xóa bản ghi theo `clientSeq` không còn bản ghi mới hơn cho cùng câu trong hàng đợi; ngoài hai điều kiện đó, giao diện giữ lựa chọn mới của máy này và hiện "Chưa lưu". Phản hồi `accepted` cũng chỉ báo "Đã lưu" khi lựa chọn đang hiển thị vẫn khớp lựa chọn đã gửi, nên phản hồi đến muộn của lần chọn cũ không ghi đè lần chọn mới.
 - Trang offline tĩnh `public/offline-attempt.html` + `offline-attempt.js` được service worker phục vụ khi điều hướng `/attempts/[id]` thất bại; trang này đọc snapshot trong IndexedDB và tự nạp lại khi có sự kiện `online`. Trang tĩnh chưa gửi `clientId` (task A2b riêng), nên bản ghi do nó tạo có `clientId = ''` và chỉ được bảo vệ bởi quy tắc "lượt đến sau thắng"; app React vẫn ghi đè an toàn vì `''` khác mọi `clientId` thật.
-- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED` hoặc khi đăng xuất.
+- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED`. Khi người dùng chủ động đăng xuất trên cùng thiết bị, client cố flush hàng đợi trước rồi chỉ xóa sau logout thành công; nếu còn câu chưa gửi thì hỏi xác nhận trước khi bỏ. Nếu phiên bị kết thúc từ thiết bị khác, giữ hàng đợi để đăng nhập lại rồi flush; server vẫn từ chối đáp án sau `expiresAt`.
 
 ### 6.4. Nộp bài
 
@@ -273,7 +273,7 @@ Thứ tự khóa (D-20): `saveAnswer` từ chối mọi ghi có `now >= expiresA
 - Payload đã ký: `sub` (user id), `sv` (sessionVersion), `iat`, `exp`. Không đưa `role` hay dữ liệu hiển thị vào token; `getSession()` đọc lại User để lấy role.
 - Thuộc tính cookie: `httpOnly`, `sameSite=lax`, `secure` ở production, `path=/`, thời hạn 12 giờ.
 - `getSession()` xác minh chữ ký, sau đó **đọc lại User** và kiểm tra `locked`, `role`, `sessionVersion`. Không tin payload một mình.
-- Khóa, đổi vai trò hoặc đặt lại mật khẩu → tăng `sessionVersion`; phiên cũ bị từ chối ở request kế tiếp.
+- Khóa, đổi vai trò, đặt lại mật khẩu hoặc đăng xuất toàn cục (C3 Option B) → tăng `sessionVersion`; phiên cũ bị từ chối ở request kế tiếp.
 
 ### 7.2. Kiểm tra quyền
 

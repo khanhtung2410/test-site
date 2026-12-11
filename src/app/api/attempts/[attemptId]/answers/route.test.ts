@@ -31,12 +31,32 @@ beforeEach(() => {
 });
 
 describe('POST /api/attempts/[attemptId]/answers', () => {
-  it('trả 404 khi chưa đăng nhập', async () => {
+  it('tra 401 SESSION_ENDED khi chua dang nhap de client giu hang doi', async () => {
     getSession.mockResolvedValue(null);
 
     const response = await POST(request(validBody), ctx);
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: false,
+      code: 'SESSION_ENDED',
+    });
+    expect(saveAnswer).not.toHaveBeenCalled();
+  });
+
+  it('tra 401 SESSION_ENDED khi chua dang nhap du attemptId khong ton tai', async () => {
+    getSession.mockResolvedValue(null);
+    const missingCtx = {
+      params: Promise.resolve({ attemptId: 'missing-attempt' }),
+    } as RouteContext<'/api/attempts/[attemptId]/answers'>;
+
+    const response = await POST(request(validBody), missingCtx);
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: false,
+      code: 'SESSION_ENDED',
+    });
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
