@@ -49,6 +49,7 @@ const studentId = 'user_' + suffix + '_student';
 const adminId = 'user_' + suffix + '_admin';
 const examId = 'exam_' + suffix;
 const questionId = 'question_' + suffix;
+const writeQuestionId = 'question_' + suffix + '_write';
 const optionId = 'option_' + suffix;
 const attemptId = 'attempt_' + suffix;
 
@@ -64,8 +65,10 @@ async function cleanup() {
   await prisma.attempt.deleteMany({ where: { id: attemptId } });
   await prisma.examQuestion.deleteMany({ where: { examId } });
   await prisma.exam.deleteMany({ where: { id: examId } });
-  await prisma.questionOption.deleteMany({ where: { questionId } });
-  await prisma.question.deleteMany({ where: { id: questionId } });
+  await prisma.questionOption.deleteMany({
+    where: { questionId: { in: [questionId, writeQuestionId] } },
+  });
+  await prisma.question.deleteMany({ where: { id: { in: [questionId, writeQuestionId] } } });
   await prisma.user.deleteMany({ where: { id: { in: [adminId, teacherId, studentId] } } });
 }
 
@@ -110,6 +113,19 @@ describe('action authorization (K8)', () => {
         points: 1,
         options: {
           create: [{ id: optionId, text: 'Dung', isCorrect: true, sortOrder: 0 }],
+        },
+      },
+    });
+
+    await prisma.question.create({
+      data: {
+        id: writeQuestionId,
+        authorId: teacherId,
+        text: 'Cau hoi K8 goc',
+        type: 'SINGLE',
+        points: 1,
+        options: {
+          create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }],
         },
       },
     });
@@ -193,10 +209,10 @@ describe('action authorization (K8)', () => {
     {
       name: 'saveQuestionAction',
       permissions: ['questions.create', 'questions.update'],
-      call: (ids) => saveQuestionAction(initialActionState, questionUpdateForm(ids.questionId)),
-      assertAllowed: async (ids) => {
+      call: () => saveQuestionAction(initialActionState, questionUpdateForm(writeQuestionId)),
+      assertAllowed: async () => {
         const stored = await prisma.question.findUnique({
-          where: { id: ids.questionId },
+          where: { id: writeQuestionId },
           select: { text: true },
         });
         expect(stored?.text).toBe('Cau hoi K8 da sua');
@@ -205,10 +221,10 @@ describe('action authorization (K8)', () => {
     {
       name: 'archiveQuestionAction',
       permissions: ['questions.archive'],
-      call: (ids) => archiveQuestionAction(ids.questionId),
-      assertAllowed: async (ids) => {
+      call: () => archiveQuestionAction(writeQuestionId),
+      assertAllowed: async () => {
         const stored = await prisma.question.findUnique({
-          where: { id: ids.questionId },
+          where: { id: writeQuestionId },
           select: { archivedAt: true },
         });
         expect(stored?.archivedAt).toBeInstanceOf(Date);
@@ -262,8 +278,7 @@ describe('action authorization (K8)', () => {
               () => null,
               (error: unknown) => error,
             );
-            expect(outcome).not.toBe(nav.notFoundError);
-            expect(outcome).not.toBe(nav.redirectError);
+            expect(outcome).toBeNull();
             await actionCase.assertAllowed?.(ids);
           },
         );
