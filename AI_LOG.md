@@ -1,3 +1,26 @@
+## 2026-12-12 - C3 Option B: cap nhat HANDOVER va tao PR #71
+
+### Prompt nguyen van da dung
+
+> continue updateing docs, and create pr using changes
+
+### Tu kiem chung minh
+
+- Ra soat docs cho C3: SPEC D-14, PERMISSIONS muc 7, ARCHITECTURE, REQUIREMENTS FR-19, SECURITY, HUONG_DAN_VAN_HANH da cap nhat trong cac commit truoc. Con thieu `docs/HANDOVER.md`: dong Authentication chua noi dang xuat la toan cuc va chua xu ly hang doi offline.
+- Sua `docs/HANDOVER.md`: dong "Authentication" ghi C3 Option B (logout toan cuc, flush queue truoc khi dang xuat, chi xoa sau khi logout thanh cong, PR #71) va cap nhat "Cap nhat lan cuoi" thanh 2026-12-12.
+- PR #71 da ton tai cho nhanh `fix/c3-global-logout` voi body day du check output; CI tren PR xanh (static, test, build, e2e, lighthouse deu pass). Khong mo PR moi; day commit docs vao cung PR.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co loi moi trong luot nay. Cac loi cua phien C3 goc da ghi o entry ngay duoi.
+
+### Gioi han
+
+- Chua chay lai toan bo check set sau khi sua docs; chi doi van ban markdown, khong doi code. CI cua PR se la bang chung cuoi.
+- HANDOVER van ghi cac muc Should chua lam va cac quyet dinh A-* cho chu du an.
+
+---
+
 ## 2026-12-12 - C3 Option B: hoan tat nhanh fix/c3-global-logout
 
 ### Prompt nguyen van da dung
