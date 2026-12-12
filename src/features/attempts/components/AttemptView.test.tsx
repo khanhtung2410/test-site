@@ -323,6 +323,67 @@ describe('AttemptView', () => {
     }
   });
 
+  it('giu hang doi local khi nhan 404 (khong xoa dap an cua nguoi khac)', async () => {
+    queuedAnswers.getQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o1'],
+        clientSeq: 2,
+        clientId: 'client-1',
+        savedAt: '2099-01-01T00:00:00.000Z',
+      },
+    ]);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Không lưu được câu trả lời.');
+    });
+    expect(queueState.cleared).toBe(false);
+    expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
+
+  it('giu hang doi va bao dang nhap lai khi het phien', async () => {
+    queuedAnswers.getQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o1'],
+        clientSeq: 2,
+        clientId: 'client-1',
+        savedAt: '2099-01-01T00:00:00.000Z',
+      },
+    ]);
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            code: 'SESSION_ENDED',
+            message: 'Phiên đăng nhập đã kết thúc. Đăng nhập lại để gửi đáp án đã lưu.',
+          }),
+          { status: 401, headers: { 'content-type': 'application/json' } },
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+    render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập lại để gửi đáp án đã lưu.');
+    });
+    expect(screen.getByRole('link', { name: 'Đăng nhập lại' })).toHaveAttribute('href', '/login');
+    expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
+    expect(queueState.cleared).toBe(false);
+
+    vi.unstubAllGlobals();
+  });
+
   it('không tự chuyển trang khi hết hạn mà còn đáp án chờ', async () => {
     queuedAnswers.getQueuedAnswers.mockImplementation(async () =>
       queueState.cleared

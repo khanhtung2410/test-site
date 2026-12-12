@@ -65,7 +65,7 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 ### 2.5. Dữ liệu trên thiết bị
 
 - Hàng đợi offline chỉ chứa lựa chọn của học viên, `clientSeq`, `savedAt` và vị trí câu hiện tại; không chứa đáp án đúng, điểm hay token.
-- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED`, khi đăng xuất và sau khi máy chủ xác nhận từng đáp án.
+- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED` và sau khi máy chủ xác nhận từng đáp án. Đăng xuất trên cùng thiết bị: client flush trước rồi chỉ xóa sau logout thành công; nếu còn câu chưa gửi thì hỏi xác nhận trước khi bỏ. Phiên bị kết thúc từ thiết bị khác: giữ hàng đợi, đăng nhập lại rồi flush; server vẫn từ chối sau `expiresAt`.
 - Snapshot trong IndexedDB dùng cho trang offline tĩnh chỉ chứa nội dung câu và đáp án theo thứ tự đã lưu, cùng `expiresAt`; không chứa `isCorrect`.
 
 ## 3. Kiểm tra tự động

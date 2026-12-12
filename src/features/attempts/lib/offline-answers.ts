@@ -285,6 +285,10 @@ export async function getQueuedAnswers(attemptId: string): Promise<PendingAnswer
   return all.filter((answer) => answer.attemptId === attemptId);
 }
 
+export async function getAllQueuedAnswers(): Promise<PendingAnswer[]> {
+  return transactStore<PendingAnswer[]>(storeName, 'readonly', (store) => store.getAll());
+}
+
 /**
  * Xóa một lựa chọn khỏi hàng đợi chỉ khi bản ghi hiện tại đúng là bản ghi vừa
  * được server xác nhận. Xác nhận một `clientSeq` cũ không được xóa lựa chọn

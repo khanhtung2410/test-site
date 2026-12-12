@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { startAttemptAction } from '@/features/attempts/actions';
+import { QueuedAnswersCleanup } from '@/features/attempts/components/QueuedAnswersCleanup';
 import { ExamCard } from '@/features/shared/components/ExamCard';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { initialActionState } from '@/features/shared/action-state';
@@ -35,7 +36,16 @@ export function ExamsClient({ session, exams }: { session: Session; exams: Stude
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
-      <StudentHeader title={`Xin chào, ${session.name}`} userName={session.name} />
+      <QueuedAnswersCleanup />
+      <StudentHeader
+        title={`Xin chào, ${session.name}`}
+        userName={session.name}
+        logoutConfirmMessage={
+          exams.some((exam) => exam.activeAttemptId)
+            ? 'Bạn đang làm dở một bài thi. Đăng xuất sẽ đăng xuất trên tất cả thiết bị. Các đáp án chưa gửi sẽ chỉ được gửi sau khi đăng nhập lại. Bạn có chắc muốn đăng xuất không?'
+            : undefined
+        }
+      />
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-6">
         {!state.ok && state.message && (
           <p

@@ -20,6 +20,7 @@ Lưu ý:
 - Sai mật khẩu hoặc tài khoản bị khóa hiện cùng một thông báo chung.
 - Quên mật khẩu: liên hệ admin để đặt lại. Không có email tự phục vụ.
 - Phiên đăng nhập kéo dài 12 giờ; hết phiên thì đăng nhập lại.
+- Khi bấm **Đăng xuất**, hệ thống đăng xuất trên tất cả thiết bị (C3, 2026-12-11). Nếu đang làm bài dở và còn câu chưa gửi, hệ thống sẽ thử gửi trước; nếu không gửi được (mất mạng) sẽ hỏi xác nhận trước khi bỏ các câu chưa gửi. Nếu phiên bị đăng xuất từ thiết bị khác, trang làm bài sẽ giữ các câu chưa gửi và báo "Phiên đăng nhập đã kết thúc. Đăng nhập lại để gửi đáp án đã lưu."; sau khi đăng nhập lại hệ thống sẽ tự gửi lại nếu còn trong thời gian làm bài.
 
 ---
 

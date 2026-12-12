@@ -5,7 +5,7 @@ export type ActionState = {
   terminal?: boolean;
   stale?: boolean;
   currentOptionIds?: string[];
-  code?: 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS';
+  code?: 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS' | 'SESSION_ENDED';
 };
 
 export const initialActionState: ActionState = {
