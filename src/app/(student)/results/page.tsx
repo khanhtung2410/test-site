@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAttemptStatusConfig } from '@/constants/statuses';
 import { listStudentResults } from '@/features/attempts/queries';
+import { QueuedAnswersCleanup } from '@/features/attempts/components/QueuedAnswersCleanup';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { requireRole } from '@/features/auth/session';
 
@@ -19,6 +20,7 @@ export default async function StudentResultsPage() {
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
+      <QueuedAnswersCleanup />
       <StudentHeader title="Kết quả của tôi" userName={session.name} showBack />
       <section className="mx-auto max-w-5xl space-y-3 px-4 py-6" aria-labelledby="results-heading">
         <h2 id="results-heading" className="text-lg font-semibold">

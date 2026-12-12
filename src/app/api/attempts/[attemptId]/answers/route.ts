@@ -6,6 +6,13 @@ function notFoundResponse() {
   return new Response(null, { status: 404 });
 }
 
+function sessionEndedResponse() {
+  return Response.json(
+    { ok: false, code: 'SESSION_ENDED', message: 'Phiên đăng nhập đã kết thúc.' },
+    { status: 401, headers: { 'cache-control': 'no-store' } },
+  );
+}
+
 const RESULT_STATUS = {
   saved: 'accepted',
   invalid: 'invalid',
@@ -18,7 +25,8 @@ export async function POST(
 ) {
   const { attemptId } = await context.params;
   const session = await getSession();
-  if (!session || session.role !== 'STUDENT') return notFoundResponse();
+  if (!session) return sessionEndedResponse();
+  if (session.role !== 'STUDENT') return notFoundResponse();
 
   let body: unknown;
   try {
