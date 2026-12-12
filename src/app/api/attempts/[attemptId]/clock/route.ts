@@ -1,7 +1,9 @@
 import { getSession } from '@/features/auth/session';
 import { getPrisma } from '@/features/shared/db';
 
-const NOT_FOUND = new Response(null, { status: 404 });
+function notFoundResponse() {
+  return new Response(null, { status: 404 });
+}
 
 /** 404 giống nhau cho mọi trường hợp không có quyền hoặc không tồn tại. */
 export async function GET(
@@ -10,13 +12,13 @@ export async function GET(
 ) {
   const { attemptId } = await context.params;
   const session = await getSession();
-  if (!session || session.role !== 'STUDENT') return NOT_FOUND;
+  if (!session || session.role !== 'STUDENT') return notFoundResponse();
 
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
     select: { status: true, expiresAt: true },
   });
-  if (!attempt) return NOT_FOUND;
+  if (!attempt) return notFoundResponse();
 
   return Response.json(
     {

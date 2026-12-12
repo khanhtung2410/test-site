@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { Prisma } from '@/generated/prisma/client';
-import { requireRole } from '@/features/auth/session';
+import { getSession, requireRole } from '@/features/auth/session';
 import {
   ATTEMPT_SERIALIZABLE_OPTIONS,
   AttemptStartError,
@@ -69,7 +69,16 @@ export async function startAttemptAction(
 }
 
 export async function saveAnswerAction(input: unknown): Promise<ActionState> {
-  const session = await requireRole('STUDENT');
+  const session = await getSession();
+  if (!session) {
+    return {
+      ok: false,
+      code: 'SESSION_ENDED',
+      message: 'Phiên đăng nhập đã kết thúc. Đăng nhập lại để gửi đáp án đã lưu.',
+      fieldErrors: {},
+    };
+  }
+  if (session.role !== 'STUDENT') notFound();
   const parsed = answerSchema.safeParse(input);
   if (!parsed.success) {
     return {

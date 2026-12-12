@@ -14,12 +14,21 @@ const claimsSchema = z.object({
   sv: z.number().int().nonnegative(),
 });
 
-function getSecret(): Uint8Array {
+export const SAMPLE_AUTH_SECRET = 'dev-only-secret-change-me-0123456789abcdef';
+
+export function getAuthSecretBytes(): Uint8Array {
   const secret = process.env.AUTH_SECRET;
   if (!secret || new TextEncoder().encode(secret).byteLength < 32) {
-    throw new Error('AUTH_SECRET phải có ít nhất 32 byte');
+    throw new Error('AUTH_SECRET phai co it nhat 32 byte');
+  }
+  if (process.env.NODE_ENV === 'production' && secret === SAMPLE_AUTH_SECRET) {
+    throw new Error('AUTH_SECRET khong duoc dung gia tri mau trong production');
   }
   return new TextEncoder().encode(secret);
+}
+
+function getSecret(): Uint8Array {
+  return getAuthSecretBytes();
 }
 
 export type Session = {

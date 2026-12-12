@@ -9,6 +9,7 @@ import {
   finalizeAttempt,
   saveAnswer,
 } from './attempt-service';
+import { shuffle } from './shuffle';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -252,7 +253,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(result?.windowClosesAt).toEqual(new Date('2026-12-03T10:30:00.000Z'));
     });
 
-    it('idempotent: returns existing active attempt when one exists', async () => {
+    it('resumes an existing active attempt when one already exists', async () => {
       const examId = 'exam_idemp_' + suffix;
       const studentId = baseStudentId;
       const attemptId = 'attempt_idemp_' + suffix;
@@ -497,7 +498,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(question).toEqual({ isCorrect: true, awardedPoints: 5 });
     });
 
-    it('startAttempt creates snapshot rows and scoring ignores later question edits', async () => {
+    it('startAttempt creates snapshot rows and scoring ignores later direct question edits (K5 SQL baseline)', async () => {
       const now = new Date('2026-12-03T10:15:00.000Z');
       const seeded = await seedExamWithQuestion(
         'snapshot',
@@ -575,6 +576,234 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         ),
       );
       expect(idsSeen.size).toBe(1);
+    });
+
+    it('K6: hai luot khac nhau co thu tu theo seed, reload giu nguyen', async () => {
+      const now = new Date('2026-12-03T10:15:00.000Z');
+      const name = 'k6_shuffle';
+      const base = ids(name);
+      const authorId = 'user_' + suffix + '_teacher';
+      const studentA = 'user_' + suffix + '_' + name + '_a';
+      const studentB = 'user_' + suffix + '_' + name + '_b';
+      const questionIds = Array.from({ length: 8 }, (_, i) => 'q_' + suffix + '_' + name + '_' + i);
+      const correctIds = questionIds.map((id) => id + '_correct');
+      const wrongIds = questionIds.map((id) => id + '_wrong');
+
+      await insertExam(base.examId, authorId, new Date('2026-12-03T10:45:00.000Z'), false);
+      await prisma.user.createMany({
+        data: [
+          {
+            id: studentA,
+            username: 'student_' + suffix + '_' + name + '_a',
+            name: 'A',
+            passwordHash: 'hash',
+            role: 'STUDENT',
+          },
+          {
+            id: studentB,
+            username: 'student_' + suffix + '_' + name + '_b',
+            name: 'B',
+            passwordHash: 'hash',
+            role: 'STUDENT',
+          },
+        ],
+      });
+
+      for (let i = 0; i < questionIds.length; i += 1) {
+        await prisma.question.create({
+          data: {
+            id: questionIds[i],
+            authorId,
+            text: 'Cau ' + i,
+            type: 'SINGLE',
+            points: 1,
+            options: {
+              create: [
+                { id: correctIds[i], text: 'Dung ' + i, isCorrect: true, sortOrder: 0 },
+                { id: wrongIds[i], text: 'Sai ' + i, isCorrect: false, sortOrder: 1 },
+                { id: questionIds[i] + '_extra', text: 'Phu ' + i, isCorrect: false, sortOrder: 2 },
+              ],
+            },
+          },
+        });
+        await prisma.examQuestion.create({
+          data: { examId: base.examId, questionId: questionIds[i], sortOrder: i },
+        });
+      }
+
+      const startedA = await startAttempt({
+        examId: base.examId,
+        studentId: studentA,
+        clock: () => now,
+      });
+      const startedB = await startAttempt({
+        examId: base.examId,
+        studentId: studentB,
+        clock: () => now,
+      });
+      const reloadedA = await startAttempt({
+        examId: base.examId,
+        studentId: studentA,
+        clock: () => now,
+      });
+
+      expect(startedA.seed).not.toBe(startedB.seed);
+      expect(reloadedA.id).toBe(startedA.id);
+
+      const examQuestions = questionIds.map((id) => ({ questionId: id }));
+      const expectedA = shuffle(examQuestions, startedA.seed, 'questions').map(
+        (item) => item.questionId,
+      );
+      const expectedB = shuffle(examQuestions, startedB.seed, 'questions').map(
+        (item) => item.questionId,
+      );
+      const orderA = [...startedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+      const orderB = [...startedB.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+      const orderReloadA = [...reloadedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((q) => q.sourceQuestionId);
+
+      expect(orderA).toEqual(expectedA);
+      expect(orderB).toEqual(expectedB);
+      expect(orderReloadA).toEqual(orderA);
+
+      for (const question of startedA.questions) {
+        const sourceOptions = [
+          { id: question.sourceQuestionId + '_correct' },
+          { id: question.sourceQuestionId + '_wrong' },
+          { id: question.sourceQuestionId + '_extra' },
+        ];
+        const expectedOptionOrder = shuffle(
+          sourceOptions,
+          startedA.seed,
+          question.sourceQuestionId!,
+        ).map((o) => o.id);
+        const actualOptionOrder = [...question.options]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((o) => o.sourceOptionId);
+        expect(actualOptionOrder).toEqual(expectedOptionOrder);
+      }
+    });
+    it('hai lan nop song song cho dung mot diem va mot submittedAt', async () => {
+      const seeded = await seedExamWithQuestion(
+        'concurrent_submit',
+        new Date('2026-12-03T10:45:00.000Z'),
+        new Date('2026-12-03T10:15:00.000Z'),
+      );
+      const started = await startAttempt({
+        examId: seeded.examId,
+        studentId,
+        clock: () => new Date('2026-12-03T10:15:00.000Z'),
+      });
+      const snapshotQuestion = await prisma.attemptQuestion.findFirstOrThrow({
+        where: { attemptId: started.id },
+        include: { options: { select: { id: true, isCorrect: true } } },
+      });
+      const correctOptionId = snapshotQuestion.options.find((option) => option.isCorrect)?.id;
+      if (!correctOptionId) throw new Error('Missing correct snapshot option');
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId: started.id,
+          attemptQuestionId: snapshotQuestion.id,
+          selectedOptionIds: [correctOptionId],
+          savedAt: new Date('2026-12-03T10:19:00.000Z'),
+        },
+      });
+
+      const submitOnce = () =>
+        getPrisma().$transaction(async (transaction) => {
+          const now = new Date('2026-12-03T10:19:30.000Z');
+          const attempt = await transaction.attempt.findFirst({
+            where: { id: started.id, studentId },
+            select: { id: true, status: true },
+          });
+          if (!attempt) return null;
+          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
+          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        });
+
+      const results = await Promise.allSettled([submitOnce(), submitOnce()]);
+      const attempt = await prisma.attempt.findUnique({
+        where: { id: started.id },
+        select: { status: true, score: true, submittedAt: true },
+      });
+      const answerCount = await prisma.attemptAnswer.count({
+        where: { attemptId: started.id },
+      });
+
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
+      expect(attempt).toMatchObject({
+        status: 'SUBMITTED',
+        score: 5,
+        submittedAt: new Date('2026-12-03T10:19:30.000Z'),
+      });
+      expect(answerCount).toBe(1);
+    });
+
+    it('nop va cham het han song song cho dung mot trang thai cuoi', async () => {
+      const seeded = await seedExamWithQuestion(
+        'concurrent_submit_expire',
+        new Date('2026-12-03T10:45:00.000Z'),
+        new Date('2026-12-03T10:15:00.000Z'),
+      );
+      const started = await startAttempt({
+        examId: seeded.examId,
+        studentId,
+        clock: () => new Date('2026-12-03T10:15:00.000Z'),
+      });
+      const snapshotQuestion = await prisma.attemptQuestion.findFirstOrThrow({
+        where: { attemptId: started.id },
+        include: { options: { select: { id: true, isCorrect: true } } },
+      });
+      const correctOptionId = snapshotQuestion.options.find((option) => option.isCorrect)?.id;
+      if (!correctOptionId) throw new Error('Missing correct snapshot option');
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId: started.id,
+          attemptQuestionId: snapshotQuestion.id,
+          selectedOptionIds: [correctOptionId],
+          savedAt: new Date('2026-12-03T10:19:59.999Z'),
+        },
+      });
+
+      const submitOnce = () =>
+        getPrisma().$transaction(async (transaction) => {
+          const now = new Date('2026-12-03T10:20:00.001Z');
+          const attempt = await transaction.attempt.findFirst({
+            where: { id: started.id, studentId },
+            select: { id: true, status: true },
+          });
+          if (!attempt) return null;
+          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
+          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        });
+
+      const results = await Promise.allSettled([
+        submitOnce(),
+        expireDueAttemptsForStudent(studentId, () => new Date('2026-12-03T10:20:00.001Z')),
+      ]);
+
+      const attempt = await prisma.attempt.findUnique({
+        where: { id: started.id },
+        select: { status: true, score: true, submittedAt: true, expiresAt: true },
+      });
+      const finals = await prisma.attempt.count({
+        where: { id: started.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
+      });
+
+      expect(results.filter((result) => result.status === 'rejected')).toHaveLength(0);
+      expect(finals).toBe(1);
+      expect(attempt?.status === 'SUBMITTED' || attempt?.status === 'EXPIRED').toBe(true);
+      expect(attempt?.score).toBe(5);
+      if (attempt?.status === 'SUBMITTED') {
+        expect(attempt.submittedAt).toEqual(new Date('2026-12-03T10:20:00.001Z'));
+      } else {
+        expect(attempt?.submittedAt).toEqual(attempt?.expiresAt);
+      }
     });
   });
 

@@ -49,7 +49,7 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 4. **Admin không đọc nội dung thi.** Admin chỉ truy cập module người dùng. Nếu cần hỗ trợ sự cố, phải có quyết định mới và ghi vào tài liệu này.
 5. **Chưa đăng nhập** → chuyển về `/login`. **Đã đăng nhập nhưng không có quyền** → 404.
 6. **Tài khoản bị khóa** không đăng nhập được; phiên đang có bị từ chối ở request kế tiếp vì `getSession()` đọc lại `User`.
-7. **Đổi vai trò hoặc đặt lại mật khẩu** tăng `sessionVersion`, hủy mọi phiên cũ.
+7. **Đổi vai trò hoặc đặt lại mật khẩu** tăng `sessionVersion`, hủy mọi phiên cũ. **Đăng xuất (C3, 2026-12-11, Option B/global logout)** cũng tăng `sessionVersion` rồi mới xóa cookie local (`finally` vẫn xóa cookie nếu DB lỗi), nên đăng xuất ở một thiết bị sẽ làm phiên ở thiết bị khác hết hiệu lực. Lý do: session là JWT httpOnly 12h; máy trường dùng chung cần chặn tái sử dụng token sau logout. Option A (session store theo jti) là đường nâng cấp khi cần đăng xuất từng thiết bị. Nếu phiên bị kết thúc từ thiết bị khác trong lúc đang làm bài, thiết bị đang làm bài giữ hàng đợi IndexedDB và chỉ flush sau khi đăng nhập lại; server vẫn từ chối đáp án sau `expiresAt` (K2). Khi người dùng chủ động đăng xuất trên cùng thiết bị, client thử flush trước, hỏi xác nhận nếu còn câu chưa gửi, và chỉ xóa queue sau logout thành công.
 8. **Admin cuối cùng** không được khóa hoặc hạ vai trò. Kiểm tra trong cùng transaction với thao tác cập nhật.
 
 ## Thực thi
@@ -71,7 +71,7 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 | `session-revocation.test.ts` | Khóa tài khoản/đổi vai trò/đặt lại mật khẩu làm phiên cũ hết hiệu lực ở request kế tiếp | ✅ đã chạy xanh (`src/features/auth/session-revocation.integration.test.ts`) |
 | `last-admin.test.ts` | Không khóa/hạ vai trò admin cuối cùng | ✅ đã chạy xanh (trong `src/features/users/actions.integration.test.ts`, case song song) |
 
-Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 ## Điều chưa chốt
 

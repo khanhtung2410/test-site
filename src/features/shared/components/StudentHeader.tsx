@@ -9,10 +9,12 @@ export function StudentHeader({
   title,
   userName,
   showBack = false,
+  logoutConfirmMessage,
 }: {
   title: string;
   userName: string;
   showBack?: boolean;
+  logoutConfirmMessage?: string;
 }) {
   return (
     <header className="border-b border-[var(--color-neutral-200)] bg-[var(--color-surface)]">
@@ -47,7 +49,7 @@ export function StudentHeader({
         <h1 className={pageTitle}>{title}</h1>
       </div>
       <div className="mx-auto max-w-5xl px-4 pb-3">
-        <LogoutButton />
+        <LogoutButton confirmMessage={logoutConfirmMessage} />
       </div>
     </header>
   );

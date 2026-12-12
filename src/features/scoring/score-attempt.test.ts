@@ -42,6 +42,21 @@ describe('scoreAttempt', () => {
     expect(result.perQuestion.get(single.id)).toBe(true);
   });
 
+  it('không cộng điểm khi câu một đáp án chọn sai', () => {
+    const single = {
+      id: 'question-single-wrong',
+      type: 'SINGLE' as const,
+      points: 3,
+      correctOptionIds: ['option-b'],
+    };
+
+    const result = scoreAttempt([single], { [single.id]: ['option-a'] });
+
+    expect(result.perQuestion.get(single.id)).toBe(false);
+    expect(result.score).toBe(0);
+    expect(result.maxScore).toBe(3);
+  });
+
   it('không cộng điểm khi câu không có đáp án đúng', () => {
     const broken = { id: 'q-empty', type: 'SINGLE' as const, points: 5, correctOptionIds: [] };
     const empty = scoreAttempt([broken], { 'q-empty': [] });
