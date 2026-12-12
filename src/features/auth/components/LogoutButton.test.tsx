@@ -10,7 +10,12 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh }) }));
 const getAllQueuedAnswers = vi.fn(async (): Promise<PendingAnswer[]> => []);
 const clearAllQueuedAnswers = vi.fn(async (): Promise<void> => undefined);
 const removeQueuedAnswerIfSeq = vi.fn(
-  async (_attemptId: string, _questionId: string, _clientSeq: number): Promise<boolean> => true,
+  async (attemptId: string, questionId: string, clientSeq: number): Promise<boolean> => {
+    void attemptId;
+    void questionId;
+    void clientSeq;
+    return true;
+  },
 );
 vi.mock('@/features/attempts/lib/offline-answers', () => ({
   getAllQueuedAnswers: () => getAllQueuedAnswers(),
@@ -129,5 +134,61 @@ describe('LogoutButton', () => {
       expect(replace).toHaveBeenCalledWith('/login');
     });
     expect(clearAllQueuedAnswers).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps queue when the session already ended on another device', async () => {
+    getAllQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o1'],
+        clientSeq: 2,
+        clientId: 'c1',
+        savedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: false, code: 'SESSION_ENDED' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+    render(<LogoutButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith('/login');
+    });
+    expect(clearAllQueuedAnswers).not.toHaveBeenCalled();
+  });
+
+  it('does not clear queue when the logout request fails', async () => {
+    getAllQueuedAnswers.mockResolvedValue([]);
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: false }), {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+    render(<LogoutButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Không đăng xuất được');
+    });
+    expect(clearAllQueuedAnswers).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

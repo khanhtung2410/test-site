@@ -139,7 +139,10 @@ export function AttemptView({ attempt, questions, title }: Props) {
             }),
           });
           if (response.status === 404) {
-            await clearAttemptQueue(attempt.id).catch(() => undefined);
+            // 404 cung mo ho (khong ton tai, cua nguoi khac, sai vai tro) nen
+            // khong duoc xoa hang doi: co the la dap an chua gui cua nguoi khac
+            // tren may dung chung (K4). Chi luot SUBMITTED/EXPIRED moi xoa.
+            if (!cancelled) setErrorMessage('Không lưu được câu trả lời.');
             return 'not-found';
           }
           const body = (await response.json().catch(() => null)) as {

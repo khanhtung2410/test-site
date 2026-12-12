@@ -323,7 +323,7 @@ describe('AttemptView', () => {
     }
   });
 
-  it('xoa hang doi local khi nhan 404', async () => {
+  it('giu hang doi local khi nhan 404 (khong xoa dap an cua nguoi khac)', async () => {
     queuedAnswers.getQueuedAnswers.mockResolvedValue([
       {
         attemptId: 'a1',
@@ -340,8 +340,9 @@ describe('AttemptView', () => {
     render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
 
     await waitFor(() => {
-      expect(queueState.cleared).toBe(true);
+      expect(screen.getByRole('alert')).toHaveTextContent('Không lưu được câu trả lời.');
     });
+    expect(queueState.cleared).toBe(false);
     expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();

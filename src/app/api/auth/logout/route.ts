@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
-import { deleteSession, getSession } from '@/features/auth/session';
-import { getPrisma } from '@/features/shared/db';
+import { revokeAllSessionsForCurrentUser } from '@/features/auth/logout';
 
-export async function POST() {
-  const session = await getSession();
-  try {
-    if (session) {
-      await getPrisma().user.update({
-        where: { id: session.id },
-        data: { sessionVersion: { increment: 1 } },
-      });
-    }
-  } finally {
-    await deleteSession();
+export async function POST(request: Request) {
+  const { ok } = await revokeAllSessionsForCurrentUser();
+
+  const wantsHtml = request.headers.get('accept')?.includes('text/html');
+  if (wantsHtml) {
+    return NextResponse.redirect(new URL('/login', request.url), { status: 303 });
+  }
+
+  if (!ok) {
+    return NextResponse.json(
+      { ok: false, message: 'Không đăng xuất được. Vui lòng thử lại.' },
+      { status: 500 },
+    );
   }
   return NextResponse.json({ ok: true });
 }

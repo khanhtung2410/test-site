@@ -180,4 +180,25 @@ describe('loginAction', () => {
     expect(updated?.sessionVersion).toBe(3);
     expect(deleteSessionMock).toHaveBeenCalledTimes(1);
   });
+
+  it('still clears cookie when reading the session throws (DB down)', async () => {
+    getSessionMock.mockRejectedValue(new Error('db down'));
+
+    await expect(logoutAction()).rejects.toThrow('Không đăng xuất được');
+
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('still clears cookie when the sessionVersion update fails', async () => {
+    getSessionMock.mockResolvedValue({
+      id: 'no-such-user-id',
+      name: 'Ghost',
+      username: 'ghost',
+      role: 'STUDENT',
+    });
+
+    await expect(logoutAction()).rejects.toThrow('Không đăng xuất được');
+
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
+  });
 });

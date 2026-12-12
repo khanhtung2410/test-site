@@ -3,7 +3,8 @@
 import { compare } from 'bcryptjs';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getRoleHome, createSession, deleteSession, getSession } from './session';
+import { getRoleHome, createSession } from './session';
+import { revokeAllSessionsForCurrentUser } from './logout';
 import { getPrisma } from '@/features/shared/db';
 import { getFieldErrors, loginSchema } from '@/features/shared/validation';
 
@@ -81,16 +82,7 @@ export async function loginAction(
 }
 
 export async function logoutAction(): Promise<void> {
-  const session = await getSession();
-  try {
-    if (session) {
-      await getPrisma().user.update({
-        where: { id: session.id },
-        data: { sessionVersion: { increment: 1 } },
-      });
-    }
-  } finally {
-    await deleteSession();
-  }
+  const { ok } = await revokeAllSessionsForCurrentUser();
+  if (!ok) throw new Error('Không đăng xuất được. Vui lòng thử lại.');
   redirect('/login');
 }

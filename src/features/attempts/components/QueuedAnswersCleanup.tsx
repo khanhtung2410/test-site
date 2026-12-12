@@ -5,6 +5,11 @@ import { clearAttemptQueue, getAllQueuedAnswers } from '@/features/attempts/lib/
 
 type AttemptState = { attemptId: string; status: string };
 
+/**
+ * Don hang doi offline chi khi luot da ket thuc (SUBMITTED/EXPIRED). Khong xoa
+ * khi 404: 404 cung mo ho (khong ton tai, cua nguoi khac, sai vai tro) nen co
+ * the la dap an chua gui cua nguoi khac tren may dung chung (K4).
+ */
 export function QueuedAnswersCleanup() {
   useEffect(() => {
     void (async () => {
@@ -18,10 +23,6 @@ export function QueuedAnswersCleanup() {
       for (const attemptId of attemptIds) {
         try {
           const response = await fetch(`/api/attempts/${attemptId}/clock`, { cache: 'no-store' });
-          if (response.status === 404) {
-            await clearAttemptQueue(attemptId).catch(() => undefined);
-            continue;
-          }
           if (!response.ok) continue;
           const data = (await response.json().catch(() => null)) as AttemptState | null;
           if (data?.status === 'SUBMITTED' || data?.status === 'EXPIRED') {

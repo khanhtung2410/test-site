@@ -141,4 +141,21 @@ describe('session revocation on next request (K8)', () => {
     sessionCookieJar.setToken(await signSessionFor({ id: user.id, sessionVersion: 1 }));
     expect((await getSession())?.id).toBe(user.id);
   });
+
+  it('logout route revokes sessions and clears the cookie (path the UI uses)', async () => {
+    const user = await createUser('logout_route_' + suffix, 'STUDENT', 'Logout Route');
+    const token = await signSessionFor({ id: user.id, sessionVersion: 0 });
+    sessionCookieJar.setToken(token);
+
+    const { POST } = await import('@/app/api/auth/logout/route');
+    const response = await POST(
+      new Request('http://localhost/api/auth/logout', { method: 'POST' }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(sessionCookieJar.getToken()).toBeUndefined();
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(updated?.sessionVersion).toBe(1);
+    await oldSessionMustBeDead(token);
+  });
 });
