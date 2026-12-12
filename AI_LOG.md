@@ -1,3 +1,30 @@
+## 2026-12-12 - C3 Option B: hoan tat nhanh fix/c3-global-logout
+
+### Prompt nguyen van da dung
+
+> continue plan
+
+### Tu kiem chung minh
+
+- Nhanh `fix/c3-global-logout` da co san 2 commit (`95c7f77` AGENTS K4 rule, `61b2c81` global logout + queue handling) nhung chua co ledger entry, review, PR hay AI_LOG. Cac task khac cua plan batch (6,7,9,10,11,12,13,14,15 C4,16 C5) da merge tren `main`; chi con C3.
+- Quyet dinh Option B (global logout) da duoc ghi trong `docs/SPEC.md` D-14, `docs/PERMISSIONS.md`, `docs/ARCHITECTURE.md`; plan D-03-12 de quyet dinh cho chu du an nen day la lua chon da duoc ghi lai, khong phai tu quyet.
+- TDD: them integration test that (`session-revocation.integration.test.ts`) chung minh logout thu hoi moi phien (laptop + phone cung token cu -> chet, dang nhap lai voi sv=1 -> song). Mutation proof: `increment: 1 -> 0` -> EXIT=1, revert -> EXIT=0.
+- Chay lai day du tu trang thai sach: `npm ci` (EXIT=0), `.next` xoa, `next typegen` trong typecheck. lint/typecheck/format:check/check:language EXIT=0; `npm test` 62 files/413 tests EXIT=0; `npm run build` EXIT=0; `npm run test:e2e` 90 passed EXIT=0.
+- Review doc lap boi subagent moi (`requesting-code-review`), NOT APPROVED voi 5 finding Important. Da re-grade tung cai theo source that: 5 cai Accepted, trong do #1 (xoa queue khi 404) la vi pham K4 that, #3 (getSession ngoai try) lam mat bao dam xoa cookie, #2/#13 (route logout khong co test, trung lap logic). Da sua va them test mutation-resistant; cac Minor deferred ghi trong review file `docs/reviews/2026-12-12-requesting-code-review-c3.md`.
+
+### AI sai o dau (vi du cu the)
+
+- Commit `61b2c81` co san tren nhanh (tu phien truoc) da them nhanh `AttemptView.tsx:141` xoa hang doi khi nhan 404. Do la 404 mo ho (khong ton tai / cua nguoi khac / sai vai tro), nen tren may dung chung co the xoa mat dap an chua gui cua nguoi khac - vi pham K4 va trai D-21 ("quy tac phai hien, khong duoc la hanh vi ngam"). Reviewer bat duoc; da doi thanh giu queue va chi xoa khi terminal, kem test doi chieu.
+- `getSession()` nam ngoai `try` trong ca route va action, nen tuyen bo "DB loi van xoa cookie" chi dung mot phan. Da dua vao `try` qua helper chung va them test chung minh bang mutation.
+
+### Gioi han
+
+- Chua co E2E cho luong logout offline -> dang nhap lai -> flush; unit test da phu nhanh `session-ended` va logout that bai. Ghi la follow-up.
+- Cac finding Minor deferred (item navigator, a11y role alert, CSRF origin, no-JS chi tiet, test 404 TEACHER) chua sua trong PR nay.
+
+---
+
+
 ## 2026-12-11 - C5: remove unused auth/exams mocks
 
 ### Prompt nguyen van da dung
