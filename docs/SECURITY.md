@@ -1,6 +1,6 @@
 # BẢO MẬT
 
-> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo. K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e` (bảng tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md)); chưa có CodeQL, secret scan chuyên dụng hoặc bằng chứng deploy production.
+> **Trạng thái:** Thiết kế cho Mốc 1. Đã có code session JWT, `requireRole`, validation và attempt action trong repo. K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e` (bảng tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md)); chưa có CodeQL, secret scan chuyên dụng hoặc bằng chứng deploy production.
 > **Ngày:** 2026-11-26
 > **Liên quan:** [`SPEC.md`](SPEC.md) mục 9, [`PERMISSIONS.md`](PERMISSIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) mục 7 và 10.
 
@@ -18,7 +18,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 | T-06 | Đoán thứ tự câu/đáp án hoặc xáo ở client (K6) | Chia sẻ đáp án theo vị trí | Seed 128-bit ở server; Fisher–Yates thuần; thứ tự ổn định khi tải lại | Test hai lượt khác thứ tự; tải lại không đổi |
 | T-07 | Lợi dụng luật chấm nhiều đáp án (K7) | Điểm không công bằng | All-or-nothing, không trừ điểm; hiển thị luật trước khi làm; hàm chấm thuần | Unit test bảng đủ trường hợp |
 | T-08 | IDOR: học viên xem lượt người khác, giáo viên sửa đề người khác (K8) | Lộ dữ liệu, sửa nội dung trái phép | `requireRole` + kiểm tra sở hữu trong query/action; 404 khi sai | Test gọi thẳng action với sai vai trò, ownership 404 không phân biệt được, thu hồi phiên và last-admin song song trên PostgreSQL (`src/features/shared/action-authorization.integration.test.ts`, `ownership.integration.test.ts`, `src/features/auth/session-revocation.integration.test.ts`, `src/features/users/actions.integration.test.ts`) |
-| T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP; lỗi đăng nhập chung; bcrypt cost 12 | Test integration `src/features/auth/actions.integration.test.ts`; log `LoginAttempt` |
+| T-09 | Brute force / credential stuffing | Chiếm tài khoản | Rate limit theo username và IP trong transaction + advisory lock theo username (chống race); lỗi đăng nhập chung; bcrypt cost 12; không chạy bcrypt khi đã bị chặn | Test integration `src/features/auth/actions.integration.test.ts`; log `LoginAttempt` |
 | T-10 | Đánh cắp hoặc cố định phiên | Chiếm phiên giáo viên/admin | Cookie `httpOnly`, `secure`, `sameSite=lax`; JWT ký; `sessionVersion` thu hồi | Có: `src/features/auth/session-revocation.integration.test.ts` xác nhận phiên cũ bị từ chối sau lock/đổi vai trò/đặt lại mật khẩu; `src/features/users/actions.integration.test.ts` xác nhận tăng `sessionVersion` |
 | T-11 | XSS qua nội dung câu hỏi/đáp án | Chiếm phiên, phá trang | Render dạng text, không `dangerouslySetInnerHTML`, không markdown; React escape mặc định | Test component với chuỗi chứa `<script>` |
 | T-12 | CSRF trên Server Action | Thao tác trái phép | Next.js kiểm tra Origin cho Server Action; cookie `sameSite=lax`; không có GET mutation | Test gọi action từ origin khác (nếu khả thi) |
@@ -65,7 +65,7 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 ### 2.5. Dữ liệu trên thiết bị
 
 - Hàng đợi offline chỉ chứa lựa chọn của học viên, `clientSeq`, `savedAt` và vị trí câu hiện tại; không chứa đáp án đúng, điểm hay token.
-- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED`, khi đăng xuất và sau khi máy chủ xác nhận từng đáp án.
+- Hàng đợi bị xóa khi lượt `SUBMITTED`/`EXPIRED` và sau khi máy chủ xác nhận từng đáp án. Đăng xuất trên cùng thiết bị: client flush trước rồi chỉ xóa sau logout thành công; nếu còn câu chưa gửi thì hỏi xác nhận trước khi bỏ. Phiên bị kết thúc từ thiết bị khác: giữ hàng đợi, đăng nhập lại rồi flush; server vẫn từ chối sau `expiresAt`.
 - Snapshot trong IndexedDB dùng cho trang offline tĩnh chỉ chứa nội dung câu và đáp án theo thứ tự đã lưu, cùng `expiresAt`; không chứa `isCorrect`.
 
 ## 3. Kiểm tra tự động

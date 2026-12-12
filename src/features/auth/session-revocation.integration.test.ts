@@ -27,6 +27,7 @@ vi.mock('next/headers', async () => {
 vi.stubEnv('AUTH_SECRET', testAuthSecret);
 
 import { getSession } from '@/features/auth/session';
+import { logoutAction } from '@/features/auth/actions';
 import { resetUserPasswordAction, updateUserAction } from '@/features/users/actions';
 import { getPrisma } from '@/features/shared/db';
 
@@ -119,5 +120,42 @@ describe('session revocation on next request (K8)', () => {
     const state = await resetUserPasswordAction(initialActionState, fd);
     expect(state.ok).toBe(true);
     await oldSessionMustBeDead(oldToken);
+  });
+
+  it('logout revokes every session of the user (global logout, C3 Option B)', async () => {
+    const user = await createUser('logout_' + suffix, 'STUDENT', 'Logout Global');
+    const laptopToken = await signSessionFor({ id: user.id, sessionVersion: 0 });
+    const phoneToken = await signSessionFor({ id: user.id, sessionVersion: 0 });
+
+    sessionCookieJar.setToken(laptopToken);
+    expect(await getSession()).not.toBeNull();
+
+    await expect(logoutAction()).rejects.toThrow('NEXT_REDIRECT');
+
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(updated?.sessionVersion).toBe(1);
+
+    await oldSessionMustBeDead(laptopToken);
+    await oldSessionMustBeDead(phoneToken);
+
+    sessionCookieJar.setToken(await signSessionFor({ id: user.id, sessionVersion: 1 }));
+    expect((await getSession())?.id).toBe(user.id);
+  });
+
+  it('logout route revokes sessions and clears the cookie (path the UI uses)', async () => {
+    const user = await createUser('logout_route_' + suffix, 'STUDENT', 'Logout Route');
+    const token = await signSessionFor({ id: user.id, sessionVersion: 0 });
+    sessionCookieJar.setToken(token);
+
+    const { POST } = await import('@/app/api/auth/logout/route');
+    const response = await POST(
+      new Request('http://localhost/api/auth/logout', { method: 'POST' }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(sessionCookieJar.getToken()).toBeUndefined();
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(updated?.sessionVersion).toBe(1);
+    await oldSessionMustBeDead(token);
   });
 });

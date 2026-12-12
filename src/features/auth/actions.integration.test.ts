@@ -15,19 +15,30 @@ const redirectMock = vi.hoisted(() =>
 );
 const createSessionMock = vi.hoisted(() => vi.fn(async () => {}));
 const deleteSessionMock = vi.hoisted(() => vi.fn(async () => {}));
+const getSessionMock = vi.hoisted(() =>
+  vi.fn<
+    () => Promise<{
+      id: string;
+      name: string;
+      username: string;
+      role: 'ADMIN' | 'TEACHER' | 'STUDENT';
+    } | null>
+  >(async () => null),
+);
 vi.mock('next/navigation', () => ({
   redirect: redirectMock,
 }));
 vi.mock('./session', () => ({
   createSession: createSessionMock,
   deleteSession: deleteSessionMock,
+  getSession: getSessionMock,
   getRoleHome: (role: string) =>
     role === 'ADMIN' ? '/admin/users' : role === 'TEACHER' ? '/teacher/questions' : '/exams',
 }));
 
 import { hash } from 'bcryptjs';
 import { getPrisma } from '@/features/shared/db';
-import { loginAction } from './actions';
+import { loginAction, logoutAction } from './actions';
 
 const prisma = getPrisma();
 const suffix = `auth_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -48,6 +59,9 @@ describe('loginAction', () => {
   beforeEach(async () => {
     redirectMock.mockClear();
     createSessionMock.mockClear();
+    deleteSessionMock.mockClear();
+    getSessionMock.mockReset();
+    getSessionMock.mockResolvedValue(null);
     ctx.ip = 'test-ip-' + suffix;
     await cleanup();
   });
@@ -90,6 +104,30 @@ describe('loginAction', () => {
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
+  it('khong cho vuot 5 lan sai khi 10 request sai cung luc', async () => {
+    const uname = username('burst');
+    const passwordHash = await hash('correct-password', 4);
+    await prisma.user.create({
+      data: { username: uname, name: 'Burst', passwordHash, role: 'STUDENT' },
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => {
+        const fd = new FormData();
+        fd.set('username', uname);
+        fd.set('password', 'wrong-password');
+        return loginAction({ message: '', fieldErrors: {} }, fd);
+      }),
+    );
+
+    expect(results).toHaveLength(10);
+    const attempts = await prisma.loginAttempt.count({
+      where: { username: uname, success: false },
+    });
+    expect(attempts).toBe(5);
+    expect(createSessionMock).not.toHaveBeenCalled();
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
   it('rejects locked account even with correct password', async () => {
     const uname = username('locked');
     const passwordHash = await hash('correct-password', 4);
@@ -107,5 +145,60 @@ describe('loginAction', () => {
       orderBy: { createdAt: 'desc' },
     });
     expect(attempt?.success).toBe(false);
+  });
+
+  it('logout with no session does not throw and still clears cookie', async () => {
+    getSessionMock.mockResolvedValue(null);
+
+    await expect(logoutAction()).rejects.toThrow('NEXT_REDIRECT:/login');
+
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('logout bumps sessionVersion and still clears cookie', async () => {
+    const uname = username('logout');
+    const passwordHash = await hash('correct-password', 4);
+    const user = await prisma.user.create({
+      data: {
+        username: uname,
+        name: 'Logout User',
+        passwordHash,
+        role: 'STUDENT',
+        sessionVersion: 2,
+      },
+    });
+    getSessionMock.mockResolvedValue({
+      id: user.id,
+      name: 'Logout User',
+      username: user.username,
+      role: 'STUDENT',
+    });
+
+    await expect(logoutAction()).rejects.toThrow('NEXT_REDIRECT:/login');
+
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(updated?.sessionVersion).toBe(3);
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('still clears cookie when reading the session throws (DB down)', async () => {
+    getSessionMock.mockRejectedValue(new Error('db down'));
+
+    await expect(logoutAction()).rejects.toThrow('Không đăng xuất được');
+
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('still clears cookie when the sessionVersion update fails', async () => {
+    getSessionMock.mockResolvedValue({
+      id: 'no-such-user-id',
+      name: 'Ghost',
+      username: 'ghost',
+      role: 'STUDENT',
+    });
+
+    await expect(logoutAction()).rejects.toThrow('Không đăng xuất được');
+
+    expect(deleteSessionMock).toHaveBeenCalledTimes(1);
   });
 });

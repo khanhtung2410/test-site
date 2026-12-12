@@ -3,7 +3,8 @@
 import { compare } from 'bcryptjs';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getRoleHome, createSession, deleteSession } from './session';
+import { getRoleHome, createSession } from './session';
+import { revokeAllSessionsForCurrentUser } from './logout';
 import { getPrisma } from '@/features/shared/db';
 import { getFieldErrors, loginSchema } from '@/features/shared/validation';
 
@@ -36,39 +37,52 @@ export async function loginAction(
     'unknown';
   const since = new Date(Date.now() - rateWindowMs);
   const prisma = getPrisma();
-  const [usernameFailures, ipFailures] = await Promise.all([
-    prisma.loginAttempt.count({
-      where: { username, success: false, createdAt: { gte: since } },
-    }),
-    prisma.loginAttempt.count({
-      where: { ip, success: false, createdAt: { gte: since } },
-    }),
-  ]);
-  if (usernameFailures >= 5 || ipFailures >= 20) {
+
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${username}))`;
+    const [usernameFailures, ipFailures] = await Promise.all([
+      tx.loginAttempt.count({
+        where: { username, success: false, createdAt: { gte: since } },
+      }),
+      tx.loginAttempt.count({
+        where: { ip, success: false, createdAt: { gte: since } },
+      }),
+    ]);
+    if (usernameFailures >= 5 || ipFailures >= 20) {
+      return { status: 'blocked' as const };
+    }
+
+    const user = await tx.user.findUnique({
+      where: { username },
+      select: {
+        id: true,
+        role: true,
+        passwordHash: true,
+        locked: true,
+        sessionVersion: true,
+      },
+    });
+    const passwordMatches = await compare(password, user?.passwordHash ?? dummyPasswordHash);
+    const success = Boolean(user && !user.locked && passwordMatches);
+
+    await tx.loginAttempt.create({ data: { username, ip, success } });
+    if (!success || !user) return { status: 'invalid' as const };
+    return {
+      status: 'ok' as const,
+      user: { id: user.id, sessionVersion: user.sessionVersion, role: user.role },
+    };
+  });
+
+  if (result.status !== 'ok') {
     return { message: invalidCredentials, fieldErrors: {} };
   }
 
-  const user = await prisma.user.findUnique({
-    where: { username },
-    select: {
-      id: true,
-      role: true,
-      passwordHash: true,
-      locked: true,
-      sessionVersion: true,
-    },
-  });
-  const passwordMatches = await compare(password, user?.passwordHash ?? dummyPasswordHash);
-  const success = Boolean(user && !user.locked && passwordMatches);
-
-  await prisma.loginAttempt.create({ data: { username, ip, success } });
-  if (!success || !user) return { message: invalidCredentials, fieldErrors: {} };
-
-  await createSession({ id: user.id, sessionVersion: user.sessionVersion });
-  redirect(getRoleHome(user.role));
+  await createSession({ id: result.user.id, sessionVersion: result.user.sessionVersion });
+  redirect(getRoleHome(result.user.role));
 }
 
 export async function logoutAction(): Promise<void> {
-  await deleteSession();
+  const { ok } = await revokeAllSessionsForCurrentUser();
+  if (!ok) throw new Error('Không đăng xuất được. Vui lòng thử lại.');
   redirect('/login');
 }

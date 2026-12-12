@@ -2,7 +2,16 @@ import { saveAnswer } from '@/features/attempts/lib/attempt-service';
 import { getSession } from '@/features/auth/session';
 import { answerInputSchema } from '@/features/shared/validation';
 
-const NOT_FOUND = new Response(null, { status: 404 });
+function notFoundResponse() {
+  return new Response(null, { status: 404 });
+}
+
+function sessionEndedResponse() {
+  return Response.json(
+    { ok: false, code: 'SESSION_ENDED', message: 'Phiên đăng nhập đã kết thúc.' },
+    { status: 401, headers: { 'cache-control': 'no-store' } },
+  );
+}
 
 const RESULT_STATUS = {
   saved: 'accepted',
@@ -16,7 +25,8 @@ export async function POST(
 ) {
   const { attemptId } = await context.params;
   const session = await getSession();
-  if (!session || session.role !== 'STUDENT') return NOT_FOUND;
+  if (!session) return sessionEndedResponse();
+  if (session.role !== 'STUDENT') return notFoundResponse();
 
   let body: unknown;
   try {
@@ -38,7 +48,7 @@ export async function POST(
     clientSeq: parsed.data.clientSeq,
     clientId: parsed.data.clientId,
   });
-  if (result.status === 'not-found') return NOT_FOUND;
+  if (result.status === 'not-found') return notFoundResponse();
 
   const headers = { 'cache-control': 'no-store' };
   if (result.status === 'stale') {

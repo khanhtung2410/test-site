@@ -1,3 +1,272 @@
+## 2026-12-12 - C3 Option B: cap nhat HANDOVER va tao PR #71
+
+### Prompt nguyen van da dung
+
+> continue updateing docs, and create pr using changes
+
+### Tu kiem chung minh
+
+- Ra soat docs cho C3: SPEC D-14, PERMISSIONS muc 7, ARCHITECTURE, REQUIREMENTS FR-19, SECURITY, HUONG_DAN_VAN_HANH da cap nhat trong cac commit truoc. Con thieu `docs/HANDOVER.md`: dong Authentication chua noi dang xuat la toan cuc va chua xu ly hang doi offline.
+- Sua `docs/HANDOVER.md`: dong "Authentication" ghi C3 Option B (logout toan cuc, flush queue truoc khi dang xuat, chi xoa sau khi logout thanh cong, PR #71) va cap nhat "Cap nhat lan cuoi" thanh 2026-12-12.
+- PR #71 da ton tai cho nhanh `fix/c3-global-logout` voi body day du check output; CI tren PR xanh (static, test, build, e2e, lighthouse deu pass). Khong mo PR moi; day commit docs vao cung PR.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co loi moi trong luot nay. Cac loi cua phien C3 goc da ghi o entry ngay duoi.
+
+### Gioi han
+
+- Chua chay lai toan bo check set sau khi sua docs; chi doi van ban markdown, khong doi code. CI cua PR se la bang chung cuoi.
+- HANDOVER van ghi cac muc Should chua lam va cac quyet dinh A-* cho chu du an.
+
+---
+
+## 2026-12-12 - C3 Option B: hoan tat nhanh fix/c3-global-logout
+
+### Prompt nguyen van da dung
+
+> continue plan
+
+### Tu kiem chung minh
+
+- Nhanh `fix/c3-global-logout` da co san 2 commit (`95c7f77` AGENTS K4 rule, `61b2c81` global logout + queue handling) nhung chua co ledger entry, review, PR hay AI_LOG. Cac task khac cua plan batch (6,7,9,10,11,12,13,14,15 C4,16 C5) da merge tren `main`; chi con C3.
+- Quyet dinh Option B (global logout) da duoc ghi trong `docs/SPEC.md` D-14, `docs/PERMISSIONS.md`, `docs/ARCHITECTURE.md`; plan D-03-12 de quyet dinh cho chu du an nen day la lua chon da duoc ghi lai, khong phai tu quyet.
+- TDD: them integration test that (`session-revocation.integration.test.ts`) chung minh logout thu hoi moi phien (laptop + phone cung token cu -> chet, dang nhap lai voi sv=1 -> song). Mutation proof: `increment: 1 -> 0` -> EXIT=1, revert -> EXIT=0.
+- Chay lai day du tu trang thai sach: `npm ci` (EXIT=0), `.next` xoa, `next typegen` trong typecheck. lint/typecheck/format:check/check:language EXIT=0; `npm test` 62 files/413 tests EXIT=0; `npm run build` EXIT=0; `npm run test:e2e` 90 passed EXIT=0.
+- Review doc lap boi subagent moi (`requesting-code-review`), NOT APPROVED voi 5 finding Important. Da re-grade tung cai theo source that: 5 cai Accepted, trong do #1 (xoa queue khi 404) la vi pham K4 that, #3 (getSession ngoai try) lam mat bao dam xoa cookie, #2/#13 (route logout khong co test, trung lap logic). Da sua va them test mutation-resistant; cac Minor deferred ghi trong review file `docs/reviews/2026-12-12-requesting-code-review-c3.md`.
+
+### AI sai o dau (vi du cu the)
+
+- Commit `61b2c81` co san tren nhanh (tu phien truoc) da them nhanh `AttemptView.tsx:141` xoa hang doi khi nhan 404. Do la 404 mo ho (khong ton tai / cua nguoi khac / sai vai tro), nen tren may dung chung co the xoa mat dap an chua gui cua nguoi khac - vi pham K4 va trai D-21 ("quy tac phai hien, khong duoc la hanh vi ngam"). Reviewer bat duoc; da doi thanh giu queue va chi xoa khi terminal, kem test doi chieu.
+- `getSession()` nam ngoai `try` trong ca route va action, nen tuyen bo "DB loi van xoa cookie" chi dung mot phan. Da dua vao `try` qua helper chung va them test chung minh bang mutation.
+
+### Gioi han
+
+- Chua co E2E cho luong logout offline -> dang nhap lai -> flush; unit test da phu nhanh `session-ended` va logout that bai. Ghi la follow-up.
+- Cac finding Minor deferred (item navigator, a11y role alert, CSRF origin, no-JS chi tiet, test 404 TEACHER) chua sua trong PR nay.
+
+---
+
+
+## 2026-12-11 - C5: remove unused auth/exams mocks
+
+### Prompt nguyen van da dung
+
+> continue c5
+
+### Tu kiem chung minh
+
+- Tao nhanh `chore/c5-remove-unused-mocks` tu `origin/main` sau khi #69 merge.
+- `rg "features/(auth|exams)/mocks" src` chi cho thay self-reference trong mock tests; khong co import runtime/app code.
+- Xoa `src/features/auth/mocks` va `src/features/exams/mocks`.
+- Full clean-state verify se dan trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co.
+
+### Gioi han
+
+- Khong doi runtime behavior; chi xoa mock/test mock khong duoc dung.
+
+---
+## 2026-12-11 - C4: fresh 404 Response per request
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c4-notfound-response-fresh` tu `origin/main` sau khi #68 merge.
+- Task 15/C4: thay `NOT_FOUND` Response singleton bang `notFoundResponse()` trong `answers/route.ts` va `clock/route.ts`; them test moi route assert 2 lan 404 tra 2 object Response khac nhau.
+- Targeted PASS: 2 route test files, 11 tests.
+
+### AI sai o dau (vi du cu the)
+
+- Patch test bang string replace co the fail neu mojibake khac nhau; can kiem tra sau khi chen.
+
+### Gioi han
+
+- Khong lam C3 (blocked: can owner chon Option A/B).
+- Chua chay full clean-state verify luc viet entry nay.
+
+---
+## 2026-12-11 - C2,C6: reject sample AUTH_SECRET in production and setup env script
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c2-c6-auth-env-setup` tu `origin/main` sau khi #67 merge (`bd0d1e5`).
+- Task 14 (C2,C6):
+  - `src/features/auth/session.ts`: export `SAMPLE_AUTH_SECRET` + `getAuthSecretBytes()`; reject secret <32 bytes va reject sample secret khi `NODE_ENV=production`.
+  - `src/features/auth/session.test.ts`: unit tests cho missing/short/sample-in-prod/sample-outside-prod/random-prod.
+  - `prisma.config.ts`: dung `DIRECT_URL ?? DATABASE_URL`, throw ro rang neu thieu ca hai.
+  - `.env.example`: thay sample bang placeholder >=32 bytes (van la sample, bi chan o production).
+  - `scripts/setup-env.mjs` + `package.json` script `setup:env`: tao `.env` va sinh `AUTH_SECRET` ngau nhien bang Node crypto (Windows-safe).
+  - `README.md`: huong dan dung `npm run setup:env`, khong huong dan openssl.
+- Targeted test PASS: `vitest --project unit src/features/auth/session.test.ts` (5/5).
+- Full clean-state verify se duoc dan trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- Patch `session.ts` lan dau fail vi chuoi goc co ky tu encoding/mojibake khac voi pattern minh viet; phai sua lai bang cach cat theo marker.
+- Patch README lan dau khong match vi file co mojibake; phai thay theo khoang marker.
+
+### Gioi han
+
+- `npm run test:e2e` se chay trong clean verify neu duoc (behavior/config touched) hoac CI; can ghi ro trang thai thuc te.
+- Khong them co che validate env khi import module ngoai getAuthSecretBytes() de tranh side effect khi test/build.
+
+---
+## 2026-12-11 - C1: login rate limit serialized against race
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `fix/c1-login-rate-limit-race` tu `origin/main` sau khi #66 merge (`cbcf5cd`).
+- Task 13/C1: sua `src/features/auth/actions.ts` de kiem tra/ghi `LoginAttempt` trong mot transaction va lay `pg_advisory_xact_lock(hashtext(username))` theo username; khi da bi chan thi tra ve invalid ma khong chay compare bcrypt hay tao session.
+- Them integration test burst: 10 request sai dong thoi cho cung username -> chi 5 ban ghi `LoginAttempt` that bai, khong tao session/redirect.
+- Cap nhat `docs/SECURITY.md` (T-09) mo ta co che chong race.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/c1-clean-verify.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Chua chay `npm run test:e2e` local truoc PR cho thay doi auth; can dua vao CI e2e va ghi ro gioi han.
+- Review file lan dau co the dinh ky tu khong ASCII khi copy log; da can than khi tao file.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` local.
+- Rate limit van la co che theo DB/count hien co (username+IP window 15 phut); C1 chi sua race cho username path bang advisory lock + transaction.
+
+---
+## 2026-12-11 - B4: K6 shuffle deterministic via startAttempt (integration)
+
+### Prompt nguyen van da dung
+
+> create pr, wait 1min time loop to check on status, if ok merge and continue
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b4-k6-shuffle-start-attempt` tu `origin/main` sau khi #65 merge (`d48795a`).
+- Task 11/B4 (test): them integration test K6 trong `src/features/attempts/lib/attempt-service.integration.test.ts`:
+  - tao exam 8 cau, moi cau 3 option
+  - start 2 attempt cho 2 hoc vien khac nhau (cung exam) va reload attempt dau
+  - assert `seedA != seedB`, reload giu nguyen attempt/question order
+  - so sanh question order va option order voi `shuffle(..., seed, 'questions'|'questionId')` expected
+- Targeted PASS: `vitest --project integration ...attempt-service.integration.test.ts -t "K6: hai luot"` EXIT=0.
+- Fix nho lien quan on dinh test B3 (phat hien khi chay full suite tren nhanh nay): `src/features/exams/actions.integration.test.ts` so sanh snapshot option theo thu tu snapshot da tao (sortOrder) thay vi hard-code order.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/b4-clean-verify.txt` (co 1 lan fail format truoc khi prettier sua), `C:/Users/Hello/AppData/Local/Temp/opencode/b4-final-verify.txt` (co 1 lan fail do flaky B3 ordering), rerun sau fix PASS.
+
+### AI sai o dau (vi du cu the)
+
+- Khi chen test B4 bang Node script, lan dau bi loi quoting/shell va phai sua lai bang edit truc tiep.
+- Full suite tren nhanh B4 fail 1 test B3 do assertion hard-code thu tu option snapshot; day la test brittle (khong phai regression K6). Da sua assertion theo sortOrder snapshot.
+- Da quen tao review file truoc khi commit; can bo sung truoc khi push/PR.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi runtime/UI behavior).
+- K6 integration test chung minh deterministic order qua `startAttempt` + `shuffle()`; khong claim cho moi kieu du lieu ngoai fixture da tao.
+
+---
+## 2026-12-11 - B3: K5 real teacher actions integration tests
+
+### Prompt nguyen van da dung
+
+> i merge, pull and continue plan for checklist 3
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b3-k5-real-actions` tu `origin/main` sau khi #64 merge (`60e4516`).
+- Task 10/B3 (TDD/test-first): them `src/features/exams/actions.integration.test.ts` (2 integration test, PostgreSQL that) cho K5:
+  - sua cau hoi qua `saveQuestionAction` sau khi da `startAttempt` -> snapshot text/points/options/correctness va diem giu nguyen; source question da doi.
+  - sua de qua `saveExamAction` sau khi da `startAttempt` -> `expiresAt`/`windowClosesAt`/`durationSeconds` cua attempt dang lam khong doi; exam duoc cap nhat.
+- RED dau tien: test sua de fail do assertion timezone (so sanh ISO UTC voi gio local string) va sua nham format input lam action tra `ok:false`; da sua test ve dung expectation UTC/local schema.
+- Targeted PASS: `vitest --project integration src/features/exams/actions.integration.test.ts` -> 2/2 PASS.
+- Dieu chinh ten test SQL baseline K5 trong `attempt-service.integration.test.ts` de ghi ro la baseline truc tiep SQL/transaction (B3 bo sung action-that).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b3-clean-verify.txt`; format duoc sua lai va recheck PASS).
+
+### AI sai o dau (vi du cu the)
+
+- Test B3 dau tien tu viet sai expectation timezone: dung `toISOString()` so voi `2026-12-03T10:40:00.000Z` trong khi schema parse datetime-local theo offset +07:00; da doi thanh `2026-12-03T03:40:00.000Z`.
+- Khi sua nhanh test bang shell quoting/escaping PowerShell bi loi va lam file con chuoi `10:40:00Z` sai; phai sua lai bang Node script.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi hanh vi runtime/UI, chi them integration test + doi ten test).
+- Khong claim K5 da duoc chung minh cho moi action sua de khac ngoai `saveExamAction`/`saveQuestionAction` da test.
+
+---
+## 2026-12-11 - B2: concurrent submit and expiry integration proof (K3)
+
+### Prompt nguyen van da dung
+
+> i merged, you pull on main, continue plan from checklist 3
+
+### Tu kiem chung minh
+
+- Tao nhanh `test/b2-concurrent-submit-expiry` tu `origin/main` (`30850cd`).
+- Task 9/B2 (TDD/test-first evidence): them 2 integration test PostgreSQL that trong `src/features/attempts/lib/attempt-service.integration.test.ts`:
+  - `hai lan nop song song cho dung mot diem va mot submittedAt`
+  - `nop va cham het han song song cho dung mot trang thai cuoi`
+- Doi ten test cu thanh `resumes an existing active attempt when one already exists` theo plan.
+- RED (sai test cua minh): lan dau 2 test moi fail vi dung option ID cua source question thay vi option ID snapshot (score=0). Sua test de lay `isCorrect` option tu snapshot attempt.
+- GREEN: chay lai test muc tieu 3 lan lien tiep: `RUN 1 EXIT=0`, `RUN 2 EXIT=0`, `RUN 3 EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-concurrent-runs2.txt`).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-clean-verify.txt`).
+
+### AI sai o dau (vi du cu the)
+
+- Test B2 dau tien tu viet bi FAIL 2/2 vi lay `seeded.correctOptionId` (ID option cua Question goc) de tao `AttemptAnswer`, trong khi cham diem K5/K6 dung `AttemptQuestionOption` snapshot (ID khac). Day la loi test, khong phai loi product; da sua bang cach doc option dung tu snapshot.
+- Luc dau chay targeted test bi tre/khong thay output vi shell timeout wrapper; da rerun bang Node spawnSync va ghi log file.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` (khong doi hanh vi app, chi them integration test).
+- Test B2 goi truc tiep `finalizeAttempt`/service transaction (cung pattern voi integration test hien co), khong di qua `submitAttemptAction` vi action phu thuoc session/redirect va clock `new Date()` kho kiem soat; tinh dung trang thai cuoi van duoc bao ve boi DB transaction/finalize logic.
+- Cac loi bao mat/phu thuoc npm audit cu (1 low) khong thuoc pham vi.
+
+---
+## 2026-12-11 - Task 12 (B5,B6): bang nghiem thu K1-K8 va bang chung ghi DB
+
+### Prompt nguyen van da dung
+
+> continue
+
+> (chon) Merge #61 + #59, then Task 12 (Recommended)
+
+### Tu kiem chung minh
+
+- B5: them test `khong cong diem khi cau mot dap an chon sai` trong `src/features/scoring/score-attempt.test.ts` (SINGLE, chon `option-a`, dap an dung `option-b`).
+- B6: `src/features/shared/action-authorization.integration.test.ts` doc lai DB sau `saveQuestionAction` (text doi thanh `Cau hoi K8 da sua`) va `archiveQuestionAction` (`archivedAt` la Date); them fixture `writeQuestionId` rieng de khong dung chung question cua attempt; nhanh duoc phep assert `outcome` la null (khong throw).
+- Mutation proof: B5 `return false` -> `continue` cho `EXIT=1` (2 test do, gom test moi), revert `EXIT=0`; B6 `text: input.text` -> `text: 'Cau hoi K8'` cho `EXIT=1`, revert `EXIT=0`; B6 `archivedAt: new Date()` -> `null` cho `EXIT=1`, revert `EXIT=0`.
+- Review bang skill `requesting-code-review` (subagent `general`, read-only) tren `3659f32..0b3fb55`: 9 finding (0 Critical, 5 Important, 4 Minor), tat ca **Accepted**, 0 Rejected. File `docs/reviews/2026-12-11-requesting-code-review.md`. Sau review da sua: Head SHA, duong dan test, 4 link tai lieu cu (HANDOVER, ARCHITECTURE, SECURITY, PERMISSIONS), tach fixture, assert outcome null.
+- Tao bang nghiem thu moi `docs/reviews/2026-12-09-acceptance-k1-k8.md`; B2/B3/B4 (K3/K5/K6) ghi "Mot phan" dung trang thai, khong sua file 2026-12-06.
+- Verify clean state: xoa `.next`, `npm ci`, `npm run db:generate`, `lint`, `typecheck`, `npm test` (62 file, 393 test), `format:check`, `check:language`, `build` deu `EXIT=0`. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/task12-verify-run2.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau bang nghiem thu ghi Head la "commit test cua nhanh" thay vi SHA; reviewer chi ra AGENTS muc 8; da sua thanh `33e7072`.
+- Chep duong dan tu bang cu nen ghi thieu `lib/` (`src/features/attempts/attempt-schema.integration.test.ts`); reviewer doi chieu filesystem va bat loi.
+- Ban dau B6 dung chung `questionId` voi attempt fixture, tao phu thuoc thu tu giua cac case; da tach `writeQuestionId`.
+- Ban dau nhanh duoc phep chi assert "khong phai notFound/redirect" nen van pass neu action throw loi khac; doi thanh `expect(outcome).toBeNull()`.
+- Plan chi neu sua link trong HANDOVER, quen ARCHITECTURE/SECURITY/PERMISSIONS van tro bang cu; reviewer bat, da sua ca 4.
+- Khi merge PR #59 sau #61 gap `GraphQL: 4 of 4 required status checks are expected` vi #59 BEHIND; phai `gh pr update-branch 59 --rebase` roi merge lai.
+
+### Gioi han
+
+- Khong chay `npm run test:e2e` local trong phien nay (chi doi test/unit, integration, tai lieu; khong doi hanh vi); dua vao job `e2e` cua CI.
+- Chua co link CI run cua commit Head trong acceptance doc luc commit; bo sung sau khi PR mo.
+- B2/B3/B4 chua lam (Task 9-11), bang nghiem thu ghi dung "Mot phan".
+
+---
 ## 2026-12-11 - A7: migrate status fail-closed (Task 7)
 
 ### Prompt nguyen van da dung

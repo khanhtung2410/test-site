@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-06 (Phase 3 PR 5 đã gộp; đối soát tài liệu Phase 4).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
+> **Cập nhật lần cuối:** 2026-12-12 (C3 Option B: đăng xuất toàn cục + xử lý hàng đợi offline khi đăng xuất, PR #71).
+> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` hiện tại gồm luồng học viên thật và các màn teacher/admin đọc/ghi PostgreSQL thật; các trang Should vẫn chưa làm. Bằng chứng K1-K8 được gom tại [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` hiện tại gồm luồng học viên thật và các màn teacher/admin đọc/ghi PostgreSQL thật; các trang Should vẫn chưa làm. Bằng chứng K1-K8 được gom tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -56,7 +56,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 
 Bằng chứng clean-state gần nhất cho luồng học viên nằm ở [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md). Nhánh này bổ sung kiểm thử integration cho rate limit đăng nhập, bảo vệ admin cuối cùng và toàn bộ phân quyền K8 (xem PR Phase 1); kết quả kiểm chứng đã ghi trong review/PR.
 
-K1 có bằng chứng tại `e2e/k1-answer-leak.spec.ts` và job CI `e2e`; chi tiết phạm vi nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+K1 có bằng chứng tại `e2e/k1-answer-leak.spec.ts` và job CI `e2e`; chi tiết phạm vi nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 Ghi chú trạng thái:
 
@@ -75,7 +75,7 @@ Ghi chú trạng thái:
 - [ ] Docker Compose cho PostgreSQL local/test/e2e — hiện dùng PostgreSQL cài sẵn và script `npm run db:create`.
 - [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28. Job `lighthouse` còn lại ở giai đoạn 5.
 - [x] Branch protection trên `main` — cấu hình hiện là 1 approval, `enforce_admins=true`, required checks `static`, `test`, `build`, `e2e` với `strict=true`. Các lần merge bằng quyền admin đã được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
-- [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua.
+- [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua. Đăng xuất là toàn cục (C3 Option B, 2026-12-12): `sessionVersion` tăng nên mọi phiên của người dùng hết hiệu lực; khi đang làm bài, hàng đợi offline được flush trước khi đăng xuất và chỉ xóa sau khi logout thành công (PR #71).
 - [x] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng (test integration: `src/features/auth/actions.integration.test.ts`, `src/features/users/actions.integration.test.ts`).
 - [x] Phân quyền server-side: `requireRole` có trong page/action; quyền sở hữu kiểm inline; truy cập sai quyền trả 404 (test integration mới, xem PR Phase 1).
 - [x] Luồng học viên nối PostgreSQL: `/exams`, `/attempts/[id]`, `/attempts/[id]/result` đọc/ghi dữ liệu thật.
@@ -90,7 +90,7 @@ Ghi chú trạng thái:
 - [x] E2E: tải lại giữ đáp án; mất mạng → chọn → reload offline → online và kiểm tra `AttemptAnswer` trong PostgreSQL; hết giờ chuyển kết quả.
 - [x] E2E hai tab nộp đồng thời (K3) và ca đẩy hàng đợi sau `expiresAt` (K4/D-21) trong `e2e/attempt-edge-cases.spec.ts`; bổ sung `readAttemptRow` để kiểm tra `Attempt`/`AttemptAnswer` trong PostgreSQL.
 
-**Trạng thái test hiện tại:** `npm test` và Playwright chạy trong CI (`ci.yml` jobs `test`, `e2e`). Bảng K1-K8 và link test/run nằm trong [`reviews/2026-12-06-acceptance-k1-k8.md`](reviews/2026-12-06-acceptance-k1-k8.md).
+**Trạng thái test hiện tại:** `npm test` và Playwright chạy trong CI (`ci.yml` jobs `test`, `e2e`). Bảng K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 ### 3.3. Giai đoạn 4 — Chấm điểm
 
