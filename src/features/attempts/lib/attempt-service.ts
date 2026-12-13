@@ -375,16 +375,13 @@ export async function finalizeAttempt(
     ),
   );
 
-  const transitioned = await transaction.attempt.updateMany({
-    where: { id: attemptId, status: 'IN_PROGRESS' },
-    data: { status: finalStatus, submittedAt: submittedAtValue, score: scored.score },
+  // The status transition above (`locked.count === 1`) already proves this
+  // transaction owns the IN_PROGRESS -> final transition, so writing the score
+  // by id is safe and idempotent. Guarding on `status: 'IN_PROGRESS'` here would
+  // never match because status was already changed, leaving `score` null.
+  await transaction.attempt.update({
+    where: { id: attemptId },
+    data: { score: scored.score },
   });
-  if (!transitioned.count) {
-    const current = await transaction.attempt.findUnique({
-      where: { id: attemptId },
-      select: { status: true },
-    });
-    return current?.status ?? null;
-  }
   return finalStatus;
 }
