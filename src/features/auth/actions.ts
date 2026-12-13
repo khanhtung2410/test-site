@@ -40,6 +40,14 @@ export async function loginAction(
 
   const result = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${username}))`;
+
+    // Create login attempt record first (atomically before password check).
+    // This ensures each request creates one record, and the count naturally
+    // includes it so parallel requests see the updated failure count.
+    const newLoginAttempt = await tx.loginAttempt.create({
+      data: { username, ip, success: false },
+    });
+
     const [usernameFailures, ipFailures] = await Promise.all([
       tx.loginAttempt.count({
         where: { username, success: false, createdAt: { gte: since } },
@@ -65,7 +73,11 @@ export async function loginAction(
     const passwordMatches = await compare(password, user?.passwordHash ?? dummyPasswordHash);
     const success = Boolean(user && !user.locked && passwordMatches);
 
-    await tx.loginAttempt.create({ data: { username, ip, success } });
+    // Update the loginAttempt with the correct success value.
+    await tx.loginAttempt.update({
+      where: { id: newLoginAttempt.id },
+      data: { success },
+    });
     if (!success || !user) return { status: 'invalid' as const };
     return {
       status: 'ok' as const,
