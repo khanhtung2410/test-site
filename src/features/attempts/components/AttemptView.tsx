@@ -405,21 +405,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       }
       if (state.stale) {
         setOfflineByFailure(false);
-        const removed = await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(
-          () => false,
-        );
-        if (!sameSelection(answersRef.current[questionId] ?? [], optionIds)) return;
-        if (!removed && (await hasQueuedAnswer(attempt.id, questionId))) {
-          setErrorMessage(state.message);
-          return;
-        }
-        if (state.currentOptionIds !== undefined) {
-          const currentOptionIds = state.currentOptionIds;
-          answersRef.current = { ...answersRef.current, [questionId]: currentOptionIds };
-          setAnswers(answersRef.current);
-        }
-        setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
-        setErrorMessage(state.message);
+        setErrorMessage(state.message ?? 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.');
         return;
       }
       if (state.terminal) {

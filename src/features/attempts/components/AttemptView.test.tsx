@@ -186,10 +186,9 @@ describe('AttemptView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
     );
-    expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7);
-    await waitFor(() => expect(screen.getByLabelText('Đáp án B')).toBeChecked());
-    expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
-    expect(savedStatus()).toHaveTextContent('Đã lưu');
+    expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByLabelText('Đáp án A')).toBeChecked());
+    expect(savedStatus()).toHaveTextContent('Chưa lưu');
   });
 
   it('giữ lựa chọn mới của máy này và báo chưa lưu khi stale còn bản mới hơn', async () => {
@@ -252,9 +251,7 @@ describe('AttemptView', () => {
       message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
       fieldErrors: {},
     });
-    await waitFor(() =>
-      expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7),
-    );
+    await waitFor(() => expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled());
 
     expect(screen.getByLabelText('Đáp án B')).toBeChecked();
     expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();

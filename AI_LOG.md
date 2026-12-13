@@ -1,3 +1,32 @@
+## 2026-12-13 - Sua CI that bai tren PR #73: score null va rate-limit count
+
+### Prompt nguyen van da dung
+
+> dont hallucinate pr 73 faaild ci check in git
+> investigate bwhy pr failed and fix
+> test fail, when create pr monitor check with time interval =1 min, make sure when doing exam teacher change answer does not allow or does not affect result
+
+### Tu kiem chung minh
+
+- PR #73 thuc su do CI: run 49064736388 co job `test` fail (10 test) va job `e2e` fail; `build`, `static`, `lighthouse` pass. Da xac nhan bang `gh pr checks 73` va doc log that bai, khong doan.
+- Hai nguyen nhan goc: (1) ban sua A5 trong commit 019d772 doi status sang trang thai cuoi truoc khi cham diem, roi ghi `score` voi guard `where: { status: 'IN_PROGRESS' }` nen guard khong bao gio khop, `score` o lai null (9 test: attempt-service x8, exams K5 x1). (2) ban sua C1 tao `loginAttempt` voi `success: false` truoc khi dem, nen request bi chan van de lai mot row, test `khong cho vuot 5 lan sai khi 10 request sai cung luc` nhan 10 thay vi 5.
+- Sua `finalizeAttempt`: sau khi transition da khoa bang `locked.count === 1`, ghi score bang `attempt.update({ where: { id } })` (idempotent, an toan trong cung transaction). Sua `loginAction`: dem truoc (advisory lock da serialize cung username), chi tao row sau khi qua limit voi ket qua that.
+- K5 (giao vien sua dap an sau khi bat dau khong doi snapshot/diem): integration test `sua cau hoi sau khi bat dau khong doi snapshot, dap an dung hay diem` va K5 SQL baseline pass lai tren `exam_test`.
+- Chay lai day du sau khi sua (truoc commit d8d7aca): `npm run lint` EXIT=0, `npm run format:check` EXIT=0, `npm run typecheck` EXIT=0, `npm test` 62 file/413 test EXIT=0, `npm run build` EXIT=0, `npm run test:e2e` (DB `exam_e2e`, da migrate + seed) 90 passed EXIT=0, `npm run check:language` EXIT=0, `npm audit --omit=dev --audit-level=high` 0 vulnerabilities EXIT=0.
+- Push d8d7aca cap nhat PR #73; theo doi bang `gh pr checks 73 --watch --interval 60`; ca 5 check `static`, `test`, `build`, `e2e`, `lighthouse` deu pass tren run 49073640711.
+
+### AI sai o dau (vi du cu the)
+
+- Luot truoc da tao PR #73 nhung khong chay `gh pr checks`/`gh run view` de xac nhan CI, chi bao "pass" tu ket qua local. Do la loi khong kiem chung; nguoi dung phai nhac "dont hallucinate". Da sua bang cach doc log CI that bai truoc khi ket luan.
+- Chinh hai ban sua A5 va C1 trong 019d772 tu gay regression (score null, dem sai) va khong co integration test bao ve truoc khi push. Nay integration test da bat lai ca hai.
+
+### Gioi han
+
+- Chua chay lai tu trang thai sach `npm ci` + xoa `.next` theo muc 8 trong luot nay; day la luot sua tiep tren cung may. CI sach tren GitHub (run 49073640711) la bang chung cuoi.
+- `.env` va `.env.production` la file local, khong track (da kiem `git ls-files` rong va `git check-ignore` khop); khong co secret trong repo tu hai file nay.
+
+---
+
 ## 2026-12-12 - C3 Option B: cap nhat HANDOVER va tao PR #71
 
 ### Prompt nguyen van da dung

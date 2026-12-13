@@ -311,9 +311,21 @@ export async function finalizeAttempt(
   status: Extract<AttemptStatus, 'SUBMITTED' | 'EXPIRED'>,
   now: Date,
 ) {
+  const priorAttempt = await transaction.attempt.findUnique({
+    where: { id: attemptId },
+    select: { expiresAt: true, status: true },
+  });
+  if (!priorAttempt) return null;
+  if (priorAttempt.status !== 'IN_PROGRESS') return priorAttempt.status;
+
+  const finalStatus =
+    status === 'EXPIRED' ? 'EXPIRED' : priorAttempt.expiresAt <= now ? 'EXPIRED' : status;
+
+  const submittedAtValue = finalStatus === 'EXPIRED' ? priorAttempt.expiresAt : now;
+
   const locked = await transaction.attempt.updateMany({
     where: { id: attemptId, status: 'IN_PROGRESS' },
-    data: { updatedAt: now },
+    data: { status: finalStatus, submittedAt: submittedAtValue },
   });
   if (!locked.count) {
     const current = await transaction.attempt.findUnique({
@@ -331,10 +343,6 @@ export async function finalizeAttempt(
     },
   });
   if (!attempt) return null;
-  if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-
-  const finalStatus =
-    status === 'EXPIRED' ? 'EXPIRED' : attempt.expiresAt <= now ? 'EXPIRED' : status;
 
   const answerMap: Record<string, string[]> = {};
   for (const answer of attempt.answers) {
@@ -355,20 +363,6 @@ export async function finalizeAttempt(
     answerMap,
   );
 
-  const submittedAtValue = finalStatus === 'EXPIRED' ? attempt.expiresAt : now;
-
-  const transitioned = await transaction.attempt.updateMany({
-    where: { id: attemptId, status: 'IN_PROGRESS' },
-    data: { status: finalStatus, submittedAt: submittedAtValue, score: scored.score },
-  });
-  if (!transitioned.count) {
-    const current = await transaction.attempt.findUnique({
-      where: { id: attemptId },
-      select: { status: true },
-    });
-    return current?.status ?? null;
-  }
-
   await Promise.all(
     attempt.questions.map((question) =>
       transaction.attemptQuestion.update({
@@ -380,5 +374,14 @@ export async function finalizeAttempt(
       }),
     ),
   );
+
+  // The status transition above (`locked.count === 1`) already proves this
+  // transaction owns the IN_PROGRESS -> final transition, so writing the score
+  // by id is safe and idempotent. Guarding on `status: 'IN_PROGRESS'` here would
+  // never match because status was already changed, leaving `score` null.
+  await transaction.attempt.update({
+    where: { id: attemptId },
+    data: { score: scored.score },
+  });
   return finalStatus;
 }
