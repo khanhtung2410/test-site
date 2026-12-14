@@ -11,7 +11,14 @@ import {
 import type { ClassDetailView } from '@/features/classes/queries';
 import { PageHeader } from '@/features/shared/components/PageHeader';
 import { SectionCard } from '@/features/shared/components/SectionCard';
-import { control, field, hint, link, primaryButton, secondaryButton } from '@/features/shared/components/ui';
+import {
+  control,
+  field,
+  hint,
+  link,
+  primaryButton,
+  secondaryButton,
+} from '@/features/shared/components/ui';
 import { initialActionState } from '@/features/shared/action-state';
 
 const errorText = 'text-sm text-[var(--color-error)]';
@@ -21,7 +28,10 @@ export function ClassDetail({ detail }: { detail: ClassDetailView }) {
     renameClassAction,
     initialActionState,
   );
-  const [addState, addAction, addPending] = useActionState(addClassMemberAction, initialActionState);
+  const [addState, addAction, addPending] = useActionState(
+    addClassMemberAction,
+    initialActionState,
+  );
   const [deleteState, deleteAction, deletePending] = useActionState(
     deleteClassAction,
     initialActionState,
@@ -66,9 +76,7 @@ export function ClassDetail({ detail }: { detail: ClassDetailView }) {
           {renameState.message && (
             <p
               role={renameState.ok ? 'status' : 'alert'}
-              className={`text-sm ${
-                renameState.ok ? 'text-[var(--color-success)]' : errorText
-              }`}
+              className={`text-sm ${renameState.ok ? 'text-[var(--color-success)]' : errorText}`}
             >
               {renameState.message}
             </p>

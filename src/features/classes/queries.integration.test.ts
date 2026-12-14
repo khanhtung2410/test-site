@@ -16,7 +16,11 @@ vi.mock('next/headers', async () => {
 });
 vi.stubEnv('AUTH_SECRET', testAuthSecret);
 
-import { getTeacherClass, listTeacherClassOptions, listTeacherClasses } from '@/features/classes/queries';
+import {
+  getTeacherClass,
+  listTeacherClassOptions,
+  listTeacherClasses,
+} from '@/features/classes/queries';
 import { getPrisma } from '@/features/shared/db';
 
 const prisma = getPrisma();
@@ -88,7 +92,13 @@ describe('class queries', () => {
     await prisma.class.createMany({
       data: [
         { id: classId, ownerId: teacherId, name: 'Lop A', createdAt: now, updatedAt: now },
-        { id: otherClassId, ownerId: otherTeacherId, name: 'Lop B', createdAt: now, updatedAt: now },
+        {
+          id: otherClassId,
+          ownerId: otherTeacherId,
+          name: 'Lop B',
+          createdAt: now,
+          updatedAt: now,
+        },
       ],
     });
     await prisma.classMember.createMany({

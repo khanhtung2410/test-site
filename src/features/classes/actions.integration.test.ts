@@ -52,7 +52,9 @@ function form(entries: Record<string, string>) {
 }
 
 async function cleanup() {
-  await prisma.examClass.deleteMany({ where: { exam: { authorId: { in: [teacherId, otherTeacherId] } } } });
+  await prisma.examClass.deleteMany({
+    where: { exam: { authorId: { in: [teacherId, otherTeacherId] } } },
+  });
   await prisma.exam.deleteMany({ where: { authorId: { in: [teacherId, otherTeacherId] } } });
   await prisma.classMember.deleteMany({
     where: { class: { ownerId: { in: [teacherId, otherTeacherId] } } },
@@ -219,7 +221,9 @@ describe('class actions', () => {
     expect(result.ok).toBe(false);
     expect(result.fieldErrors.username).toEqual(['Không tìm thấy học viên.']);
     expect(
-      await prisma.classMember.count({ where: { classId: classMembersId, studentId: otherTeacherId } }),
+      await prisma.classMember.count({
+        where: { classId: classMembersId, studentId: otherTeacherId },
+      }),
     ).toBe(0);
   });
 
@@ -240,9 +244,9 @@ describe('class actions', () => {
       form({ classId: classMembersId, studentId }),
     );
     expect(result.ok).toBe(true);
-    expect(
-      await prisma.classMember.count({ where: { classId: classMembersId, studentId } }),
-    ).toBe(0);
+    expect(await prisma.classMember.count({ where: { classId: classMembersId, studentId } })).toBe(
+      0,
+    );
   });
 
   it('xoa lop dang gan de bi chan va giu nguyen lop', async () => {

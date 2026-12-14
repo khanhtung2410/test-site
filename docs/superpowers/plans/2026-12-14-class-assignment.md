@@ -400,7 +400,7 @@ npm run check:language
 
 Expected: mọi lệnh `EXIT=0`; nếu lệnh nào khác 0, sửa và chạy lại toàn bộ, không dùng kết quả cũ.
 
-- [ ] **Step 7: Commit tài liệu + E2E**
+- [x] **Step 7: Commit tài liệu + E2E**
 
 ```bash
 git add e2e prisma/seed.ts docs AI_LOG.md

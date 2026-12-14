@@ -28,7 +28,24 @@ describe('schema Prisma khớp constants', () => {
     expect(enumValues('AttemptStatus')).toEqual(Object.values(attemptStatus));
   });
 
-  it('chỉ có 12 model của MVP', () => {
-    expect(schema.match(/^model /gm)?.length).toBe(12);
+  it('khớp 15 model của MVP', () => {
+    const found = [...schema.matchAll(/^model (\w+)/gm)].map((match) => match[1]);
+    expect(found.sort()).toEqual([
+      'Attempt',
+      'AttemptAnswer',
+      'AttemptOption',
+      'AttemptQuestion',
+      'Class',
+      'ClassMember',
+      'Exam',
+      'ExamClass',
+      'ExamQuestion',
+      'LoginAttempt',
+      'Question',
+      'QuestionOption',
+      'QuestionTag',
+      'Tag',
+      'User',
+    ]);
   });
 });
