@@ -1,3 +1,51 @@
+## 2026-12-14 - Tiep tuc plan FR-27: kiem chung va PR
+
+### Prompt nguyen van da dung
+
+> continue plan
+
+### Tu kiem chung minh
+
+- Da doc ledger `.superpowers/sdd/2026-12-14-class-assignment/progress.md` va toan bo plan `docs/superpowers/plans/2026-12-14-class-assignment.md`, xac dinh con Step 6 (kiem chung sach) va Step 8 (review + PR).
+- Lan 1 tu trang thai sach: `npm ci`, `db:generate`, lint, typecheck, build, check:language EXIT=0; `npm test` EXIT=1 vi `src/constants/schema.test.ts` van mong 12 model trong khi nhanh them 3 model (15); `format:check` EXIT=1 tren 3 file class; `test:e2e` EXIT=1 voi 2 ca dang nhap bi treo va log server P2028. Da sua test schema thanh danh sach dung 15 model va chay Prettier, commit b037da8.
+- Lan 2: moi lenh EXIT=0 tru E2E 4 worker (ca gán đề cho lớp khong thay "Da luu de thi." trong 5s; nut van hien "Dang luu..."). Chay rieng spec nay 2 worker: 2/2 pass trong 15s; toan bo 92 test 2 worker: 92 pass, khong con loi server. Ket luan: 4 worker lam qua tai mot PostgreSQL local, khong phai loi san pham; khong nang timeout, khong doi code vi flake nay.
+- Lan cuoi (HEAD `81f389c`): xoa `.next`, `npm ci`, `db:generate`, lint, typecheck, `npm test` 68 file/460 test, format:check, build, `npm run test:e2e -- --workers=2` 92 test, check:language — tat ca `EXIT=0`. Output day du trong PR va `docs/reviews/2026-12-14-requesting-code-review.md`.
+- Requesting-code-review: doc ket qua tai `docs/reviews/2026-12-14-requesting-code-review.md` voi Base `ede1c27`, Head `b037da8`, fix commit `81f389c`.
+
+### Findings duoc chap nhan
+
+- R1 (Important, `src/features/attempts/queries.ts:38-44`): hoc vien bi xoa khoi lop giua luc lam bai thi mat the de va nut "Lam tiep". Da sua trong `81f389c`, test integration đỏ (activeAttemptId = undefined) roi xanh.
+- R2 (Important, thieu test doi cong khai/gioi han): them test nộp bai co diem, doi 0 ExamClass roi doi lai, kiem outsider va diem cu. Trong `81f389c`.
+- R3 (Minor, `docs/ERD.md:89-93`): bo `createdAt` khong ton tai tren CLASS_MEMBER. Trong `81f389c`.
+- R4 (Minor duoc re-grade thanh Important): them test integration de gan 2 lop, hoc vien chi thuoc lop B van bat dau duoc. Trong `81f389c`.
+
+### Findings bi tu choi va ly do
+
+- ADMIN quan ly lop: ngoai pham vi da duyet (spec muc 3, D-22).
+- Tu ghi danh/import CSV: spec chi cho giáo viên them bang username.
+- Phan biet bao loi "Khong tim thay hoc vien." giua username sai va khong phai STUDENT: se lo thong tin ton tai tai khoan; khong co rule yeu cau.
+- `hiddenFromStudents` trong `startAttempt`, case-sensitive unique ten lop, cot `updatedAt` khong hien UI: khong nam trong diff FR-27 hoac khong co yeu cau.
+- Flake E2E 4 worker va cach sinh migration bang `prisma migrate diff`: da co ruling trong ledger, la moi truong test/drift co san, khong phai loi FR-27.
+- Thieu commit test do rieng/mutation proof: da ghi la gioi han, khong phai loi runtime.
+
+### AI sai o dau (vi du cu the)
+
+- Khong doc `src/constants/schema.test.ts` khi them 3 model: de test cu mong 12 model lam full suite do EXIT=1. Da sua va chuyen thanh kiem tra chinh xac 15 ten model.
+- Quen chay Prettier cho 3 file class moi: format:check do EXIT=1. Da chay `prettier --write` va xac nhan chi thay doi format.
+- Lan dau nghi E2E that bai la loi san pham vi thay nut "Dang luu..."; thuc te chay rieng spec 2 worker pass 15s. Da dung gia thuyet bang thay so worker, khong tam sua code hay nang timeout.
+- Reviewer tim ra cases toi bo sot: xoa khoi lop giua luc lam bai lam mat nut "Lam tiep"; plan Self-Review noi da co test doi cong khai nhung thuc te khong co. Da tu doc lai source va sua ca hai truoc khi tin la sai.
+
+### Gioi han
+
+- E2E local chay `--workers=2`; CI chay lenh mac dinh, chua co bang chung CI sau PR nay.
+- Khong co mutation proof rieng cho guard FR-27; chi co integration test that.
+- Admin chua quan ly lop; them thanh vien bang username, khong import CSV.
+- Chua do hieu nang moi cho trang lop; khong co yeu cau hieu nang trong FR-27.
+
+Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
+
+---
+
 ## 2026-12-14 - FR-27: gan lop cho de thi
 
 ### Prompt nguyen van da dung
