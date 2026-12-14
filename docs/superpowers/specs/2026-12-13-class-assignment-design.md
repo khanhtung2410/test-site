@@ -1,8 +1,8 @@
 # Thiết kế: Gán lớp (FR-27)
 
 - **Ngày:** 2026-12-13
-- **Trạng thái:** chờ chủ dự án duyệt
-- **Nhánh:** `feat/fr27-class-assignment` (tạo sau khi duyệt)
+- **Trạng thái:** đã được chủ dự án duyệt (2026-12-14); giáo viên-only, admin ngoài phạm vi
+- **Nhánh:** `feat/fr27-class-assignment`
 - **Liên quan:** REQUIREMENTS FR-27; ERD mục "Dữ liệu Should"; PERMISSIONS mục 3 quy tắc 3 và dòng "Quản lý lớp học"; HANDOVER mục 3.5; K8
 
 ## 1. Vấn đề

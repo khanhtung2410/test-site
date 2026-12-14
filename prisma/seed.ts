@@ -445,6 +445,19 @@ async function main() {
     });
   }
 
+  await prisma.class.upsert({
+    where: { id: 'seed_class_teacher' },
+    update: {},
+    create: { id: 'seed_class_teacher', ownerId: 'seed_user_teacher', name: 'Lớp mẫu' },
+  });
+  for (const studentId of ['seed_user_student', 'seed_user_student2']) {
+    await prisma.classMember.upsert({
+      where: { classId_studentId: { classId: 'seed_class_teacher', studentId } },
+      update: {},
+      create: { classId: 'seed_class_teacher', studentId },
+    });
+  }
+
   for (const tag of tags) {
     await prisma.tag.upsert({ where: { id: tag.id }, update: {}, create: tag });
   }

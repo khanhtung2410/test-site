@@ -1,10 +1,10 @@
 # ERD — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init` và `20261201171154_attempt_review_snapshot` đã áp cho `exam_dev`, `exam_test` và `exam_e2e`; migration `20261203154823_attempt_clock_hard_close` thêm cột đồng hồ HARD_CLOSE và `clientSeq` (áp dụng qua `db:migrate:deploy`); migration `20261209110000_attempt_answer_client_id` thêm `AttemptAnswer.clientId` cho A2; migration `20261210103000_exam_hidden_from_students` thêm `Exam.hiddenFromStudents` (ẩn đề fixture smoke khỏi danh sách học viên).
-> **Ngày:** 2026-12-10 (cập nhật 2026-12-10)
+> **Trạng thái:** Thiết kế dữ liệu cho Mốc 1 và FR-27. Schema Prisma đã có trong `prisma/schema.prisma`; migration `20261201034417_init`, `20261201171154_attempt_review_snapshot`, `20261203154823_attempt_clock_hard_close`, `20261209110000_attempt_answer_client_id`, `20261210103000_exam_hidden_from_students` và `20261214090000_class_assignment` (thêm `Class`, `ClassMember`, `ExamClass`) đã áp cho `exam_dev`, `exam_test` và `exam_e2e`.
+> **Ngày:** 2026-12-14 (cập nhật 2026-12-14)
 > **Nguồn quyết định:** [`SPEC.md`](SPEC.md) mục 3 và 7.
 
-Sơ đồ dưới đây là mô hình logic cho MVP. Các entity "Should" (lớp học, import CSV) chưa có trong MVP và không nằm trong ERD này.
+Sơ đồ dưới đây là mô hình logic cho MVP và FR-27. Import CSV vẫn là Should chưa có trong ERD.
 
 ```mermaid
 erDiagram
@@ -78,6 +78,25 @@ erDiagram
         Int sortOrder
     }
 
+    CLASS {
+        String id PK
+        String ownerId FK
+        String name
+        DateTime createdAt
+        DateTime updatedAt
+    }
+
+    CLASS_MEMBER {
+        String classId PK
+        String studentId PK
+        DateTime createdAt
+    }
+
+    EXAM_CLASS {
+        String examId PK
+        String classId PK
+    }
+
     ATTEMPT {
         String id PK
         String examId FK
@@ -131,7 +150,12 @@ erDiagram
 
     USER ||--o{ QUESTION : "authors"
     USER ||--o{ EXAM : "authors"
+    USER ||--o{ CLASS : "owns"
+    USER ||--o{ CLASS_MEMBER : "joins"
     USER ||--o{ ATTEMPT : "takes"
+    CLASS ||--o{ CLASS_MEMBER : "has"
+    CLASS ||--o{ EXAM_CLASS : "assigned"
+    EXAM ||--o{ EXAM_CLASS : "restricted to"
     QUESTION ||--o{ QUESTION_OPTION : "has"
     QUESTION ||--o{ QUESTION_TAG : "tagged"
     TAG ||--o{ QUESTION_TAG : "labels"
@@ -156,6 +180,9 @@ erDiagram
 | `QuestionTag` PK `(questionId, tagId)` | Không gắn trùng tag |
 | `ExamQuestion` PK `(examId, questionId)` | Không đưa trùng câu vào đề |
 | `ExamQuestion` unique `(examId, sortOrder)` | Thứ tự câu trong đề xác định |
+| `Class` unique `(ownerId, name)` | Một giáo viên không có hai lớp cùng tên |
+| `ClassMember` PK `(classId, studentId)` | Mỗi học viên chỉ thuộc một lớp một lần |
+| `ExamClass` PK `(examId, classId)` | Đề không gán trùng một lớp |
 | `Attempt` unique `(examId, studentId, attemptNumber)` | Chốt chặn race khi bắt đầu; không vượt số lượt |
 | `AttemptQuestion` unique `(attemptId, sortOrder)` | Thứ tự câu trong lượt xác định |
 | `AttemptOption` unique `(attemptQuestionId, sortOrder)` | Thứ tự đáp án trong câu xác định |
@@ -174,6 +201,8 @@ erDiagram
 | `Question(authorId)` | Ngân hàng câu hỏi của giáo viên |
 | `Exam(authorId)` | Danh sách đề của giáo viên |
 | `Exam(opensAt, closesAt)` | Lọc đề đang mở |
+| `ClassMember(studentId)` | Lấy nhanh lớp của học viên khi lọc đề |
+| `ExamClass(classId)` | Kiểm tra lớp đang gán đề trước khi xóa |
 | `Attempt(studentId, examId)` | Đếm lượt, làm tiếp |
 | `Attempt(status, expiresAt)` | Quét lượt quá hạn |
 | `AttemptQuestion(sourceQuestionId)` | Thống kê theo câu gốc |
@@ -185,10 +214,17 @@ erDiagram
 - `Question` **không xóa cứng** khi đã từng nằm trong đề. `archivedAt` đánh dấu lưu trữ; câu lưu trữ không hiện trong ngân hàng và không thêm được vào đề mới.
 - `QuestionOption` xóa theo `Question` (`onDelete: Cascade`) chỉ khi câu bị xóa cứng ngoài luồng nghiệp vụ; bình thường dùng lưu trữ.
 - `ExamQuestion.questionId` dùng `onDelete: Restrict` để không mất câu khỏi đề ngoài ý muốn.
+- `Class.ownerId` dùng `onDelete: Restrict`: không xóa giáo viên còn lớp. `ClassMember` xóa theo `Class` (`Cascade`) khi lớp bị xóa. `ExamClass.classId` dùng `onDelete: Restrict`: lớp đang gán đề phải gỡ đề trước khi xóa. `ExamClass.examId` xóa theo `Exam` (`Cascade`).
 - `Attempt` không có thao tác xóa. `AttemptQuestion`, `AttemptOption`, `AttemptAnswer` xóa theo `Attempt` (`Cascade`) nếu sau này có luồng dọn dữ liệu đặc biệt.
 - `AttemptQuestion.sourceQuestionId` dùng `onDelete: SetNull`: nếu câu gốc bị xóa cứng, bản chụp vẫn còn.
 - `AttemptOption.sourceOptionId` là chuỗi **không có FK**, chỉ để đối chiếu thống kê; bản chụp không phụ thuộc đáp án gốc.
 - `User` không xóa; chỉ khóa. `Question.authorId`, `Exam.authorId`, `Attempt.studentId` dùng `onDelete: Restrict`.
+
+### Lớp và giới hạn đề
+
+- `Class` thuộc một giáo viên (`ownerId`); `ClassMember` nối lớp với học viên.
+- `ExamClass` là danh sách lớp được gán cho đề. Đề không có dòng `ExamClass` nào là công khai; có ít nhất một dòng thì chỉ thành viên của các lớp đó thấy và bắt đầu được (SPEC D-22).
+- Gỡ thành viên hoặc gỡ đề khỏi lớp không đổi `Attempt` đã bắt đầu; bản chụp câu/đáp án và điểm vẫn giữ nguyên.
 
 ### Bản chụp (snapshot)
 
@@ -210,13 +246,12 @@ erDiagram
 
 ### Dữ liệu Should (chưa có trong MVP)
 
-- `Class`, `ClassMember`, `ExamClass` cho FR-27.
 - Bảng theo dõi import CSV nếu cần báo lỗi theo dòng.
-- Không thêm các bảng này vào migration MVP; chỉ thêm khi làm tính năng Should.
+- `Class`, `ClassMember`, `ExamClass` đã có từ FR-27; không thêm bảng khác cho tới khi làm import CSV.
 
 ### Vị trí schema
 
-- `prisma/schema.prisma` — schema chung, 12 model và 3 enum; generator `prisma-client` sinh vào `src/generated/prisma` (gitignore).
+- `prisma/schema.prisma` — schema chung, 15 model và 3 enum; generator `prisma-client` sinh vào `src/generated/prisma` (gitignore).
 - `prisma/migrations/` — migration PostgreSQL; migration đầu là `20261201034417_init`.
 - `prisma.config.ts` — khai báo schema, thư mục migration, lệnh seed và `DATABASE_URL` cho Prisma CLI.
 - `prisma/seed.ts` — dữ liệu demo local/test, idempotent, chặn khi `NODE_ENV=production` và chỉ cho phép database `exam_dev`, `exam_test`, `exam_e2e` trên `localhost` hoặc `127.0.0.1`.

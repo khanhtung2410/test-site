@@ -70,7 +70,7 @@
 | FR-24 | (Should) Import câu hỏi từ CSV. | Tệp CSV | Câu hỏi được tạo và báo lỗi | Giáo viên đã đăng nhập | Dòng hợp lệ được lưu | Dòng hợp lệ tạo câu hỏi. Dòng lỗi được báo kèm số dòng và không lưu. Định dạng cột: chốt trước khi làm. |
 | FR-25 | (Should) Thống kê từng câu. | ID đề | Tỉ lệ trả lời đúng; đáp án sai bị chọn nhiều nhất | Giáo viên sở hữu đề; có lượt | Không | Số liệu khớp với các lượt đã chấm, tính từ snapshot. |
 | FR-26 | (Should) Xem lại bài kèm đáp án đúng từ snapshot `AttemptOption.isCorrect`. | ID lượt | Bài làm kèm đáp án đúng | Đề cho phép xem lại, đã đóng và bật `allowReview`; lượt thuộc học viên | Không | Đáp án đúng chỉ hiện sau khi đề đóng và chỉ khi đề bật `allowReview`; không đọc từ câu hỏi hiện tại đã sửa. |
-| FR-27 | (Should) Gán lớp. | ID học viên, lớp, đề | Thành viên lớp; đề giới hạn theo lớp | Admin hoặc giáo viên đã đăng nhập | Được lưu | Đề giới hạn theo lớp chỉ hiện với thành viên lớp đó. Ai được giới hạn đề: chốt trước khi làm. |
+| FR-27 | (Should) Gán lớp. | ID học viên, lớp, đề | Thành viên lớp; đề giới hạn theo lớp | Giáo viên đã đăng nhập (admin ngoài phạm vi bản này) | Được lưu | Đề giới hạn theo lớp chỉ hiện với thành viên lớp đó; đề không gán lớp nào vẫn công khai. |
 
 ---
 

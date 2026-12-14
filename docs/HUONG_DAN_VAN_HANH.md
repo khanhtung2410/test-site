@@ -93,8 +93,9 @@ Lưu ý:
 3. Chọn thời gian làm bài (phút) và số lượt tối đa.
 4. Chọn khung giờ mở/đóng. Giờ đóng phải sau giờ mở.
 5. Chọn câu hỏi từ ngân hàng. Chỉ thấy câu của mình; câu đã lưu trữ không hiện.
-6. Kiểm tra tổng số câu và tổng điểm.
-7. Bấm **Lưu đề**.
+6. Chọn lớp được gán nếu muốn giới hạn đề; để trống nếu muốn mọi học viên thấy đề.
+7. Kiểm tra tổng số câu và tổng điểm.
+8. Bấm **Lưu đề**.
 
 Lưu ý:
 
@@ -109,6 +110,15 @@ Lưu ý:
 3. Đề chưa có lượt hiện trạng thái rỗng.
 
 Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho các đề sau; điểm đã nộp giữ nguyên. Muốn xử lý ngoại lệ, ghi nhận thủ công theo quy trình của trung tâm.
+
+### 3.5. Quản lý lớp và gán đề
+
+1. Vào **Lớp học**, nhập **Tên lớp**, bấm **Tạo lớp**.
+2. Mở lớp vừa tạo, nhập **Tên đăng nhập học viên**, bấm **Thêm học viên**. Học viên phải có tài khoản vai trò học viên.
+3. Muốn bớt học viên, bấm **Bớt** cạnh tên học viên.
+4. Khi tạo hoặc sửa đề, chọn một hoặc nhiều **Lớp được gán**. Để trống nếu muốn mọi học viên thấy đề.
+5. Lớp đang được gán đề không xóa được; sửa đề và bỏ chọn lớp trước, rồi mới xóa lớp.
+6. Học viên ngoài lớp không thấy đề và không bắt đầu được; học viên đã bắt đầu trước khi bị xóa khỏi lớp vẫn lưu được đáp án tới khi hết giờ. Admin chưa quản lý lớp thay giáo viên.
 
 ---
 
@@ -150,7 +160,7 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 | Tình huống | Cách xử lý |
 |---|---|
 | Không đăng nhập được | Kiểm tra tên đăng nhập; liên hệ admin kiểm tra khóa/mật khẩu |
-| Không thấy đề | Đề chưa mở, đã đóng, hết lượt hoặc chưa được giao |
+| Không thấy đề | Đề chưa mở, đã đóng, hết lượt hoặc bạn không thuộc lớp được gán |
 | Không bấm được Làm bài | Đang có lượt dở → bấm **Làm tiếp**; hoặc đã hết lượt |
 | Câu trả lời không lưu | Kiểm tra mạng; chờ biểu tượng **Đã lưu**; tải lại trang |
 | Nộp bài báo lỗi | Có thể lượt đã hết hạn hoặc đã nộp ở tab khác; mở lại kết quả để xem điểm |

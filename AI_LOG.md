@@ -1,3 +1,32 @@
+## 2026-12-14 - FR-27: gan lop cho de thi
+
+### Prompt nguyen van da dung
+
+> continue plan of implementing class
+
+### Tu kiem chung minh
+
+- Spec va plan da duoc chu du an duyet: giao vien-only, admin ngoai pham vi; plan `docs/superpowers/plans/2026-12-14-class-assignment.md` Task 1-8.
+- Task 1: them `Class`, `ClassMember`, `ExamClass` va migration `20261214090000_class_assignment`; migration add-only, ap cho `exam_dev`, `exam_test`, `exam_e2e` bang `prisma migrate diff` + `db:migrate:deploy` vi `migrate dev` bi chan boi drift co san, khong dung `migrate reset`.
+- Task 2: `isExamVisibleToStudent` 6 unit test pass; Task 3: class queries/actions 20 integration test pass; Task 5: 7 integration test pass, exams hien co 11 test pass; Task 6: 9 integration test pass, attempts+exams 67 test pass; Task 7: component 3 test pass.
+- E2E `e2e/class-assignment.spec.ts` pass 2/2 (chromium + pixel7) sau khi sua fixture; `npm run build` EXIT=0; seed demo chay hai lan lien tiep, so row on dinh (users 31, questions 31, exams 24).
+- Day la bang chung tung task; chua chay lai full check set tu trang thai sach trong entry nay. Output day du se duoc ghi o buoc xac minh cuoi truoc khi mo PR.
+
+### AI sai o dau (vi du cu the)
+
+- Fixture E2E dau tien dung username dai hon 32 ky tu va chu hoa; `classMemberSchema` lowercase + gioi han 32 va input co `maxLength={32}` nen them thanh vien that bai. Da doi sang `t_`, `si_`, `so_` + tag ngan.
+- E2E dau tien dung `getByLabel('Lop')` trung nhieu checkbox cua cac lop seed san; da doi sang khop chinh xac theo ten lop fixture.
+- E2E bi dung o buoc dang xuat vi trang de dang lam bai hien `window.confirm`; da them accept dialog truoc khi bam dang xuat.
+- Lan chay E2E dau gap `P2028 Unable to start a transaction in the given time` khi dang nhap giao vien; chay lai khong doi code thi pass. Ghi la flake quan sat duoc, chua xu ly trong PR nay.
+
+### Gioi han
+
+- Admin chua quan ly lop (ngoai pham vi da duyet); them thanh vien bang username, khong import CSV.
+- Chua chay mutation proof rieng cho FR-27; integration test da phu cac guard chinh (404 lop nguoi khac, chan xoa lop dang gan de, ngoai lop bi tu choi bat dau).
+- Chua co `.env.e2e`; phai dat `DATABASE_URL` tro `exam_e2e` thu cong khi chay Playwright.
+
+---
+
 ## 2026-12-13 - Sua CI that bai tren PR #73: score null va rate-limit count
 
 ### Prompt nguyen van da dung

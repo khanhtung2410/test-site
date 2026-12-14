@@ -41,26 +41,26 @@
 **Interfaces:**
 - Produces: model `Class` (`id`, `ownerId`, `name`, `createdAt`, `updatedAt`), `ClassMember` (`classId`, `studentId`), `ExamClass` (`examId`, `classId`); quan hệ `User.ownedClasses`, `User.classMemberships`, `Exam.classes`; unique `Class(ownerId, name)`; `ClassMember` và `ExamClass` khóa chính tổ hợp.
 
-- [ ] **Step 1: Thêm model và quan hệ vào schema**
+- [x] **Step 1: Thêm model và quan hệ vào schema**
 
 Thêm đúng như spec mục 6: `Class.owner` `onDelete: Restrict`, `ClassMember.class`/`student` `onDelete: Cascade`, `ExamClass.exam` `onDelete: Cascade`, `ExamClass.class` `onDelete: Restrict`; index `Class(ownerId)`, `ClassMember(studentId)`, `ExamClass(classId)`. Thêm `ownedClasses Class[]`, `classMemberships ClassMember[]` vào `User`; `classes ExamClass[]` vào `Exam`.
 
-- [ ] **Step 2: Sinh migration trên database dev**
+- [x] **Step 2: Sinh migration trên database dev**
 
 Run: `npm run db:migrate:dev -- --name class_assignment`
 Expected: Prisma tạo migration chỉ gồm `CREATE TABLE "Class"`, `"ClassMember"`, `"ExamClass"` và index/unique/FK; không có `DROP`/`ALTER` trên bảng cũ.
 
-- [ ] **Step 3: Áp migration cho database test/E2E và sinh client**
+- [x] **Step 3: Áp migration cho database test/E2E và sinh client**
 
 Run: `npm run db:migrate:extra`
 Expected: `extra databases are up to date`; sau đó `npm run db:generate` pass.
 
-- [ ] **Step 4: Kiểm tra client có model mới**
+- [x] **Step 4: Kiểm tra client có model mới**
 
 Run: `node -e "const p=require('fs').readFileSync('src/generated/prisma/internal/class.ts','utf8'); console.log(p.length>0 ? 'OK' : 'FAIL')"`
 Expected: `OK` (file generated tồn tại và có nội dung; không commit thư mục generated).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add prisma/schema.prisma prisma/migrations
@@ -78,25 +78,25 @@ git commit -m "feat(db): add class and exam assignment models"
 **Interfaces:**
 - Produces: `export function isExamVisibleToStudent(examClassIds: readonly string[], studentClassIds: readonly string[]): boolean` - `true` khi `examClassIds` rỗng hoặc có ít nhất một id chung.
 
-- [ ] **Step 1: Viết test đỏ (bảng dữ liệu)**
+- [x] **Step 1: Viết test đỏ (bảng dữ liệu)**
 
 Các ca bắt buộc, đúng tên test: `de trong thi cong khai`, `de co lop va hoc vien khong co lop thi an`, `giao lop thi hien`, `khong giao lop thi an`, `hoc vien thuoc nhieu lop van hien`, `de gan nhieu lop chi can mot giao`. Assert trực tiếp boolean, không mock.
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `npx vitest run --project unit src/features/exams/lib/exam-visibility.test.ts`
 Expected: FAIL vì module chưa tồn tại.
 
-- [ ] **Step 3: Viết predicate tối thiểu**
+- [x] **Step 3: Viết predicate tối thiểu**
 
 `return examClassIds.length === 0 || examClassIds.some((id) => studentClassIds.includes(id));`
 
-- [ ] **Step 4: Chạy test để thấy xanh**
+- [x] **Step 4: Chạy test để thấy xanh**
 
 Run: `npx vitest run --project unit src/features/exams/lib/exam-visibility.test.ts`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/exams/lib/exam-visibility.ts src/features/exams/lib/exam-visibility.test.ts
@@ -129,38 +129,38 @@ git commit -m "feat(exams): add class visibility predicate"
   - `classNameSchema: z.ZodString` (trim, min 1, max 100)
   - `classMemberSchema: z.ZodObject<{ classId: z.ZodString; username: z.ZodString }>`
 
-- [ ] **Step 1: Viết integration test đỏ cho query**
+- [x] **Step 1: Viết integration test đỏ cho query**
 
 `queries.integration.test.ts` dùng `signSessionFor` + `sessionCookieJar` như `src/features/exams/queries.integration.test.ts` (mock `server-only`, `next/navigation`, `next/headers`). Seed hai giáo viên, một lớp của mỗi người, hai học viên, một đề gán lớp. Test: `chi tra lop cua giao vien dang nhap`, `dem dung so thanh vien va so de`, `giao vien khac nhan 404`, `id khong ton tai nhan 404`, `sai vai tro nhan 404`.
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `npx vitest run --project integration src/features/classes/queries.integration.test.ts`
 Expected: FAIL vì module chưa tồn tại.
 
-- [ ] **Step 3: Viết queries tối thiểu**
+- [x] **Step 3: Viết queries tối thiểu**
 
 `listTeacherClasses` dùng `_count: { select: { members: true, exams: true } }`; `getTeacherClass` dùng `findFirst({ where: { id, ownerId } })`; options chỉ `id`, `name`. Map DTO tường minh.
 
-- [ ] **Step 4: Viết integration test đỏ cho action**
+- [x] **Step 4: Viết integration test đỏ cho action**
 
 `actions.integration.test.ts` mock `@/features/auth/session` với `ctx.current = { role: 'TEACHER', id: teacherId }`; `requireRole` trả session khi role khớp, ném `NEXT_NOT_FOUND` khi khác. Mock `next/navigation` (`notFound` ném `Error('NEXT_NOT_FOUND')`) và `next/cache`. Test bắt buộc: `tao lop luu ownerId`, `ten trung trong cung giao vien tra loi`, `giao vien khac khong sua duoc`, `giao vien khac khong xoa duoc`, `them hoc vien role STUDENT`, `them lai cung hoc vien khong loi`, `khong them duoc tai khoan khong phai STUDENT`, `xoa hoc vien khoi lop`, `xoa lop dang gan de bi chan va giu nguyen lop`, `goi action bang vai tro STUDENT bi tu choi`. Kiểm tra DB sau mỗi hành động, không chỉ `ActionState`.
 
-- [ ] **Step 5: Chạy test action để thấy đỏ**
+- [x] **Step 5: Chạy test action để thấy đỏ**
 
 Run: `npx vitest run --project integration src/features/classes/actions.integration.test.ts`
 Expected: FAIL vì `actions.ts` chưa tồn tại.
 
-- [ ] **Step 6: Viết validation + action tối thiểu**
+- [x] **Step 6: Viết validation + action tối thiểu**
 
 `createClassAction`: validate `name`, tạo `{ ownerId: session.id, name }`; lỗi unique P2002 trả `fieldErrors.name = ['Tên lớp đã tồn tại.']`. `renameClassAction`: `updateMany({ where: { id: classId, ownerId }, data: { name } })`; count 0 thì `notFound()`. `deleteClassAction`: đếm `examClass` của lớp; nếu > 0 trả `{ ok: false, message: 'Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.', fieldErrors: {} }`; ngược lại `deleteMany({ where: { id, ownerId } })`, count 0 thì `notFound()`. `addClassMemberAction`: kiểm tra lớp thuộc giáo viên (`findFirst`), tìm `user` theo `username` (trim, lowercase), yêu cầu `role === 'STUDENT'`, thiếu thì `fieldErrors.username = ['Không tìm thấy học viên.']`; ghi `createMany({ data: [{ classId, studentId }], skipDuplicates: true })`. `removeClassMemberAction`: kiểm tra sở hữu lớp rồi `deleteMany({ where: { classId, studentId } })`. Mỗi action gọi `revalidatePath('/teacher/classes')` và `revalidatePath('/teacher/classes/' + classId)` khi có `classId`.
 
-- [ ] **Step 7: Chạy cả hai file test để thấy xanh**
+- [x] **Step 7: Chạy cả hai file test để thấy xanh**
 
 Run: `npx vitest run --project integration src/features/classes`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/features/classes src/features/shared/validation.ts
@@ -183,27 +183,27 @@ git commit -m "feat(classes): add teacher class queries and actions"
 - Produces: route `/teacher/classes`, `/teacher/classes/[classId]`; nav item `{ href: '/teacher/classes', label: 'Lớp học' }` đặt sau "Danh sách đề thi".
 - `ClassList({ classes }: { classes: Awaited<ReturnType<typeof listTeacherClasses>> })` và `ClassDetail({ detail }: { detail: Awaited<ReturnType<typeof getTeacherClass>> })` là client component.
 
-- [ ] **Step 1: Viết trang danh sách**
+- [x] **Step 1: Viết trang danh sách**
 
 Server page gọi `listTeacherClasses()`, render `PageHeader title="Lớp học"`, form tạo lớp dùng `useActionState(createClassAction, initialActionState)` với `<label>Tên lớp</label>`, nút "Tạo lớp", thông báo lỗi `role="alert"`, danh sách dùng `DataTable` (cột: tên liên kết `/teacher/classes/[id]`, số thành viên, số đề). Trạng thái rỗng: "Chưa có lớp".
 
-- [ ] **Step 2: Viết trang chi tiết**
+- [x] **Step 2: Viết trang chi tiết**
 
 Server page gọi `getTeacherClass(classId)`. `ClassDetail` gồm: đổi tên (`renameClassAction`), danh sách đề đã gán (liên kết `/teacher/exams/[id]`), nếu có đề hiển thị "Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa." và nút xóa `disabled`; nếu không có đề, nút xóa dùng `window.confirm('Xóa lớp này?')` trong `onSubmit` của form (`deleteClassAction`). Form thêm thành viên: `<label>Tên đăng nhập học viên</label>`, nút "Thêm"; mỗi thành viên có nút "Bớt" gửi `studentId`. Mọi input có label thật, nút cao tối thiểu 44px theo token hiện có.
 
-- [ ] **Step 3: Thêm nav**
+- [x] **Step 3: Thêm nav**
 
 Thêm mục "Lớp học" vào `navItems` của `TeacherShell`; chạy test nav hiện có.
 
 Run: `npx vitest run --project unit src/features/shared/lib/nav.test.ts`
 Expected: PASS (nếu test khẳng định danh sách nav cụ thể, cập nhật kỳ vọng theo mục mới).
 
-- [ ] **Step 4: Kiểm tra typecheck**
+- [x] **Step 4: Kiểm tra typecheck**
 
 Run: `npm run typecheck`
 Expected: PASS; route `/teacher/classes/[classId]` có `params: Promise<{ classId: string }>`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/classes src/app/"(teacher)"/teacher/classes src/features/teacher/components/TeacherShell.tsx
@@ -225,25 +225,25 @@ git commit -m "feat(classes): add class management pages"
 - Consumes: Task 1 models, Task 3 actions for class setup.
 - Produces: `examSchema` nhận `classIds: string[]` (mặc định `[]`, tối đa 50, không trùng); `saveExamAction` đồng bộ `ExamClass` trong cùng transaction; `listTeacherExams` trả thêm `classIds: string[]`; `getTeacherExam` trả thêm `classIds: string[]` và `classes: { id: string; name: string }[]`.
 
-- [ ] **Step 1: Viết integration test đỏ**
+- [x] **Step 1: Viết integration test đỏ**
 
 `class-assignment.integration.test.ts` mock session/`notFound`/cache như `src/features/exams/actions.integration.test.ts`, seed hai giáo viên và hai lớp (mỗi giáo viên một lớp). Test bắt buộc: `tao de voi lop cua minh ghi ExamClass`, `de khong chon lop thi khong co ExamClass`, `lop cua giao vien khac tra 404 va khong tao de`, `lop khong ton tai tra 404`, `sua de thay danh sach lop dung`, `listTeacherExams tra classIds`, `getTeacherExam tra ten lop`.
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts`
 Expected: FAIL vì `classIds` chưa được lưu.
 
-- [ ] **Step 3: Viết implementation tối thiểu**
+- [x] **Step 3: Viết implementation tối thiểu**
 
 `examInput` thêm `classIds: formData.getAll('classIds').map(String)`. Trong transaction, trước khi ghi đề: nếu `classIds.length > 0`, `transaction.class.findMany({ where: { id: { in: classIds }, ownerId: session.id }, select: { id: true } })`; số lượng khác `classIds.length` thì `notFound()`. Sau khi update/create đề: `transaction.examClass.deleteMany({ where: { examId } })` rồi `createMany` các cặp mới. Query thêm `classes: { select: { classId: true, class: { select: { name: true } } } }`.
 
-- [ ] **Step 4: Chạy test để thấy xanh**
+- [x] **Step 4: Chạy test để thấy xanh**
 
 Run: `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/exams/actions.ts src/features/exams/queries.ts src/features/shared/validation.ts src/features/shared/domain/types.ts src/features/exams/class-assignment.integration.test.ts
@@ -263,30 +263,30 @@ git commit -m "feat(exams): assign exams to owned classes"
 - Consumes: Task 2 predicate, Task 1 models.
 - Produces: `listStudentExams` chỉ trả đề `hiddenFromStudents = false` và `isExamVisibleToStudent(examClassIds, studentClassIds)`; `startAttempt` ném `AttemptStartError('NOT_FOUND')` khi đề có lớp và học viên không thuộc lớp nào.
 
-- [ ] **Step 1: Viết integration test đỏ**
+- [x] **Step 1: Viết integration test đỏ**
 
 Seed bằng Prisma thật. Test bắt buộc: `de co lop an voi hoc vien ngoai lop`, `de co lop hien voi thanh vien`, `de khong gan lop van hien cho hoc vien khong thuoc lop nao`, `hoc vien thuoc nhieu lop van thay de`, `startAttempt ngoai lop nem NOT_FOUND`, `startAttempt thanh vien bat dau duoc`, `de khong gan lop startAttempt van chay`, `da bat dau truoc khi bi xoa khoi lop van luu duoc dap an`. Ca cuối gọi `saveAnswer` sau khi xóa `ClassMember` và kỳ vọng `{ status: 'saved' }`.
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts`
 Expected: FAIL ở các ca lớp.
 
-- [ ] **Step 3: Viết implementation tối thiểu**
+- [x] **Step 3: Viết implementation tối thiểu**
 
 `listStudentExams`: query thêm `classes: { select: { classId: true } }`; query `classMember.findMany({ where: { studentId: session.id }, select: { classId: true } })`; lọc bằng `isExamVisibleToStudent(exam.classes.map((item) => item.classId), studentClassIds)` trước khi map. `startAttempt`: `exam.findUnique` include `classes: { select: { class: { select: { members: { where: { studentId }, select: { studentId: true } } } } } }`; sau `if (!exam)`, thêm `if (exam.classes.length > 0 && !exam.classes.some((item) => item.class.members.length > 0)) throw new AttemptStartError('NOT_FOUND');` trước các kiểm tra thời gian.
 
-- [ ] **Step 4: Chạy test để thấy xanh**
+- [x] **Step 4: Chạy test để thấy xanh**
 
 Run: `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Chạy lại các test attempt hiện có (chống hồi quy K1-K7)**
+- [x] **Step 5: Chạy lại các test attempt hiện có (chống hồi quy K1-K7)**
 
 Run: `npx vitest run --project integration src/features/attempts src/features/exams`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/features/attempts/queries.ts src/features/attempts/lib/attempt-service.ts src/features/attempts/class-access.integration.test.ts
@@ -307,25 +307,25 @@ git commit -m "feat(attempts): enforce class membership for class exams"
 - Consumes: `listTeacherClassOptions`, `getTeacherExam.classIds`, `ExamDetail.classIds`.
 - Produces: `ExamCreateForm({ questions, classes, exam }: { questions: Question[]; classes: { id: string; name: string }[]; exam?: ExamFormExam & { classIds?: string[] } })`; checkbox `name="classIds"`.
 
-- [ ] **Step 1: Viết component test đỏ**
+- [x] **Step 1: Viết component test đỏ**
 
 Render với hai lớp, bấm checkbox lớp, submit; kỳ vọng `FormData.getAll('classIds')` có id đã chọn (mock `saveExamAction` hoặc đọc qua `onSubmit`). Thêm ca `de trong = cong khai` kiểm tra không gửi `classIds` khi không chọn. Hiển thị hint "Để trống nếu muốn mọi học viên thấy đề."
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `npx vitest run --project unit src/features/teacher/components/ExamCreateForm.test.tsx`
 Expected: FAIL vì chưa có prop `classes`.
 
-- [ ] **Step 3: Thêm UI chọn lớp**
+- [x] **Step 3: Thêm UI chọn lớp**
 
 Trong `SectionCard` "Thông tin đề thi" (hoặc section riêng "Lớp được gán") render checkbox mỗi lớp với `defaultChecked={exam?.classIds?.includes(item.id)}`, state `chosenClasses`; submit đọc từ checkbox như `questionIds`. Detail page (non-edit) hiển thị "Lớp: A, B" hoặc "Công khai". Hai page gọi `listTeacherClassOptions()` và truyền xuống; trang sửa truyền `classIds` từ `getTeacherExam`.
 
-- [ ] **Step 4: Chạy test + typecheck**
+- [x] **Step 4: Chạy test + typecheck**
 
 Run: `npx vitest run --project unit src/features/teacher/components/ExamCreateForm.test.tsx` rồi `npm run typecheck`
 Expected: PASS cả hai.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/teacher/components/ExamCreateForm.tsx src/app/"(teacher)"/teacher/exams src/features/teacher/components/ExamCreateForm.test.tsx
@@ -353,24 +353,24 @@ git commit -m "feat(exams): add class picker to exam form"
 **Interfaces:**
 - Produces: `seedClassFixture(): Promise<{ teacherUsername: string; studentInUsername: string; studentOutUsername: string; questionText: string; cleanup: () => Promise<void> }>`; `loginAsTeacherUsername(page: Page, username: string): Promise<void>`.
 
-- [ ] **Step 1: Viết fixture E2E**
+- [x] **Step 1: Viết fixture E2E**
 
 Dùng `pg` trực tiếp như `e2e/helpers/attempt-fixture.ts`: tạo 1 giáo viên, 2 học viên, 1 câu hỏi 2 đáp án; không tạo đề. Cleanup theo thứ tự FK: `ExamClass`, `ExamQuestion`, `AttemptAnswer`, `AttemptQuestion`, `Attempt`, `Exam`, `QuestionOption`, `Question`, `ClassMember`, `Class`, `User`. Dùng tag ngẫu nhiên để chạy song song an toàn.
 
-- [ ] **Step 2: Viết E2E**
+- [x] **Step 2: Viết E2E**
 
 `class-assignment.spec.ts` một test: giáo viên đăng nhập, `/teacher/classes`, tạo lớp "Lớp E2E <tag>", mở lớp, thêm `studentInUsername`; vào `/teacher/exams?mode=create`, tạo đề có câu hỏi + chọn lớp, kỳ vọng "Đã lưu đề thi."; đăng xuất; đăng nhập `studentInUsername`, `/exams` thấy tiêu đề và bấm bắt đầu được; đăng xuất; đăng nhập `studentOutUsername`, `/exams` không thấy tiêu đề. Dùng `getByLabel` cho mọi input (a11y), test tự chạy ở cả project chromium và pixel7 nên phủ 360px.
 
-- [ ] **Step 3: Chạy E2E**
+- [x] **Step 3: Chạy E2E**
 
 Run: `$env:DATABASE_URL = (Get-Content .env.e2e -ErrorAction SilentlyContinue); npm run test:e2e -- class-assignment.spec.ts`
 Nếu repo chưa có `.env.e2e`, đặt `DATABASE_URL` trỏ `exam_e2e` theo `docs/CONTRIBUTING.md` trước khi chạy; expected: PASS cả hai project.
 
-- [ ] **Step 4: Cập nhật seed demo**
+- [x] **Step 4: Cập nhật seed demo**
 
 Thêm `seed_class_teacher` tên "Lớp mẫu" (`ownerId: 'seed_user_teacher'`) và thành viên `seed_user_student`, `seed_user_student2` bằng `upsert`; không gán đề nào để mọi đề seed vẫn công khai. Run: `npm run db:seed` với database dev; expected pass, chạy lại lần hai vẫn pass (idempotent).
 
-- [ ] **Step 5: Cập nhật tài liệu**
+- [x] **Step 5: Cập nhật tài liệu**
 
 - `SPEC.md`: thêm D-22 "Đề gán lớp: 0 lớp = công khai; có lớp = chỉ thành viên thấy/bắt đầu; giáo viên sở hữu đề gán lớp của mình; admin ngoài phạm vi bản này."
 - `REQUIREMENTS.md`: FR-27 actor là "Giáo viên đã đăng nhập" (admin ngoài phạm vi), ghi rõ đề 0 lớp công khai.
