@@ -117,10 +117,22 @@ export async function startAttempt({
             select: { id: true, expiresAt: true },
             take: 1,
           },
+          classes: {
+            select: {
+              class: {
+                select: {
+                  members: { where: { studentId }, select: { studentId: true } },
+                },
+              },
+            },
+          },
         },
       });
 
       if (!exam) throw new AttemptStartError('NOT_FOUND');
+      if (exam.classes.length > 0 && !exam.classes.some((item) => item.class.members.length > 0)) {
+        throw new AttemptStartError('NOT_FOUND');
+      }
       if (exam.closesAt <= now) throw new AttemptStartError('CLOSED');
       if (exam.opensAt > now) throw new AttemptStartError('NOT_OPEN');
 
