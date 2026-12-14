@@ -39,6 +39,8 @@ model User {
   questions             Question[]
   exams                 Exam[]
   attempts              Attempt[]
+  ownedClasses          Class[]
+  classMemberships      ClassMember[]
 }
 
 model LoginAttempt {
@@ -113,6 +115,7 @@ model Exam {
   author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
   questions ExamQuestion[]
   attempts  Attempt[]
+  classes   ExamClass[]
 
   @@index([authorId])
   @@index([opensAt, closesAt])
@@ -205,6 +208,43 @@ model AttemptAnswer {
   attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
 
   @@unique([attemptId, attemptQuestionId])
+}
+
+model Class {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members ClassMember[]
+  exams   ExamClass[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+}
+
+model ClassMember {
+  classId   String
+  studentId String
+
+  class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([classId, studentId])
+  @@index([studentId])
+}
+
+model ExamClass {
+  examId  String
+  classId String
+
+  exam  Exam  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  class Class @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@id([examId, classId])
+  @@index([classId])
 }
 
 
