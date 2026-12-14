@@ -3,6 +3,21 @@ import { notFound } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
 import { getPrisma } from '@/features/shared/db';
 
+export type ClassSummary = {
+  id: string;
+  name: string;
+  memberCount: number;
+  examCount: number;
+  updatedAt: string;
+};
+
+export type ClassDetailView = {
+  id: string;
+  name: string;
+  members: { id: string; name: string; username: string }[];
+  exams: { id: string; title: string }[];
+};
+
 export async function listTeacherClasses() {
   const session = await requireRole('TEACHER');
   const classes = await getPrisma().class.findMany({
