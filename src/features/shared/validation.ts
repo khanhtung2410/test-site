@@ -83,6 +83,22 @@ export const questionSchema = z
     }
   });
 
+export const classNameSchema = z.string().trim().min(1).max(100);
+
+export const classIdSchema = z.object({
+  classId: z.string().min(1),
+});
+
+export const classMemberSchema = z.object({
+  classId: z.string().min(1),
+  username,
+});
+
+export const removeClassMemberSchema = z.object({
+  classId: z.string().min(1),
+  studentId: z.string().min(1),
+});
+
 export const examSchema = z
   .object({
     examId: z.string().optional(),
