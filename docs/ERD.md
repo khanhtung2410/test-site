@@ -89,7 +89,6 @@ erDiagram
     CLASS_MEMBER {
         String classId PK
         String studentId PK
-        DateTime createdAt
     }
 
     EXAM_CLASS {

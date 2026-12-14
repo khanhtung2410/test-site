@@ -381,7 +381,7 @@ Thêm `seed_class_teacher` tên "Lớp mẫu" (`ownerId: 'seed_user_teacher'`) v
 - Spec: đổi `Trạng thái: chờ chủ dự án duyệt` thành `đã duyệt (2026-12-14)`.
 - `AI_LOG.md`: prepend entry đúng format, prompt nguyên văn "continue plan of implementing class", phần "AI sai ở đâu" nêu ví dụ cụ thể (nếu có), giới hạn (admin ngoài phạm vi, thêm thành viên bằng username).
 
-- [ ] **Step 6: Chạy kiểm chứng đầy đủ từ trạng thái sạch**
+- [x] **Step 6: Chạy kiểm chứng đầy đủ từ trạng thái sạch**
 
 Chạy bằng Node `spawnSync` UTF-8, `NO_COLOR=1`, lưu output đầy đủ:
 

@@ -36,11 +36,13 @@ export async function listStudentExams(): Promise<StudentExam[]> {
   });
 
   return exams
-    .filter((exam) =>
-      isExamVisibleToStudent(
-        exam.classes.map((item) => item.classId),
-        studentClassIds,
-      ),
+    .filter(
+      (exam) =>
+        exam.attempts.some((attempt) => attempt.status === 'IN_PROGRESS') ||
+        isExamVisibleToStudent(
+          exam.classes.map((item) => item.classId),
+          studentClassIds,
+        ),
     )
     .map((exam) => {
       const activeAttempt = exam.attempts.find((attempt) => attempt.status === 'IN_PROGRESS');
