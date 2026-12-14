@@ -18,6 +18,10 @@ function examInput(formData: FormData) {
     opensAt: formData.get('opensAt'),
     closesAt: formData.get('closesAt'),
     questionIds: formData.getAll('questionIds').map(String),
+    classIds: formData
+      .getAll('classIds')
+      .map(String)
+      .filter((classId) => classId.length > 0),
   };
 }
 
@@ -75,6 +79,14 @@ export async function saveExamAction(
   }
 
   await prisma.$transaction(async (transaction) => {
+    if (input.classIds.length > 0) {
+      const ownedClasses = await transaction.class.findMany({
+        where: { id: { in: input.classIds }, ownerId: session.id },
+        select: { id: true },
+      });
+      if (ownedClasses.length !== input.classIds.length) notFound();
+    }
+
     let examId: string;
     if (input.examId) {
       const exam = existingExam;
@@ -114,6 +126,12 @@ export async function saveExamAction(
         sortOrder,
       })),
     });
+    await transaction.examClass.deleteMany({ where: { examId } });
+    if (input.classIds.length > 0) {
+      await transaction.examClass.createMany({
+        data: input.classIds.map((classId) => ({ examId, classId })),
+      });
+    }
   });
 
   revalidatePath('/teacher/exams');

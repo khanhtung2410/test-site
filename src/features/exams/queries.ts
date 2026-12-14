@@ -10,7 +10,10 @@ export async function listTeacherExams() {
   const now = new Date();
   const exams = await getPrisma().exam.findMany({
     where: { authorId: session.id },
-    include: { questions: { orderBy: { sortOrder: 'asc' }, include: { question: true } } },
+    include: {
+      questions: { orderBy: { sortOrder: 'asc' }, include: { question: true } },
+      classes: { select: { classId: true } },
+    },
     orderBy: { updatedAt: 'desc' },
   });
 
@@ -24,6 +27,7 @@ export async function listTeacherExams() {
     allowReview: exam.allowReview,
     status: getExamAvailabilityStatus(exam.opensAt, exam.closesAt, now),
     questionIds: exam.questions.map((item) => item.questionId),
+    classIds: exam.classes.map((item) => item.classId),
   }));
 }
 
@@ -32,7 +36,13 @@ export async function getTeacherExam(examId: string) {
   const now = new Date();
   const exam = await getPrisma().exam.findFirst({
     where: { id: examId, authorId: session.id },
-    include: { questions: { orderBy: { sortOrder: 'asc' }, include: { question: true } } },
+    include: {
+      questions: { orderBy: { sortOrder: 'asc' }, include: { question: true } },
+      classes: {
+        select: { classId: true, class: { select: { name: true } } },
+        orderBy: { class: { name: 'asc' } },
+      },
+    },
   });
   if (!exam) notFound();
 
@@ -47,6 +57,8 @@ export async function getTeacherExam(examId: string) {
     allowReview: exam.allowReview,
     status: getExamAvailabilityStatus(exam.opensAt, exam.closesAt, now),
     questionIds: exam.questions.map((item) => item.questionId),
+    classIds: exam.classes.map((item) => item.classId),
+    classes: exam.classes.map((item) => ({ id: item.classId, name: item.class.name })),
     questions: exam.questions.map((item) => ({
       id: item.question.id,
       prompt: item.question.text,
