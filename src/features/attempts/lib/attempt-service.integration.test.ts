@@ -243,7 +243,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(result?.expiresAt).toBeDefined();
     });
 
-
     it('rejects hidden exam even if student knows id (A6)', async () => {
       const examId = 'exam_hidden_' + suffix;
       const studentId = baseStudentId;
