@@ -1,3 +1,27 @@
+## 2026-12-16 - Checklist dot 4 A5: khoa rate limit dang nhap theo IP
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc `src/features/auth/actions.ts` va `actions.integration.test.ts`. Root cause: chi co advisory lock theo username (`hashtext(username)`), nen request sai dong thoi voi nhieu username khac nhau vuot gioi han IP (count truoc khi insert, khong co khoa theo IP).
+- Test do `d5d9def`: seed 19 lan sai cung IP, gui dong thoi 6 request sai voi username khac nhau; ky vong chi 20 ban ghi that bai duoc ghi. Chay voi code cu: 25 ban ghi (EXIT=1).
+- Fix `c6c2fcc`: them `pg_advisory_xact_lock(hashtext('login:ip:' || ip))` (khoa IP truoc, roi username) trong cung transaction truoc khi dem/ghi.
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Test dau tien tao 21 transaction dong thoi gay `Unable to start a transaction in the given time` (ket noi/tx contention), khong phai loi logic can chung minh. Sua thanh seed 19 + 6 request dong thoi de van tao race tren IP nhung tranh tran pool.
+
+### Gioi han
+
+- Kiem chung concurrency bang integration test voi Promise.all (6 request) tren DB that, khong co test 100+ request.
+- Chua co mutation proof. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A4: khoa kiem tra gia han closesAt
 
 ### Prompt nguyen van da dung
