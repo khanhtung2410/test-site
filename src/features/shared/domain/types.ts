@@ -109,6 +109,7 @@ export interface ExamDetail {
   closesAt: string;
   status: ExamAvailabilityStatus;
   questionIds: string[];
+  classIds?: string[];
   allowReview?: boolean;
   maxAttempts?: number;
 }

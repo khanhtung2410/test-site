@@ -1,6 +1,6 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-12 (C3 Option B: đăng xuất toàn cục + xử lý hàng đợi offline khi đăng xuất, PR #71).
+> **Cập nhật lần cuối:** 2026-12-14 (FR-27: lớp học và gán đề cho lớp; giáo viên sở hữu lớp, admin ngoài phạm vi).
 > **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
@@ -43,9 +43,9 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | README | [`../README.md`](../README.md) | Tổng quan, chạy local, scripts, cấu trúc |
 | Nhật ký AI | [`../AI_LOG.md`](../AI_LOG.md) | Các entry theo yêu cầu, có prompt nguyên văn và bằng chứng |
 | Luồng học viên | `src/app/(student)/exams`, `src/app/(student)/attempts`, `src/features/attempts/` | Danh sách đề, làm bài, lưu đáp án, hàng đợi offline, nộp/hết hạn và kết quả đọc PostgreSQL; E2E phủ cả hai project |
-| UI giáo viên/admin | `src/app/(teacher)`, `src/app/(admin)` | Đọc/ghi PostgreSQL qua query/action thật: đề, câu hỏi, kết quả theo đề và người dùng; còn các màn Should chưa làm |
+| UI giáo viên/admin | `src/app/(teacher)`, `src/app/(admin)` | Đọc/ghi PostgreSQL qua query/action thật: đề, câu hỏi, kết quả theo đề và lớp học; các trang Should khác chưa làm |
 | Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
-| Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 12 model, 3 enum; migration init/review snapshot/HARD_CLOSE; seed demo idempotent; ba database local |
+| Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 15 model, 3 enum; migration init/review snapshot/HARD_CLOSE/class assignment; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`, `lighthouse`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
@@ -113,7 +113,7 @@ Ghi chú trạng thái:
 - [ ] Import CSV (FR-24).
 - [ ] Thống kê từng câu (FR-25).
 - [ ] Xem lại bài kèm đáp án (FR-26).
-- [ ] Gán lớp (FR-27).
+- [x] Gán lớp (FR-27) — giáo viên tạo lớp, thêm học viên theo username, gán đề; đề 0 lớp vẫn công khai; admin chưa quản lý lớp (xem mục 5).
 - [ ] `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.
 - [ ] Cron quét hết hạn nền.
 
@@ -136,7 +136,7 @@ Các mục dưới đây đã có giá trị mặc định trong tài liệu; n�
 
 Ngoài ra:
 
-- Ai được gán đề cho lớp (FR-27): admin hay giáo viên?
+- `FR-27` đã chốt giáo viên sở hữu lớp và gán đề (SPEC D-22); admin chưa quản lý lớp. Nếu cần admin quản lý lớp, phải mở quyết định mới và thêm test phân quyền.
 - Có cần bắt buộc đổi mật khẩu lần đầu không?
 - Có cần cron quét hết hạn nền không, hay lazy sweep đủ?
 
@@ -155,6 +155,7 @@ Ngoài ra:
 | Clone mới quên `npm run db:generate` | Trung bình | Client sinh vào `src/generated/prisma` (gitignore); README/DEPLOY ghi rõ thứ tự; CI có bước generate |
 | Quá 12 PR | Trung bình | Gộp việc nhỏ; không làm Should trước Must |
 | Thiếu bằng chứng khi báo cáo | Trung bình | Quy tắc "output trước, kết luận sau" trong AGENTS và CONTRIBUTING |
+| Admin chưa quản lý lớp (FR-27) | Trung bình | Giáo viên tự tạo lớp và thêm học viên theo username; nếu trung tâm cần admin làm hộ, phải mở quyết định mới, thêm quy tắc bản ghi và test 404 |
 | E2E chromium/pixel7 trên máy local | Trung bình | Build lại trước khi chạy; kiểm tra cổng 3100 trống; ghi log đầy đủ; CI là bằng chứng cuối |
 | `npm ci` treo khi cài lại từ lockfile trên Windows | Trung bình | Ghi rõ là chưa kiểm chứng; dùng `npm install --offline --ignore-scripts` + `db:generate` cho vòng kiểm chứng local, vẫn yêu cầu CI pass từ `npm ci` |
 | Vercel Cron cần gói trả phí | Thấp | MVP dùng lazy sweep |
@@ -164,8 +165,8 @@ Ngoài ra:
 ## 6. Kịch bản demo (dự kiến, ≤ 3 phút)
 
 1. Đăng nhập giáo viên, mở ngân hàng câu hỏi, tạo một câu nhiều đáp án.
-2. Tạo đề 2 câu, 2 phút, 1 lượt, mở ngay.
-3. Đăng xuất, đăng nhập học viên, mở đề.
+2. Tạo lớp mẫu, thêm một học viên theo username, rồi tạo đề và chọn lớp đó.
+3. Đăng xuất, đăng nhập học viên trong lớp, mở đề.
 4. Chọn đáp án câu 1, tải lại trang → đáp án còn.
 5. Tắt mạng, chọn câu 2 → UI báo chưa lưu; bật mạng → lưu lại.
 6. Nộp bài → điểm hiện ngay.

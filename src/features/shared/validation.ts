@@ -83,6 +83,22 @@ export const questionSchema = z
     }
   });
 
+export const classNameSchema = z.string().trim().min(1).max(100);
+
+export const classIdSchema = z.object({
+  classId: z.string().min(1),
+});
+
+export const classMemberSchema = z.object({
+  classId: z.string().min(1),
+  username,
+});
+
+export const removeClassMemberSchema = z.object({
+  classId: z.string().min(1),
+  studentId: z.string().min(1),
+});
+
 export const examSchema = z
   .object({
     examId: z.string().optional(),
@@ -93,6 +109,7 @@ export const examSchema = z
     opensAt: localDateTime,
     closesAt: localDateTime,
     questionIds: z.array(z.string().min(1)).min(1).max(100),
+    classIds: z.array(z.string().min(1)).max(50).default([]),
   })
   .transform((value) => ({
     ...value,
@@ -115,6 +132,13 @@ export const examSchema = z
         code: 'custom',
         path: ['questionIds'],
         message: 'Câu hỏi trong đề không được trùng.',
+      });
+    }
+    if (new Set(value.classIds).size !== value.classIds.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['classIds'],
+        message: 'Lớp được gán không được trùng.',
       });
     }
   });

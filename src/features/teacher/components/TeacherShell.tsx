@@ -4,6 +4,7 @@ import { AppShell } from '@/features/shared/components/AppShell';
 const navItems = [
   { href: '/teacher/questions', label: 'Ngân hàng câu hỏi' },
   { href: '/teacher/exams', label: 'Danh sách đề thi' },
+  { href: '/teacher/classes', label: 'Lớp học' },
 ];
 
 export function TeacherShell({

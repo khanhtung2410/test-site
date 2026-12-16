@@ -17,6 +17,7 @@ type ExamFormExam = {
   opensAt?: string;
   closesAt?: string;
   questionIds?: string[];
+  classIds?: string[];
 };
 
 type Errors = {
@@ -40,9 +41,11 @@ function toDateTimeLocal(value?: string) {
 
 export function ExamCreateForm({
   questions,
+  classes,
   exam,
 }: {
   questions: Question[];
+  classes: { id: string; name: string }[];
   exam?: ExamFormExam;
 }) {
   const [state, action, pending] = useActionState(saveExamAction, initialActionState);
@@ -188,6 +191,31 @@ export function ExamCreateForm({
               />
               Cho phép xem lại sau khi nộp
             </label>
+            <fieldset className="space-y-2">
+              <legend className="font-semibold text-[var(--color-neutral-900)]">
+                Lớp được gán
+              </legend>
+              {classes.length === 0 ? (
+                <p className={hint}>Chưa có lớp. Tạo lớp ở mục Lớp học trước khi gán đề.</p>
+              ) : (
+                classes.map((item) => (
+                  <label
+                    key={item.id}
+                    className="flex min-h-[44px] items-center gap-3 rounded-2xl border p-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      name="classIds"
+                      value={item.id}
+                      defaultChecked={exam?.classIds?.includes(item.id)}
+                      className="ml-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                    />
+                    <span>{item.name}</span>
+                  </label>
+                ))
+              )}
+              <p className={hint}>Để trống nếu muốn mọi học viên thấy đề.</p>
+            </fieldset>
             <p className={hint}>
               VR-06: 1-480 phút; VR-07: 1-10 lượt; VR-08: closesAt &gt; opensAt; VR-09: tối đa 100
               câu.

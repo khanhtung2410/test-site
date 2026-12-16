@@ -7,6 +7,7 @@ import { StatusBadge } from '@/features/shared/components/StatusBadge';
 import { primaryButton } from '@/features/shared/components/ui';
 import { QUESTION_TYPE_LABEL, getExamStatusConfig } from '@/constants/statuses';
 import { getTeacherExam } from '@/features/exams/queries';
+import { listTeacherClassOptions } from '@/features/classes/queries';
 import { listTeacherQuestions } from '@/features/questions/queries';
 
 export const instant = false;
@@ -23,8 +24,11 @@ export default async function ExamDetailPage({ params, searchParams }: Props) {
   if (!exam) notFound();
 
   if (mode === 'edit') {
-    const questions = await listTeacherQuestions();
-    return <ExamCreateForm exam={exam} questions={questions} />;
+    const [questions, classes] = await Promise.all([
+      listTeacherQuestions(),
+      listTeacherClassOptions(),
+    ]);
+    return <ExamCreateForm exam={exam} questions={questions} classes={classes} />;
   }
 
   const status = getExamStatusConfig(exam.status);
@@ -42,6 +46,12 @@ export default async function ExamDetailPage({ params, searchParams }: Props) {
           <p className="text-sm text-[var(--color-neutral-600)]">
             Từ <time dateTime={exam.opensAt}>{exam.opensAt.slice(0, 10)}</time> đến{' '}
             <time dateTime={exam.closesAt}>{exam.closesAt.slice(0, 10)}</time>
+          </p>
+          <p className="text-sm text-[var(--color-neutral-600)]">
+            Lớp:{' '}
+            {exam.classes.length > 0
+              ? exam.classes.map((item) => item.name).join(', ')
+              : 'Công khai'}
           </p>
           <h4 className="font-semibold">Câu hỏi trong đề ({exam.questions.length})</h4>
           <ol className="list-decimal space-y-1 pl-5 text-sm">
