@@ -20,9 +20,8 @@
 
 ### Gioi han
 
-- Chua chay full check set va chua chay E2E cho commit A3.
+- Full check set local da chay va pass (lint, typecheck, npm test 68 file / 461 test, format:check, check:language, build, db:migrate:deploy exam_e2e, db:seed exam_e2e, test:e2e 92 test, tat ca EXIT=0). Output day du trong PR body.
 - Chua chay `requesting-code-review`; chua co mutation proof.
-- Chua tao PR/CI cho A3.
 
 ---
 
