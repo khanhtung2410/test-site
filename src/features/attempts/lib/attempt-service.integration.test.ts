@@ -726,7 +726,41 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           .map((o) => o.sourceOptionId);
         expect(actualOptionOrder).toEqual(expectedOptionOrder);
       }
+
+      const picked = [...startedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((question) => {
+          const sorted = [...question.options].sort((a, b) => a.sortOrder - b.sortOrder);
+          const correct = sorted.find((option) => option.isCorrect)?.id;
+          if (!correct) throw new Error('Missing correct option for ' + question.id);
+          return { attemptQuestionId: question.id, selectedOptionIds: [correct] };
+        });
+      for (const answer of picked) {
+        await prisma.attemptAnswer.create({
+          data: {
+            attemptId: startedA.id,
+            attemptQuestionId: answer.attemptQuestionId,
+            selectedOptionIds: answer.selectedOptionIds,
+            savedAt: new Date('2026-12-03T10:20:00.000Z'),
+          },
+        });
+      }
+      const status = await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(
+          transaction,
+          startedA.id,
+          'SUBMITTED',
+          new Date('2026-12-03T10:25:00.000Z'),
+        ),
+      );
+      const attempt = await prisma.attempt.findUniqueOrThrow({
+        where: { id: startedA.id },
+        select: { score: true, maxScore: true },
+      });
+      expect(status).toBe('SUBMITTED');
+      expect(attempt).toEqual({ score: questionIds.length, maxScore: questionIds.length });
     });
+
     it('hai lan nop song song cho dung mot diem va mot submittedAt', async () => {
       const seeded = await seedExamWithQuestion(
         'concurrent_submit',
