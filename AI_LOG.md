@@ -1,3 +1,26 @@
+## 2026-12-16 - Checklist dot 4 B3: K8 allowed path assert du lieu
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc `src/features/shared/action-authorization.integration.test.ts`. Nhanh "duoc phep" truoc day chi assert khong throw (va co assert DB cho saveQuestion/archiveQuestion).
+- Bo sung payload hop le + `assertAllowed` cho saveExamAction/createUserAction/updateUserAction/resetUserPasswordAction: doc lai DB va assert title/user/ten/sessionVersion.
+- Chay target integration: `npx vitest run src/features/shared/action-authorization.integration.test.ts` EXIT=0 (31 pass).
+
+### AI sai o dau (vi du cu the)
+
+- Thu sua ca 3 case attempt (start/save/submit) thanh assert DB nhung bi vo fixture (attempt/exam/question snapshot khong khop duong that) va lam fail. Da revert va chi bo sung assert cho 4 case user/exam da co du lieu hop le.
+
+### Gioi han
+
+- Chua bo sung assert DB cho start/save/submit attempt (can fixture/snapshot hop le hon). Cac case con lai da assert du lieu.
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 B2: K6 cham diem tren luot da xao
 
 ### Prompt nguyen van da dung
