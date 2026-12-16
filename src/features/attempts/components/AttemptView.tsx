@@ -405,7 +405,25 @@ export function AttemptView({ attempt, questions, title }: Props) {
       }
       if (state.stale) {
         setOfflineByFailure(false);
-        setErrorMessage(state.message ?? 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.');
+        const removed = await removeQueuedAnswerIfSeq(attempt.id, questionId, clientSeq).catch(
+          () => false,
+        );
+        const stillQueued = !removed && (await hasQueuedAnswer(attempt.id, questionId));
+        if (
+          !stillQueued &&
+          state.currentOptionIds !== undefined &&
+          sameSelection(answersRef.current[questionId] ?? [], optionIds)
+        ) {
+          answersRef.current = {
+            ...answersRef.current,
+            [questionId]: state.currentOptionIds,
+          };
+          setAnswers(answersRef.current);
+          setSavedByQuestion((current) => ({ ...current, [questionId]: true }));
+          setErrorMessage(state.message ?? 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.');
+        } else {
+          setErrorMessage('Đáp án trên máy chủ đã mới hơn.');
+        }
         return;
       }
       if (state.terminal) {

@@ -1,3 +1,53 @@
+## 2026-12-16 - Checklist dot 4 A2: hang doi giu seq lon nhat
+
+### Prompt nguyen van da dung
+
+> yes
+
+### Tu kiem chung minh
+
+- Doc toan bo `offline-answers.ts` va `offline-answers.test.ts`. Root cause: `savePendingAnswer` goi `put(answer)` khong dieu kien (`:225`), nen lan ghi seq 8 den sau de seq 9 trong hang doi.
+- Commit do `acc0778`: them test ghi seq 9 truoc, seq 8 sau; ket qua `clientSeq: 8, optionIds: ['A']` thay vi `9 / ['B']`. EXIT=1.
+- Commit sua `9b8ae94`: doc entry hien co trong cung transaction va chi `put` khi chua co hoac `existing.clientSeq < answer.clientSeq`. 25/25 test cua 2 file lien quan pass.
+- Sau khi PR #74 (FR-27) duoc merge, rebase nhanh nay len `main` va chay lai tu trang thai co DB that: `npm test` 68 file / 461 test pass, `npm run test:e2e` 92 pass, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run db:migrate:deploy` (exam_e2e), `npm run db:seed` (exam_e2e): deu EXIT=0. Output day du trong PR.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau dinh sua bang cach so sanh seq o `AttemptView.tsx` truoc khi goi `savePendingAnswer`; cach nay khong an toan vi hai lan bam chay cac buoc IndexedDB bat dong bo. Doc lai code thay root cause nam trong chinh transaction ghi cua `offline-answers.ts`.
+- Test cu `removeQueuedAnswerIfSeq` (`:175`) ghi seq 8 roi seq 9 nen khong phat hien loi; phai them test dao thu tu moi thay.
+
+### Gioi han
+
+- Lan chay dau thieu `DATABASE_URL` nen `npm test` va `test:e2e` do; sau khi tro `DATABASE_URL` sang `exam_test` / `exam_e2e` (co san tren may) thi tat ca pass. Chua co bang chung CI tai thoi diem viet entry.
+- Chua chay `requesting-code-review`; chua co mutation proof bang Stryker, chi co commit test do.
+
+---
+
+## 2026-12-16 - Checklist dot 4 A1: stale khi luu truc tiep
+
+### Prompt nguyen van da dung
+
+> start from to
+
+### Tu kiem chung minh
+
+- Doc toan bo `AttemptView.tsx`, `actions.ts`, `action-state.ts`, `offline-answers.ts` va test `AttemptView.test.tsx`. Root cause: nhanh stale cua `persist` (`:406-410`) chi dat thong bao roi return, khong ap `currentOptionIds` va khong goi `removeQueuedAnswerIfSeq`, khac nhanh phat lai hang doi (`:165-190`) lam dung.
+- Commit do `9bc5457`: sua 3 test stale de mong xoa hang doi va ap dap an may chu; chay `npx vitest run --project unit src/features/attempts/components/AttemptView.test.tsx` cho 3 fail / 10 pass, loi dung la `removeQueuedAnswerIfSeq` co 0 lan goi. EXIT=1.
+- Commit sua `a2156da`: goi `removeQueuedAnswerIfSeq`, kiem `hasQueuedAnswer` va `sameSelection` truoc khi ap `currentOptionIds`, danh dau da luu; thong bao chi noi "da dong bo lai" khi that su ap dung. Cung file test: 13/13 pass. Toan bo `npm run test:unit`: 50 file pass, 305 test pass, 2 skip, EXIT=0.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`: deu EXIT=0. Output duoc chup bang Node `spawnSync`, `NO_COLOR=1`.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau doc ten 3 test stale nghi chung da dung vi tieu de ghi "ap dung dap an may chu"; thuc te cac assertion mong `Đáp án A` van duoc check va `removeQueuedAnswerIfSeq` khong duoc goi, tuc la chinh hanh vi loi. Phai doc den assertion moi thay.
+- Neu chep nguyen nhanh phat lai hang doi ma bo `sameSelection` se ghi de lua chon moi cua nguoi dung khi phan hoi stale cua lan chon truoc ve muon; test `giữ lựa chọn mới nhất...` (`:225`) la bang chung can guard nay.
+
+### Gioi han
+
+- `npm test` EXIT=1 vi 16 file integration khong chay duoc: `DATABASE_URL chua du?c d?t`. `npm run test:e2e` EXIT=1 (90 fail, 2 pass) vi cung thieu `DATABASE_URL` va thieu tai khoan demo; khong phai loi do diff A1. Chua co bang chung CI.
+- Chua chay `requesting-code-review` va chua mo PR cho thay doi nay; chua co mutation proof bang Stryker, chi co commit test do.
+
+---
+
 ## 2026-12-14 - Tiep tuc plan FR-27: kiem chung va PR
 
 ### Prompt nguyen van da dung

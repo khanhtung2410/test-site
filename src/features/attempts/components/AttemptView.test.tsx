@@ -170,7 +170,7 @@ describe('AttemptView', () => {
     expect(savedStatus()).toHaveTextContent('Chưa lưu');
   });
 
-  it('áp dụng đáp án máy chủ và báo đã đồng bộ khi stale không còn bản mới hơn', async () => {
+  it('áp dụng đáp án máy chủ và xóa hàng đợi khi stale không còn bản mới hơn', async () => {
     saveAnswerAction.mockResolvedValue({
       ok: false,
       stale: true,
@@ -186,9 +186,12 @@ describe('AttemptView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
     );
-    expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByLabelText('Đáp án A')).toBeChecked());
-    expect(savedStatus()).toHaveTextContent('Chưa lưu');
+    await waitFor(() =>
+      expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7),
+    );
+    await waitFor(() => expect(screen.getByLabelText('Đáp án B')).toBeChecked());
+    expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
+    expect(savedStatus()).toHaveTextContent('Đã lưu');
   });
 
   it('giữ lựa chọn mới của máy này và báo chưa lưu khi stale còn bản mới hơn', async () => {
@@ -217,7 +220,10 @@ describe('AttemptView', () => {
     fireEvent.click(screen.getByLabelText('Đáp án A'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Đáp án trên máy chủ đã mới hơn.');
-    await waitFor(() => expect(screen.getByLabelText('Đáp án A')).toBeChecked());
+    await waitFor(() =>
+      expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7),
+    );
+    expect(screen.getByLabelText('Đáp án A')).toBeChecked();
     expect(screen.getByLabelText('Đáp án B')).not.toBeChecked();
     expect(savedStatus()).toHaveTextContent('Chưa lưu');
   });
@@ -251,8 +257,9 @@ describe('AttemptView', () => {
       message: 'Đáp án trên máy chủ đã mới hơn; đã đồng bộ lại.',
       fieldErrors: {},
     });
-    await waitFor(() => expect(queueRemove.removeQueuedAnswerIfSeq).not.toHaveBeenCalled());
-
+    await waitFor(() =>
+      expect(queueRemove.removeQueuedAnswerIfSeq).toHaveBeenCalledWith('a1', 'q1', 7),
+    );
     expect(screen.getByLabelText('Đáp án B')).toBeChecked();
     expect(screen.getByLabelText('Đáp án A')).not.toBeChecked();
     expect(savedStatus()).toHaveTextContent('Chưa lưu');
