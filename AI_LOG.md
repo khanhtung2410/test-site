@@ -1,3 +1,29 @@
+## 2026-12-16 - Checklist dot 4 B4/C: don tai lieu va link log tam
+
+### Prompt nguyen van da dung
+
+> continue
+> combine with c
+> remove all temp file log link out of repo, dont add link that is not point in file of repo into project
+
+### Tu kiem chung minh
+
+- B4: them dong "Superseded..." vao dau `docs/reviews/2026-12-06-acceptance-k1-k8.md` (giu lich su, khong dung lam bang chung hien hanh).
+- C1: cap nhat `docs/DEPLOY.md` va `docs/HANDOVER.md` theo output thuc te `gh api repos/khanhtung2410/test-site/branches/main/protection` (2026-12-16): `required_approving_review_count=0`, required checks static/test/build/e2e strict, `enforce_admins=true`; ghi ro ngoai le 0-review.
+- C2: cap nhat trang thai trong `README.md`, `docs/SPEC.md`, `docs/REQUIREMENTS.md`, `docs/HANDOVER.md`, `docs/MOCKUPS.md` cho khop main hien tai (khong con "review/gaps-and-missing-states"/mock giao vien-admin nhu trang thai hien hanh; wireframe Moc 1 la ban doi chieu).
+- C3: xoa duong dan log temp ngoai repo khoi `AI_LOG.md` va cac file review bi anh huong (thay bang ghi chu khong commit log local). Khong them link ngoai repo.
+- Kiem tra: `rg` khong con duong dan temp local trong docs/AI_LOG.
+
+### AI sai o dau (vi du cu the)
+
+- Luc sua DEPLOY.md bang script, chuoi co ky tu dac biet bi escape sai lam Node bao "Invalid or unexpected token" (EXIT=1). Da sua bang regex thay the theo khoang doan.
+
+### Gioi han
+
+- C4 la quy tac quy trinh (chi ghi pass sau khi doc CI); khong co thay doi code/test cho muc nay.
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0. CI chua chay.
+
+---
 ## 2026-12-16 - Checklist dot 4 B3: K8 allowed path assert du lieu
 
 ### Prompt nguyen van da dung
@@ -484,7 +510,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - Task 13/C1: sua `src/features/auth/actions.ts` de kiem tra/ghi `LoginAttempt` trong mot transaction va lay `pg_advisory_xact_lock(hashtext(username))` theo username; khi da bi chan thi tra ve invalid ma khong chay compare bcrypt hay tao session.
 - Them integration test burst: 10 request sai dong thoi cho cung username -> chi 5 ban ghi `LoginAttempt` that bai, khong tao session/redirect.
 - Cap nhat `docs/SECURITY.md` (T-09) mo ta co che chong race.
-- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/c1-clean-verify.txt`.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `(local temp log, omitted)`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -513,7 +539,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
   - so sanh question order va option order voi `shuffle(..., seed, 'questions'|'questionId')` expected
 - Targeted PASS: `vitest --project integration ...attempt-service.integration.test.ts -t "K6: hai luot"` EXIT=0.
 - Fix nho lien quan on dinh test B3 (phat hien khi chay full suite tren nhanh nay): `src/features/exams/actions.integration.test.ts` so sanh snapshot option theo thu tu snapshot da tao (sortOrder) thay vi hard-code order.
-- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/b4-clean-verify.txt` (co 1 lan fail format truoc khi prettier sua), `C:/Users/Hello/AppData/Local/Temp/opencode/b4-final-verify.txt` (co 1 lan fail do flaky B3 ordering), rerun sau fix PASS.
+- Verify clean state: `rm -rf .next`, `npm ci`, lint/typecheck/test/format:check/check:language/build EXIT=0. Log: `(local temp log, omitted)` (co 1 lan fail format truoc khi prettier sua), `(local temp log, omitted)` (co 1 lan fail do flaky B3 ordering), rerun sau fix PASS.
 
 ### AI sai o dau (vi du cu the)
 
@@ -542,7 +568,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - RED dau tien: test sua de fail do assertion timezone (so sanh ISO UTC voi gio local string) va sua nham format input lam action tra `ok:false`; da sua test ve dung expectation UTC/local schema.
 - Targeted PASS: `vitest --project integration src/features/exams/actions.integration.test.ts` -> 2/2 PASS.
 - Dieu chinh ten test SQL baseline K5 trong `attempt-service.integration.test.ts` de ghi ro la baseline truc tiep SQL/transaction (B3 bo sung action-that).
-- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b3-clean-verify.txt`; format duoc sua lai va recheck PASS).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `(local temp log, omitted)`; format duoc sua lai va recheck PASS).
 
 ### AI sai o dau (vi du cu the)
 
@@ -569,8 +595,8 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
   - `nop va cham het han song song cho dung mot trang thai cuoi`
 - Doi ten test cu thanh `resumes an existing active attempt when one already exists` theo plan.
 - RED (sai test cua minh): lan dau 2 test moi fail vi dung option ID cua source question thay vi option ID snapshot (score=0). Sua test de lay `isCorrect` option tu snapshot attempt.
-- GREEN: chay lai test muc tieu 3 lan lien tiep: `RUN 1 EXIT=0`, `RUN 2 EXIT=0`, `RUN 3 EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-concurrent-runs2.txt`).
-- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `C:/Users/Hello/AppData/Local/Temp/opencode/b2-clean-verify.txt`).
+- GREEN: chay lai test muc tieu 3 lan lien tiep: `RUN 1 EXIT=0`, `RUN 2 EXIT=0`, `RUN 3 EXIT=0` (log: `(local temp log, omitted)`).
+- Verify clean state truoc PR: xoa `.next`, `npm ci`, lint/typecheck/test/format:check/check:language/build deu `EXIT=0` (log: `(local temp log, omitted)`).
 
 ### AI sai o dau (vi du cu the)
 
@@ -599,7 +625,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - Mutation proof: B5 `return false` -> `continue` cho `EXIT=1` (2 test do, gom test moi), revert `EXIT=0`; B6 `text: input.text` -> `text: 'Cau hoi K8'` cho `EXIT=1`, revert `EXIT=0`; B6 `archivedAt: new Date()` -> `null` cho `EXIT=1`, revert `EXIT=0`.
 - Review bang skill `requesting-code-review` (subagent `general`, read-only) tren `3659f32..0b3fb55`: 9 finding (0 Critical, 5 Important, 4 Minor), tat ca **Accepted**, 0 Rejected. File `docs/reviews/2026-12-11-requesting-code-review.md`. Sau review da sua: Head SHA, duong dan test, 4 link tai lieu cu (HANDOVER, ARCHITECTURE, SECURITY, PERMISSIONS), tach fixture, assert outcome null.
 - Tao bang nghiem thu moi `docs/reviews/2026-12-09-acceptance-k1-k8.md`; B2/B3/B4 (K3/K5/K6) ghi "Mot phan" dung trang thai, khong sua file 2026-12-06.
-- Verify clean state: xoa `.next`, `npm ci`, `npm run db:generate`, `lint`, `typecheck`, `npm test` (62 file, 393 test), `format:check`, `check:language`, `build` deu `EXIT=0`. Log: `C:/Users/Hello/AppData/Local/Temp/opencode/task12-verify-run2.txt`.
+- Verify clean state: xoa `.next`, `npm ci`, `npm run db:generate`, `lint`, `typecheck`, `npm test` (62 file, 393 test), `format:check`, `check:language`, `build` deu `EXIT=0`. Log: `(local temp log, omitted)`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -633,7 +659,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - RED: `scripts/migrate-status.test.ts` fail vi module `scripts/migrate-status.ts` chua ton tai (7 tests, EXIT=1).
 - GREEN: them `scripts/migrate-status.ts` (classifyMigrateStatus fail-closed; chi up-to-date khi output sach + exit 0; chi pending khi dung marker pending Prisma 7.10.1 + exit 1; failed/drift/empty/unknown/conflict exit-code => throw). CLI ghi `pending=true|false` va append `GITHUB_OUTPUT`.
 - Deploy: `.github/workflows/deploy.yml` migrate-check dung `npx tsx scripts/migrate-status.ts` (bo `|| true` + grep). `scripts/deploy-workflow.test.ts` them assert fail-closed.
-- Verify full (Node spawnSync, NO_COLOR=1, DATABASE_URL tu .env.test cho test/build): lint/typecheck/npm test/format:check/check:language/build EXIT=0. E2E: `npm run db:seed` (exam_e2e) + `npm run test:e2e` EXIT=0. Log day du: `C:/Users/Hello/AppData/Local/Temp/opencode/task7-verify-full.txt`, `C:/Users/Hello/AppData/Local/Temp/opencode/task7-e2e.txt`.
+- Verify full (Node spawnSync, NO_COLOR=1, DATABASE_URL tu .env.test cho test/build): lint/typecheck/npm test/format:check/check:language/build EXIT=0. E2E: `npm run db:seed` (exam_e2e) + `npm run test:e2e` EXIT=0. Log day du: `(local temp log, omitted)`, `(local temp log, omitted)`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -776,7 +802,7 @@ là template `code-reviewer.md` của skill `requesting-code-review`, không ph�
 - Bộ kiểm tra đầy đủ trên worktree sạch `verify-a1b` tại `2866a5f` (xóa `.next`, `npm ci`):
   `npm ci` 0, migrate `exam_test` 0, `db:generate` 0, lint 0, typecheck 0, `npm test` 60 file /
   359 test pass 0, format 0, build 0, language 0, migrate `exam_e2e` 0, seed 0, E2E 90/90 pass 0,
-  `SUMMARY_EXIT=0`. Log: `C:\Users\Hello\AppData\Local\Temp\opencode\verify-a1b-full.log`.
+  `SUMMARY_EXIT=0`. Log: `(local temp log, omitted)`.
 - Review file: `docs/reviews/2026-12-10-requesting-code-review-a1-extension.md` (R1-R6, có quyết định
   Accepted/Rejected cho từng mục).
 
@@ -919,7 +945,7 @@ Thêm lệnh sau:
   o `e2e/attempt-edge-cases.spec.ts:78` (project `pixel7`); CI cua hai commit sau xanh.
 - `docs/PERFORMANCE.md`: dien bang "Ket qua do production" bang so tu log smoke (7f9059c: 0,97 / 1,00 / 0,00; 3b44c82: 0,96 / 1,00 / 0,00), cap nhat cac dong trang thai con ghi "chua co run xanh".
 - `e2e/attempt-edge-cases.spec.ts`: sau banner "mat ket noi", poll `readQueuedAnswers` cho den khi dap an nam trong IndexedDB roi moi day `expiresAt` ve qua khu va bat mang lai. Nguyen nhan: banner hien ngay truoc khi giao dich IndexedDB commit, nen lan flush luc online co the thay hang doi rong, khong dat `terminalMessage`, va test chi thay trang ket qua.
-- Kiem chung tu clean state (xoa `.next`, `npm ci`, `npm run db:generate`) bang Node `spawnSync`, UTF-8, log tai `C:\Users\Hello\AppData\Local\Temp\opencode\verify-2026-12-08`: format:check 0, lint 0, typecheck 0, `npm test` 60 file / 353 test pass, build 0, check:language 0, E2E tracked 88/88 pass (`--workers=2`, 5,4 phut). E2E stress rieng 2 test ngoai tuyen x 3 lan (pixel7): 6/6 pass.
+- Kiem chung tu clean state (xoa `.next`, `npm ci`, `npm run db:generate`) bang Node `spawnSync`, UTF-8, log tai `(local temp log, omitted)`: format:check 0, lint 0, typecheck 0, `npm test` 60 file / 353 test pass, build 0, check:language 0, E2E tracked 88/88 pass (`--workers=2`, 5,4 phut). E2E stress rieng 2 test ngoai tuyen x 3 lan (pixel7): 6/6 pass.
 
 ### AI sai o dau
 
@@ -2552,7 +2578,7 @@ Ba lựa chọn của người dùng trong cùng phiên: nâng smoke lên Lighth
 - Đọc trọn task brief, design doc mục 6, plan, ledger tiến độ, hai brief/report của Task 1-2, `docs/MOCKUPS.md`, `AI_LOG.md`, `src/app/globals.css` và `package.json` trước khi sửa; giữ nguyên cấu trúc entry (heading `###`, separator `---`, header `##` cũ nằm ngay dưới separator mới).
 - Xác nhận nhánh `refactor/shared-layout-and-tokens`, HEAD `1e7a4cc`, working tree sạch trước khi sửa docs; Task 1 (`1e7a4cc`) đã commit, Task 2 chỉ tạo file trong `figma-plugin/` đã bị ignore.
 - Kiểm tra `CommandLine` của mọi process `node.exe` thay vì tin brief: chỉ có hai process `figma-unlimited-mcp`, **không có `next dev`**; không dừng process nào để tránh làm đứt MCP.
-- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Full stdout/stderr kèm `EXIT=` được lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-uiux-final.txt` và đưa vào bản nháp body `C:\Users\Hello\AppData\Local\Temp\opencode\pr-uiux-body.md`.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Full stdout/stderr kèm `EXIT=` được lưu tại `(local temp log, omitted)` và đưa vào bản nháp body `(local temp log, omitted)`.
 - `git check-ignore -v` xác nhận plugin nằm ngoài git; `git status --short` trước commit chỉ có hai file docs thuộc task này.
 - Không push, không mở PR, không merge: body mới chỉ là bản nháp trong temp theo giới hạn của subagent.
 
@@ -2597,7 +2623,7 @@ Final whole-plan review: Critical — `--color-success = #059669` chỉ đạt 3
 - Đọc trọn `AI_LOG.md`, `task-3-brief.md`, design doc, plan, hai brief/report/review của Task 1-2, ledger tiến độ và body PR #20 hiện tại trước khi viết; giữ nguyên cấu trúc entry (`###`, `---`, header `##` cũ nằm ngay dưới separator mới).
 - Xác nhận working tree sạch trên `refactor/shared-layout-and-tokens`, HEAD `4cb8e49`; Task 1-2 đã commit và review sạch.
 - Kiểm tra process list thay vì tin brief rằng `next dev` đã tắt: vẫn còn bốn process `next dev` đang giữ file native; đã dừng đúng các process đó trước khi chạy `npm ci`.
-- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test` (13/13), `build`, `typecheck` sau build, `test:e2e` (12/12) đều `EXIT=0`; grep hex trên `*.tsx` `EXIT=1` (không có kết quả). Full output lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-attempt-ui-final.txt` và đưa vào bản nháp body PR.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync`, `encoding: utf8`, `NO_COLOR=1`: `rm -rf .next`, `npm ci`, `lint`, `typecheck`, `format:check`, `check:language`, `npm test` (13/13), `build`, `typecheck` sau build, `test:e2e` (12/12) đều `EXIT=0`; grep hex trên `*.tsx` `EXIT=1` (không có kết quả). Full output lưu tại `(local temp log, omitted)` và đưa vào bản nháp body PR.
 - Không push, không mở PR, không merge: ghi body mới vào file temp thay vì gọi `gh`, theo lệnh giới hạn của subagent (ưu tiên hơn Step 3 của brief).
 
 ### AI sai ở đâu
@@ -2641,7 +2667,7 @@ Review cuối attempt UI alignment: [`.superpowers/sdd/2026-11-30-attempt-ui-ali
 - Đọc toàn bộ `docs/DEPLOY.md`, `docs/HANDOVER.md`, `docs/MOCKUPS.md`, design doc và `AI_LOG.md` trước khi sửa; giữ nguyên cấu trúc entry: `###` headings, `---` và header `##` trước đó nằm ngay dưới separator mới.
 - Sửa `DEPLOY.md` và `HANDOVER.md`: thay cụm "chưa có run" bằng run `46122988347` với bốn job `static`, `test`, `build`, `e2e` pass; ghi merge PR #19 bằng quyền admin của `khanhtung2410` lúc `2026-11-30T02:56:29Z`, required checks vẫn enforce và protection khôi phục `approvals=1`, contexts `["static","test","build","e2e"]`, strict.
 - Đổi trạng thái design doc thành `đã duyệt`. Thêm mục `Trạng thái triển khai và khác biệt với web hiện tại` vào `MOCKUPS.md` ngay sau `## Phạm vi`, và thêm liên kết chéo từ `HANDOVER.md`; mọi nhận định đối chiếu được kiểm tra lại trong mã nguồn (`exams/page.tsx`, `ExamCard.tsx`, `AttemptView.tsx`, `AttemptHeader.tsx`, `QuestionNavigator.tsx`, `Timer.tsx`, `globals.css`, `exams.ts`).
-- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, `npm ci`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Lần đầu `npm ci` dính `EPERM`; sau khi tắt tiến trình `next dev` đang khóa file native (có sự đồng ý của người dùng), chạy lại từ đầu: `rm -rf .next` `EXIT=0`, `npm ci` `EXIT=0`, mọi lệnh kiểm tra còn lại `EXIT=0`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `C:\Users\Hello\AppData\Local\Temp\opencode\verify-clean-final.txt` và đưa vào `pr-shared-layout-body.md`.
+- Chạy bộ check từ trạng thái sạch bằng Node `spawnSync` với `encoding: utf8`, `NO_COLOR=1`: xóa `.next`, `npm ci`, rồi `lint`, `typecheck`, `format:check`, `check:language`, `npm test`, `build`, `typecheck`, `test:e2e` và grep hex trên `*.tsx`. Lần đầu `npm ci` dính `EPERM`; sau khi tắt tiến trình `next dev` đang khóa file native (có sự đồng ý của người dùng), chạy lại từ đầu: `rm -rf .next` `EXIT=0`, `npm ci` `EXIT=0`, mọi lệnh kiểm tra còn lại `EXIT=0`. Toàn bộ stdout/stderr và `EXIT=` được lưu vào `(local temp log, omitted)` và đưa vào `pr-shared-layout-body.md`.
 
 ### AI sai ở đâu
 

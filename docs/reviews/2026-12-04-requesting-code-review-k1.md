@@ -120,7 +120,7 @@ $ npm run lint
 > eslint
 
 
-C:\Users\Hello\AppData\Local\Temp\opencode\worktrees\k8\src\features\shared\action-authorization.integration.test.ts
+(local temp log, omitted)
   161:14  warning  '_ids' is defined but never used  @typescript-eslint/no-unused-vars
   182:14  warning  '_ids' is defined but never used  @typescript-eslint/no-unused-vars
   192:14  warning  '_ids' is defined but never used  @typescript-eslint/no-unused-vars
@@ -154,7 +154,7 @@ $ npm test
 > vitest run
 
 
- RUN  v5.1.2 C:/Users/Hello/AppData/Local/Temp/opencode/worktrees/k8
+ RUN  v5.1.2 (local temp log, omitted)
 
 
  Test Files  50 passed (50)
