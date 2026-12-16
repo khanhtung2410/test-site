@@ -1,3 +1,25 @@
+## 2026-12-16 - Checklist dot 4 A7: don mock khong con dung
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Kiem tra tham chieu: `rg "features/(attempts|questions|users)/mocks" src e2e scripts --glob "*.*"` khong co ket qua; chi con nhac toi trong AI_LOG va docs/superpowers lich su.
+- Xoa `src/features/attempts/mocks`, `src/features/questions/mocks`, `src/features/users/mocks` (file mock + test cua mock).
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co.
+
+### Gioi han
+
+- Xoa ca test mock di kem; so luong test giam so voi baseline nhung khong con import ngoai mock folder. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A6: chan startAttempt voi de bi an
 
 ### Prompt nguyen van da dung
