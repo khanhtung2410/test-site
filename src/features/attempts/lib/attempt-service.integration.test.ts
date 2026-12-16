@@ -1152,9 +1152,48 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
     });
 
-    it('khác clientId: lượt đến sau thắng kể cả clientSeq nhỏ hơn', async () => {
+    it('khác clientId: clientSeq nhỏ hơn bị coi là cũ và không ghi đè', async () => {
       const seeded = await seedForSave(
-        'devices',
+        'devices-old',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const laptop = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 11,
+        clientId: 'laptop',
+        clock: () => new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const phone = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 9,
+        clientId: 'phone',
+        clock: () => new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(laptop).toEqual({ status: 'saved' });
+      expect(phone).toEqual({ status: 'stale', currentOptionIds: [seeded.correct] });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.correct],
+        clientSeq: 11,
+        clientId: 'laptop',
+      });
+    });
+
+    it('khác clientId: clientSeq lớn hơn vẫn được ghi', async () => {
+      const seeded = await seedForSave(
+        'devices-new',
         '2026-12-03T10:15:00.000Z',
         '2026-12-03T10:25:00.000Z',
       );
@@ -1173,7 +1212,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         studentId,
         questionId: seeded.questionId,
         optionIds: [seeded.wrong],
-        clientSeq: 1,
+        clientSeq: 12,
         clientId: 'phone',
         clock: () => new Date('2026-12-03T10:17:00.000Z'),
       });
@@ -1186,7 +1225,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(phone).toEqual({ status: 'saved' });
       expect(answer).toEqual({
         selectedOptionIds: [seeded.wrong],
-        clientSeq: 1,
+        clientSeq: 12,
         clientId: 'phone',
       });
     });
