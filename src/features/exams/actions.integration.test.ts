@@ -174,6 +174,57 @@ describe('K5 snapshot survives real teacher actions (B3)', () => {
     expect(source?.options.map((option) => option.isCorrect)).toEqual([false, true]);
   });
 
+  it('khong gia han closesAt sau khi dap an da mo (A4)', async () => {
+    const examId = 'exam_a4_' + ctx.suffix;
+    const questionId = 'question_a4_' + ctx.suffix;
+    await prisma.exam.create({
+      data: {
+        id: examId,
+        authorId: ctx.teacherId,
+        title: 'De A4',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-12-03T09:00:00.000Z'),
+        closesAt: new Date('2026-12-03T10:00:00.000Z'),
+        questions: {
+          create: {
+            sortOrder: 0,
+            question: {
+              create: {
+                id: questionId,
+                authorId: ctx.teacherId,
+                text: 'Cau hoi A4',
+                type: 'SINGLE',
+                points: 5,
+                options: { create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }] },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const formData = new FormData();
+    formData.set('examId', examId);
+    formData.set('title', 'De A4 gia han');
+    formData.set('durationMinutes', '30');
+    formData.set('maxAttempts', '1');
+    formData.set('opensAt', '2026-12-03T09:00');
+    formData.set('closesAt', '2026-12-04T10:00');
+    formData.append('questionIds', questionId);
+
+    const result = await saveExamAction(initialActionState, formData);
+    expect(result).toMatchObject({ ok: false });
+    expect(result.message).toContain('gia h\u1ea1n');
+
+    const exam = await prisma.exam.findUniqueOrThrow({
+      where: { id: examId },
+      select: { closesAt: true, title: true },
+    });
+    expect(exam.closesAt.toISOString()).toBe('2026-12-03T10:00:00.000Z');
+    expect(exam.title).toBe('De A4');
+  });
+
   it('sua de sau khi bat dau khong doi expiresAt va windowClosesAt cua luot dang lam', async () => {
     const examId = 'exam_b3_exam_' + ctx.suffix;
     const questionId = 'question_b3_exam_' + ctx.suffix;
