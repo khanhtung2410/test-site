@@ -59,26 +59,30 @@ export async function saveExamAction(
   });
   if (ownedQuestions.length !== input.questionIds.length) notFound();
 
-  if (input.examId && existingExam && input.closesAt > existingExam.closesAt) {
-    const now = new Date();
-    const live = await prisma.attempt.aggregate({
-      where: { examId: existingExam.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
-      _max: { expiresAt: true },
-    });
-    const revealAtBefore = Math.max(
-      existingExam.closesAt.getTime(),
-      live._max.expiresAt?.getTime() ?? 0,
-    );
-    if (revealAtBefore <= now.getTime()) {
-      return {
-        ok: false,
-        message: 'Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở.',
-        fieldErrors: {},
-      };
-    }
-  }
-
+  const extendClose = input.examId && existingExam && input.closesAt > existingExam.closesAt;
+  let revealedExtension = false;
   await prisma.$transaction(async (transaction) => {
+    if (extendClose && existingExam) {
+      await transaction.$queryRaw`SELECT id FROM "Exam" WHERE id = ${existingExam.id} FOR UPDATE`;
+      const lockedExam = await transaction.exam.findUnique({
+        where: { id: existingExam.id },
+        select: { closesAt: true },
+      });
+      if (!lockedExam) notFound();
+      const now = new Date();
+      const live = await transaction.attempt.aggregate({
+        where: { examId: existingExam.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
+        _max: { expiresAt: true },
+      });
+      const revealAtBefore = Math.max(
+        lockedExam.closesAt.getTime(),
+        live._max.expiresAt?.getTime() ?? 0,
+      );
+      if (revealAtBefore <= now.getTime()) {
+        revealedExtension = true;
+        return;
+      }
+    }
     if (input.classIds.length > 0) {
       const ownedClasses = await transaction.class.findMany({
         where: { id: { in: input.classIds }, ownerId: session.id },
@@ -133,6 +137,14 @@ export async function saveExamAction(
       });
     }
   });
+
+  if (revealedExtension) {
+    return {
+      ok: false,
+      message: 'Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở.',
+      fieldErrors: {},
+    };
+  }
 
   revalidatePath('/teacher/exams');
   if (input.examId) revalidatePath(`/teacher/exams/${input.examId}`);

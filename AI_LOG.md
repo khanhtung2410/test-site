@@ -1,3 +1,28 @@
+## 2026-12-16 - Checklist dot 4 A4: khoa kiem tra gia han closesAt
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc `src/features/exams/actions.ts` va `src/features/exams/actions.integration.test.ts`. Root cause: check "da mo dap an" chay ngoai transaction (doc `now`, aggregate attempt, roi moi `$transaction` update exam), nen co cua so race.
+- Test do `0260697`: them case extend `closesAt` sau khi da qua thoi diem mo dap an (exam closesAt da qua, khong co attempt dang lam). Chay voi code cu: `expect(result).toMatchObject({ ok: false })` fail vi action tra `ok: true`; EXIT=1.
+- Fix `5457597`: dua check vao trong `prisma.$transaction`, `SELECT id FROM "Exam" ... FOR UPDATE` truoc khi aggregate, doc `closesAt` tu row da khoa, chi tra loi sau transaction. Test A4 pass (EXIT=0).
+- Full check local (spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e deu EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Khi chen test bang Node script, da ghi nham file test thanh UTF-16/UTF-8 BOM loi (vite bao "File appears to be binary") va phai khoi phuc tu HEAD. Sau do dung cach chen ASCII-safe va viet lai file UTF-8.
+- Lan dau dat message assertion `toContain('gia han')` khong khop dau tieng Viet thuc te; sua thanh `toContain('gia h\u1ea1n')`.
+
+### Gioi han
+
+- Test moi chung minh hanh vi dung o muc action (khong mo phong race 2 transaction dong thoi). Chua co test concurrency cho saveExamAction.
+- Chua chay CI cho commit A4.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A3: so sanh clientSeq tren moi clientId
 
 ### Prompt nguyen van da dung
