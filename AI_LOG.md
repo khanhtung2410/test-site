@@ -1,3 +1,28 @@
+## 2026-12-16 - Checklist dot 4 A1: stale khi luu truc tiep
+
+### Prompt nguyen van da dung
+
+> start from to
+
+### Tu kiem chung minh
+
+- Doc toan bo `AttemptView.tsx`, `actions.ts`, `action-state.ts`, `offline-answers.ts` va test `AttemptView.test.tsx`. Root cause: nhanh stale cua `persist` (`:406-410`) chi dat thong bao roi return, khong ap `currentOptionIds` va khong goi `removeQueuedAnswerIfSeq`, khac nhanh phat lai hang doi (`:165-190`) lam dung.
+- Commit do `708519f`: sua 3 test stale de mong xoa hang doi va ap dap an may chu; chay `npx vitest run --project unit src/features/attempts/components/AttemptView.test.tsx` cho 3 fail / 10 pass, loi dung la `removeQueuedAnswerIfSeq` co 0 lan goi. EXIT=1.
+- Commit sua `44429bd`: goi `removeQueuedAnswerIfSeq`, kiem `hasQueuedAnswer` va `sameSelection` truoc khi ap `currentOptionIds`, danh dau da luu; thong bao chi noi "da dong bo lai" khi that su ap dung. Cung file test: 13/13 pass. Toan bo `npm run test:unit`: 50 file pass, 305 test pass, 2 skip, EXIT=0.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`: deu EXIT=0. Output duoc chup bang Node `spawnSync`, `NO_COLOR=1`.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau doc ten 3 test stale nghi chung da dung vi tieu de ghi "ap dung dap an may chu"; thuc te cac assertion mong `Đáp án A` van duoc check va `removeQueuedAnswerIfSeq` khong duoc goi, tuc la chinh hanh vi loi. Phai doc den assertion moi thay.
+- Neu chep nguyen nhanh phat lai hang doi ma bo `sameSelection` se ghi de lua chon moi cua nguoi dung khi phan hoi stale cua lan chon truoc ve muon; test `giữ lựa chọn mới nhất...` (`:225`) la bang chung can guard nay.
+
+### Gioi han
+
+- `npm test` EXIT=1 vi 16 file integration khong chay duoc: `DATABASE_URL chua du?c d?t`. `npm run test:e2e` EXIT=1 (90 fail, 2 pass) vi cung thieu `DATABASE_URL` va thieu tai khoan demo; khong phai loi do diff A1. Chua co bang chung CI.
+- Chua chay `requesting-code-review` va chua mo PR cho thay doi nay; chua co mutation proof bang Stryker, chi co commit test do.
+
+---
+
 ## 2026-12-14 - Tiep tuc plan FR-27: kiem chung va PR
 
 ### Prompt nguyen van da dung
