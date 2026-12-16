@@ -1,3 +1,28 @@
+## 2026-12-16 - Checklist dot 4 A2: hang doi giu seq lon nhat
+
+### Prompt nguyen van da dung
+
+> yes
+
+### Tu kiem chung minh
+
+- Doc toan bo `offline-answers.ts` va `offline-answers.test.ts`. Root cause: `savePendingAnswer` goi `put(answer)` khong dieu kien (`:225`), nen lan ghi seq 8 den sau de seq 9 trong hang doi.
+- Commit do `5abfc9a`: them test ghi seq 9 truoc, seq 8 sau; ket qua `clientSeq: 8, optionIds: ['A']` thay vi `9 / ['B']`. EXIT=1.
+- Commit sua `63b8da2`: doc entry hien co trong cung transaction va chi `put` khi chua co hoac `existing.clientSeq < answer.clientSeq`. 25/25 test cua 2 file lien quan pass; `npm run test:unit` 306 test pass, exit=0.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run check:language`, `npm run build`: deu EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Ban dau dinh sua bang cach so sanh seq o `AttemptView.tsx` truoc khi goi `savePendingAnswer`; cach nay khong an toan vi hai lan bam chay cac buoc IndexedDB bat dong bo. Doc lai code thay root cause nam trong chinh transaction ghi cua `offline-answers.ts`.
+- Test cu `removeQueuedAnswerIfSeq` (`:175`) ghi seq 8 roi seq 9 nen khong phat hien loi; phai them test dao thu tu moi thay.
+
+### Gioi han
+
+- `npm test` va `npm run test:e2e` van EXIT=1 do thieu `DATABASE_URL` va tai khoan demo, khong lien quan den diff A2; chua co bang chung CI.
+- Chua chay `requesting-code-review` va chua mo PR; chua co mutation proof bang Stryker.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A1: stale khi luu truc tiep
 
 ### Prompt nguyen van da dung
