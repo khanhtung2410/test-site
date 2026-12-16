@@ -296,7 +296,7 @@ export async function saveAnswer({
         where: { attemptQuestionId: question.id },
         select: { clientSeq: true, clientId: true, selectedOptionIds: true },
       });
-      if (existing && existing.clientId === clientId && existing.clientSeq > clientSeq) {
+      if (existing && existing.clientSeq > clientSeq) {
         return { status: 'stale', currentOptionIds: existing.selectedOptionIds };
       }
 
