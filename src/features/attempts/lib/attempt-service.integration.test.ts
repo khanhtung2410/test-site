@@ -243,6 +243,45 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(result?.expiresAt).toBeDefined();
     });
 
+
+    it('rejects hidden exam even if student knows id (A6)', async () => {
+      const examId = 'exam_hidden_' + suffix;
+      const studentId = baseStudentId;
+      await prisma.exam.create({
+        data: {
+          id: examId,
+          authorId: 'user_' + suffix + '_teacher',
+          title: 'Hidden',
+          durationMinutes: 30,
+          maxAttempts: 2,
+          hiddenFromStudents: true,
+          opensAt: new Date('2026-12-03T00:00:00.000Z'),
+          closesAt: new Date('2026-12-03T10:30:00.000Z'),
+          createdAt: new Date('2026-12-03T00:00:00.000Z'),
+          updatedAt: new Date('2026-12-03T00:00:00.000Z'),
+          questions: {
+            create: {
+              sortOrder: 0,
+              question: {
+                create: {
+                  id: 'question_' + examId,
+                  authorId: 'user_' + suffix + '_teacher',
+                  text: 'Q',
+                  type: 'SINGLE',
+                  points: 5,
+                  options: { create: [{ text: 'A', isCorrect: true, sortOrder: 0 }] },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      await expect(startAttempt({ examId, studentId, clock: () => now })).rejects.toMatchObject({
+        name: 'AttemptStartError',
+        code: 'NOT_FOUND',
+      });
+    });
     it('HARD_CLOSE: expiresAt capped at windowClosesAt', async () => {
       const examId = 'exam_hard_' + suffix;
       const studentId = baseStudentId;
