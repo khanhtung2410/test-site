@@ -1,3 +1,31 @@
+## 2026-12-16 - Checklist dot 4 A3: so sanh clientSeq tren moi clientId
+
+### Prompt nguyen van da dung
+
+> continue a3
+
+(Nguoi dung chon huong xu ly: "Compare clientSeq across all clientId".)
+
+### Tu kiem chung minh
+
+- Doc `attempt-service.ts:299` va `attempt-service.integration.test.ts:1155-1309`. Root cause: stale guard chi chan khi `existing.clientId === clientId && existing.clientSeq > clientSeq`, nen thiet bi khac voi seq nho hon van ghi de (test cu mong `phone seq 1` thang `laptop seq 7`).
+- Commit do `13cf117`: doi test cross-client thanh ky vong `stale` khi seq den sau nho hon (seq 9 sau seq 11) va them case seq lon hon van duoc ghi. Chay `npx vitest run src/features/attempts/lib/attempt-service.integration.test.ts` (DATABASE_URL=exam_test): 1 fail / 26 pass, loi `expected {status:'saved'} to deeply equal {status:'stale',...}`. EXIT=1.
+- Commit sua `7173662`: bo dieu kien `existing.clientId === clientId` o `attempt-service.ts:299`. Cap nhat test legacy `clientId rỗng` de phu hop quy tac moi (seq nho hon bi stale, seq lon hon van ghi). Cung file integration: 27/27 pass. EXIT=0.
+- Cap nhat `docs/SPEC.md` D-21 va `docs/HUONG_DAN_VAN_HANH.md` de ghi ro hanh vi da chon.
+
+### AI sai o dau (vi du cu the)
+
+- Sau khi bo `clientId` check, test legacy `bản ghi cũ clientId rỗng không chặn clientId mới dù clientSeq nhỏ hơn` fail (EXIT=1) vi test cu bao ve hanh vi cu. Phai doc lai y nghia test va chinh thanh "van so clientSeq tren moi clientId" + case seq lon hon duoc ghi, thay vi giu ngoai le cho clientId rong.
+- Quyet dinh "compare across all clientId" co rui ro: tab da mo tu truoc (chua nap floor moi) co the bi stale khi bam; da ghi ro trong D-21 va huong dan van hanh.
+
+### Gioi han
+
+- Chua chay full check set va chua chay E2E cho commit A3.
+- Chua chay `requesting-code-review`; chua co mutation proof.
+- Chua tao PR/CI cho A3.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A2: hang doi giu seq lon nhat
 
 ### Prompt nguyen van da dung
