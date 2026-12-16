@@ -39,10 +39,10 @@ export async function loginAction(
   const prisma = getPrisma();
 
   const result = await prisma.$transaction(async (tx) => {
-    // The advisory lock serializes logins for the same username, so counting
-    // before creating the current attempt row is race-safe: blocked requests
-    // return without leaving a failure row, keeping the count exact.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${username}))`;
+    // Serialize by IP then username so concurrent requests cannot pass either
+    // limit check before a failed attempt row is inserted.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('login:ip:' || ${ip}))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('login:user:' || ${username}))`;
 
     const [usernameFailures, ipFailures] = await Promise.all([
       tx.loginAttempt.count({
