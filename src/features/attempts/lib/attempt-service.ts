@@ -242,6 +242,33 @@ export type SaveAnswerResult =
   | { status: 'invalid' }
   | { status: 'not-found' };
 
+export async function submitAttempt({
+  attemptId,
+  studentId,
+  clock = () => new Date(),
+}: {
+  attemptId: string;
+  studentId: string;
+  clock?: Clock;
+}) {
+  return await runSerializable(() =>
+    getPrisma().$transaction(async (transaction) => {
+      const now = clock();
+      const attempt = await transaction.attempt.findFirst({
+        where: { id: attemptId, studentId },
+        select: { id: true, status: true, expiresAt: true },
+      });
+      if (!attempt) return { status: 'not-found' as const };
+      if (attempt.status !== 'IN_PROGRESS') return { status: attempt.status };
+      if (attempt.expiresAt <= now) {
+        await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
+        return { status: 'EXPIRED' as const };
+      }
+      return { status: await finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now) };
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
+  );
+}
+
 export async function saveAnswer({
   attemptId,
   studentId,

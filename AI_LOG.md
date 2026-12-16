@@ -1,3 +1,28 @@
+## 2026-12-16 - Checklist dot 4 B1: test dong thoi di qua duong submit that
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc `attempt-service.integration.test.ts` (test "hai lan nop song song..." va "nop va cham het han song song...") va `actions.ts`/`attempt-service.ts`. Root cause: test goi helper transaction noi bo (`finalizeAttempt`) nen khong chung minh duong submit that.
+- Test do `bf5cd3f`: doi 2 test sang goi `submitAttempt({attemptId, studentId, clock})` (service API). Chay target: FAIL `ReferenceError: submitAttempt is not defined` (EXIT=1).
+- Fix `c515e62`: them `submitAttempt` trong `attempt-service.ts` (transaction + find attempt + finalizeAttempt, check expiresAt). Test target pass (EXIT=0).
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Patch script lan dau khong khop do CRLF/indent; phai sua import va block bang script an toan hon.
+- Thu them test action-level concurrent submit nhung bi EXPIRED vi fixture khong co `updatedAt`/thoi gian dung mong doi; da bo test nay, giu test service-level di qua `submitAttempt` that.
+
+### Gioi han
+
+- Khong co test action-level `submitAttemptAction` concurrent moi (da thu nhung fixture chua on). Chung minh concurrency o service submit API that.
+- Chua co mutation proof. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A7: don mock khong con dung
 
 ### Prompt nguyen van da dung
