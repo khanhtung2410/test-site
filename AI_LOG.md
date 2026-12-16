@@ -1,3 +1,26 @@
+## 2026-12-16 - Checklist dot 4 B2: K6 cham diem tren luot da xao
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc test K6 trong `attempt-service.integration.test.ts` (chi assert seed/order/reload). Bo sung buoc: pick `option.isCorrect` theo snapshot da xao, tao `AttemptAnswer` bang option ID snapshot, `finalizeAttempt`, assert `score/maxScore` full diem.
+- Chay target `-t K6`: pass sau khi sua vi tri block (lan dau chen sai ngoac khien parse fail EXIT=1, da sua).
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Chen block vao sai vi tri (ngoai `it`) lam file parse fail; phai doc lai context va sua ngoac.
+
+### Gioi han
+
+- Test khong sua dap an sai/cau sai; chi chung minh full-diem khi chon dung theo option ID snapshot da xao.
+- Chua co mutation proof. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 B1: test dong thoi di qua duong submit that
 
 ### Prompt nguyen van da dung
