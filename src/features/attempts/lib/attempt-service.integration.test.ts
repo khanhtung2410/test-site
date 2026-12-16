@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import { getPrisma } from '@/features/shared/db';
 import {
   startAttempt,
+  submitAttempt,
   expireDueAttemptsForStudent,
   finalizeAttempt,
   saveAnswer,
@@ -753,16 +754,12 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
 
       const submitOnce = () =>
-        getPrisma().$transaction(async (transaction) => {
-          const now = new Date('2026-12-03T10:19:30.000Z');
-          const attempt = await transaction.attempt.findFirst({
-            where: { id: started.id, studentId },
-            select: { id: true, status: true },
-          });
-          if (!attempt) return null;
-          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        submitAttempt({
+          attemptId: started.id,
+          studentId,
+          clock: () => new Date('2026-12-03T10:19:30.000Z'),
         });
+
 
       const results = await Promise.allSettled([submitOnce(), submitOnce()]);
       const attempt = await prisma.attempt.findUnique({
@@ -809,16 +806,12 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
 
       const submitOnce = () =>
-        getPrisma().$transaction(async (transaction) => {
-          const now = new Date('2026-12-03T10:20:00.001Z');
-          const attempt = await transaction.attempt.findFirst({
-            where: { id: started.id, studentId },
-            select: { id: true, status: true },
-          });
-          if (!attempt) return null;
-          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        submitAttempt({
+          attemptId: started.id,
+          studentId,
+          clock: () => new Date('2026-12-03T10:20:00.001Z'),
         });
+
 
       const results = await Promise.allSettled([
         submitOnce(),
