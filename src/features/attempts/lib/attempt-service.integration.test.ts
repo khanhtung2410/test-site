@@ -760,7 +760,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           clock: () => new Date('2026-12-03T10:19:30.000Z'),
         });
 
-
       const results = await Promise.allSettled([submitOnce(), submitOnce()]);
       const attempt = await prisma.attempt.findUnique({
         where: { id: started.id },
@@ -811,7 +810,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           studentId,
           clock: () => new Date('2026-12-03T10:20:00.001Z'),
         });
-
 
       const results = await Promise.allSettled([
         submitOnce(),
