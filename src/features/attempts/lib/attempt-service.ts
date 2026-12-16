@@ -130,6 +130,7 @@ export async function startAttempt({
       });
 
       if (!exam) throw new AttemptStartError('NOT_FOUND');
+      if (exam.hiddenFromStudents) throw new AttemptStartError('NOT_FOUND');
       if (exam.classes.length > 0 && !exam.classes.some((item) => item.class.members.length > 0)) {
         throw new AttemptStartError('NOT_FOUND');
       }

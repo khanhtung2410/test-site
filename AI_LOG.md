@@ -1,3 +1,28 @@
+## 2026-12-16 - Checklist dot 4 A6: chan startAttempt voi de bi an
+
+### Prompt nguyen van da dung
+
+> continue
+
+### Tu kiem chung minh
+
+- Doc `src/features/attempts/lib/attempt-service.ts` (startAttempt) va `src/features/attempts/queries.ts`. Root cause: `startAttempt` khong kiem tra `exam.hiddenFromStudents`, chi chan NOT_FOUND khi exam khong ton tai hoac khong thuoc lop.
+- Test do `be34fd4`: tao exam `hiddenFromStudents: true`, goi `startAttempt` bang id; code cu tao attempt (EXIT=1, nhan object attempt thay vi loi).
+- Fix `f5bbf56` (amend `c81afd8` sau format): them `if (exam.hiddenFromStudents) throw new AttemptStartError('NOT_FOUND')` truoc check lop.
+- Full local check pass (Node spawnSync, NO_COLOR=1, exam_test/exam_e2e): lint/typecheck/npm test/format:check/check:language/build/db:migrate:deploy/db:seed/test:e2e EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Lan chen test dau tien dung chuoi JS co dau nhay don long nhau nen script that bai nhieu lan; phai dung anchor/insert an toan hon.
+- Quen format file test integration sau khi chen, lam `format:check` fail lan dau; da chay prettier va amend commit.
+
+### Gioi han
+
+- Khong co E2E moi cho truong hop biet URL/id de an; chi co integration test service.
+- Chua co mutation proof. CI chua chay.
+
+---
+
 ## 2026-12-16 - Checklist dot 4 A5: khoa rate limit dang nhap theo IP
 
 ### Prompt nguyen van da dung
