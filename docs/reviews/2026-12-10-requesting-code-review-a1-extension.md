@@ -44,9 +44,9 @@
 
 ## Output kiểm chứng
 
-Chạy trong worktree sạch `C:\Users\Hello\AppData\Local\Temp\opencode\verify-a1b` tại commit `2866a5f`
+Chạy trong worktree sạch `(local temp log, omitted)` tại commit `2866a5f`
 (tạo bằng `git worktree add`, `npm ci`, `.next` đã xóa trước khi chạy), bằng Node `spawnSync` UTF-8,
-log lưu tại `C:\Users\Hello\AppData\Local\Temp\opencode\verify-a1b-full.log`:
+log lưu tại `(local temp log, omitted)`:
 
 - `npm-ci`: `EXIT=0`
 - `test-db-migrate` (`exam_test`): `EXIT=0`

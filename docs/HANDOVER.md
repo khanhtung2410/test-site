@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-14 (FR-27: lớp học và gán đề cho lớp; giáo viên sở hữu lớp, admin ngoài phạm vi).
-> **Trạng thái:** Tài liệu và wireframe Mốc 1 đã có nhưng chưa có bằng chứng mentor duyệt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
+> **Trạng thái:** Tài liệu/wireframe Mốc 1 là bản chuẩn đối chiếu giao diện thật (chưa có bằng chứng mentor duyệt). `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -74,7 +74,7 @@ Ghi chú trạng thái:
 - [x] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo — migration `20261201034417_init` đã áp cho `exam_dev`, `exam_test`, `exam_e2e`.
 - [ ] Docker Compose cho PostgreSQL local/test/e2e — hiện dùng PostgreSQL cài sẵn và script `npm run db:create`.
 - [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28. Job `lighthouse` còn lại ở giai đoạn 5.
-- [x] Branch protection trên `main` — cấu hình hiện là 1 approval, `enforce_admins=true`, required checks `static`, `test`, `build`, `e2e` với `strict=true`. Các lần merge bằng quyền admin đã được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
+- [x] Branch protection trên `main` — kiểm chứng 2026-12-16 bằng `gh api repos/khanhtung2410/test-site/branches/main/protection`: `required_approving_review_count=0`, required checks `static`,`test`,`build`,`e2e` (`strict=true`), `enforce_admins=true`. Các lần merge admin/0-review được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
 - [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua. Đăng xuất là toàn cục (C3 Option B, 2026-12-12): `sessionVersion` tăng nên mọi phiên của người dùng hết hiệu lực; khi đang làm bài, hàng đợi offline được flush trước khi đăng xuất và chỉ xóa sau khi logout thành công (PR #71).
 - [x] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng (test integration: `src/features/auth/actions.integration.test.ts`, `src/features/users/actions.integration.test.ts`).
 - [x] Phân quyền server-side: `requireRole` có trong page/action; quyền sở hữu kiểm inline; truy cập sai quyền trả 404 (test integration mới, xem PR Phase 1).

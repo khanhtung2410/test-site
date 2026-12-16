@@ -17,7 +17,7 @@ Tổng 22 frame trên page `Exam App · Mobile`:
 | Đăng nhập | `L1 · Đăng nhập (desktop)`, `L2 · Đăng nhập (mobile)` | 1440×900 / 360×800 |
 | Trạng thái/phụ | `S1`–`S7` (trong đó `S6` là 404, `S7` là đáp án chờ mở) | 360×800 |
 
-Wireframe ASCII trong [`SPEC.md`](SPEC.md) mục 10 là bản trình duyệt, chờ mentor duyệt. File Figma ở đây là tài liệu trực quan **tùy chọn**, không thay thế wireframe.
+Wireframe ASCII trong [`SPEC.md`](SPEC.md) mục 10 là bản Mốc 1 (chuẩn đối chiếu giao diện thật). File Figma ở đây là tài liệu trực quan **tùy chọn**, không thay thế wireframe.
 
 ## Trạng thái triển khai và khác biệt với web hiện tại
 
