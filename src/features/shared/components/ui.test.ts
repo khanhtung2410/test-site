@@ -22,7 +22,7 @@ describe('module class dùng chung', () => {
   });
 
   it('nút phụ dùng viền neutral và nền primary-soft', () => {
-    expect(ui.secondaryButton).toContain('var(--color-neutral-200)');
+    expect(ui.secondaryButton).toContain('var(--color-neutral-600)');
     expect(ui.secondaryButton).toContain('var(--color-primary-soft)');
   });
 
