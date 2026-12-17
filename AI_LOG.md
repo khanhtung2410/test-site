@@ -1,3 +1,36 @@
+## 2026-12-17 - Fix: nut "Tao cau hoi" bi thieu tren trang Questions
+
+### Prompt nguyen van da dung
+
+> the add question button is missing entirely
+> scan other pge for similar eror
+> hủy button is skew, fix it, use component if needed
+> border shoule be more clear
+> write pr about missing button
+
+### Tu kiem chung minh
+
+- Doc code: `src/features/teacher/components/QuestionBank.tsx`, `ExamTable.tsx` (pattern dung), `DataTable.tsx`, `src/app/(teacher)/teacher/questions/page.tsx`, `src/app/(teacher)/teacher/questions/new/page.tsx`, test `QuestionBank.test.tsx`.
+- Root cause: `QuestionBank` khong truyen `actions` vao `DataTable` nen khong co link toi trang tao cau hoi `/teacher/questions/new` (da ton tai).
+- TDD (red, skill `test-driven-development`): them test `renders a link to create a new question` trong `QuestionBank.test.tsx`; chay `npx vitest run src/features/teacher/components/QuestionBank.test.tsx --reporter=verbose` -> FAIL dung ly do (khong tim thay link "Tao cau hoi"), EXIT=1.
+- Fix: them action link "Tao cau hoi" (href `/teacher/questions/new`, `primaryButton`) vao `QuestionBank`.
+- Green: `npx vitest run src/features/teacher/components/QuestionBank.test.tsx --reporter=verbose` -> 8 passed, EXIT=0.
+- Quet tuong tu: DataTable usage (QuestionBank/ExamTable/UsersTable/ClassList) va route `new` trong `src/app` -> chi QuestionBank thieu nut tao.
+- Xac nhan UI tren dev server local: `/teacher/questions` hien nut "Tao cau hoi", trang `/teacher/questions/new` mo duoc.
+- Full check set (sach: rm -rf .next, npm ci, npm run db:generate) da chay bang Node spawnSync + NO_COLOR=1; output day du + EXIT duoc dan trong PR body.
+
+### AI sai o dau (vi du cu the)
+
+- Khi xac nhan UI local, thu login bang tai khoan `teacher`/`Demo@12345` nhung that bai vi `npm start` (production) doc `.env.production` (DB khac local). Phai chuyen sang `npm run dev` (doc `.env` local) va dat lai mat khau teacher tren DB local `exam_dev` de dang nhap; da ghi ro, khong sua DB production.
+- Khi capture check output bang Node `spawnSync`, lan dau goi `npm.cmd` khong co `shell:true` tren Windows/Node 22 -> `EINVAL`, va de lai file temp `tmp_run_checks.cjs`/`tmp_patch.cjs` trong repo khien eslint/format:check fail. Da xoa file temp va chay lai lint/format:check (EXIT=0).
+
+### Gioi han
+
+- PR chi gom fix nut "Tao cau hoi" (QuestionBank). Cac fix UI khac da lam trong phien (canh hang nut Huy QuestionEditor, tang ro vien secondaryButton) duoc de lai local, khong dua vao PR nay.
+- Chua nhan xet CI remote cua PR (chua chay).
+
+---
+
 ## 2026-12-16 - Checklist dot 4 B4/C: don tai lieu va link log tam
 
 ### Prompt nguyen van da dung
