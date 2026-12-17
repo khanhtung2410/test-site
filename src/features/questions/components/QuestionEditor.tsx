@@ -6,7 +6,7 @@ import { isQuestionType, type QuestionType } from '@/constants/statuses';
 import type { Question } from '@/features/shared/domain/types';
 import { initialActionState } from '@/features/shared/action-state';
 import { saveQuestionAction } from '@/features/questions/actions';
-import { control, field, primaryButton } from '@/features/shared/components/ui';
+import { control, field, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 
 export function QuestionEditor({ question }: { question?: Question }) {
   const [state, formAction, pending] = useActionState(saveQuestionAction, initialActionState);
@@ -138,7 +138,7 @@ export function QuestionEditor({ question }: { question?: Question }) {
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? 'Đang lưu...' : 'Lưu câu hỏi'}
         </button>
-        <Link href="/teacher/questions" className={control}>
+        <Link href="/teacher/questions" className={secondaryButton}>
           Hủy
         </Link>
       </div>

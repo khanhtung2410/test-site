@@ -1,3 +1,32 @@
+## 2026-12-17 - Fix: P2028 transaction timeout + secondary button
+
+### Prompt nguyen van da dung
+
+> PrismaClientKnownRequestError: Transaction API error: Unable to start a transaction in the given time.
+> ... (P2028, Prisma 7.10.1, production /var/task)
+> apply, try in local test first
+> push and pr combine with secondary button
+
+### Tu kiem chung minh
+
+- Doc code: `src/features/shared/db.ts` (PrismaPg chi nhan `connectionString`, khong gioi han pool/timeout). Root cause kha nang cao: P2028 do khong lay duoc connection de bat dau interactive transaction trong `maxWait` mac dinh; tren serverless nhieu instance co the can pool.
+- Fix: cau hinh `PrismaPg` pool (`max: 5`, `idleTimeoutMillis: 10000`, `connectionTimeoutMillis: 10000`, `allowExitOnIdle: true`) va `transactionOptions` (`maxWait: 10000`, `timeout: 15000`).
+- Local test: `npm run lint` EXIT=0; `npm run typecheck` EXIT=0; `npx vitest run src/features/attempts/lib/attempt-service.integration.test.ts --reporter=verbose` (env exam_test) 28 passed, EXIT=0.
+- Ket hop cung PR: fix UI "Huy" button dung `secondaryButton` (canh hang) va tang ro vien `secondaryButton` (`neutral-600`) + test `ui.test.ts` cap nhat.
+
+### AI sai o dau (vi du cu the)
+
+- Lan dau dat `max: 1` cho pool -> gay timeout local (`timeout exceeded when trying to connect`) khi chay integration test vi co thao tac DB dong thoi; da sua thanh `max: 5` va chay lai test pass.
+- Khong the tai hien P2028 production tren local, nen fix dua tren trieu chung + cau hinh pool; can xac nhan sau deploy.
+
+### Gioi han
+
+- Chua tai hien duoc P2028 tren production/local; chua do duoc so connection thuc te tren Prisma Postgres/Vercel.
+- Full check set (lint/typecheck/db:migrate:deploy exam_test/test/format:check/check:language/build) chay local bang Node spawnSync + NO_COLOR=1, output dan trong PR body. Khong chay e2e trong lan nay (khong thay doi luong E2E lien quan).
+- CI chua chay.
+
+---
+
 ## 2026-12-17 - Fix: nut "Tao cau hoi" bi thieu tren trang Questions
 
 ### Prompt nguyen van da dung
