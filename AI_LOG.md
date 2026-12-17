@@ -32,6 +32,39 @@
 
 ---
 
+## 2026-12-17 - FR-27 Task 5: teacher class management UI and e2e
+
+### Prompt nguy?n v?n ?? d?ng
+
+> continue task 5
+> same test loop
+> pull main
+
+### T? ki?m ch?ng
+
+- ??c plan Task 5 trong `docs/superpowers/plans/2026-12-14-class-assignment.md`.
+- C?p nh?t trang teacher classes ?? truy?n `basePath` v? `actions` r? r?ng v?o `ClassList`/`ClassDetail`.
+- S?a `e2e/helpers/class-fixture.ts` (b? chu?i mojibake, th?m d? li?u l?p + ?? ???c g?n ?? test ch?n x?a).
+- Th?m `e2e/class-management.spec.ts` (t?o/m? l?p, th?m h?c vi?n b?ng Enter, b? h?c vi?n, ??i t?n, x?a l?p r?ng, ki?m tra l?p c? ?? b? ch?n x?a + disabled, ki?m tra kh?ng tr?n ngang ? pixel7).
+- Ch?y e2e: `npx playwright test e2e/class-management.spec.ts --reporter=line` (exam_e2e) -> 2 passed (chromium + pixel7), EXIT=0.
+- Mutation proof Task 5 (sau commit s? d?ng b?n ?? restore): (a) b? `disabled={hasExams || deletePending}` -> e2e FAIL 2 failed, EXIT=1; restore r?i build + e2e xanh 2 passed, EXIT=0. (b) ??i label "T?n ??ng nh?p h?c vi?n" -> e2e FAIL 2 failed, EXIT=1; restore r?i build + e2e xanh 2 passed, EXIT=0.
+- Full check set (Node `spawnSync`, `NO_COLOR=1`): lint EXIT=0, typecheck EXIT=0, test EXIT=0, format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+
+### AI sai ? ??u (v? d? c? th?)
+
+- L?n ??u vi?t `e2e/class-management.spec.ts` b?ng PowerShell here-string pipe sang node l?m h?ng UTF-8 v? l?m h?ng regex URL; ph?i vi?t l?i b?ng write tool UTF-8.
+- Test ban ??u ??i th?ng b?o "?? b? h?c vi?n kh?i l?p." nh?ng component x?a th?nh vi?n kh?ng d?ng `useActionState` ?? hi?n th? message; ?? s?a test ?? assert th?nh vi?n bi?n m?t.
+- Test ban ??u d?ng URL pattern sau khi x?a l?p nh?ng action kh?ng redirect v? trang b? 404 sau revalidate; ?? s?a test ?? quay v? danh s?ch v? x?c nh?n l?p ?? b? x?a.
+
+### Gi?i h?n
+
+- Ch?a ch?y full `npm run test:e2e` to?n b? suite cho Task 5, ch? ch?y `class-management.spec.ts`.
+- Ch?a th?m ki?m tra axe t? ??ng trong e2e (ch?a c? helper axe s?n trong e2e).
+- PR n?y ph? thu?c m? Task 4/8 ?ang c? tr?n nh?nh `feat/fr27-class-admin-split`.
+
+
+---
+
 ## 2026-12-17 - FR-27 Task 4/8: class-service và admin class actions
 
 ### Prompt nguyên văn đã dùng

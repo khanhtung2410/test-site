@@ -8,7 +8,7 @@ let clientPromise: Promise<Client> | undefined;
 function getClient(): Promise<Client> {
   if (!clientPromise) {
     const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error('DATABASE_URL chưa được đặt cho E2E');
+    if (!connectionString) throw new Error('DATABASE_URL chua duoc dat cho E2E');
     const client = new Client({ connectionString });
     clientPromise = client.connect().then(() => client);
   }
@@ -28,6 +28,7 @@ export type ClassFixture = {
   studentInUsername: string;
   studentOutUsername: string;
   className: string;
+  classedExamTitle: string;
   questionText: string;
   cleanup: () => Promise<void>;
 };
@@ -39,17 +40,25 @@ function tag(): string {
 export async function seedClassFixture(): Promise<ClassFixture> {
   const client = await getClient();
   const id = tag();
-  const short = id.slice(-6);
+  const short = id
+    .slice(-8)
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 8);
   const teacherId = `${id}_teacher`;
   const studentInId = `${id}_student_in`;
   const studentOutId = `${id}_student_out`;
   const questionId = `${id}_question`;
+  const classId = `${id}_class`;
+  const examId = `${id}_exam`;
   const teacherUsername = `t_${short}`;
   const studentInUsername = `si_${short}`;
   const studentOutUsername = `so_${short}`;
-  const className = `Lớp E2E ${id}`;
-  const questionText = `Câu hỏi lớp E2E ${id}`;
+  const className = `Lop E2E ${id}`;
+  const classedExamTitle = `De lop E2E ${id}`;
+  const questionText = `Cau hoi lop E2E ${id}`;
   const timestamp = new Date().toISOString();
+  const opensAt = new Date(Date.now() - 60_000).toISOString();
+  const closesAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const passwordHash = hashSync(DEMO_PASSWORD, 4);
 
   await client.query(
@@ -57,18 +66,18 @@ export async function seedClassFixture(): Promise<ClassFixture> {
     [
       teacherId,
       teacherUsername,
-      'Giáo viên lớp E2E',
+      'Giao vien lop E2E',
       passwordHash,
       'TEACHER',
       timestamp,
       timestamp,
       studentInId,
       studentInUsername,
-      'Học viên trong lớp',
+      'Hoc vien trong lop',
       'STUDENT',
       studentOutId,
       studentOutUsername,
-      'Học viên ngoài lớp',
+      'Hoc vien ngoai lop',
     ],
   );
 
@@ -81,21 +90,51 @@ export async function seedClassFixture(): Promise<ClassFixture> {
     [
       `${id}_option_a`,
       questionId,
-      'Đáp án đúng',
+      'Dap an dung',
       true,
       0,
       `${id}_option_b`,
-      'Đáp án sai',
+      'Dap an sai',
       false,
       1,
     ],
   );
+
+  await client.query(
+    'INSERT INTO "Class" (id, "ownerId", name, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5)',
+    [classId, teacherId, `Lop chan xoa ${id}`, timestamp, timestamp],
+  );
+  await client.query(
+    'INSERT INTO "Exam" (id, "authorId", title, "durationMinutes", "maxAttempts", "opensAt", "closesAt", "allowReview", "hiddenFromStudents", "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+    [
+      examId,
+      teacherId,
+      classedExamTitle,
+      30,
+      2,
+      opensAt,
+      closesAt,
+      false,
+      false,
+      timestamp,
+      timestamp,
+    ],
+  );
+  await client.query(
+    'INSERT INTO "ExamQuestion" ("examId", "questionId", "sortOrder") VALUES ($1,$2,$3)',
+    [examId, questionId, 0],
+  );
+  await client.query('INSERT INTO "ExamClass" ("examId", "classId") VALUES ($1,$2)', [
+    examId,
+    classId,
+  ]);
 
   return {
     teacherUsername,
     studentInUsername,
     studentOutUsername,
     className,
+    classedExamTitle,
     questionText,
     cleanup: async () => {
       const examIds = 'SELECT id FROM "Exam" WHERE "authorId" = $1';
