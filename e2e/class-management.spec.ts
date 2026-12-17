@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { loginAsTeacherUsername } from './helpers/auth';
 import { seedClassFixture } from './helpers/class-fixture';
@@ -22,6 +23,9 @@ test('giao vien quan ly lop va thay chan xoa khi lop co de', async ({ page }, te
       expect(await hasHorizontalOverflow(page)).toBe(false);
     }
 
+    const listAxe = await new AxeBuilder({ page }).analyze();
+    expect(listAxe.violations).toEqual([]);
+
     // Tao lop moi
     const className = `Lop E2E ${Date.now().toString(36).slice(-4)}`;
     await page.getByLabel('Tên lớp').fill(className);
@@ -34,6 +38,9 @@ test('giao vien quan ly lop va thay chan xoa khi lop co de', async ({ page }, te
     if (testInfo.project.name === 'pixel7') {
       expect(await hasHorizontalOverflow(page)).toBe(false);
     }
+
+    const detailAxe = await new AxeBuilder({ page }).analyze();
+    expect(detailAxe.violations).toEqual([]);
 
     // Them hoc vien bang ban phim (Tab toi o "Ten dang nhap hoc vien", go, Enter)
     const usernameInput = page.getByLabel('Tên đăng nhập học viên');
