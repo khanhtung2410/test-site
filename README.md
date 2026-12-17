@@ -4,7 +4,7 @@ Website cho trung tâm đào tạo tổ chức thi trắc nghiệm online. Giáo
 
 Repo: <https://github.com/khanhtung2410/test-site>
 
-> **Trạng thái:** `main` đã có scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT/`requireRole`, và luồng học viên thật (danh sách đề → làm bài → kết quả) qua PR #35. Các màn giáo viên/admin vẫn còn mock ở một số page; K1–K8 chưa nghiệm thu chính thức; deploy production chưa kiểm chứng. Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
+> **Trạng thái:** `main` đã có scaffold Next.js 16.4.6, Prisma 7 + PostgreSQL, session JWT/`requireRole`, luồng học viên thật và các màn teacher/admin đọc/ghi PostgreSQL. K1-K8 có bằng chứng test/E2E tại [`docs/reviews/2026-12-09-acceptance-k1-k8.md`](docs/reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR. Deploy production qua GitHub Actions (`.github/workflows/deploy.yml`), chưa có run production xanh. Xem [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ---
 

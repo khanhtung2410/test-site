@@ -222,7 +222,14 @@ export async function savePendingAnswer(
           answer.clientSeq,
         );
         attemptStore.put(cached);
-        transaction.objectStore(storeName).put(answer);
+        const answerStore = transaction.objectStore(storeName);
+        const answerRequest = answerStore.get([answer.attemptId, answer.questionId]);
+        answerRequest.onsuccess = () => {
+          const existing = answerRequest.result as PendingAnswer | undefined;
+          if (!existing || existing.clientSeq < answer.clientSeq) {
+            answerStore.put(answer);
+          }
+        };
         const stateStore = transaction.objectStore(stateStoreName);
         const stateRequest = stateStore.get(answer.attemptId);
         stateRequest.onsuccess = () => {

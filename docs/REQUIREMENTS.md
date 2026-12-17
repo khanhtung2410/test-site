@@ -1,6 +1,6 @@
 # ĐẶC TẢ YÊU CẦU — SITE THI TRẮC NGHIỆM ONLINE
 
-> **Trạng thái:** Bản nháp Mốc 1, chờ mentor duyệt. Luồng học viên thật (danh sách đề → làm bài → kết quả) đã nối PostgreSQL trên nhánh `review/gaps-and-missing-states`; các màn giáo viên/admin còn dùng dữ liệu mẫu. Việc kiểm chứng bằng full check gần nhất nằm ở [`HANDOVER.md`](HANDOVER.md) mục `Trạng thái kiểm chứng`; K1–K8 chưa được nghiệm thu cho tới khi có bộ check sạch và E2E xanh.
+> **Trạng thái:** Tài liệu Mốc 1 (bản chuẩn đối chiếu). Luồng học viên thật và các màn teacher/admin đã đọc/ghi PostgreSQL trên `main`. Bằng chứng kiểm chứng/K1-K8: [`HANDOVER.md`](HANDOVER.md) và [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 > **Ngày:** 2026-11-26
 > **Nguồn:** nội dung đã trích trong tài liệu này từ SRS v0.1 và brief; file gốc không nằm trong repo nên không kiểm chứng được đối chiếu trực tiếp.
 > **Quyết định sản phẩm:** xem [`SPEC.md`](SPEC.md) mục 3. Tài liệu này chỉ liệt kê yêu cầu và tiêu chí nghiệm thu, không lặp lại lý do quyết định.
@@ -102,7 +102,7 @@ Các ràng buộc C-01…C-05 của SRS áp dụng cho toàn bộ yêu cầu dư
 
 Mobile-first, responsive. Năm màn chính: danh sách đề, làm bài, kết quả, ngân hàng câu hỏi, tạo đề. Màn bổ sung: đăng nhập, quản lý tài khoản admin, kết quả theo đề của giáo viên. Tài nguyên không tồn tại hoặc truy cập không có quyền hiện trang 404.
 
-Wireframe bản trình duyệt, chờ mentor duyệt, nằm ở [`SPEC.md`](SPEC.md) mục 10.
+Wireframe Mốc 1 (bản chuẩn đối chiếu giao diện thật) nằm ở [`SPEC.md`](SPEC.md) mục 10.
 
 ### 3.2. Giao diện phần cứng
 

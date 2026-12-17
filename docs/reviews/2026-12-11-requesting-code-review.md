@@ -55,7 +55,7 @@ Khong co finding Critical. Khong co finding bi Rejected.
 
 ## Output kiem chung
 
-Log day du: `C:/Users/Hello/AppData/Local/Temp/opencode/task12-verify-run2.txt` (chay lai sau khi sua finding). Noi dung:
+Log day du: `(local temp log, omitted)` (chay lai sau khi sua finding). Noi dung:
 
 ```text
 # task12 verification 2026-12-11T01:44:51.475Z

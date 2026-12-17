@@ -45,7 +45,7 @@ Targeted:
    Duration  1.33s (tests 43%, setup 30%, transform 15%, import 11%)
 ```
 
-Full verify summary (`C:/Users/Hello/AppData/Local/Temp/opencode/b4-final-verify.txt` sau rerun PASS; log `b4-clean-verify.txt` co lan fail format truoc khi sua):
+Full verify summary (`(local temp log, omitted)` sau rerun PASS; log `b4-clean-verify.txt` co lan fail format truoc khi sua):
 ```text
 HEAD=d48795a1f29cee9eca063f1b6fa89db209d47071
 BRANCH=test/b4-k6-shuffle-start-attempt

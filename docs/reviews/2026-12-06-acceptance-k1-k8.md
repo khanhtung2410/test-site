@@ -1,3 +1,5 @@
+> **Superseded by [`2026-12-09-acceptance-k1-k8.md`](2026-12-09-acceptance-k1-k8.md).** Bang nay giu lai de truy vet lich su; khong dung lam bang chung hien hanh. Route test khong phai bang chung K2/K4.
+
 # K1-K8 acceptance table (2026-12-06)
 
 - **Skill:** verification-before-completion

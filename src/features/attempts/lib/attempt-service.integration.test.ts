@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import { getPrisma } from '@/features/shared/db';
 import {
   startAttempt,
+  submitAttempt,
   expireDueAttemptsForStudent,
   finalizeAttempt,
   saveAnswer,
@@ -243,6 +244,44 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(result?.expiresAt).toBeDefined();
     });
 
+    it('rejects hidden exam even if student knows id (A6)', async () => {
+      const examId = 'exam_hidden_' + suffix;
+      const studentId = baseStudentId;
+      await prisma.exam.create({
+        data: {
+          id: examId,
+          authorId: 'user_' + suffix + '_teacher',
+          title: 'Hidden',
+          durationMinutes: 30,
+          maxAttempts: 2,
+          hiddenFromStudents: true,
+          opensAt: new Date('2026-12-03T00:00:00.000Z'),
+          closesAt: new Date('2026-12-03T10:30:00.000Z'),
+          createdAt: new Date('2026-12-03T00:00:00.000Z'),
+          updatedAt: new Date('2026-12-03T00:00:00.000Z'),
+          questions: {
+            create: {
+              sortOrder: 0,
+              question: {
+                create: {
+                  id: 'question_' + examId,
+                  authorId: 'user_' + suffix + '_teacher',
+                  text: 'Q',
+                  type: 'SINGLE',
+                  points: 5,
+                  options: { create: [{ text: 'A', isCorrect: true, sortOrder: 0 }] },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      await expect(startAttempt({ examId, studentId, clock: () => now })).rejects.toMatchObject({
+        name: 'AttemptStartError',
+        code: 'NOT_FOUND',
+      });
+    });
     it('HARD_CLOSE: expiresAt capped at windowClosesAt', async () => {
       const examId = 'exam_hard_' + suffix;
       const studentId = baseStudentId;
@@ -687,7 +726,41 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           .map((o) => o.sourceOptionId);
         expect(actualOptionOrder).toEqual(expectedOptionOrder);
       }
+
+      const picked = [...startedA.questions]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((question) => {
+          const sorted = [...question.options].sort((a, b) => a.sortOrder - b.sortOrder);
+          const correct = sorted.find((option) => option.isCorrect)?.id;
+          if (!correct) throw new Error('Missing correct option for ' + question.id);
+          return { attemptQuestionId: question.id, selectedOptionIds: [correct] };
+        });
+      for (const answer of picked) {
+        await prisma.attemptAnswer.create({
+          data: {
+            attemptId: startedA.id,
+            attemptQuestionId: answer.attemptQuestionId,
+            selectedOptionIds: answer.selectedOptionIds,
+            savedAt: new Date('2026-12-03T10:20:00.000Z'),
+          },
+        });
+      }
+      const status = await getPrisma().$transaction((transaction) =>
+        finalizeAttempt(
+          transaction,
+          startedA.id,
+          'SUBMITTED',
+          new Date('2026-12-03T10:25:00.000Z'),
+        ),
+      );
+      const attempt = await prisma.attempt.findUniqueOrThrow({
+        where: { id: startedA.id },
+        select: { score: true, maxScore: true },
+      });
+      expect(status).toBe('SUBMITTED');
+      expect(attempt).toEqual({ score: questionIds.length, maxScore: questionIds.length });
     });
+
     it('hai lan nop song song cho dung mot diem va mot submittedAt', async () => {
       const seeded = await seedExamWithQuestion(
         'concurrent_submit',
@@ -715,15 +788,10 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
 
       const submitOnce = () =>
-        getPrisma().$transaction(async (transaction) => {
-          const now = new Date('2026-12-03T10:19:30.000Z');
-          const attempt = await transaction.attempt.findFirst({
-            where: { id: started.id, studentId },
-            select: { id: true, status: true },
-          });
-          if (!attempt) return null;
-          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        submitAttempt({
+          attemptId: started.id,
+          studentId,
+          clock: () => new Date('2026-12-03T10:19:30.000Z'),
         });
 
       const results = await Promise.allSettled([submitOnce(), submitOnce()]);
@@ -771,15 +839,10 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
 
       const submitOnce = () =>
-        getPrisma().$transaction(async (transaction) => {
-          const now = new Date('2026-12-03T10:20:00.001Z');
-          const attempt = await transaction.attempt.findFirst({
-            where: { id: started.id, studentId },
-            select: { id: true, status: true },
-          });
-          if (!attempt) return null;
-          if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-          return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
+        submitAttempt({
+          attemptId: started.id,
+          studentId,
+          clock: () => new Date('2026-12-03T10:20:00.001Z'),
         });
 
       const results = await Promise.allSettled([
@@ -1152,9 +1215,48 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
     });
 
-    it('khác clientId: lượt đến sau thắng kể cả clientSeq nhỏ hơn', async () => {
+    it('khác clientId: clientSeq nhỏ hơn bị coi là cũ và không ghi đè', async () => {
       const seeded = await seedForSave(
-        'devices',
+        'devices-old',
+        '2026-12-03T10:15:00.000Z',
+        '2026-12-03T10:25:00.000Z',
+      );
+
+      const laptop = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.correct],
+        clientSeq: 11,
+        clientId: 'laptop',
+        clock: () => new Date('2026-12-03T10:16:00.000Z'),
+      });
+      const phone = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 9,
+        clientId: 'phone',
+        clock: () => new Date('2026-12-03T10:17:00.000Z'),
+      });
+
+      const answer = await getPrisma().attemptAnswer.findUnique({
+        where: { attemptQuestionId: seeded.questionId },
+        select: { selectedOptionIds: true, clientSeq: true, clientId: true },
+      });
+      expect(laptop).toEqual({ status: 'saved' });
+      expect(phone).toEqual({ status: 'stale', currentOptionIds: [seeded.correct] });
+      expect(answer).toEqual({
+        selectedOptionIds: [seeded.correct],
+        clientSeq: 11,
+        clientId: 'laptop',
+      });
+    });
+
+    it('khác clientId: clientSeq lớn hơn vẫn được ghi', async () => {
+      const seeded = await seedForSave(
+        'devices-new',
         '2026-12-03T10:15:00.000Z',
         '2026-12-03T10:25:00.000Z',
       );
@@ -1173,7 +1275,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         studentId,
         questionId: seeded.questionId,
         optionIds: [seeded.wrong],
-        clientSeq: 1,
+        clientSeq: 12,
         clientId: 'phone',
         clock: () => new Date('2026-12-03T10:17:00.000Z'),
       });
@@ -1186,7 +1288,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(phone).toEqual({ status: 'saved' });
       expect(answer).toEqual({
         selectedOptionIds: [seeded.wrong],
-        clientSeq: 1,
+        clientSeq: 12,
         clientId: 'phone',
       });
     });
@@ -1230,7 +1332,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       });
     });
 
-    it('bản ghi cũ clientId rỗng không chặn clientId mới dù clientSeq nhỏ hơn', async () => {
+    it('bản ghi cũ clientId rỗng vẫn so clientSeq trên mọi clientId', async () => {
       const seeded = await seedForSave(
         'legacy',
         '2026-12-03T10:15:00.000Z',
@@ -1246,7 +1348,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         clientId: '',
         clock: () => new Date('2026-12-03T10:16:00.000Z'),
       });
-      const current = await saveAnswer({
+      const stale = await saveAnswer({
         attemptId: seeded.attemptId,
         studentId,
         questionId: seeded.questionId,
@@ -1255,16 +1357,26 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         clientId: 'client-new',
         clock: () => new Date('2026-12-03T10:17:00.000Z'),
       });
+      const newer = await saveAnswer({
+        attemptId: seeded.attemptId,
+        studentId,
+        questionId: seeded.questionId,
+        optionIds: [seeded.wrong],
+        clientSeq: 10,
+        clientId: 'client-new',
+        clock: () => new Date('2026-12-03T10:17:01.000Z'),
+      });
 
       const answer = await getPrisma().attemptAnswer.findUnique({
         where: { attemptQuestionId: seeded.questionId },
         select: { selectedOptionIds: true, clientSeq: true, clientId: true },
       });
       expect(legacy).toEqual({ status: 'saved' });
-      expect(current).toEqual({ status: 'saved' });
+      expect(stale).toEqual({ status: 'stale', currentOptionIds: [seeded.correct] });
+      expect(newer).toEqual({ status: 'saved' });
       expect(answer).toEqual({
         selectedOptionIds: [seeded.wrong],
-        clientSeq: 1,
+        clientSeq: 10,
         clientId: 'client-new',
       });
     });

@@ -46,7 +46,7 @@ Targeted (PASS):
    Duration  1.21s (tests 46%, setup 24%, import 18%, transform 11%)
 ```
 
-Full verify summary (log day du: `C:/Users/Hello/AppData/Local/Temp/opencode/b3-final-verify3.txt`; clean-state baseline co npm ci: `C:/Users/Hello/AppData/Local/Temp/opencode/b3-clean-verify.txt`):
+Full verify summary (log day du: `(local temp log, omitted)`; clean-state baseline co npm ci: `(local temp log, omitted)`):
 ```text
 HEAD=60e451646f87c9222cf3b3a6bb89f36f76543606
 BRANCH=test/b3-k5-real-actions

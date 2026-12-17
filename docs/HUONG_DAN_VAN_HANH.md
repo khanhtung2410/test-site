@@ -139,6 +139,7 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 - Giao diện hiện **Không có kết nối. Câu trả lời đang chờ được lưu.** kèm nút **Thử lại** và dòng nhắc: đáp án chưa đồng bộ sẽ không được tính nếu máy chủ nhận sau hạn.
 - Đáp án đã chọn được giữ trong IndexedDB theo `attemptId`, gồm lựa chọn, `clientSeq` và vị trí câu hiện tại (`currentQuestionIndex`) (D-21).
 - Khi có mạng lại, hệ thống tự đẩy hàng đợi; nếu tải lại trang khi vẫn offline, đáp án và câu đang xem được khôi phục từ IndexedDB. Nếu một lần đẩy bị lỗi mạng thoáng qua, bấm **Thử lại** để gửi lại; hàng đợi vẫn còn cho tới khi máy chủ xác nhận.
+- Nếu cùng lượt được mở trên hai thiết bị/trình duyệt, máy chủ chỉ nhận đáp án có `clientSeq` mới hơn bản đã lưu (so sánh trên mọi thiết bị). Thiết bị đã mở từ trước nên tải lại trang để lấy mốc mới nhất trước khi chọn tiếp.
 - Không xóa dữ liệu site trong trình duyệt khi đang có cảnh báo chưa lưu.
 
 ### 4.3. Khi hết giờ

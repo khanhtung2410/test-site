@@ -169,6 +169,40 @@ describe('getOrCreateClientId', () => {
   });
 });
 
+describe('savePendingAnswer', () => {
+  it('giữ lựa chọn có clientSeq lớn hơn khi ghi ngược thứ tự vào hàng đợi', async () => {
+    await cache('a9');
+    const savedAt = '2099-01-01T00:00:00.000Z';
+
+    await savePendingAnswer(
+      {
+        attemptId: 'a9',
+        questionId: 'q1',
+        optionIds: ['B'],
+        clientSeq: 9,
+        clientId: 'client-test',
+        savedAt,
+      },
+      0,
+    );
+    await savePendingAnswer(
+      {
+        attemptId: 'a9',
+        questionId: 'q1',
+        optionIds: ['A'],
+        clientSeq: 8,
+        clientId: 'client-test',
+        savedAt,
+      },
+      0,
+    );
+
+    const remaining = await getQueuedAnswers('a9');
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]).toMatchObject({ clientSeq: 9, optionIds: ['B'] });
+  });
+});
+
 describe('removeQueuedAnswerIfSeq', () => {
   const savedAt = '2099-01-01T00:00:00.000Z';
 

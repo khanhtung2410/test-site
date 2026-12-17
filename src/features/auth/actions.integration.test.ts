@@ -128,6 +128,36 @@ describe('loginAction', () => {
     expect(createSessionMock).not.toHaveBeenCalled();
     expect(redirectMock).not.toHaveBeenCalled();
   });
+
+  it('khong cho vuot 20 lan sai cung IP khi nhieu username dong thoi', async () => {
+    ctx.ip = 'same-ip-' + suffix;
+    const since = new Date();
+    await prisma.loginAttempt.createMany({
+      data: Array.from({ length: 19 }, (_, i) => ({
+        username: username('seed' + i),
+        ip: ctx.ip,
+        success: false,
+        createdAt: since,
+      })),
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => {
+        const fd = new FormData();
+        fd.set('username', username('ipburst' + i));
+        fd.set('password', 'wrong-password');
+        return loginAction({ message: '', fieldErrors: {} }, fd);
+      }),
+    );
+
+    expect(results).toHaveLength(6);
+    const attempts = await prisma.loginAttempt.count({
+      where: { ip: ctx.ip, success: false },
+    });
+    expect(attempts).toBe(20);
+    expect(createSessionMock).not.toHaveBeenCalled();
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
   it('rejects locked account even with correct password', async () => {
     const uname = username('locked');
     const passwordHash = await hash('correct-password', 4);

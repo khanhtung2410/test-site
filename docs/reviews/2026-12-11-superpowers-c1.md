@@ -45,7 +45,7 @@ Targeted:
    Duration  3.54s (tests 63%, setup 18%, import 13%, transform 6%)
 ```
 
-Full verify summary (`C:/Users/Hello/AppData/Local/Temp/opencode/c1-clean-verify.txt`):
+Full verify summary (`(local temp log, omitted)`):
 ```text
 HEAD=cbcf5cd74b11fc4cfe0962c6627404d27aefb5fe
 BRANCH=fix/c1-login-rate-limit-race
