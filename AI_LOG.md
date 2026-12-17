@@ -1,3 +1,39 @@
+## 2026-12-17 - FR-27 Task 2/3: visibility where helpers cho exam attempts
+
+### Prompt nguyên văn đã dùng
+
+> open the branch that working on ppilying on adding clss, follow plan ang implement
+> 2/3 first
+> add missing test on task 2 3 and 4
+> why you dont follow plan
+> follow plan strictly on task 2 3 irst, all test mutaion, snap shot run and update code cycle
+> 2pr, update doc with the chnge in pr
+
+### Tự kiểm chứng
+
+- Đọc plan `docs/superpowers/plans/2026-12-14-class-assignment.md` và spec `docs/superpowers/specs/2026-12-13-class-assignment-design.md`.
+- Task 2: thêm `studentVisibleExamWhere` và `studentListedExamWhere` trong `src/features/exams/lib/exam-visibility.ts`; thêm `src/features/exams/lib/exam-visibility.integration.test.ts` (11 case). Chạy xanh: 11 passed (exam_test).
+- Mutation proof Task 2 (đều đỏ, đã restore, rồi xanh): bỏ `hiddenFromStudents: false` -> FAIL 2 failed/9 passed (EXIT=1); bỏ nhánh `classes:{none:{}}` -> FAIL 1 failed/10 skipped (EXIT=1); bỏ `studentId` trong `members.some` -> FAIL 1 failed/10 skipped (EXIT=1); bỏ nhánh `attempts.some.studentId` trong listed where -> FAIL 1 failed/10 skipped (EXIT=1).
+- Task 3: `listStudentExams` dùng `studentListedExamWhere`; `startAttempt` kiểm tra visibility sau nhánh resume `IN_PROGRESS` (không chặn resume), dùng `studentVisibleExamWhere`. Cập nhật `src/features/attempts/class-access.integration.test.ts` (15 case, self-contained). Chạy xanh: 15 passed.
+- Mutation proof Task 3 (đều đỏ, đã restore, rồi xanh): đưa check visibility lên trước nhánh `current` -> FAIL 1 failed/14 skipped (EXIT=1); bỏ check visibility trong `startAttempt` -> FAIL 1 failed/14 skipped (EXIT=1); đổi `listStudentExams` sang `studentVisibleExamWhere` -> FAIL 1 failed/14 skipped (EXIT=1); bỏ `hiddenFromStudents:false` -> FAIL 2 failed/13 skipped (EXIT=1).
+- Cập nhật `docs/ARCHITECTURE.md` (mục 12.1) mô tả nguồn visibility duy nhất.
+- Full check set (Node `spawnSync`, `NO_COLOR=1`) chạy trước khi mở PR và dán đầy đủ trong PR body.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Không bám plan/skill workflow từ đầu: nhảy làm Task 8 admin trước, chưa tạo SDD ledger/checklist, chưa commit theo task, chưa mutation proof ngay từ đầu. User phải nhắc "why you dont follow plan".
+- Khi viết mutation script bằng Node trên Windows, lần đầu dùng template string JS có escape sai -> SyntaxError; lần sau grep block bị lệch CRLF nên "NOT_FOUND". Đã sửa bằng cách dùng chuỗi \r\n rõ ràng.
+- Test class-access removal ban đầu phụ thuộc thứ tự test (mutation proof làm lộ). Đã sửa thành self-contained setup.
+- Khi tách PR bằng script PowerShell, dùng redirection `>` làm hỏng UTF-8 của file source; đã phát hiện qua `check:language` và khôi phục file từ commit bằng `git checkout db24ee2 -- ...`.
+
+### Giới hạn
+
+- PR này chỉ gồm Task 2/3. Task 4+8 ở PR tách riêng.
+- Chưa chạy `npm ci` clean install.
+- Chưa chạy e2e cho PR tách này.
+
+---
+
 ## 2026-12-17 - Fix: P2028 transaction timeout + secondary button
 
 ### Prompt nguyen van da dung

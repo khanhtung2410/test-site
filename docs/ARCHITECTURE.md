@@ -405,6 +405,14 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ---
 
+## 12.1 Quy tắc hiển thị đề theo lớp (FR-27, Task 2/3)
+
+- Nguồn quyết định visibility duy nhất nằm ở `src/features/exams/lib/exam-visibility.ts`.
+- `studentVisibleExamWhere(studentId)`: chỉ trả đề không bị ẩn; đề không gán lớp thì hiển thị; đề có gán lớp thì chỉ hiển thị khi học viên thuộc ít nhất một lớp được gán.
+- `studentListedExamWhere(studentId)`: gồm điều kiện visible, hoặc đề học viên đã có attempt (để giữ lịch sử hoặc tiếp tục sau khi mất quyền lớp).
+- `listStudentExams` dùng `studentListedExamWhere` ở query layer.
+- `startAttempt` kiểm tra visibility sau nhánh resume lượt `IN_PROGRESS` hiện có: lượt đang làm vẫn tiếp tục được; tạo lượt mới bị chặn khi không còn quyền.
+
 ## 13. Chưa có / chưa làm
 
 - Chưa có deploy production đã kiểm chứng; chưa có URL production.
