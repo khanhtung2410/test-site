@@ -1,4 +1,4 @@
-'use server';
+﻿'use server';
 
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
@@ -13,23 +13,20 @@ import {
   getFieldErrors,
   removeClassMemberSchema,
 } from '@/features/shared/validation';
-
-function isUniqueNameError(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
-
-async function ownedClassId(classId: string, ownerId: string): Promise<string> {
-  const found = await getPrisma().class.findFirst({
-    where: { id: classId, ownerId },
-    select: { id: true },
-  });
-  if (!found) notFound();
-  return found.id;
-}
+import {
+  addClassMember,
+  deleteClass,
+  removeClassMember,
+  renameClass,
+} from '@/features/classes/lib/class-service';
 
 function revalidateClass(classId?: string) {
   revalidatePath('/teacher/classes');
-  if (classId) revalidatePath(`/teacher/classes/${classId}`);
+  revalidatePath('/admin/classes');
+  if (classId) {
+    revalidatePath(`/teacher/classes/${classId}`);
+    revalidatePath(`/admin/classes/${classId}`);
+  }
 }
 
 export async function createClassAction(
@@ -51,7 +48,7 @@ export async function createClassAction(
       data: { ownerId: session.id, name: parsed.data },
     });
   } catch (error) {
-    if (isUniqueNameError(error)) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return {
         ok: false,
         message: 'Kiểm tra lại thông tin lớp.',
@@ -80,25 +77,9 @@ export async function renameClassAction(
     };
   }
 
-  await ownedClassId(classId.data.classId, session.id);
-  try {
-    await getPrisma().class.update({
-      where: { id: classId.data.classId },
-      data: { name: name.data },
-    });
-  } catch (error) {
-    if (isUniqueNameError(error)) {
-      return {
-        ok: false,
-        message: 'Kiểm tra lại thông tin lớp.',
-        fieldErrors: { name: ['Tên lớp đã tồn tại.'] },
-      };
-    }
-    throw error;
-  }
-
-  revalidateClass(classId.data.classId);
-  return { ok: true, message: 'Đã đổi tên lớp.', fieldErrors: {} };
+  const result = await renameClass({ ownerId: session.id }, classId.data.classId, name.data);
+  if (result.ok) revalidateClass(classId.data.classId);
+  return result;
 }
 
 export async function deleteClassAction(
@@ -109,33 +90,9 @@ export async function deleteClassAction(
   const parsed = classIdSchema.safeParse({ classId: formData.get('classId') });
   if (!parsed.success) notFound();
 
-  await ownedClassId(parsed.data.classId, session.id);
-  const examCount = await getPrisma().examClass.count({
-    where: { classId: parsed.data.classId },
-  });
-  if (examCount > 0) {
-    return {
-      ok: false,
-      message: 'Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.',
-      fieldErrors: {},
-    };
-  }
-
-  try {
-    await getPrisma().class.delete({ where: { id: parsed.data.classId } });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-      return {
-        ok: false,
-        message: 'Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.',
-        fieldErrors: {},
-      };
-    }
-    throw error;
-  }
-
-  revalidateClass(parsed.data.classId);
-  return { ok: true, message: 'Đã xóa lớp.', fieldErrors: {} };
+  const result = await deleteClass({ ownerId: session.id }, parsed.data.classId);
+  if (result.ok) revalidateClass(parsed.data.classId);
+  return result;
 }
 
 export async function addClassMemberAction(
@@ -155,25 +112,13 @@ export async function addClassMemberAction(
     };
   }
 
-  await ownedClassId(parsed.data.classId, session.id);
-  const student = await getPrisma().user.findUnique({
-    where: { username: parsed.data.username },
-    select: { id: true, role: true },
-  });
-  if (!student || student.role !== 'STUDENT') {
-    return {
-      ok: false,
-      message: 'Không tìm thấy học viên.',
-      fieldErrors: { username: ['Không tìm thấy học viên.'] },
-    };
-  }
-
-  await getPrisma().classMember.createMany({
-    data: [{ classId: parsed.data.classId, studentId: student.id }],
-    skipDuplicates: true,
-  });
-  revalidateClass(parsed.data.classId);
-  return { ok: true, message: 'Đã thêm học viên.', fieldErrors: {} };
+  const result = await addClassMember(
+    { ownerId: session.id },
+    parsed.data.classId,
+    parsed.data.username,
+  );
+  if (result.ok) revalidateClass(parsed.data.classId);
+  return result;
 }
 
 export async function removeClassMemberAction(
@@ -187,10 +132,11 @@ export async function removeClassMemberAction(
   });
   if (!parsed.success) notFound();
 
-  await ownedClassId(parsed.data.classId, session.id);
-  await getPrisma().classMember.deleteMany({
-    where: { classId: parsed.data.classId, studentId: parsed.data.studentId },
-  });
-  revalidateClass(parsed.data.classId);
-  return { ok: true, message: 'Đã bớt học viên.', fieldErrors: {} };
+  const result = await removeClassMember(
+    { ownerId: session.id },
+    parsed.data.classId,
+    parsed.data.studentId,
+  );
+  if (result.ok) revalidateClass(parsed.data.classId);
+  return result;
 }

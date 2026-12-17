@@ -1,0 +1,226 @@
+﻿import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const ctx = vi.hoisted(() => ({
+  suffix: 'adminclass_' + Date.now(),
+  current: { id: '', role: 'ADMIN' as 'TEACHER' | 'STUDENT' | 'ADMIN' },
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/features/auth/session', () => ({
+  requireRole: async (role: string) => {
+    if (ctx.current.role !== role) throw new Error('NEXT_NOT_FOUND');
+    return {
+      id: ctx.current.id,
+      name: 'User',
+      username: 'u_' + ctx.suffix,
+      role: ctx.current.role,
+    };
+  },
+}));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+}));
+vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
+
+import {
+  adminAddClassMemberAction,
+  adminAssignExamAction,
+  adminCreateClassAction,
+  adminDeleteClassAction,
+  adminRemoveClassMemberAction,
+  adminRenameClassAction,
+  adminUnassignExamAction,
+} from '@/features/classes/admin-actions';
+import { getPrisma } from '@/features/shared/db';
+import { initialActionState } from '@/features/shared/action-state';
+
+const prisma = getPrisma();
+const adminId = 'user_' + ctx.suffix + '_admin';
+const teacherId = 'user_' + ctx.suffix + '_teacher';
+const teacher2Id = 'user_' + ctx.suffix + '_teacher2';
+const studentId = 'user_' + ctx.suffix + '_student';
+const classId = 'class_' + ctx.suffix + '_a';
+const examId = 'exam_' + ctx.suffix;
+
+function form(entries: Record<string, string>) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(entries)) data.set(key, value);
+  return data;
+}
+
+async function cleanup() {
+  await prisma.examClass.deleteMany({
+    where: { exam: { authorId: { in: [teacherId, teacher2Id] } } },
+  });
+  await prisma.exam.deleteMany({ where: { authorId: { in: [teacherId, teacher2Id] } } });
+  await prisma.classMember.deleteMany({
+    where: { class: { ownerId: { in: [teacherId, teacher2Id] } } },
+  });
+  await prisma.class.deleteMany({ where: { ownerId: { in: [teacherId, teacher2Id] } } });
+  await prisma.user.deleteMany({
+    where: { id: { in: [adminId, teacherId, teacher2Id, studentId] } },
+  });
+}
+
+describe('admin class actions', () => {
+  beforeAll(async () => {
+    await cleanup();
+    await prisma.user.createMany({
+      data: [
+        {
+          id: adminId,
+          username: 'admin_' + ctx.suffix,
+          name: 'Admin',
+          passwordHash: 'hash',
+          role: 'ADMIN',
+          sessionVersion: 0,
+        },
+        {
+          id: teacherId,
+          username: 'teacher_' + ctx.suffix,
+          name: 'Giao vien A',
+          passwordHash: 'hash',
+          role: 'TEACHER',
+          sessionVersion: 0,
+        },
+        {
+          id: teacher2Id,
+          username: 'teacher2_' + ctx.suffix,
+          name: 'Giao vien B',
+          passwordHash: 'hash',
+          role: 'TEACHER',
+          sessionVersion: 0,
+        },
+        {
+          id: studentId,
+          username: 'student_' + ctx.suffix,
+          name: 'Hoc vien',
+          passwordHash: 'hash',
+          role: 'STUDENT',
+          sessionVersion: 0,
+        },
+      ],
+    });
+    await prisma.class.create({
+      data: { id: classId, ownerId: teacherId, name: 'Lop A ' + ctx.suffix },
+    });
+    await prisma.exam.create({
+      data: {
+        id: examId,
+        authorId: teacherId,
+        title: 'De A ' + ctx.suffix,
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-01-01T00:00:00Z'),
+        closesAt: new Date('2026-12-31T00:00:00Z'),
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await prisma.$disconnect();
+  });
+
+  it('admin tao lop chon giao vien phu trach luu ownerId', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const res = await adminCreateClassAction(
+      initialActionState,
+      form({ name: 'Lop moi ' + ctx.suffix, ownerId: teacher2Id }),
+    );
+    expect(res.ok).toBe(true);
+    const created = await prisma.class.findFirst({
+      where: { name: 'Lop moi ' + ctx.suffix, ownerId: teacher2Id },
+    });
+    expect(created?.ownerId).toBe(teacher2Id);
+  });
+
+  it('admin tao lop voi ownerId khong phai giao vien tra loi', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const res = await adminCreateClassAction(
+      initialActionState,
+      form({ name: 'Bad ' + ctx.suffix, ownerId: studentId }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.fieldErrors.ownerId?.[0]).toBe('Không tìm thấy giáo viên.');
+  });
+
+  it('admin sua ten lop cua moi giao vien', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const res = await adminRenameClassAction(
+      initialActionState,
+      form({ classId, name: 'Lop A doi ten ' + ctx.suffix }),
+    );
+    expect(res.ok).toBe(true);
+    const updated = await prisma.class.findUnique({ where: { id: classId } });
+    expect(updated?.name).toBe('Lop A doi ten ' + ctx.suffix);
+  });
+
+  it('admin them va bot hoc vien o lop cua giao vien khac', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const add = await adminAddClassMemberAction(
+      initialActionState,
+      form({ classId, username: 'student_' + ctx.suffix }),
+    );
+    expect(add.ok).toBe(true);
+    const member = await prisma.classMember.findUnique({
+      where: { classId_studentId: { classId, studentId } },
+    });
+    expect(member).not.toBeNull();
+
+    const remove = await adminRemoveClassMemberAction(
+      initialActionState,
+      form({ classId, studentId }),
+    );
+    expect(remove.ok).toBe(true);
+    const gone = await prisma.classMember.findUnique({
+      where: { classId_studentId: { classId, studentId } },
+    });
+    expect(gone).toBeNull();
+  });
+
+  it('admin gan va go de', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const assign = await adminAssignExamAction(initialActionState, form({ classId, examId }));
+    expect(assign.ok).toBe(true);
+    const link = await prisma.examClass.findUnique({
+      where: { examId_classId: { examId, classId } },
+    });
+    expect(link).not.toBeNull();
+
+    const unassign = await adminUnassignExamAction(initialActionState, form({ classId, examId }));
+    expect(unassign.ok).toBe(true);
+    const gone = await prisma.examClass.findUnique({
+      where: { examId_classId: { examId, classId } },
+    });
+    expect(gone).toBeNull();
+  });
+
+  it('giao vien goi action admin tra 404', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    await expect(
+      adminCreateClassAction(initialActionState, form({ name: 'X', ownerId: teacherId })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('hoc vien goi action admin tra 404', async () => {
+    ctx.current = { id: studentId, role: 'STUDENT' };
+    await expect(
+      adminAssignExamAction(initialActionState, form({ classId, examId })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('admin xoa lop cua moi giao vien', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const tempId = 'class_' + ctx.suffix + '_del';
+    await prisma.class.create({
+      data: { id: tempId, ownerId: teacher2Id, name: 'Lop xoa ' + ctx.suffix },
+    });
+    const res = await adminDeleteClassAction(initialActionState, form({ classId: tempId }));
+    expect(res.ok).toBe(true);
+    const gone = await prisma.class.findUnique({ where: { id: tempId } });
+    expect(gone).toBeNull();
+  });
+});

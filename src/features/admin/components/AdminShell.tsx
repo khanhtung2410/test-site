@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/features/shared/components/AppShell';
 
-const navItems = [{ href: '/admin/users', label: 'Người dùng' }];
+const navItems = [
+  { href: '/admin/users', label: 'Người dùng' },
+  { href: '/admin/classes', label: 'Lớp học' },
+];
 
 export function AdminShell({
   children,

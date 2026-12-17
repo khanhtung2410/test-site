@@ -1,3 +1,39 @@
+## 2026-12-17 - FR-27 Task 4/8: class-service và admin class actions
+
+### Prompt nguyên văn đã dùng
+
+> open the branch that working on ppilying on adding clss, follow plan ang implement
+> task 4 next
+> add missing test on task 2 3 and 4
+> why you dont follow plan
+> continue test loop task 4 and open pr
+> 2pr, update doc with the chnge in pr
+
+### Tự kiểm chứng
+
+- Đọc plan `docs/superpowers/plans/2026-12-14-class-assignment.md` và spec liên quan.
+- Task 4: thêm `src/features/classes/lib/class-service.ts` (scope `{ ownerId? }`), refactor `src/features/classes/actions.ts` dùng service; thêm `src/features/shared/class-validation.test.ts` (14 case, có inline snapshot ActionState lỗi); bổ sung case integration actions.
+- Mutation proof Task 4 (đều đỏ, đã restore, rồi xanh): bỏ scope owner trên rename/delete/add member -> FAIL; bỏ hoặc đổi xử lý P2003 -> FAIL; bỏ check role STUDENT khi add member -> FAIL; bỏ `requireRole` create action -> FAIL.
+- Race test xóa lớp lúc đang gán đề: chạy 3 lần sau khi sửa -> EXIT=0/0/0.
+- Task 8 (phần có trên branch): thêm admin actions/queries/pages cho class, cập nhật AdminShell và ClassList/ClassDetail để dùng chung.
+- Integration: `src/features/classes/actions.integration.test.ts` pass; `src/features/classes/admin.integration.test.ts` pass (exam_test).
+- Cập nhật `docs/ARCHITECTURE.md` (mục 12.1) mô tả class-service.
+- Full check set (Node `spawnSync`, `NO_COLOR=1`) chạy trước khi mở PR và dán đầy đủ trong PR body.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Không bám plan/skill workflow từ đầu: nhảy làm Task 8 admin trước khi hoàn tất Task 4 theo vòng red-green-mutation. User phải nhắc "why you dont follow plan".
+- Race test Task 4 lần đầu phụ thuộc polling `pg_stat_activity` nên không ổn định (EXIT=0/1/1). Đã sửa thành race transaction thật (không sleep) và chạy lại 3 lần EXIT=0/0/0.
+- Để sót file tạm `_tmp_checks.js` làm fail lint/format ở lần capture đầu; đã xóa và chạy lại.
+
+### Giới hạn
+
+- PR này chỉ gồm Task 4/8. Task 2/3 ở PR tách riêng.
+- Chưa làm hết các task FR-27 còn lại (5/6/7/9/10/11).
+- Chưa chạy e2e cho PR tách này.
+
+---
+
 ## 2026-12-17 - Fix: P2028 transaction timeout + secondary button
 
 ### Prompt nguyen van da dung

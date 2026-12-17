@@ -32,6 +32,7 @@ import {
   renameClassAction,
 } from '@/features/classes/actions';
 import { getPrisma } from '@/features/shared/db';
+import pg from 'pg';
 import { initialActionState } from '@/features/shared/action-state';
 
 const prisma = getPrisma();
@@ -269,5 +270,97 @@ describe('class actions', () => {
     await expect(
       createClassAction(initialActionState, form({ name: 'Lop hoc vien ' + ctx.suffix })),
     ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('goi action bang vai tro ADMIN tra 404', async () => {
+    ctx.current = { id: otherTeacherId, role: 'ADMIN' };
+    await expect(
+      createClassAction(initialActionState, form({ name: 'Lop admin ' + ctx.suffix })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('giao vien khac khong them hoc vien vao lop (404)', async () => {
+    ctx.current = { id: otherTeacherId, role: 'TEACHER' };
+    await expect(
+      addClassMemberAction(
+        initialActionState,
+        form({ classId: classMembersId, username: 'student_' + ctx.suffix }),
+      ),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('xoa lop dung luc de duoc gan tra thong bao chan khong loi 500', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const raceClassId = 'class_' + ctx.suffix + '_race';
+    const raceExamId = 'exam_' + ctx.suffix + '_race';
+    await prisma.class.create({
+      data: { id: raceClassId, ownerId: teacherId, name: 'Lop race ' + ctx.suffix },
+    });
+    await prisma.exam.create({
+      data: {
+        id: raceExamId,
+        authorId: teacherId,
+        title: 'De race ' + ctx.suffix,
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-12-01T00:00:00.000Z'),
+        closesAt: new Date('2026-12-31T00:00:00.000Z'),
+      },
+    });
+
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error('DATABASE_URL missing');
+    const blocker = new pg.Client({ connectionString });
+    await blocker.connect();
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query('INSERT INTO "ExamClass" ("examId", "classId") VALUES ($1, $2)', [
+        raceExamId,
+        raceClassId,
+      ]);
+
+      // delete runs while the assigning transaction is still open (real pg lock/race)
+      const deletePromise = deleteClassAction(initialActionState, form({ classId: raceClassId }));
+
+      await blocker.query('COMMIT');
+      const result = await deletePromise;
+      expect(result.ok).toBe(false);
+      expect(result.message).toBe('Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.');
+      expect(await prisma.class.findUnique({ where: { id: raceClassId } })).not.toBeNull();
+      expect(await prisma.examClass.count({ where: { classId: raceClassId } })).toBe(1);
+    } finally {
+      await blocker.query('ROLLBACK').catch(() => {});
+      await blocker.end();
+      await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
+      await prisma.exam.deleteMany({ where: { id: raceExamId } });
+      await prisma.class.deleteMany({ where: { id: raceClassId } });
+    }
+  });
+
+  it('them hoc vien dang bi khoa van them duoc', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const lockedId = 'user_' + ctx.suffix + '_locked';
+    const lockedUsername = 'locked_' + ctx.suffix;
+    await prisma.user.create({
+      data: {
+        id: lockedId,
+        username: lockedUsername,
+        name: 'Hoc vien bi khoa',
+        passwordHash: 'hash',
+        role: 'STUDENT',
+        locked: true,
+        sessionVersion: 0,
+      },
+    });
+    const result = await addClassMemberAction(
+      initialActionState,
+      form({ classId: classRenameId, username: lockedUsername }),
+    );
+    expect(result.ok).toBe(true);
+    expect(
+      await prisma.classMember.count({ where: { classId: classRenameId, studentId: lockedId } }),
+    ).toBe(1);
+    await prisma.classMember.deleteMany({ where: { studentId: lockedId } });
+    await prisma.user.delete({ where: { id: lockedId } });
   });
 });

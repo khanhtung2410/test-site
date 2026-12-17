@@ -405,6 +405,12 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ---
 
+## 12.1 Class service d?ng chung cho teacher/admin (FR-27, Task 4/8)
+
+- `src/features/classes/lib/class-service.ts` ch?a logic d?ng chung cho thao t?c l?p (??i t?n, x?a, th?m/x?a th?nh vi?n) v?i `scope { ownerId? }`.
+- Teacher actions (`src/features/classes/actions.ts`) v? admin actions (`src/features/classes/admin-actions.ts`) g?i service chung; ki?m tra quy?n v? validation n?m ? action/schema.
+- Quy t?c nghi?p v? gi? nguy?n: ch? th?m user role `STUDENT`, idempotent khi th?m tr?ng, ch?n x?a l?p ?ang ???c g?n ?? (`P2003`).
+
 ## 13. Chưa có / chưa làm
 
 - Chưa có deploy production đã kiểm chứng; chưa có URL production.
