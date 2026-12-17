@@ -1,3 +1,37 @@
+## 2026-12-17 - FR-27 Task 5/6: exam class assignment guard and visibility verification
+
+### Prompt nguy?n v?n ?? d?ng
+
+> continue task 6
+> same test loop
+> pull main
+> create pr
+
+### T? ki?m ch?ng
+
+- Task 6 (plan): ch?y `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts --reporter=verbose` (exam_test) -> 15 passed, EXIT=0.
+- Mutation proof Task 6 (a): b? check visibility trong `startAttempt` (`src/features/attempts/lib/attempt-service.ts`) -> 4 failed | 11 passed, EXIT=1; restore r?i rerun -> 15 passed, EXIT=0.
+- Mutation proof Task 6 (b): b? `studentListedExamWhere` trong `listStudentExams` (`src/features/attempts/queries.ts`) -> 3 failed | 12 passed, EXIT=1; restore r?i rerun -> 15 passed, EXIT=0.
+- Task 5 (plan, exam class assignment): th?m test integration `exam class assignment` cho tr??ng h?p gi?o vi?n s?a ?? kh?ng x?a li?n k?t l?p c?a gi?o vi?n kh?c/admin; th?m test DTO shape list/detail c? classIds/classes; th?m unit tests cho `examSchema.classIds`.
+- S?a `src/features/exams/actions.ts`: khi update exam ch? x?a `ExamClass` thu?c l?p do gi?o vi?n hi?n t?i s? h?u (`class.ownerId = session.id`) ?? kh?ng x?a li?n k?t l?p admin/gi?o vi?n kh?c.
+- Ch?y `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts --reporter=verbose` -> 9 passed, EXIT=0.
+- Ch?y `npx vitest run --project unit src/features/shared/class-validation.test.ts --reporter=verbose` -> 20 passed, EXIT=0.
+- Full check set (Node spawnSync, NO_COLOR=1): lint EXIT=0, typecheck EXIT=0, test EXIT=0, format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+
+### AI sai ? ??u (v? d? c? th?)
+
+- Khi vi?t test DTO cho `class-assignment.integration.test.ts`, t?i l?ng `it()` b?n trong `it()` v? t?o file b? l?i parse d?u ngo?c; ph?i s?a l?i c?u tr?c test.
+- T?i ??t k? v?ng `status: 'upcoming'` nh?ng fixture t?o exam ?ang m? n?n status th?c t? l? `open`; ph?i s?a assertion.
+- Khi ch?y mutation proof Task 6, script replace chu?i b? l?ch CRLF n?n l?n ??u b?o NOT_FOUND v? t?o file `.bak` r?c; ?? x?a `.bak` v? d?ng script x? l? CRLF.
+
+### Gi?i h?n
+
+- Kh?ng ch?y full `npm run test:e2e` cho thay ??i n?y.
+- PR n?y kh?ng bao g?m UI ch?n l?p trong form ?? (Task 7 plan).
+- Task 6 kh?ng c? thay ??i code m?i; ch? c? b?ng ch?ng test/mutation proof.
+
+---
+
 ## 2026-12-17 - FR-27 Task 4/8: class-service và admin class actions
 
 ### Prompt nguyên văn đã dùng

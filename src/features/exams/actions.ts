@@ -130,7 +130,9 @@ export async function saveExamAction(
         sortOrder,
       })),
     });
-    await transaction.examClass.deleteMany({ where: { examId } });
+    await transaction.examClass.deleteMany({
+      where: { examId, class: { ownerId: session.id } },
+    });
     if (input.classIds.length > 0) {
       await transaction.examClass.createMany({
         data: input.classIds.map((classId) => ({ examId, classId })),
