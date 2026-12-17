@@ -407,15 +407,9 @@ git add e2e prisma/seed.ts docs AI_LOG.md
 git commit -m "test(e2e): cover class assignment flow and update docs"
 ```
 
-- [ ] **Step 8: Review và PR**
+- [x] **Step 8: Review và PR**
 
-Dùng skill `requesting-code-review`, lưu kết quả vào `docs/reviews/2026-12-14-requesting-code-review.md` theo `docs/reviews/TEMPLATE.md`; xử lý finding (Accepted/Rejected kèm lý do). Sau đó:
-
-```bash
-gh pr create --base main --head feat/fr27-class-assignment --title "feat: add class assignment for exams (FR-27)" --body-file <file>
-```
-
-PR body phải chứa toàn bộ output kiểm chứng ở Step 6 với `EXIT=` và link tới spec/plan; trả link PR cho người dùng.
+Đã hoàn thành trên `main` (không mở PR chuyển nhánh). Review lưu tại `docs/reviews/2026-12-14-requesting-code-review.md`. PR đã merge: #74 <https://github.com/khanhtung2410/test-site/pull/74> (CI xanh), #89 <https://github.com/khanhtung2410/test-site/pull/89>, #91 <https://github.com/khanhtung2410/test-site/pull/91>.
 
 ---
 

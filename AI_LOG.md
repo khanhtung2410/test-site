@@ -1,3 +1,29 @@
+## 2026-12-17 - Cap nhat trang thai plan FR-27
+
+### Prompt nguyen van da dung
+
+> pull main, continue next task in plan, use test loop if success create pr check ci if done merge and continue next step if not fix uni=til done
+> pull main, continue next task in plan, use test loop if success create pr check ci if done merge and continue next step if not fix uni=til done
+> plan in 14/12 class
+> update relevant docs
+
+### Tu kiem chung minh
+
+- Da `git fetch origin` va kiem tra `main` = `origin/main` = `1936a3e`; khong co PR mo.
+- Da doc `docs/superpowers/plans/2026-12-14-class-assignment.md`, `.superpowers/sdd/2026-12-14-class-assignment/progress.md`, `docs/reviews/2026-12-14-requesting-code-review.md`, `docs/HANDOVER.md`.
+- Xac nhan FR-27 da merge: PR #74/#89/#91 tren GitHub (state MERGED), code/test/review file co tren `main`.
+- Cap nhat plan 2026-12-14 Step 8 tu `[ ]` sang `[x]` va ghi ro link review/PR da merge; khong mo PR chuyen nhanh.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co sai sot ky thuat trong lan cap nhat nay; rui ro truoc do la plan con checkbox Step 8 mo du thuc te da merge, gay hieu nham "con task tiep theo".
+
+### Gioi han
+
+- Chi cap nhat tai lieu trang thai plan; khong chay full test suite vi khong co thay doi code/hanh vi.
+
+---
+
 ## 2026-12-17 - FR-27 Task 4/8: class-service và admin class actions
 
 ### Prompt nguyên văn đã dùng
