@@ -405,13 +405,20 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ---
 
-## 12.1 Quy tắc hiển thị đề theo lớp (FR-27, Task 2/3)
+## 12.1 Quy t?c hi?n th? ?? theo l?p (FR-27, Task 2/3)
 
-- Nguồn quyết định visibility duy nhất nằm ở `src/features/exams/lib/exam-visibility.ts`.
-- `studentVisibleExamWhere(studentId)`: chỉ trả đề không bị ẩn; đề không gán lớp thì hiển thị; đề có gán lớp thì chỉ hiển thị khi học viên thuộc ít nhất một lớp được gán.
-- `studentListedExamWhere(studentId)`: gồm điều kiện visible, hoặc đề học viên đã có attempt (để giữ lịch sử hoặc tiếp tục sau khi mất quyền lớp).
-- `listStudentExams` dùng `studentListedExamWhere` ở query layer.
-- `startAttempt` kiểm tra visibility sau nhánh resume lượt `IN_PROGRESS` hiện có: lượt đang làm vẫn tiếp tục được; tạo lượt mới bị chặn khi không còn quyền.
+- Ngu?n quy?t ??nh visibility duy nh?t n?m ? `src/features/exams/lib/exam-visibility.ts`.
+- `studentVisibleExamWhere(studentId)`: ch? tr? ?? kh?ng b? ?n; ?? kh?ng g?n l?p th? hi?n th?; ?? c? g?n l?p th? ch? hi?n th? khi h?c vi?n thu?c ?t nh?t m?t l?p ???c g?n.
+- `studentListedExamWhere(studentId)`: g?m ?i?u ki?n visible, ho?c ?? h?c vi?n ?? c? attempt (?? gi? l?ch s? ho?c ti?p t?c sau khi m?t quy?n l?p).
+- `listStudentExams` d?ng `studentListedExamWhere` ? query layer.
+- `startAttempt` ki?m tra visibility sau nh?nh resume l??t `IN_PROGRESS` hi?n c?: l??t ?ang l?m v?n ti?p t?c ???c; t?o l??t m?i b? ch?n khi kh?ng c?n quy?n.
+
+## 12.2 Class service d?ng chung cho teacher/admin (FR-27, Task 4/8)
+
+- `src/features/classes/lib/class-service.ts` ch?a logic d?ng chung cho thao t?c l?p (??i t?n, x?a, th?m/x?a th?nh vi?n) v?i `scope { ownerId? }`.
+- Teacher actions (`src/features/classes/actions.ts`) v? admin actions (`src/features/classes/admin-actions.ts`) g?i service chung; ki?m tra quy?n v? validation n?m ? action/schema.
+- Quy t?c nghi?p v? gi? nguy?n: ch? th?m user role `STUDENT`, idempotent khi th?m tr?ng, ch?n x?a l?p ?ang ???c g?n ?? (`P2003`).
+
 
 ## 13. Chưa có / chưa làm
 
