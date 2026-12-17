@@ -68,6 +68,13 @@ describe('QuestionBank', () => {
     expect(screen.getAllByText('Đang dùng')).toHaveLength(2);
   });
 
+  it('renders a link to create a new question', () => {
+    render(<QuestionBank questions={[makeQuestion()]} />);
+
+    const createLink = screen.getByRole('link', { name: 'Tạo câu hỏi' });
+    expect(createLink).toHaveAttribute('href', '/teacher/questions/new');
+  });
+
   it('renders the empty state when there is no question', () => {
     render(<QuestionBank questions={[]} />);
 
