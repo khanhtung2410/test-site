@@ -1,32 +1,67 @@
+## 2026-12-17 - FR-27 Task 5/6: exam class assignment guard and visibility verification
+
+### Prompt nguy?n v?n ?? d?ng
+
+> continue task 6
+> same test loop
+> pull main
+> create pr
+
+### T? ki?m ch?ng
+
+- Task 6 (plan): ch?y `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts --reporter=verbose` (exam_test) -> 15 passed, EXIT=0.
+- Mutation proof Task 6 (a): b? check visibility trong `startAttempt` (`src/features/attempts/lib/attempt-service.ts`) -> 4 failed | 11 passed, EXIT=1; restore r?i rerun -> 15 passed, EXIT=0.
+- Mutation proof Task 6 (b): b? `studentListedExamWhere` trong `listStudentExams` (`src/features/attempts/queries.ts`) -> 3 failed | 12 passed, EXIT=1; restore r?i rerun -> 15 passed, EXIT=0.
+- Task 5 (plan, exam class assignment): th?m test integration `exam class assignment` cho tr??ng h?p gi?o vi?n s?a ?? kh?ng x?a li?n k?t l?p c?a gi?o vi?n kh?c/admin; th?m test DTO shape list/detail c? classIds/classes; th?m unit tests cho `examSchema.classIds`.
+- S?a `src/features/exams/actions.ts`: khi update exam ch? x?a `ExamClass` thu?c l?p do gi?o vi?n hi?n t?i s? h?u (`class.ownerId = session.id`) ?? kh?ng x?a li?n k?t l?p admin/gi?o vi?n kh?c.
+- Ch?y `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts --reporter=verbose` -> 9 passed, EXIT=0.
+- Ch?y `npx vitest run --project unit src/features/shared/class-validation.test.ts --reporter=verbose` -> 20 passed, EXIT=0.
+- Full check set (Node spawnSync, NO_COLOR=1): lint EXIT=0, typecheck EXIT=0, test EXIT=0, format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+
+### AI sai ? ??u (v? d? c? th?)
+
+- Khi vi?t test DTO cho `class-assignment.integration.test.ts`, t?i l?ng `it()` b?n trong `it()` v? t?o file b? l?i parse d?u ngo?c; ph?i s?a l?i c?u tr?c test.
+- T?i ??t k? v?ng `status: 'upcoming'` nh?ng fixture t?o exam ?ang m? n?n status th?c t? l? `open`; ph?i s?a assertion.
+- Khi ch?y mutation proof Task 6, script replace chu?i b? l?ch CRLF n?n l?n ??u b?o NOT_FOUND v? t?o file `.bak` r?c; ?? x?a `.bak` v? d?ng script x? l? CRLF.
+
+### Gi?i h?n
+
+- Kh?ng ch?y full `npm run test:e2e` cho thay ??i n?y.
+- PR n?y kh?ng bao g?m UI ch?n l?p trong form ?? (Task 7 plan).
+- Task 6 kh?ng c? thay ??i code m?i; ch? c? b?ng ch?ng test/mutation proof.
+
+---
+
 ## 2026-12-17 - FR-27 Task 5: teacher class management UI and e2e
 
-### Prompt nguyên văn đã dùng
+### Prompt nguy?n v?n ?? d?ng
 
 > continue task 5
 > same test loop
 > pull main
 
-### Tự kiểm chứng
+### T? ki?m ch?ng
 
-- Đọc plan Task 5 trong `docs/superpowers/plans/2026-12-14-class-assignment.md`.
-- Cập nhật trang teacher classes để truyền `basePath` và `actions` rõ ràng vào `ClassList`/`ClassDetail`.
-- Sửa `e2e/helpers/class-fixture.ts` (bỏ chuỗi mojibake, thêm dữ liệu lớp + đề được gán để test chặn xóa).
-- Thêm `e2e/class-management.spec.ts` (tạo/mở lớp, thêm học viên bằng Enter, bỏ học viên, đổi tên, xóa lớp rỗng, kiểm tra lớp có đề bị chặn xóa + disabled, kiểm tra không tràn ngang ở pixel7).
-- Chạy e2e: `npx playwright test e2e/class-management.spec.ts --reporter=line` (exam_e2e) -> 2 passed (chromium + pixel7), EXIT=0.
-- Mutation proof Task 5 (sau commit sẽ dùng bản đã restore): (a) bỏ `disabled={hasExams || deletePending}` -> e2e FAIL 2 failed, EXIT=1; restore rồi build + e2e xanh 2 passed, EXIT=0. (b) đổi label "Tên đăng nhập học viên" -> e2e FAIL 2 failed, EXIT=1; restore rồi build + e2e xanh 2 passed, EXIT=0.
+- ??c plan Task 5 trong `docs/superpowers/plans/2026-12-14-class-assignment.md`.
+- C?p nh?t trang teacher classes ?? truy?n `basePath` v? `actions` r? r?ng v?o `ClassList`/`ClassDetail`.
+- S?a `e2e/helpers/class-fixture.ts` (b? chu?i mojibake, th?m d? li?u l?p + ?? ???c g?n ?? test ch?n x?a).
+- Th?m `e2e/class-management.spec.ts` (t?o/m? l?p, th?m h?c vi?n b?ng Enter, b? h?c vi?n, ??i t?n, x?a l?p r?ng, ki?m tra l?p c? ?? b? ch?n x?a + disabled, ki?m tra kh?ng tr?n ngang ? pixel7).
+- Ch?y e2e: `npx playwright test e2e/class-management.spec.ts --reporter=line` (exam_e2e) -> 2 passed (chromium + pixel7), EXIT=0.
+- Mutation proof Task 5 (sau commit s? d?ng b?n ?? restore): (a) b? `disabled={hasExams || deletePending}` -> e2e FAIL 2 failed, EXIT=1; restore r?i build + e2e xanh 2 passed, EXIT=0. (b) ??i label "T?n ??ng nh?p h?c vi?n" -> e2e FAIL 2 failed, EXIT=1; restore r?i build + e2e xanh 2 passed, EXIT=0.
 - Full check set (Node `spawnSync`, `NO_COLOR=1`): lint EXIT=0, typecheck EXIT=0, test EXIT=0, format:check EXIT=0, check:language EXIT=0, build EXIT=0.
 
-### AI sai ở đâu (ví dụ cụ thể)
+### AI sai ? ??u (v? d? c? th?)
 
-- Lần đầu viết `e2e/class-management.spec.ts` bằng PowerShell here-string pipe sang node làm hỏng UTF-8 và làm hỏng regex URL; phải viết lại bằng write tool UTF-8.
-- Test ban đầu đợi thông báo "Đã bỏ học viên khỏi lớp." nhưng component xóa thành viên không dùng `useActionState` để hiển thị message; đã sửa test để assert thành viên biến mất.
-- Test ban đầu dùng URL pattern sau khi xóa lớp nhưng action không redirect và trang bị 404 sau revalidate; đã sửa test để quay về danh sách và xác nhận lớp đã bị xóa.
+- L?n ??u vi?t `e2e/class-management.spec.ts` b?ng PowerShell here-string pipe sang node l?m h?ng UTF-8 v? l?m h?ng regex URL; ph?i vi?t l?i b?ng write tool UTF-8.
+- Test ban ??u ??i th?ng b?o "?? b? h?c vi?n kh?i l?p." nh?ng component x?a th?nh vi?n kh?ng d?ng `useActionState` ?? hi?n th? message; ?? s?a test ?? assert th?nh vi?n bi?n m?t.
+- Test ban ??u d?ng URL pattern sau khi x?a l?p nh?ng action kh?ng redirect v? trang b? 404 sau revalidate; ?? s?a test ?? quay v? danh s?ch v? x?c nh?n l?p ?? b? x?a.
 
-### Giới hạn
+### Gi?i h?n
 
-- Chưa chạy full `npm run test:e2e` toàn bộ suite cho Task 5, chỉ chạy `class-management.spec.ts`.
-- Chưa thêm kiểm tra axe tự động trong e2e (chưa có helper axe sẵn trong e2e).
-- PR này phụ thuộc mã Task 4/8 đang có trên nhánh `feat/fr27-class-admin-split`.
+- Ch?a ch?y full `npm run test:e2e` to?n b? suite cho Task 5, ch? ch?y `class-management.spec.ts`.
+- Ch?a th?m ki?m tra axe t? ??ng trong e2e (ch?a c? helper axe s?n trong e2e).
+- PR n?y ph? thu?c m? Task 4/8 ?ang c? tr?n nh?nh `feat/fr27-class-admin-split`.
+
 
 ---
 
