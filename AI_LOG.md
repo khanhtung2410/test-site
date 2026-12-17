@@ -1,3 +1,35 @@
+## 2026-12-17 - FR-27 Task 5: teacher class management UI and e2e
+
+### Prompt nguyên văn đã dùng
+
+> continue task 5
+> same test loop
+> pull main
+
+### Tự kiểm chứng
+
+- Đọc plan Task 5 trong `docs/superpowers/plans/2026-12-14-class-assignment.md`.
+- Cập nhật trang teacher classes để truyền `basePath` và `actions` rõ ràng vào `ClassList`/`ClassDetail`.
+- Sửa `e2e/helpers/class-fixture.ts` (bỏ chuỗi mojibake, thêm dữ liệu lớp + đề được gán để test chặn xóa).
+- Thêm `e2e/class-management.spec.ts` (tạo/mở lớp, thêm học viên bằng Enter, bỏ học viên, đổi tên, xóa lớp rỗng, kiểm tra lớp có đề bị chặn xóa + disabled, kiểm tra không tràn ngang ở pixel7).
+- Chạy e2e: `npx playwright test e2e/class-management.spec.ts --reporter=line` (exam_e2e) -> 2 passed (chromium + pixel7), EXIT=0.
+- Mutation proof Task 5 (sau commit sẽ dùng bản đã restore): (a) bỏ `disabled={hasExams || deletePending}` -> e2e FAIL 2 failed, EXIT=1; restore rồi build + e2e xanh 2 passed, EXIT=0. (b) đổi label "Tên đăng nhập học viên" -> e2e FAIL 2 failed, EXIT=1; restore rồi build + e2e xanh 2 passed, EXIT=0.
+- Full check set (Node `spawnSync`, `NO_COLOR=1`): lint EXIT=0, typecheck EXIT=0, test EXIT=0, format:check EXIT=0, check:language EXIT=0, build EXIT=0.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Lần đầu viết `e2e/class-management.spec.ts` bằng PowerShell here-string pipe sang node làm hỏng UTF-8 và làm hỏng regex URL; phải viết lại bằng write tool UTF-8.
+- Test ban đầu đợi thông báo "Đã bỏ học viên khỏi lớp." nhưng component xóa thành viên không dùng `useActionState` để hiển thị message; đã sửa test để assert thành viên biến mất.
+- Test ban đầu dùng URL pattern sau khi xóa lớp nhưng action không redirect và trang bị 404 sau revalidate; đã sửa test để quay về danh sách và xác nhận lớp đã bị xóa.
+
+### Giới hạn
+
+- Chưa chạy full `npm run test:e2e` toàn bộ suite cho Task 5, chỉ chạy `class-management.spec.ts`.
+- Chưa thêm kiểm tra axe tự động trong e2e (chưa có helper axe sẵn trong e2e).
+- PR này phụ thuộc mã Task 4/8 đang có trên nhánh `feat/fr27-class-admin-split`.
+
+---
+
 ## 2026-12-17 - FR-27 Task 4/8: class-service và admin class actions
 
 ### Prompt nguyên văn đã dùng
