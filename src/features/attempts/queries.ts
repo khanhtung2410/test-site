@@ -10,22 +10,16 @@ import {
   runSerializable,
 } from '@/features/attempts/lib/attempt-service';
 import { canReviewAttempt } from '@/features/attempts/lib/attempt-time';
-import { isExamVisibleToStudent } from '@/features/exams/lib/exam-visibility';
+import { studentListedExamWhere } from '@/features/exams/lib/exam-visibility';
 
 export async function listStudentExams(): Promise<StudentExam[]> {
   const session = await requireRole('STUDENT');
   const now = new Date();
   await expireDueAttemptsForStudent(session.id);
-  const memberships = await getPrisma().classMember.findMany({
-    where: { studentId: session.id },
-    select: { classId: true },
-  });
-  const studentClassIds = memberships.map((item) => item.classId);
   const exams = await getPrisma().exam.findMany({
-    where: { hiddenFromStudents: false },
+    where: studentListedExamWhere(session.id),
     include: {
       questions: { select: { question: { select: { points: true } } } },
-      classes: { select: { classId: true } },
       attempts: {
         where: { studentId: session.id },
         orderBy: { attemptNumber: 'desc' },
@@ -35,42 +29,33 @@ export async function listStudentExams(): Promise<StudentExam[]> {
     orderBy: [{ opensAt: 'desc' }, { title: 'asc' }],
   });
 
-  return exams
-    .filter(
-      (exam) =>
-        exam.attempts.some((attempt) => attempt.status === 'IN_PROGRESS') ||
-        isExamVisibleToStudent(
-          exam.classes.map((item) => item.classId),
-          studentClassIds,
-        ),
-    )
-    .map((exam) => {
-      const activeAttempt = exam.attempts.find((attempt) => attempt.status === 'IN_PROGRESS');
-      const latestAttempt = exam.attempts[0] ?? null;
-      return {
-        id: exam.id,
-        title: exam.title,
-        durationMinutes: exam.durationMinutes,
-        questionCount: exam.questions.length,
-        maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
-        maxAttempts: exam.maxAttempts,
-        attemptsUsed: exam.attempts.length,
-        activeAttemptId: activeAttempt?.id ?? null,
-        latestAttemptId: latestAttempt?.id ?? null,
-        latestAttemptStatus: latestAttempt?.status ?? null,
-        openAt: exam.opensAt.toISOString(),
-        closeAt: exam.closesAt.toISOString(),
-        status:
-          exam.opensAt > now
-            ? ('upcoming' as const)
-            : now < exam.closesAt
-              ? ('open' as const)
-              : ('closed' as const),
-        windowClosesAt: exam.closesAt.toISOString(),
-        serverNow: now.toISOString(),
-        allowReview: exam.allowReview,
-      };
-    });
+  return exams.map((exam) => {
+    const activeAttempt = exam.attempts.find((attempt) => attempt.status === 'IN_PROGRESS');
+    const latestAttempt = exam.attempts[0] ?? null;
+    return {
+      id: exam.id,
+      title: exam.title,
+      durationMinutes: exam.durationMinutes,
+      questionCount: exam.questions.length,
+      maxScore: exam.questions.reduce((total, item) => total + item.question.points, 0),
+      maxAttempts: exam.maxAttempts,
+      attemptsUsed: exam.attempts.length,
+      activeAttemptId: activeAttempt?.id ?? null,
+      latestAttemptId: latestAttempt?.id ?? null,
+      latestAttemptStatus: latestAttempt?.status ?? null,
+      openAt: exam.opensAt.toISOString(),
+      closeAt: exam.closesAt.toISOString(),
+      status:
+        exam.opensAt > now
+          ? ('upcoming' as const)
+          : now < exam.closesAt
+            ? ('open' as const)
+            : ('closed' as const),
+      windowClosesAt: exam.closesAt.toISOString(),
+      serverNow: now.toISOString(),
+      allowReview: exam.allowReview,
+    };
+  });
 }
 
 export async function listStudentResults() {
