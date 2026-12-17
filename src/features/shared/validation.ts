@@ -99,6 +99,11 @@ export const removeClassMemberSchema = z.object({
   studentId: z.string().min(1),
 });
 
+export const adminClassSchema = z.object({
+  name: classNameSchema,
+  ownerId: z.string().min(1),
+});
+
 export const examSchema = z
   .object({
     examId: z.string().optional(),

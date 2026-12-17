@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+﻿import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const ctx = vi.hoisted(() => ({
   suffix: 'clsaccess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -20,6 +20,7 @@ import {
   saveAnswer,
   startAttempt,
 } from '@/features/attempts/lib/attempt-service';
+import { submitAttempt } from '@/features/attempts/lib/attempt-service';
 import { listStudentExams } from '@/features/attempts/queries';
 
 const prisma = getPrisma();
@@ -38,12 +39,21 @@ const publicExamId = 'exam_' + suffix + '_public';
 const removalExamId = 'exam_' + suffix + '_removal';
 const multiExamId = 'exam_' + suffix + '_multi';
 const toggleExamId = 'exam_' + suffix + '_toggle';
+const hiddenExamId = 'exam_' + suffix + '_hidden';
 
 const opensAt = new Date('2026-01-01T00:00:00.000Z');
 const closesAt = new Date('2099-01-01T00:00:00.000Z');
 
 async function cleanup() {
-  const examIds = [examAId, examBId, publicExamId, removalExamId, multiExamId, toggleExamId];
+  const examIds = [
+    examAId,
+    examBId,
+    publicExamId,
+    removalExamId,
+    multiExamId,
+    toggleExamId,
+    hiddenExamId,
+  ];
   await prisma.attemptAnswer.deleteMany({ where: { attempt: { examId: { in: examIds } } } });
   await prisma.attemptQuestion.deleteMany({ where: { attempt: { examId: { in: examIds } } } });
   await prisma.attempt.deleteMany({ where: { examId: { in: examIds } } });
@@ -145,6 +155,19 @@ beforeAll(async () => {
     ],
   });
   await seedExam(toggleExamId, 'De doi cong khai', classAId);
+  await prisma.exam.create({
+    data: {
+      id: hiddenExamId,
+      authorId: teacherId,
+      title: 'De an',
+      durationMinutes: 30,
+      maxAttempts: 2,
+      opensAt,
+      closesAt,
+      hiddenFromStudents: true,
+      questions: { create: { questionId, sortOrder: 0 } },
+    },
+  });
 });
 
 afterAll(async () => {
@@ -174,6 +197,12 @@ describe('listStudentExams theo lop', () => {
     ctx.currentId = studentId;
     const exams = await listStudentExams();
     expect(exams.map((exam) => exam.id)).toContain(examBId);
+  });
+
+  it('de an khong hien trong danh sach', async () => {
+    ctx.currentId = studentId;
+    const exams = await listStudentExams();
+    expect(exams.map((exam) => exam.id)).not.toContain(hiddenExamId);
   });
 
   it('doi de tu co lop sang cong khai doi danh sach va giu diem cu', async () => {
@@ -235,8 +264,21 @@ describe('startAttempt theo lop', () => {
     expect(attempt.examId).toBe(publicExamId);
   });
 
+  it('startAttempt de an nem NOT_FOUND', async () => {
+    ctx.currentId = studentId;
+    await expect(startAttempt({ examId: hiddenExamId, studentId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
   it('da bat dau truoc khi bi xoa khoi lop van luu duoc dap an va thay de de lam tiep', async () => {
     ctx.currentId = studentId;
+    // ensure member exists for this self-contained case
+    await prisma.classMember.createMany({
+      data: [{ classId: classAId, studentId }],
+      skipDuplicates: true,
+    });
+
     const attempt = await startAttempt({ examId: removalExamId, studentId });
     const question = attempt.questions[0];
     const optionId = question.options[0].id;
@@ -256,6 +298,38 @@ describe('startAttempt theo lop', () => {
     const exams = await listStudentExams();
     const hidden = exams.find((exam) => exam.id === removalExamId);
     expect(hidden?.activeAttemptId).toBe(attempt.id);
+  });
+
+  it('bi xoa khoi lop khi dang lam startAttempt tra luot cu va nop duoc', async () => {
+    ctx.currentId = studentId;
+    // self-contained: ensure in-progress attempt exists and student is outside class
+    await prisma.classMember.createMany({
+      data: [{ classId: classAId, studentId }],
+      skipDuplicates: true,
+    });
+    const started = await startAttempt({ examId: removalExamId, studentId });
+    await prisma.classMember.deleteMany({ where: { classId: classAId, studentId } });
+
+    const resumed = await startAttempt({ examId: removalExamId, studentId });
+    expect(resumed.id).toBe(started.id);
+    expect(resumed.status).toBe('IN_PROGRESS');
+
+    const submitted = await submitAttempt({ attemptId: resumed.id, studentId });
+    expect(submitted.status).toBe('SUBMITTED');
+  });
+
+  it('bi xoa khoi lop sau khi nop khong bat dau luot moi', async () => {
+    ctx.currentId = studentId;
+    await prisma.classMember.createMany({
+      data: [{ classId: classAId, studentId }],
+      skipDuplicates: true,
+    });
+    const started = await startAttempt({ examId: removalExamId, studentId });
+    await prisma.classMember.deleteMany({ where: { classId: classAId, studentId } });
+    await submitAttempt({ attemptId: started.id, studentId });
+    await expect(startAttempt({ examId: removalExamId, studentId })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 
   it('thanh vien cua mot trong nhieu lop bat dau duoc de gan nhieu lop', async () => {

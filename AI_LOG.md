@@ -1,3 +1,46 @@
+## 2026-12-17 - FR-27 Task 2/3/4: visibility where helpers + class-service + tests
+
+### Prompt nguyen van da dung
+
+> open the branch that working on ppilying on adding clss, follow plan ang implement
+> 2/3 first
+> task 4 next
+> add missing test on task 2 3 and 4
+> why you dont follow plan
+> follow plan strictly on task 2 3 irst, all test mutaion, snap shot run and update code cycle
+> continue test loop task 4 and open pr
+
+### Tu kiem chung minh
+
+- Doc plan `docs/superpowers/plans/2026-12-14-class-assignment.md` va spec `docs/superpowers/specs/2026-12-13-class-assignment-design.md`; doc code lien quan truoc khi sua.
+- Task 2: them `studentVisibleExamWhere` va `studentListedExamWhere` trong `src/features/exams/lib/exam-visibility.ts`; them integration test `src/features/exams/lib/exam-visibility.integration.test.ts` (11 case). Chay xanh: `vitest --project integration src/features/exams/lib/exam-visibility.integration.test.ts` (exam_test) 11 passed.
+- Mutation proof Task 2 (tat ca do, da restore): (a) bo `hiddenFromStudents: false` -> FAIL 2 failed/9 passed (EXIT=1); (b) bo nhanh `classes:{none:{}}` -> FAIL 1 failed/10 skipped (EXIT=1); (c) bo `studentId` trong `members.some` -> FAIL 1 failed/10 skipped (EXIT=1); (d) bo nhanh `attempts.some.studentId` trong listed where -> FAIL 1 failed/10 skipped (EXIT=1).
+- Task 3: `listStudentExams` dung `studentListedExamWhere`; `startAttempt` kiem tra visibility sau nhanh resume `IN_PROGRESS` (khong chan resume), dung `studentVisibleExamWhere`. Cap nhat `src/features/attempts/class-access.integration.test.ts` (15 case, them case de an + removal self-contained). Chay xanh: 15 passed.
+- Mutation proof Task 3 (tat ca do, da restore): (a) dua check visibility len truoc nhanh `current` -> FAIL 1 failed/14 skipped (EXIT=1); (b) bo check visibility trong `startAttempt` -> FAIL 1 failed/14 skipped (EXIT=1); (c) doi `listStudentExams` sang `studentVisibleExamWhere` -> FAIL 1 failed/14 skipped (EXIT=1); (d) bo `hiddenFromStudents:false` -> FAIL 2 failed/13 skipped (EXIT=1).
+- Task 4: refactor `src/features/classes/actions.ts` dung `src/features/classes/lib/class-service.ts`; them `src/features/shared/class-validation.test.ts` (14 case, co inline snapshot ActionState loi). Bo sung case action integration (ADMIN 404, giao vien khac khong them duoc, hoc vien bi khoa van them duoc, race xoa lop luc dang gan de).
+- Mutation proof Task 4 (tat ca do, da restore): bo scope owner tren rename/delete/add member -> FAIL; bo/doi xu ly P2003 -> FAIL; bo check role STUDENT khi add member -> FAIL; bo `requireRole` create action -> FAIL. Race test "xoa lop dung luc de duoc gan" chay 3 lan: truoc khi sua co ket qua EXIT=0/1/1 (flaky do polling lock); sau khi sua thanh race transaction that (insert ExamClass trong tx chua commit, goi delete dong thoi, commit tx, assert P2003 duoc map dung, khong sleep) chay lai 3 lan EXIT=0/0/0.
+- Full check set da chay bang Node `spawnSync` + `NO_COLOR=1` (output day du trong PR body): `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0. `npm run test:e2e` EXIT=1 (91 passed, 1 failed flaky `keyboard-attempt.spec.ts` target closed); rerun file do EXIT=0 (2 passed).
+- Admin integration lien quan branch: `src/features/classes/admin.integration.test.ts` 8 passed (exam_test).
+
+### AI sai o dau (vi du cu the)
+
+- Khong bam plan/skill workflow tu dau: nhay lam Task 8 admin truoc, chua tao SDD ledger/checklist, chua commit theo task, chua mutation proof ngay tu dau. User phai nhac "why you dont follow plan".
+- Khi viet mutation script bang Node tren Windows, lan dau dung template string JS co escape sai -> SyntaxError; lan sau grep block bi lech CRLF nen "NOT_FOUND". Da sua bang cach dung chuoi \r\n ro rang.
+- De lai file temp `_tmp_checks.js` trong repo root khien `npm run lint` va `npm run format:check` fail (EXIT=1). Da xoa va chay lai (EXIT=0).
+- Race test Task 4 lan dau dua vao polling `pg_stat_activity` de bat lock nhung khong on dinh (3 lan EXIT=0/1/1). Da sua test thanh race transaction that va chay lai 3 lan EXIT=0/0/0.
+- Test class-access removal ban dau phu thuoc thu tu test (mutation proof lam lo). Da sua thanh self-contained setup.
+- `npm test` lan dau trong capture that bai vi quen truyen `DATABASE_URL`/env cho integration tests; da chay lai voi env exam_test.
+
+### Gioi han
+
+- Khong chay `npm ci` clean install truoc full check (da xoa `.next` va chay lai build/check); vi the chua dat du muc "clean clone + npm ci" cua rule 8.
+- E2E full suite co 1 flaky fail (`keyboard-attempt.spec.ts` target closed) o lan chay dau; rerun rieng file do pass. Chua rerun full suite lan 2.
+- Chua lam xong cac task con lai cua FR-27 (Task 5/6/7/9/10/11 theo plan), chua tach PR theo PR 0-6 cua plan. PR nay gom cac thay doi dang co tren branch.
+- Chua co review file rieng cho round nay.
+- Chua xac nhan hanh vi tren production.
+
+---
+
 ## 2026-12-17 - Fix: P2028 transaction timeout + secondary button
 
 ### Prompt nguyen van da dung
