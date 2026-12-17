@@ -6,6 +6,7 @@ import { scoreAttempt } from '@/features/scoring/score-attempt';
 import { randomBytes } from 'node:crypto';
 import { shuffle } from '@/features/attempts/lib/shuffle';
 import { getPrisma } from '@/features/shared/db';
+import { studentVisibleExamWhere } from '@/features/exams/lib/exam-visibility';
 
 export type AttemptStartErrorCode = 'NOT_FOUND' | 'NOT_OPEN' | 'CLOSED' | 'NO_ATTEMPTS';
 
@@ -117,25 +118,10 @@ export async function startAttempt({
             select: { id: true, expiresAt: true },
             take: 1,
           },
-          classes: {
-            select: {
-              class: {
-                select: {
-                  members: { where: { studentId }, select: { studentId: true } },
-                },
-              },
-            },
-          },
         },
       });
 
       if (!exam) throw new AttemptStartError('NOT_FOUND');
-      if (exam.hiddenFromStudents) throw new AttemptStartError('NOT_FOUND');
-      if (exam.classes.length > 0 && !exam.classes.some((item) => item.class.members.length > 0)) {
-        throw new AttemptStartError('NOT_FOUND');
-      }
-      if (exam.closesAt <= now) throw new AttemptStartError('CLOSED');
-      if (exam.opensAt > now) throw new AttemptStartError('NOT_OPEN');
 
       const current = exam.attempts[0];
       if (current && current.expiresAt > now) {
@@ -143,6 +129,15 @@ export async function startAttempt({
       }
 
       if (current) await finalizeAttempt(transaction, current.id, 'EXPIRED', now);
+
+      const visible = await transaction.exam.findFirst({
+        where: { id: examId, ...studentVisibleExamWhere(studentId) },
+        select: { id: true },
+      });
+      if (!visible) throw new AttemptStartError('NOT_FOUND');
+
+      if (exam.closesAt <= now) throw new AttemptStartError('CLOSED');
+      if (exam.opensAt > now) throw new AttemptStartError('NOT_OPEN');
 
       const count = await transaction.attempt.count({
         where: { examId, studentId },
