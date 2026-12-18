@@ -164,8 +164,36 @@ describe('exam class assignment', () => {
       form({ title, examId: exam.id, classIds: [classBId] }),
     );
     expect(result.ok).toBe(true);
-    const rows = await prisma.examClass.findMany({ where: { examId: exam.id } });
+    const rows = await prisma.examClass.findMany({
+      where: { examId: exam.id },
+      orderBy: { classId: 'asc' },
+    });
     expect(rows).toEqual([{ examId: exam.id, classId: classBId }]);
+  });
+
+  it('giao vien sua de khong xoa lien ket lop cua nguoi khac', async () => {
+    ctx.currentId = teacherId;
+    const title = 'De giu lien ket admin ' + ctx.suffix;
+    await saveExamAction(initialActionState, form({ title, classIds: [classAId] }));
+    const exam = await prisma.exam.findFirstOrThrow({ where: { authorId: teacherId, title } });
+
+    // Simulate admin assigning another teacher's class to this exam.
+    await prisma.examClass.create({ data: { examId: exam.id, classId: otherClassId } });
+
+    const result = await saveExamAction(
+      initialActionState,
+      form({ title, examId: exam.id, classIds: [classBId] }),
+    );
+    expect(result.ok).toBe(true);
+
+    const rows = await prisma.examClass.findMany({
+      where: { examId: exam.id },
+      orderBy: { classId: 'asc' },
+    });
+    expect(rows).toEqual([
+      { examId: exam.id, classId: classBId },
+      { examId: exam.id, classId: otherClassId },
+    ]);
   });
 
   it('listTeacherExams tra classIds', async () => {
@@ -185,5 +213,38 @@ describe('exam class assignment', () => {
     const detail = await getTeacherExam(exam.id);
     expect(detail.classIds).toEqual([classBId]);
     expect(detail.classes).toEqual([{ id: classBId, name: 'Beta' }]);
+  });
+
+  it('snapshot DTO listTeacherExams va getTeacherExam', async () => {
+    ctx.currentId = teacherId;
+    const title = 'De snapshot ' + ctx.suffix;
+    await saveExamAction(initialActionState, form({ title, classIds: [classAId] }));
+    const exam = await prisma.exam.findFirstOrThrow({ where: { authorId: teacherId, title } });
+    const list = await listTeacherExams();
+    const listed = list.find((item) => item.id === exam.id);
+    expect({
+      title: listed?.title,
+      classIds: listed?.classIds,
+      status: listed?.status,
+      allowReview: listed?.allowReview,
+    }).toEqual({
+      title,
+      classIds: [classAId],
+      status: 'open',
+      allowReview: false,
+    });
+
+    const detail = await getTeacherExam(exam.id);
+    expect({
+      title: detail.title,
+      classIds: detail.classIds,
+      classes: detail.classes,
+      maxScore: detail.maxScore,
+    }).toEqual({
+      title,
+      classIds: [classAId],
+      classes: [{ id: classAId, name: 'Alpha' }],
+      maxScore: 5,
+    });
   });
 });

@@ -1,6 +1,6 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-14 (FR-27: lớp học và gán đề cho lớp; giáo viên sở hữu lớp, admin ngoài phạm vi).
+> **Cập nhật lần cuối:** 2026-12-18 (FR-27: lớp học và gán đề cho lớp; giáo viên quản lý lớp của mình, admin quản lý mọi lớp; sửa đề giữ liên kết lớp do admin gán).
 > **Trạng thái:** Tài liệu/wireframe Mốc 1 là bản chuẩn đối chiếu giao diện thật (chưa có bằng chứng mentor duyệt). `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
@@ -113,7 +113,7 @@ Ghi chú trạng thái:
 - [ ] Import CSV (FR-24).
 - [ ] Thống kê từng câu (FR-25).
 - [ ] Xem lại bài kèm đáp án (FR-26).
-- [x] Gán lớp (FR-27) — giáo viên tạo lớp, thêm học viên theo username, gán đề; đề 0 lớp vẫn công khai; admin chưa quản lý lớp (xem mục 5).
+- [x] Gán lớp (FR-27) — giáo viên quản lý lớp của mình; admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ đề; đề 0 lớp vẫn công khai; sửa đề giữ liên kết lớp do admin gán (xem mục 5).
 - [ ] `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.
 - [ ] Cron quét hết hạn nền.
 
@@ -136,7 +136,7 @@ Các mục dưới đây đã có giá trị mặc định trong tài liệu; n�
 
 Ngoài ra:
 
-- `FR-27` đã chốt giáo viên sở hữu lớp và gán đề (SPEC D-22); admin chưa quản lý lớp. Nếu cần admin quản lý lớp, phải mở quyết định mới và thêm test phân quyền.
+- `FR-27` đã chốt theo SPEC D-22: giáo viên sở hữu lớp/đề của mình, admin quản lý mọi lớp và gán/gỡ mọi đề vào mọi lớp; admin không xem/sửa nội dung đề.
 - Có cần bắt buộc đổi mật khẩu lần đầu không?
 - Có cần cron quét hết hạn nền không, hay lazy sweep đủ?
 
@@ -155,7 +155,7 @@ Ngoài ra:
 | Clone mới quên `npm run db:generate` | Trung bình | Client sinh vào `src/generated/prisma` (gitignore); README/DEPLOY ghi rõ thứ tự; CI có bước generate |
 | Quá 12 PR | Trung bình | Gộp việc nhỏ; không làm Should trước Must |
 | Thiếu bằng chứng khi báo cáo | Trung bình | Quy tắc "output trước, kết luận sau" trong AGENTS và CONTRIBUTING |
-| Admin chưa quản lý lớp (FR-27) | Trung bình | Giáo viên tự tạo lớp và thêm học viên theo username; nếu trung tâm cần admin làm hộ, phải mở quyết định mới, thêm quy tắc bản ghi và test 404 |
+| Admin không đổi được giáo viên phụ trách lớp sau khi tạo (FR-27) | Thấp | Chọn đúng giáo viên khi tạo lớp; admin vẫn quản lý lớp, gán/gỡ đề được; nếu cần đổi chủ lớp phải mở quyết định và thêm action/test |
 | E2E chromium/pixel7 trên máy local | Trung bình | Build lại trước khi chạy; kiểm tra cổng 3100 trống; ghi log đầy đủ; CI là bằng chứng cuối |
 | `npm ci` treo khi cài lại từ lockfile trên Windows | Trung bình | Ghi rõ là chưa kiểm chứng; dùng `npm install --offline --ignore-scripts` + `db:generate` cho vòng kiểm chứng local, vẫn yêu cầu CI pass từ `npm ci` |
 | Vercel Cron cần gói trả phí | Thấp | MVP dùng lazy sweep |

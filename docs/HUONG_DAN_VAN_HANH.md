@@ -60,6 +60,16 @@ Không thể khóa hoặc hạ vai trò admin đang hoạt động cuối cùng.
 
 Admin không sửa câu hỏi hay đề. Nếu giáo viên nghỉ việc, bàn giao nội dung theo quy trình của trung tâm hoặc tạo tài khoản mới có quyền phù hợp.
 
+### 2.5. Quản lý lớp học và gán đề
+
+1. Vào **Lớp học**.
+2. Nhập **Tên lớp**, chọn **Giáo viên phụ trách** (bắt buộc), bấm **Tạo lớp**.
+3. Mở lớp để thêm/bớt học viên theo tên đăng nhập, đổi tên lớp, gán hoặc gỡ đề.
+4. Chọn đề trong **Chọn đề** rồi bấm **Gán đề**; bấm **Gỡ đề** cạnh đề muốn bỏ giới hạn khỏi lớp.
+5. Lớp đang gán đề không xóa được; gỡ hết đề khỏi lớp trước khi bấm **Xóa lớp** (có hộp xác nhận).
+
+Admin quản lý được mọi lớp nhưng không đổi được giáo viên phụ trách sau khi tạo lớp và không mở/sửa nội dung câu hỏi hay đề.
+
 ---
 
 ## 3. Dành cho giáo viên
@@ -118,7 +128,7 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 3. Muốn bớt học viên, bấm **Bớt** cạnh tên học viên.
 4. Khi tạo hoặc sửa đề, chọn một hoặc nhiều **Lớp được gán**. Để trống nếu muốn mọi học viên thấy đề.
 5. Lớp đang được gán đề không xóa được; sửa đề và bỏ chọn lớp trước, rồi mới xóa lớp.
-6. Học viên ngoài lớp không thấy đề và không bắt đầu được; học viên đã bắt đầu trước khi bị xóa khỏi lớp vẫn lưu được đáp án tới khi hết giờ. Admin chưa quản lý lớp thay giáo viên.
+6. Học viên ngoài lớp không thấy đề và không bắt đầu được; học viên đã bắt đầu trước khi bị xóa khỏi lớp vẫn lưu được đáp án tới khi hết giờ. Admin cũng quản lý lớp và gán/gỡ đề tại **Lớp học** (xem mục 2.5); admin không mở/sửa nội dung đề.
 
 ---
 
