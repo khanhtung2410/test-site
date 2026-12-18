@@ -30,7 +30,7 @@ type Detail = {
   name: string;
   owner?: { id: string; name: string };
   members: { id: string; name: string; username: string }[];
-  exams: { id: string; title: string; ownerName?: string }[];
+  exams: { id: string; title: string; ownerName?: string; canOpen?: boolean }[];
 };
 
 type ExamOption = { id: string; title: string; ownerName: string };
@@ -228,9 +228,13 @@ export function ClassDetail({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--color-neutral-50)] p-3"
                 >
                   <span className="text-sm">
-                    <Link href={`${examHrefBase}/${exam.id}`} className={link}>
-                      {exam.title}
-                    </Link>
+                    {exam.canOpen === false ? (
+                      exam.title
+                    ) : (
+                      <Link href={`${examHrefBase}/${exam.id}`} className={link}>
+                        {exam.title}
+                      </Link>
+                    )}
                     {exam.ownerName ? ` · ${exam.ownerName}` : ''}
                   </span>
                   {actions?.unassignExam && (

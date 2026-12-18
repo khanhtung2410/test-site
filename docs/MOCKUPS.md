@@ -155,6 +155,7 @@ D5 hiển thị gợi ý giới hạn trên ngay trên nhãn trường (thời g
 - Không cuộn ngang ở 360 px; thao tác bằng bàn phím đầy đủ.
 - Đồng hồ dùng `aria-live="polite"`, chỉ đọc khi còn 5 phút và 1 phút.
 - Trạng thái "Đã lưu"/"Chưa lưu" có cả màu và chữ, không chỉ dựa vào màu.
+- Link điều hướng đổi nền/chữ khi active không dùng transition màu để contrast không tụt tạm thời dưới 4.5:1 khi kiểm tra axe ngay sau điều hướng.
 
 ## Tái tạo mockup
 

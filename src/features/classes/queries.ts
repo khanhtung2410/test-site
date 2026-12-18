@@ -15,7 +15,7 @@ export type ClassDetailView = {
   id: string;
   name: string;
   members: { id: string; name: string; username: string }[];
-  exams: { id: string; title: string }[];
+  exams: { id: string; title: string; canOpen: boolean }[];
 };
 
 export async function listTeacherClasses() {
@@ -52,7 +52,7 @@ export async function getTeacherClass(classId: string) {
         orderBy: { student: { name: 'asc' } },
       },
       exams: {
-        select: { exam: { select: { id: true, title: true } } },
+        select: { exam: { select: { id: true, title: true, authorId: true } } },
         orderBy: { exam: { title: 'asc' } },
       },
     },
@@ -67,7 +67,11 @@ export async function getTeacherClass(classId: string) {
       name: item.student.name,
       username: item.student.username,
     })),
-    exams: found.exams.map((item) => ({ id: item.exam.id, title: item.exam.title })),
+    exams: found.exams.map((item) => ({
+      id: item.exam.id,
+      title: item.exam.title,
+      canOpen: item.exam.authorId === session.id,
+    })),
   };
 }
 

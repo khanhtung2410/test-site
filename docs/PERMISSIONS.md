@@ -39,14 +39,14 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 | Nộp bài | Không | Không | Có (lượt của mình) | Idempotent |
 | Xem điểm | Không | Có (đề của mình) | Có (lượt của mình) | |
 | Xem lại đáp án đúng | Không | Có (đề của mình, sau khi đóng) | Có (lượt của mình, nếu đề cho phép) | Should |
-| Quản lý lớp học | Không | Có (của mình) | Không | Lớp của giáo viên khác trả 404 |
+| Quản lý lớp học | Có | Có (của mình) | Không | Admin chọn giáo viên phụ trách khi tạo lớp, quản lý mọi lớp, gán/gỡ mọi đề vào mọi lớp; lớp của giáo viên khác trả 404 |
 
 ## Quy tắc theo bản ghi
 
 1. **Giáo viên chỉ thấy nội dung của mình.** Truy vấn luôn có `authorId = session.userId`. Bản ghi của giáo viên khác trả 404, không trả 403.
 2. **Học viên chỉ thấy lượt của mình.** Truy vấn `Attempt` luôn có `studentId = session.userId`. Lượt của người khác trả 404.
 3. **Học viên chỉ thấy đề đang mở.** Điều kiện: `opensAt <= now < closesAt`, còn lượt, và (nếu có lớp) thuộc ít nhất một lớp được gán. Đề có 0 lớp là công khai; đề có lớp chỉ hiện và bắt đầu được với thành viên. Lượt đã bắt đầu vẫn lưu được đáp án sau khi học viên bị xóa khỏi lớp.
-4. **Admin không đọc nội dung thi.** Admin chỉ truy cập module người dùng. Nếu cần hỗ trợ sự cố, phải có quyết định mới và ghi vào tài liệu này.
+4. **Admin không đọc/sửa nội dung thi.** Admin chỉ quản lý tài khoản và lớp học (xem tên lớp, thành viên, tiêu đề đề để gán/gỡ; không mở trang câu hỏi hay đề). Nếu cần hỗ trợ sự cố nội dung, phải có quyết định mới và ghi vào tài liệu này.
 5. **Chưa đăng nhập** → chuyển về `/login`. **Đã đăng nhập nhưng không có quyền** → 404.
 6. **Tài khoản bị khóa** không đăng nhập được; phiên đang có bị từ chối ở request kế tiếp vì `getSession()` đọc lại `User`.
 7. **Đổi vai trò hoặc đặt lại mật khẩu** tăng `sessionVersion`, hủy mọi phiên cũ. **Đăng xuất (C3, 2026-12-11, Option B/global logout)** cũng tăng `sessionVersion` rồi mới xóa cookie local (`finally` vẫn xóa cookie nếu DB lỗi), nên đăng xuất ở một thiết bị sẽ làm phiên ở thiết bị khác hết hiệu lực. Lý do: session là JWT httpOnly 12h; máy trường dùng chung cần chặn tái sử dụng token sau logout. Option A (session store theo jti) là đường nâng cấp khi cần đăng xuất từng thiết bị. Nếu phiên bị kết thúc từ thiết bị khác trong lúc đang làm bài, thiết bị đang làm bài giữ hàng đợi IndexedDB và chỉ flush sau khi đăng nhập lại; server vẫn từ chối đáp án sau `expiresAt` (K2). Khi người dùng chủ động đăng xuất trên cùng thiết bị, client thử flush trước, hỏi xác nhận nếu còn câu chưa gửi, và chỉ xóa queue sau logout thành công.
@@ -56,7 +56,8 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 - `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; test thu hồi phiên đã có (`src/features/auth/session-revocation.integration.test.ts`).
 - `src/features/classes/queries.ts`, `src/features/classes/actions.ts` — lớp chỉ đọc/ghi khi `ownerId = session.userId`; lớp của giáo viên khác trả 404 (`src/features/classes/actions.integration.test.ts`).
-- `src/features/exams/actions.ts` — gán đề chỉ nhận `classId` thuộc giáo viên đang đăng nhập, kiểm tra trong cùng transaction lưu đề (`src/features/exams/class-assignment.integration.test.ts`).
+- `src/features/classes/admin-queries.ts`, `src/features/classes/admin-actions.ts` — mọi query/action gọi `requireRole('ADMIN')`, không lọc `ownerId`; dùng chung `class-service` với `scope = {}` (`src/features/classes/admin.integration.test.ts`).
+- `src/features/exams/actions.ts` — gán đề chỉ nhận `classId` thuộc giáo viên đang đăng nhập, kiểm tra trong cùng transaction lưu đề; khi sửa đề chỉ đồng bộ liên kết lớp của chính giáo viên nên liên kết lớp do admin gán được giữ nguyên (`src/features/exams/class-assignment.integration.test.ts`).
 - `src/features/attempts/queries.ts`, `src/features/attempts/lib/attempt-service.ts` — danh sách đề lọc theo lớp; `startAttempt` ngoài lớp trả `NOT_FOUND` (`src/features/attempts/class-access.integration.test.ts`).
 - `src/features/questions/actions.ts`, `src/features/exams/actions.ts`, `src/features/attempts/actions.ts`, `src/features/users/actions.ts` — guard vai trò/sở hữu đã kiểm bằng gọi trực tiếp action (`src/features/shared/action-authorization.integration.test.ts`, `src/features/shared/ownership.integration.test.ts`).
 - `src/features/attempts/actions.ts` và `src/features/attempts/queries.ts` — kiểm tra `requireRole('STUDENT')` và quyền sở hữu lượt (`src/features/shared/ownership.integration.test.ts`); bản ghi của người khác trả 404 giống bản ghi không tồn tại.
@@ -79,4 +80,4 @@ Các test bắt buộc trên đã được xác nhận bằng output kiểm ch�
 ## Điều chưa chốt
 
 - Admin có được xem danh sách đề để hỗ trợ vận hành không — mặc định **không**; nếu chủ dự án yêu cầu, thêm quyền chỉ-đọc và ghi vào đây.
-- Admin có được quản lý lớp học thay giáo viên không — bản FR-27 hiện tại **không**; chỉ giáo viên sở hữu lớp. Nếu chủ dự án yêu cầu, phải thêm quy tắc bản ghi và test 404 tương ứng.
+- Admin có được quản lý lớp học thay giáo viên không — **đã chốt có** (SPEC D-22, FR-27): admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; admin chưa đổi được giáo viên phụ trách lớp sau khi tạo.

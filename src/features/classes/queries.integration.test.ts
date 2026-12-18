@@ -157,7 +157,34 @@ describe('class queries', () => {
     await signAs(teacherId);
     const detail = await getTeacherClass(classId);
     expect(detail.members.map((member) => member.name)).toEqual(['Hoc vien A', 'Hoc vien B']);
-    expect(detail.exams).toEqual([{ id: examId, title: 'De theo lop' }]);
+    expect(detail.exams).toEqual([{ id: examId, title: 'De theo lop', canOpen: true }]);
+  });
+
+  it('de cua giao vien khac trong lop khong mo duoc', async () => {
+    const foreignExamId = 'exam_' + suffix + '_foreign';
+    await prisma.exam.create({
+      data: {
+        id: foreignExamId,
+        authorId: otherTeacherId,
+        title: 'De nguoi khac',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-12-01T00:00:00.000Z'),
+        closesAt: new Date('2026-12-31T00:00:00.000Z'),
+      },
+    });
+    await prisma.examClass.create({ data: { examId: foreignExamId, classId } });
+    try {
+      await signAs(teacherId);
+      const detail = await getTeacherClass(classId);
+      const own = detail.exams.find((item) => item.id === examId);
+      const foreign = detail.exams.find((item) => item.id === foreignExamId);
+      expect(own).toEqual({ id: examId, title: 'De theo lop', canOpen: true });
+      expect(foreign).toEqual({ id: foreignExamId, title: 'De nguoi khac', canOpen: false });
+    } finally {
+      await prisma.examClass.deleteMany({ where: { examId: foreignExamId } });
+      await prisma.exam.deleteMany({ where: { id: foreignExamId } });
+    }
   });
 
   it('chi tra lua chon lop cua giao vien dang nhap', async () => {

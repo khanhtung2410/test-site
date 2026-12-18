@@ -1,5 +1,10 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { adminClassSchema, classMemberSchema, classNameSchema } from '@/features/shared/validation';
+import {
+  adminClassSchema,
+  classMemberSchema,
+  classNameSchema,
+  examSchema,
+} from '@/features/shared/validation';
 
 describe('classNameSchema', () => {
   it('rejects empty string', () => {
@@ -85,5 +90,54 @@ describe('adminClassSchema', () => {
 
   it('rejects empty name', () => {
     expect(adminClassSchema.safeParse({ name: '   ', ownerId: 't1' }).success).toBe(false);
+  });
+});
+
+describe('examSchema classIds', () => {
+  const base = {
+    title: 'De thi',
+    durationMinutes: 30,
+    maxAttempts: 1,
+    allowReview: false,
+    opensAt: '2026-12-01T00:00',
+    closesAt: '2026-12-31T00:00',
+    questionIds: ['q1'],
+  };
+
+  it('classIds bo trong mac dinh la []', () => {
+    const r = examSchema.safeParse(base);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.classIds).toEqual([]);
+  });
+
+  it('1 classId hop le', () => {
+    const r = examSchema.safeParse({ ...base, classIds: ['c1'] });
+    expect(r.success).toBe(true);
+  });
+
+  it('50 classIds hop le', () => {
+    const r = examSchema.safeParse({
+      ...base,
+      classIds: Array.from({ length: 50 }, (_, i) => 'c' + i),
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it('51 classIds bi tu choi', () => {
+    const r = examSchema.safeParse({
+      ...base,
+      classIds: Array.from({ length: 51 }, (_, i) => 'c' + i),
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it('classId trung bi tu choi', () => {
+    const r = examSchema.safeParse({ ...base, classIds: ['c1', 'c1'] });
+    expect(r.success).toBe(false);
+  });
+
+  it('classId rong bi tu choi', () => {
+    const r = examSchema.safeParse({ ...base, classIds: [''] });
+    expect(r.success).toBe(false);
   });
 });
