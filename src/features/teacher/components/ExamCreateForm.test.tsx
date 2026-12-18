@@ -44,6 +44,28 @@ function formData(): FormData {
 }
 
 describe('ExamCreateForm class picker', () => {
+  it('hien thi thoi gian mo dong theo UTC+7 khong phu thuoc timezone may', () => {
+    const offsetSpy = vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(0);
+    try {
+      render(
+        <ExamCreateForm
+          questions={questions}
+          classes={classes}
+          exam={{
+            ...editableExam,
+            opensAt: '2026-12-01T00:30:00.000Z',
+            closesAt: '2026-12-01T02:45:00.000Z',
+          }}
+        />,
+      );
+
+      expect(screen.getByLabelText('Mở lúc')).toHaveValue('2026-12-01T07:30');
+      expect(screen.getByLabelText('Đóng lúc')).toHaveValue('2026-12-01T09:45');
+    } finally {
+      offsetSpy.mockRestore();
+    }
+  });
+
   it('gui cac lop da chon qua classIds', async () => {
     saveExamAction.mockClear();
     render(<ExamCreateForm questions={questions} classes={classes} exam={editableExam} />);

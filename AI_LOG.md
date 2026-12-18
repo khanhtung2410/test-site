@@ -1,3 +1,34 @@
+## 2026-12-18 - Sua C1 I1 I2 tu full code review
+
+### Prompt nguyen van da dung
+
+> superpower to full review code
+> continue
+> begin fixing
+
+### Tu kiem chung minh
+
+- Tiep tuc tren nhanh `review/full-code-2026-12-18` (tu `origin/main` `a3701e5`).
+- C1 (TDD): them test `LogoutButton` cho truong hop flush nhan 404 mo ho; test do truoc sua (`removeQueuedAnswerIfSeq` bi goi). Sua `src/features/auth/components/LogoutButton.tsx` de 404 tra `pending`, khong xoa queue; test pass.
+- I1 (TDD): them test `ExamCreateForm` voi `Date.getTimezoneOffset` gia lap 0; test do truoc sua (nhan 2026-12-01T00:30). Sua `toDateTimeLocal()` dung offset UTC+7 co dinh; test pass.
+- I2 (TDD): them test `QuestionEditor` chuyen MULTI/SINGLE; test do truoc sua (giu dap an dau). Sua `QuestionEditor.tsx` sang controlled state, normalize single-choice khi doi loai; test pass.
+- Kiem chung targeted: `npx vitest run src/features/auth/components/LogoutButton.test.tsx src/features/teacher/components/ExamCreateForm.test.tsx src/features/questions/components/QuestionEditor.test.tsx` => 15 passed.
+- Kiem chung sach day du tai working tree truoc commit (Node spawnSync, NO_COLOR=1, clean `.next`, npm ci): lint/typecheck/test/format:check/build/db:seed(e2e)/test:e2e/check:language deu EXIT=0. Test 67 files/517 tests; E2E 98 passed. Log: `C:\Users\Hello\AppData\Local\Temp\opencode\verify-review-fixes.log`.
+- Cap nhat `docs/reviews/2026-12-18-requesting-code-review-full-main.md` ghi C1/I1/I2 da sua trong nhanh nay; M1/M2 de PR tiep theo.
+
+### AI sai o dau (vi du cu the)
+
+- Khi them test moi cho LogoutButton/QuestionEditor da tao chuoi tieng Viet bi hong encoding trong lan chen dau; phai sua lai bang script UTF-8 de chay test va tranh ky tu la.
+- Test I1 luc dau pass ao tren may UTC+7 vi khong gia lap timezone; da sua test de gia lap `getTimezoneOffset()=0` va thay do that.
+
+### Gioi han
+
+- M1 (CHECK constraint DB cho closesAt > opensAt) va M2 (tai lieu hoa 401 SESSION_ENDED) chua sua.
+- WebServer E2E van in TypeError null points sau khi test pass (EXIT=0), ngoai pham vi C1/I1/I2.
+- Chua tao PR/CI trong buoc nay.
+
+---
+
 ## 2026-12-18 - Full code review main
 
 ### Prompt nguyen van da dung
