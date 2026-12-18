@@ -697,13 +697,16 @@ git add src/features/classes src/features/shared/validation.ts src/features/shar
 git commit -m "feat(classes): add admin class management"
 ```
 
-- [ ] **Step 8: Mutation proof**
+- [x] **Step 8: Mutation proof**
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes/admin.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/admin-actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
 - (a) bỏ `requireRole('ADMIN')` trong `adminCreateClassAction` -> `giao vien goi action admin tra 404` đỏ.
 - (b) bỏ kiểm tra `ownerId` phải là người dùng role `TEACHER` -> `admin tao lop voi ownerId khong phai giao vien tra loi` đỏ.
 - (c) bỏ kiểm tra tồn tại lớp/đề trong `adminAssignExamAction` -> `admin gan de vao lop khong ton tai tra 404` đỏ.
+- (d) bỏ lọc `ownerId` khi đồng bộ `ExamClass` trong `saveExamAction` -> `giao vien sua de khong xoa lien ket lop cua nguoi khac` đỏ.
+
+Đã chạy ngày 2026-12-18: cả bốn mutation đều đỏ `EXIT=1`, hoàn nguyên và xanh `EXIT=0`; output đầy đủ ở `docs/reviews/2026-12-18-requesting-code-review.md` và PR sửa khoảng trống.
 
 ---
 
