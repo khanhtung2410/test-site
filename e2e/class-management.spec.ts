@@ -39,6 +39,12 @@ test('giao vien quan ly lop va thay chan xoa khi lop co de', async ({ page }, te
       expect(await hasHorizontalOverflow(page)).toBe(false);
     }
 
+    // Link active doi nen/chu; khong transition mau de contrast khong tut duoi 4.5:1 khi axe chay ngay sau dieu huong.
+    await expect(page.locator('#app-sidebar nav a').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    );
+
     const detailAxe = await new AxeBuilder({ page }).analyze();
     expect(detailAxe.violations).toEqual([]);
 

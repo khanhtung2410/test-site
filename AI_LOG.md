@@ -1,3 +1,32 @@
+## 2026-12-18 - Sua contrast tam thoi cua link dieu huong va CI E2E
+
+### Prompt nguyen van da dung
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Boi canh: PR #94 CI job `e2e` fail mot test class-management do axe bao `color-contrast` 4.46:1 tren link `Lop hoc` ngay sau dieu huong; tiep tuc sua den khi CI xanh.
+
+### Tu kiem chung minh
+
+- Doc log CI job `e2e` cua run `50237039040`: `color-contrast` tren `<a href="/teacher/classes">`, fg `#f5f0fe`, bg `#8649ee`, contrast 4.46 (yeu cau 4.5).
+- Them assertion `transition-property: none` cho link trong `#app-sidebar nav` vao `e2e/class-management.spec.ts`; chay targeted truoc khi sua: do, `Received: "background-color, color"`.
+- Sua root cause tai `src/app/globals.css`: them `nav a { transition: none; }` vi active doi ca nen lan chu, transition mau lam contrast tut qua vung 1:1 o giua.
+- Chay targeted `npx playwright test e2e/class-management.spec.ts` sau khi build lai: 2 passed (chromium va pixel7).
+- Ghi nhan hanh vi a11y vao `docs/MOCKUPS.md`; chay lai kiem chung sach day du va cap nhat output trong PR #94 body.
+
+### AI sai o dau (vi du cu the)
+
+- Trong lan kiem chung truoc da coi cac lan fail E2E la flake tai 4 worker va chay lai voi `--workers=2`, khong doc ky log CI khi `e2e` fail; that ra day la loi contrast tam thoi co that do `transition: background-color 150ms ease, color 150ms ease` tren `button, a, nav` khi link active doi cho nen/chu (fg/bg di qua gan bang nhau). E2E local truoc do chi pass nho timing axe chay ngoai 150ms transition.
+- Chua them test deterministic cho hanh vi link dieu huong truoc khi mo PR; da bo sung assertion `transition-property: none` trong class-management.
+
+### Gioi han
+
+- Chua co image regression; bang chung la axe E2E va computed style assertion.
+- Van giu transition 150ms cho button/link khong nam trong nav; chi mien tru `nav a` vi active doi ca nen lan chu.
+- Thu muc `output/` co san trong workspace, khong duoc commit.
+
+---
+
 ## 2026-12-18 - FR-27 sua khoang trong quan ly lop admin va lien ket de
 
 ### Prompt nguyen van da dung

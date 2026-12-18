@@ -125,6 +125,10 @@ nav {
     color 150ms ease;
 }
 
+nav a {
+  transition: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
