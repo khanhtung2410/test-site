@@ -144,6 +144,22 @@ describe('exam class assignment', () => {
     expect(await prisma.exam.count({ where: { authorId: teacherId, title } })).toBe(0);
   });
 
+  it('payload tron lop cua minh va lop nguoi khac tra 404 va giu lien ket cu', async () => {
+    ctx.currentId = teacherId;
+    const title = 'De tron lop ' + ctx.suffix;
+    await saveExamAction(initialActionState, form({ title, classIds: [classAId] }));
+    const exam = await prisma.exam.findFirstOrThrow({ where: { authorId: teacherId, title } });
+
+    await expect(
+      saveExamAction(
+        initialActionState,
+        form({ title, examId: exam.id, classIds: [classBId, otherClassId] }),
+      ),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    const rows = await prisma.examClass.findMany({ where: { examId: exam.id } });
+    expect(rows).toEqual([{ examId: exam.id, classId: classAId }]);
+  });
+
   it('lop khong ton tai tra 404', async () => {
     ctx.currentId = teacherId;
     const title = 'De lop la ' + ctx.suffix;

@@ -378,6 +378,7 @@ describe('admin class actions', () => {
             id: examB,
             title: 'De snapshot ' + ctx.suffix,
             ownerName: 'Giao vien B',
+            canOpen: false,
           },
         ],
       });

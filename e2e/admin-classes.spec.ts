@@ -47,15 +47,18 @@ test('admin tao lop, them hoc vien, gan va go de roi xoa lop', async ({ page }, 
 
     await page.getByLabel('Chọn đề').selectOption(fixture.examId);
     await page.getByRole('button', { name: 'Gán đề' }).click();
-    const examLink = page.getByRole('link', { name: fixture.classedExamTitle, exact: true });
-    await expect(examLink).toBeVisible();
+    const examRow = page.getByRole('listitem').filter({ hasText: fixture.classedExamTitle });
+    await expect(examRow).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: fixture.classedExamTitle, exact: true }),
+    ).toHaveCount(0);
     await expect(
       page.getByText('Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Xóa lớp' })).toBeDisabled();
 
     await page.getByRole('button', { name: 'Gỡ đề' }).click();
-    await expect(examLink).toHaveCount(0);
+    await expect(examRow).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Xóa lớp' })).toBeEnabled();
 
     page.once('dialog', (dialog) => dialog.accept());

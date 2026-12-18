@@ -78,6 +78,9 @@ test('giao vien quan ly lop va thay chan xoa khi lop co de', async ({ page }, te
     await expect(
       page.getByText('Lớp đang được gán đề. Gỡ đề khỏi lớp trước khi xóa.'),
     ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: fixture.classedExamTitle, exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Xóa lớp' })).toBeDisabled();
   } finally {
     await fixture.cleanup();

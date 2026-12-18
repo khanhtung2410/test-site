@@ -67,6 +67,7 @@ export async function getAdminClass(classId: string) {
       id: item.exam.id,
       title: item.exam.title,
       ownerName: item.exam.author.name,
+      canOpen: false,
     })),
   };
 }

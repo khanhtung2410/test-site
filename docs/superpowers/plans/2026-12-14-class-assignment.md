@@ -1,6 +1,6 @@
 # Gán lớp (FR-27) Implementation Plan
 
-> **Trạng thái (2026-12-18):** các bước triển khai đã hoàn tất trên `main` (PR #74, #89, #90, #91, #92 và PR sửa khoảng trống sau rà soát); các bước **Mutation proof** để mở vì chưa chạy lại đầy đủ cho mọi task, bằng chứng đỏ/xanh của đợt sửa khoảng trống nằm ở `docs/reviews/2026-12-18-requesting-code-review.md`.
+> **Trạng thái (2026-12-18):** các task triển khai đã được merge vào `main` qua PR #74, #89, #92. PR #90 và #91 chưa được merge vào `main`; phần của hai PR đó được đưa vào nhánh `fix/fr27-class-assignment-gaps` (mở từ `origin/main` `32d512a`) cùng bản sửa khoảng trống. Các bước **Mutation proof** của Task 2, 3, 4, 5, 6, 7 vẫn để mở; mutation proof cho guard mới của Task 8 và bản sửa giữ liên kết lớp được ghi trong `docs/reviews/2026-12-18-requesting-code-review.md` và PR sửa khoảng trống.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -793,10 +793,10 @@ git commit -m "test(e2e): cover class assignment flow and update docs"
 
 - [x] **Step 8: Review và PR**
 
-Theo "Quy trình chung cho mọi PR": review bằng `requesting-code-review`, lưu vào `docs/reviews/<ngày>-requesting-code-review-fr27-pr6.md`. Sau đó:
+Theo "Quy trình chung cho mọi PR": review bằng `requesting-code-review`, lưu vào `docs/reviews/2026-12-18-requesting-code-review.md` (đợt sửa khoảng trống FR-27). Sau đó:
 
 ```bash
-gh pr create --base main --head feat/fr27-class-assignment-e2e-docs --title "test(e2e): cover class assignment flow and update docs (FR-27)" --body-file <file>
+gh pr create --base main --head fix/fr27-class-assignment-gaps --title "fix(classes): close FR-27 gaps for admin and teacher class links" --body-file <file>
 ```
 
 PR body phải chứa toàn bộ output kiểm chứng ở Step 6 với `EXIT=` và link tới spec/plan; trả link PR cho người dùng. Nhắc chủ dự án đổi trạng thái spec thành "đã duyệt" khi đồng ý.
