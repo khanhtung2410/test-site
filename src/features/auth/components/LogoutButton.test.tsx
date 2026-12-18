@@ -172,6 +172,31 @@ describe('LogoutButton', () => {
     expect(clearAllQueuedAnswers).not.toHaveBeenCalled();
   });
 
+  it('keeps queue when flush gets ambiguous 404 and asks before discard', async () => {
+    getAllQueuedAnswers.mockResolvedValue([
+      {
+        attemptId: 'a1',
+        questionId: 'q1',
+        optionIds: ['o1'],
+        clientSeq: 2,
+        clientId: 'c1',
+        savedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+
+    render(<LogoutButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Đăng xuất và bỏ các câu này?');
+    });
+    expect(removeQueuedAnswerIfSeq).not.toHaveBeenCalled();
+    expect(clearAllQueuedAnswers).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('does not clear queue when the logout request fails', async () => {
     getAllQueuedAnswers.mockResolvedValue([]);
     const fetchMock = vi.fn().mockResolvedValueOnce(

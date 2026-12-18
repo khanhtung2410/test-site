@@ -1,3 +1,60 @@
+## 2026-12-18 - Sua C1 I1 I2 tu full code review
+
+### Prompt nguyen van da dung
+
+> superpower to full review code
+> continue
+> begin fixing
+
+### Tu kiem chung minh
+
+- Tiep tuc tren nhanh `review/full-code-2026-12-18` (tu `origin/main` `a3701e5`).
+- C1 (TDD): them test `LogoutButton` cho truong hop flush nhan 404 mo ho; test do truoc sua (`removeQueuedAnswerIfSeq` bi goi). Sua `src/features/auth/components/LogoutButton.tsx` de 404 tra `pending`, khong xoa queue; test pass.
+- I1 (TDD): them test `ExamCreateForm` voi `Date.getTimezoneOffset` gia lap 0; test do truoc sua (nhan 2026-12-01T00:30). Sua `toDateTimeLocal()` dung offset UTC+7 co dinh; test pass.
+- I2 (TDD): them test `QuestionEditor` chuyen MULTI/SINGLE; test do truoc sua (giu dap an dau). Sua `QuestionEditor.tsx` sang controlled state, normalize single-choice khi doi loai; test pass.
+- Kiem chung targeted: `npx vitest run src/features/auth/components/LogoutButton.test.tsx src/features/teacher/components/ExamCreateForm.test.tsx src/features/questions/components/QuestionEditor.test.tsx` => 15 passed.
+- Kiem chung sach day du tai working tree truoc commit (Node spawnSync, NO_COLOR=1, clean `.next`, npm ci): lint/typecheck/test/format:check/build/db:seed(e2e)/test:e2e/check:language deu EXIT=0. Test 67 files/517 tests; E2E 98 passed. Log: `C:\Users\Hello\AppData\Local\Temp\opencode\verify-review-fixes.log`.
+- Cap nhat `docs/reviews/2026-12-18-requesting-code-review-full-main.md` ghi C1/I1/I2 da sua trong nhanh nay; M1/M2 de PR tiep theo.
+
+### AI sai o dau (vi du cu the)
+
+- Khi them test moi cho LogoutButton/QuestionEditor da tao chuoi tieng Viet bi hong encoding trong lan chen dau; phai sua lai bang script UTF-8 de chay test va tranh ky tu la.
+- Test I1 luc dau pass ao tren may UTC+7 vi khong gia lap timezone; da sua test de gia lap `getTimezoneOffset()=0` va thay do that.
+
+### Gioi han
+
+- M1 (CHECK constraint DB cho closesAt > opensAt) va M2 (tai lieu hoa 401 SESSION_ENDED) chua sua.
+- WebServer E2E van in TypeError null points sau khi test pass (EXIT=0), ngoai pham vi C1/I1/I2.
+- Chua tao PR/CI trong buoc nay.
+
+---
+
+## 2026-12-18 - Full code review main
+
+### Prompt nguyen van da dung
+
+> superpower to full review code
+> continue
+
+### Tu kiem chung minh
+
+- Da load skill `requesting-code-review` (bare id) va doc template `code-reviewer.md`.
+- Dispatch 1 subagent `general` (task `ses_d78164370ffetbQIexGGHVh7nC`, completed) review read-only toan bo codebase tai HEAD `a3701e50e8a160fa60072619e8e64df4d30259fd` (main/origin/main), khong chay lenh thay doi file/DB.
+- Tu doc lai source cac finding truoc khi quyet dinh: `src/features/auth/components/LogoutButton.tsx:41-56`, `src/features/attempts/components/AttemptView.tsx:437-445`, `src/app/api/attempts/[attemptId]/answers/route.ts:28-29,51`, `src/features/teacher/components/ExamCreateForm.tsx:34-39`, `src/features/shared/validation.ts:118-126`, `src/features/questions/components/QuestionEditor.tsx:16-26,31,61,75,82,122`, `prisma/schema.prisma:133-154`.
+- Luu ket qua tai `docs/reviews/2026-12-18-requesting-code-review-full-main.md`.
+
+### AI sai o dau (vi du cu the)
+
+- Chua thay sai sot ky thuat moi trong lan review nay; subagent bao cao C1 can duoc xac nhan lai va da khop voi ma nguon thuc te (LogoutButton xoa queue khi 404, trong khi AttemptView coi 404 la mo ho).
+
+### Gioi han
+
+- Khong chay lint/typecheck/test/build/E2E trong luot review nay; khong co output `EXIT=` cho review.
+- Chua sua code; C1/I1/I2/M1/M2 duoc Accepted de xu ly o PR tiep theo (khong mo review-only PR).
+- I1 chua tai hien runtime tren trinh duyet timezone khac UTC+7; C1 chua tai hien race hai profile that.
+
+---
+
 ## 2026-12-18 - Sua contrast tam thoi cua link dieu huong va CI E2E
 
 ### Prompt nguyen van da dung

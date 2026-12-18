@@ -8,11 +8,28 @@ import { initialActionState } from '@/features/shared/action-state';
 import { saveQuestionAction } from '@/features/questions/actions';
 import { control, field, primaryButton, secondaryButton } from '@/features/shared/components/ui';
 
+type OptionState = { id: string; label: string; isCorrect: boolean };
+
+function normalizeSingle(options: OptionState[]) {
+  let lastCorrect = -1;
+  for (let index = options.length - 1; index >= 0; index -= 1) {
+    if (options[index]?.isCorrect) {
+      lastCorrect = index;
+      break;
+    }
+  }
+  return options.map((option, index) => ({ ...option, isCorrect: index === lastCorrect }));
+}
+
 export function QuestionEditor({ question }: { question?: Question }) {
   const [state, formAction, pending] = useActionState(saveQuestionAction, initialActionState);
-  const [options, setOptions] = useState(
+  const [options, setOptions] = useState<OptionState[]>(
     question?.options.length
-      ? question.options
+      ? question.options.map((option) => ({
+          id: option.id,
+          label: option.label,
+          isCorrect: option.isCorrect,
+        }))
       : [
           { id: 'new-0', label: '', isCorrect: false },
           { id: 'new-1', label: '', isCorrect: false },
@@ -20,6 +37,29 @@ export function QuestionEditor({ question }: { question?: Question }) {
   );
   const nextOptionId = useRef(options.length);
   const [type, setType] = useState<QuestionType>(question?.type ?? 'SINGLE');
+
+  function changeType(nextType: QuestionType) {
+    setType(nextType);
+    if (nextType === 'SINGLE') setOptions((current) => normalizeSingle(current));
+  }
+
+  function toggleCorrect(index: number, checked: boolean) {
+    setOptions((current) =>
+      current.map((option, optionIndex) => {
+        if (optionIndex !== index) {
+          if (type === 'SINGLE' && checked) return { ...option, isCorrect: false };
+          return option;
+        }
+        return { ...option, isCorrect: checked };
+      }),
+    );
+  }
+
+  function changeLabel(index: number, label: string) {
+    setOptions((current) =>
+      current.map((option, optionIndex) => (optionIndex === index ? { ...option, label } : option)),
+    );
+  }
 
   return (
     <form action={formAction} className="space-y-4">
@@ -42,7 +82,7 @@ export function QuestionEditor({ question }: { question?: Question }) {
             name="type"
             value={type}
             onChange={(event) => {
-              if (isQuestionType(event.target.value)) setType(event.target.value);
+              if (isQuestionType(event.target.value)) changeType(event.target.value);
             }}
             className={control}
           >
@@ -72,14 +112,16 @@ export function QuestionEditor({ question }: { question?: Question }) {
               type={type === 'SINGLE' ? 'radio' : 'checkbox'}
               name="correctIndexes"
               value={index}
-              defaultChecked={option.isCorrect}
+              checked={option.isCorrect}
+              onChange={(event) => toggleCorrect(index, event.target.checked)}
               aria-label={`Đáp án ${index + 1} đúng`}
               className="h-5 w-5 accent-[var(--color-primary)]"
             />
             <input
               name="options"
               type="text"
-              defaultValue={option.label}
+              value={option.label}
+              onChange={(event) => changeLabel(index, event.target.value)}
               minLength={1}
               maxLength={500}
               required

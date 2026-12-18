@@ -31,12 +31,13 @@ type Errors = {
 const button = 'min-h-[44px] rounded-2xl px-4 text-sm';
 const errorText = 'text-sm text-[var(--color-error)]';
 
+const VN_UTC_OFFSET_MS = 7 * 60 * 60 * 1000;
+
 function toDateTimeLocal(value?: string) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.slice(0, 16);
-  const offsetMs = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+  return new Date(date.getTime() + VN_UTC_OFFSET_MS).toISOString().slice(0, 16);
 }
 
 export function ExamCreateForm({

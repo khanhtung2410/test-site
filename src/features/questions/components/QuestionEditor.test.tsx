@@ -104,6 +104,25 @@ describe('QuestionEditor', () => {
     expect(await screen.findByText('Đã lưu câu hỏi.')).toBeInTheDocument();
   });
 
+  it('keeps only one correct answer when switching back to single choice', async () => {
+    saveQuestionAction.mockResolvedValue({ ok: true, message: 'Đã lưu câu hỏi.', fieldErrors: {} });
+
+    render(<QuestionEditor />);
+
+    fireEvent.change(screen.getByLabelText('Nội dung câu hỏi'), { target: { value: 'Cau hoi' } });
+    fireEvent.change(screen.getByLabelText('Nội dung đáp án 1'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('Nội dung đáp án 2'), { target: { value: 'B' } });
+    fireEvent.change(screen.getByLabelText('Loại câu hỏi'), { target: { value: 'MULTI' } });
+    fireEvent.click(screen.getByLabelText('Đáp án 1 đúng'));
+    fireEvent.click(screen.getByLabelText('Đáp án 2 đúng'));
+    fireEvent.change(screen.getByLabelText('Loại câu hỏi'), { target: { value: 'SINGLE' } });
+    fireEvent.submit(getForm());
+
+    await waitFor(() => expect(saveQuestionAction).toHaveBeenCalledTimes(1));
+    const [, formData] = saveQuestionAction.mock.calls[0] ?? [];
+    expect(formData.getAll('correctIndexes')).toEqual(['1']);
+  });
+
   it('shows the server error message when saving fails', async () => {
     saveQuestionAction.mockResolvedValue({
       ok: false,

@@ -39,10 +39,8 @@ async function flushQueuedAnswers(): Promise<FlushResult> {
       } | null;
       if (response.status === 401 && body?.code === 'SESSION_ENDED') return 'session-ended';
       if (response.status === 404) {
-        await removeQueuedAnswerIfSeq(item.attemptId, item.questionId, item.clientSeq).catch(
-          () => undefined,
-        );
-        continue;
+        // 404 mơ hồ (không tồn tại/không sở hữu/sai vai trò): không xóa queue.
+        return 'pending';
       }
       if (body?.status === 'accepted' || body?.status === 'stale' || body?.status === 'terminal') {
         await removeQueuedAnswerIfSeq(item.attemptId, item.questionId, item.clientSeq).catch(
