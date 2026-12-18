@@ -59,16 +59,18 @@ function form(entries: Record<string, string>) {
 }
 
 async function cleanup() {
+  const ownerIds = [adminId, teacherId, teacher2Id, studentId, student2Id];
   await prisma.examClass.deleteMany({
     where: { exam: { authorId: { in: [teacherId, teacher2Id] } } },
   });
+  await prisma.examClass.deleteMany({ where: { class: { ownerId: { in: ownerIds } } } });
   await prisma.exam.deleteMany({ where: { authorId: { in: [teacherId, teacher2Id] } } });
   await prisma.classMember.deleteMany({
-    where: { class: { ownerId: { in: [teacherId, teacher2Id] } } },
+    where: { class: { ownerId: { in: ownerIds } } },
   });
-  await prisma.class.deleteMany({ where: { ownerId: { in: [teacherId, teacher2Id] } } });
+  await prisma.class.deleteMany({ where: { ownerId: { in: ownerIds } } });
   await prisma.user.deleteMany({
-    where: { id: { in: [adminId, teacherId, teacher2Id, studentId, student2Id] } },
+    where: { id: { in: ownerIds } },
   });
 }
 
