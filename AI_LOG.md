@@ -1,3 +1,35 @@
+## 2026-12-21 - Sua video demo de thay ro hai tab
+
+### Prompt nguyên văn đã dùng
+
+> how do i know 2 tab, video only show 1
+
+### Tự kiểm chứng minh
+
+- Sửa `scripts/record-demo.mjs`: luôn quay tab 2 thành video riêng `demo-videos/demo-d3-tab2.webm`, ghi `demo-videos/demo-d3-timeline.json` và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) có viền vàng; tự cắt đoạn đầu tab 2 còn trắng khi trang đang tải.
+- Tab 2 mở thẳng URL lượt làm bài đang có của tab 1 (không qua `/exams` để giảm độ trễ production); tab 1 không bấm "Nộp bài" lần nữa mà tải lại trang và chờ trang kết quả của lượt đã nộp ở tab 2.
+- Quay lại trên production `https://test-site-kappa-dusky.vercel.app` ngày 2026-12-21 với fixture tạm gắn tag `smoke-demo-mxxhxnxh1`: cả 6 cảnh chạy xong (`SCRIPT_EXIT=0`), thời lượng quay khoảng 161 giây; ghép PiP bằng `ffmpeg`, `ffprobe` xác nhận `codec_name=h264`, `width=412`, `height=914`, `pix_fmt=yuv420p`, `duration=159.000000`.
+- Kiểm tra khung hình video cuối: khung 143 giây thấy rõ khung tab 2 ở góc dưới bên phải đang ở trang làm bài, khung 153,5 giây thấy khung tab 2 ở trang "Kết quả bài làm"; caption ghi "Tab 1" và "Tab 2"; khung 154,5 giây khung tab 2 đã tắt và tab 1 đang tải lại để hiện kết quả.
+- Upload video mới lên GitHub user-attachments: <https://github.com/user-attachments/assets/1374ec16-8984-4786-951d-11e142aa9096>; kiểm tra bằng `curl.exe -s -L -r 0-1023` trả `HTTP=206 TYPE=video/mp4 BYTES=1024`. Đã xóa comment cũ `7916847441` chứa video chỉ thấy một tab; comment mới là `7919212684`.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 sang video mới, mô tả khung tab 2 và lệnh ghép PiP.
+- Dọn dữ liệu production tạm bằng `npm run smoke:cleanup` với `SMOKE_TAG=smoke-demo-mxxhxnxh1` (`cleanup EXIT=0`); truy vấn lại `Remaining rows` đều bằng 0, lượt `IN_PROGRESS` sẵn có của `demo_student01` vẫn là 1. Đã xóa `.env.demo` và file trạng thái tạm.
+- Chạy bộ kiểm tra đầy đủ từ trạng thái sạch (`rm -rf .next`, `npm ci`) bằng Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, build đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Video đầu tiên (link cũ `f7e2f0d7-...`) chỉ quay tab 1 ở cảnh hai tab nên người xem không biết có tab 2; ban đầu script chỉ ghi tab 2 khi bật `DEMO_RECORD_TAB2` và không ghép vào video.
+- Sau khi sửa, tab 1 bấm "Nộp bài" lần nữa sau khi tab 2 đã nộp nên bị chuyển hướng sang trang kết quả làm selector timeout; đã sửa thành tải lại tab 1 và chờ kết quả.
+- Hai bản quay production thử sau khi sửa dài 202 giây và 197 giây (quá 180 giây) vì tab 2 mở qua `/exams` và chờ kết quả lâu; đã cho tab 2 mở thẳng URL lượt làm bài và giảm `DEMO_PACE` xuống `0.3`, bản cuối còn 159,0 giây.
+- Bản ghép PiP đầu tiên để khung trắng khoảng 1,5 giây đầu do chưa cắt đoạn tab 2 đang tải trang; đã thêm `trim=start=...` vào lệnh ghép và kiểm tra lại bằng khung hình.
+
+### Giới hạn
+
+- Video được đính kèm trên GitHub (repo public) thay vì YouTube/Drive vì không có tài khoản/quyền upload Google; link GitHub cho phép phát/tải công khai.
+- Fixture production được tạo bằng script tạm (không commit) với các id và username bắt đầu bằng `smoke-demo-mxxhxnxh1` rồi dọn bằng `npm run smoke:cleanup` đã có trong repo; muốn quay lại cần tạo fixture tạm mới và tạo lại `.env.demo` (đã xóa sau khi quay).
+- Thời lượng video phụ thuộc độ trễ production; nếu production chậm hơn có thể cần giảm `DEMO_PACE` để giữ video không quá 180 giây.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm script quay video, tài liệu và link video, không đổi hành vi ứng dụng.
+
+---
 ## 2026-12-21 - Upload video demo vao README
 
 ### Prompt nguyên văn đã dùng
