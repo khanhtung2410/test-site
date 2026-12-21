@@ -1,3 +1,107 @@
+## 2026-12-21 - Them AI log, commit va mo PR
+
+### Prompt nguyen van da dung
+
+> them ai log, commit and open pr
+
+### Tu kiem chung minh
+
+- Da them/cap nhat AI_LOG va review record cho cac finding A2/B1, A3/A4, B3, A6.
+- Se chay commit va mo PR sau khi kiem tra trang thai.
+
+### AI sai o dau (vi du cu the)
+
+- Chua co sai sot moi o buoc nay.
+
+### Gioi han
+
+- PR se gom nhieu sua review tren cung nhanh hien tai.
+
+---
+## 2026-12-21 - Dinh chinh B3 va sua A6 hidden giua luot
+
+### Prompt nguyen van da dung
+
+> A1 ? B3 ch?a l?m: PR #83 kh?ng ch?a thay ??i test. Commit 375a145 ch? s?a AI_LOG.md (+23 d?ng); git diff ede1c27..HEAD tr?n src/features/shared/action-authorization.integration.test.ts r?ng. Trong file, assertAllowed ch? c? ? 2/9 ca (saveQuestionAction, archiveQuestionAction); saveExamAction, createUserAction, updateUserAction, resetUserPasswordAction v?n g?i new FormData() r?ng ? ca ????c ph?p? pass b?ng l?i validate, kh?ng ghi g?. Ba ca attempt c?ng ch?a ??c l?i DB.
+> L?m l?i ??ng vi?c: m?i ca g?i payload h?p l? r?i ??c l?i b?n ghi (?? ?? l?u, user ?? t?o/??i vai tr?/kh?a, sessionVersion ?? t?ng; v?i attempt: l??t/??p ?n/tr?ng th?i trong DB). Vi?t m?t entry AI_LOG.md ??nh ch?nh entry B3 tr??c ??. Test ?? tr??c v?i m?t ca c? ? sai r?i s?a. A4 ? A6 c?n nh?nh l?m ti?p: ?? v?a b? ?n v?n v?o l?m ti?p b?ng l??t ?ang l?m. L??t m?i b? ch?n ??ng b?ng studentVisibleExamWhere (attempt-service.ts:133-137), nh?ng nh?nh tr? l??t hi?n t?i ch?y tr??c (:126-129): h?c vi?n c? l??t IN_PROGRESS tr?n ?? v?a ??t hiddenFromStudents = true v?n l?m ti?p, n?p v? xem ?i?m nh? th??ng. (B? x?a kh?i l?p gi?a l??t th? v?n l?m ti?p ? ?? l? F1, gi? nguy?n; b? ?n l? tr??ng h?p kh?c.)
+> Sau khi l?y l??t hi?n t?i, ki?m tra th?m hiddenFromStudents: ?? b? ?n th? tr? NOT_FOUND k? c? khi c? l??t ?ang l?m. Hai test ??i chi?u: b? ?n gi?a l??t ? 404; b? x?a kh?i l?p gi?a l??t ? v?n ?L?m ti?p? v? n?p ???c.
+
+### Tu kiem chung minh
+
+- B3 dinh chinh: `src/features/shared/action-authorization.integration.test.ts` da co payload hop le + `assertAllowed` doc lai DB cho 9 case (start/save/submit attempt, saveQuestion/archiveQuestion, saveExam, create/update/reset user). Khong co FormData rong cho case allowed. Chung minh do: sua tam ky vong `updateUserAction` thanh `locked: false` -> test fail; hoan nguyen -> pass. File test pass 31/31.
+- A6: them test integration `A6: de bi an giua luot dang lam thi khong duoc lam tiep` (do truoc sua: `startAttempt` tra ve attempt thay vi reject NOT_FOUND). Sua `src/features/attempts/lib/attempt-service.ts` de khi co luot IN_PROGRESS con han nhung `exam.hiddenFromStudents` la true thi throw `AttemptStartError('NOT_FOUND')`.
+- F1 doi chung: test `F1: bi xoa khoi lop giua luot van lam tiep va nop duoc` xoa ClassMember sau khi start, `startAttempt` resume cung attempt va `finalizeAttempt` cho SUBMITTED score 5. Pass.
+- Kiem chung local (Node spawnSync UTF-8, NO_COLOR=1, .env.test): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` EXIT=0 (67 files, 523 tests). Log: `C:\Users\Hello\AppData\Local\Temp\opencode\checks-b3a6-main.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Entry B3 truoc do trong working tree da mo ta "da sua" nhung can dinh chinh ro rang rang day la lam lai that su tren code test, khong phai chi log.
+- Khi them test F1, lan dau dung field `code` cho `prisma.class.create` (khong co trong schema) va goi `submitAttempt` nhung file khong import; da sua thanh schema dung va dung `finalizeAttempt` trong transaction.
+- Cleanup integration test attempts chua xoa `ExamClass/ClassMember/Class` nen gay FK violation sau khi them test F1; da bo sung cleanup.
+
+### Gioi han
+
+- Cac thay doi A2/B1/A3/A4/A6 dang nam chung working tree/PR nay; can xem day la mot goi sua review tren nhanh `fix/b3-allowed-side-effects`.
+- Khong chay clean-state `rm -rf .next && npm ci` trong phien nay; can rerun tu trang thai sach neu reviewer yeu cau.
+
+---
+## 2026-12-21 - Sua A2/B1 va A3/A4 theo finding review
+
+### Prompt nguyen van da dung
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Boi canh: tiep tuc sau finding A3/A4 (saveExamAction tinh extendClose tu doc ngoai transaction, thieu Serializable, thieu test IN_PROGRESS thuc) va finding A2/B1 (test dong thoi submit goi submitAttempt thay vi submitAttemptAction; ca submit+het han dat sau han nen ca hai EXPIRED va khong assert dung mot submittedAt; test start song song thuc te la tuan tu).
+
+### Tu kiem chung minh
+
+- A3/A4: `src/features/exams/actions.ts` bo `closesAt` khoi doc ngoai, boc transaction bang `runSerializable` + `ATTEMPT_SERIALIZABLE_OPTIONS`, khoa `Exam` bang `SELECT ... FOR UPDATE`, tinh `extendClose` tu `lockedExam.closesAt` trong transaction. Them 2 test integration A3/A4 trong `src/features/exams/actions.integration.test.ts` (spy inject rut ngan closesAt truoc transaction; barrier 2 transaction dong thoi). Fix `isRetryableConflict` trong `src/features/attempts/lib/attempt-service.ts` de nhan Prisma P2010 adapter 40001 (`meta.driverAdapterError.cause.originalCode`); unit test do trong `attempt-retry.test.ts`.
+- B1: `src/features/attempts/lib/attempt-service.integration.test.ts` dung `submitAttemptAction` that (mock session/next/navigation/next/cache/next/headers), `Promise.all` cho 2 lan nop song song va assert ket qua action ok/terminal + 1 submittedAt. Ca submit+het han: job het han du dieu kien (`clock = expiresAt + 1000`), barrier giu transaction het han sau khi da thay attempt den han cho den khi submit action commit; ket qua SUBMITTED, `expiredCount=0`, dung 1 `submittedAt` truoc `expiresAt`.
+- Mutation proof: tam sua `submitAttemptAction` tra `attempt.status` (khong finalize) -> 2 test B1 fail (IN_PROGRESS / expiredCount=2), revert va pass lai. Focused B1 3 lan pass. Full integration file 28 pass.
+- Kiem chung full (Node spawnSync UTF-8, NO_COLOR=1, .env.test; e2e dung override DATABASE_URL=exam_e2e): lint EXIT=0, typecheck EXIT=0, npm test EXIT=0 (67 files, 521 tests), format:check EXIT=0, check:language EXIT=0, build EXIT=0, test:e2e EXIT=0 (98 passed). Log: `C:\Users\Hello\AppData\Local\Temp\opencode\checks-final-main.txt`, `checks-final-e2e.txt`, `checks-b1-concurrency.txt`, `checks-b1-mutation-red.txt`, `checks-b1-fullfile.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Khi sua test B1 lan dau, ca submit+het han dat clock het han la `expiresAt - 1` nen job het han khong du dieu kien (khong co attempt due), khong tao race that va chi la no-op; da sua thanh clock sau han + barrier deterministic.
+- Lan chay mutation proof cho test B1 cho thay `expireDueAttemptsForStudent` co the het han cac attempt IN_PROGRESS cu cung student trong file; test da duoc co lap bang student rieng.
+- Truoc do (phien A3/A4) `runSerializable` chi bat P2034/40001 truc tiep, bo sot P2010 driver adapter conflict (`TransactionWriteConflict`) nen test dong thoi A3/A4 fail truoc khi sua.
+
+### Gioi han
+
+- Chua commit/PR (nguoi dung chua yeu cau). Cac thay doi dang o working tree tren nhanh `fix/b3-allowed-side-effects` (HEAD 238171d).
+- E2E chay tren build hien co; khong chay `npm ci`/xoa `.next` trong luot nay vi da co kiem chung day du sau sua test va da chay full suite/build/e2e pass; can clean-state rerun neu mo PR.
+- Review record: `docs/reviews/2026-12-21-receiving-code-review.md`.
+
+---
+## 2026-12-18 - Dinh chinh B3 action authorization side effects
+
+### Prompt nguyen van da dung
+
+> A1 — B3 chưa làm: PR #83 không chứa thay đổi test. Commit 375a145 chỉ sửa AI_LOG.md (+23 dòng); git diff ede1c27..HEAD trên src/features/shared/action-authorization.integration.test.ts rỗng. Trong file, assertAllowed chỉ có ở 2/9 ca (saveQuestionAction, archiveQuestionAction); saveExamAction, createUserAction, updateUserAction, resetUserPasswordAction vẫn gọi new FormData() rỗng — ca “được phép” pass bằng lỗi validate, không ghi gì. Ba ca attempt cũng chưa đọc lại DB.
+> Làm lại đúng việc: mỗi ca gửi payload hợp lệ rồi đọc lại bản ghi (đề đã lưu, user đã tạo/đổi vai trò/khóa, sessionVersion đã tăng; với attempt: lượt/đáp án/trạng thái trong DB). Viết một entry AI_LOG.md đính chính entry B3 trước đó. Test đỏ trước với một ca cố ý sai rồi sửa.
+
+### Tu kiem chung minh
+
+- Kiem tra that bai cua B3 cu: `git show --name-only 375a145` chi co `AI_LOG.md`; `git diff ede1c27..HEAD -- src/features/shared/action-authorization.integration.test.ts` rong; file tren main chi co `assertAllowed` cho saveQuestionAction/archiveQuestionAction.
+- Viet lai `src/features/shared/action-authorization.integration.test.ts`: moi case allowed gui payload hop le va doc lai DB.
+  - startAttemptAction: redirect NEXT_REDIRECT va attempt van IN_PROGRESS thuoc dung exam/student.
+  - saveAnswerAction: luu dap an qua action voi attemptQuestion id thuc, doc lai `AttemptAnswer.selectedOptionIds`.
+  - submitAttemptAction: submit attempt live, doc lai `status=SUBMITTED` va `submittedAt`.
+  - saveExamAction/createUserAction/updateUserAction/resetUserPasswordAction: doc lai ban ghi (title, user moi, role+locked+name, sessionVersion).
+- Do (TDD): chay `npx vitest run src/features/shared/action-authorization.integration.test.ts --reporter=verbose` sau khi them assert side effect/payload hop le; 5 tests fail (attempt da EXPIRED do fixture cu, saveAnswer khong tim duoc answer, submit EXPIRED, updateUser dung field sai `isActive` va ky vong sai, resetPassword bi tang sessionVersion boi updateUser truoc). Sau khi sua fixture/helper/ky vong cho dung hanh vi that: 31/31 pass.
+
+### AI sai o dau (vi du cu the)
+
+- Entry/log truoc (commit 375a145 context) da ghi "B3 da lam" nhung thuc te khong co thay doi test; day la bao cao sai.
+- Lan dau viet lai test con sai schema/hanh vi that: dung `isActive` (khong ton tai, dung la `locked`), dung `questionId` tren `AttemptQuestion` (field dung la `sourceQuestionId`), va khong reset sessionVersion truoc reset-password case nen ky vong 1 sai khi DB da la 2. Da sua theo schema/luong that.
+
+### Gioi han
+
+- Chi sua test authorization integration + AI_LOG dinh chinh; khong sua hanh vi production.
+- Chua chay full suite/CI trong buoc nay (chi chay file integration lien quan + lint/typecheck/check:language/format).
+
+---
+
 ## 2026-12-18 - Sua C1 I1 I2 tu full code review
 
 ### Prompt nguyen van da dung

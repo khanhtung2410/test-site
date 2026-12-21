@@ -5,12 +5,36 @@ vi.mock('server-only', () => ({}));
 import { getPrisma } from '@/features/shared/db';
 import {
   startAttempt,
-  submitAttempt,
   expireDueAttemptsForStudent,
   finalizeAttempt,
   saveAnswer,
 } from './attempt-service';
 import { shuffle } from './shuffle';
+import { sessionCookieJar, signSessionFor, testAuthSecret } from '@/test/session-fixture';
+
+const nav = vi.hoisted(() => {
+  const notFoundError = new Error('NEXT_NOT_FOUND');
+  const redirectError = new Error('NEXT_REDIRECT');
+  return {
+    notFoundError,
+    redirectError,
+    notFound: () => {
+      throw notFoundError;
+    },
+    redirect: () => {
+      throw redirectError;
+    },
+  };
+});
+vi.mock('next/navigation', () => ({ notFound: nav.notFound, redirect: nav.redirect }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/headers', async () => {
+  const mod = await import('@/test/session-fixture');
+  return { cookies: async () => mod.sessionCookieJar.adapter() };
+});
+vi.stubEnv('AUTH_SECRET', testAuthSecret);
+
+import { submitAttemptAction } from '@/features/attempts/actions';
 
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -35,6 +59,21 @@ async function cleanup() {
     pattern,
   );
   await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "ExamClass" WHERE "examId" LIKE $1 OR "classId" LIKE $2',
+    pattern,
+    pattern,
+  );
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "ClassMember" WHERE "classId" LIKE $1 OR "studentId" LIKE $2',
+    pattern,
+    pattern,
+  );
+  await prisma.$executeRawUnsafe(
+    'DELETE FROM "Class" WHERE id LIKE $1 OR "ownerId" LIKE $2',
+    pattern,
+    pattern,
+  );
   await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
   await prisma.$executeRawUnsafe(
     'DELETE FROM "QuestionOption" WHERE "questionId" IN (SELECT id FROM "Question" WHERE id LIKE $1)',
@@ -282,6 +321,132 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         code: 'NOT_FOUND',
       });
     });
+
+    it('A6: de bi an giua luot dang lam thi khong duoc lam tiep', async () => {
+      const examId = 'exam_hidden_mid_' + suffix;
+      const studentId = baseStudentId;
+      await prisma.exam.create({
+        data: {
+          id: examId,
+          authorId: 'user_' + suffix + '_teacher',
+          title: 'Hidden mid',
+          durationMinutes: 30,
+          maxAttempts: 2,
+          hiddenFromStudents: false,
+          opensAt: new Date('2026-12-03T00:00:00.000Z'),
+          closesAt: new Date('2026-12-03T10:30:00.000Z'),
+          questions: {
+            create: {
+              sortOrder: 0,
+              question: {
+                create: {
+                  id: 'question_' + examId,
+                  authorId: 'user_' + suffix + '_teacher',
+                  text: 'Q',
+                  type: 'SINGLE',
+                  points: 5,
+                  options: { create: [{ text: 'A', isCorrect: true, sortOrder: 0 }] },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const started = await startAttempt({ examId, studentId, clock: () => now });
+      await prisma.exam.update({ where: { id: examId }, data: { hiddenFromStudents: true } });
+
+      await expect(startAttempt({ examId, studentId, clock: () => now })).rejects.toMatchObject({
+        name: 'AttemptStartError',
+        code: 'NOT_FOUND',
+      });
+      const attempt = await prisma.attempt.findUnique({
+        where: { id: started.id },
+        select: { status: true },
+      });
+      expect(attempt?.status).toBe('IN_PROGRESS');
+    });
+
+    it('F1: bi xoa khoi lop giua luot van lam tiep va nop duoc', async () => {
+      const name = 'removed_mid_' + suffix;
+      const examId = 'exam_' + name;
+      const classId = 'class_' + name;
+      const questionId = 'question_' + name;
+      const correctId = 'option_' + name + '_c';
+      const wrongId = 'option_' + name + '_w';
+      const studentId = baseStudentId;
+      await prisma.class.create({
+        data: {
+          id: classId,
+          ownerId: 'user_' + suffix + '_teacher',
+          name: 'Lop F1',
+        },
+      });
+      await prisma.classMember.create({ data: { classId, studentId } });
+      await prisma.exam.create({
+        data: {
+          id: examId,
+          authorId: 'user_' + suffix + '_teacher',
+          title: 'Exam F1',
+          durationMinutes: 30,
+          maxAttempts: 1,
+          opensAt: new Date('2026-12-03T00:00:00.000Z'),
+          closesAt: new Date('2026-12-03T10:30:00.000Z'),
+          questions: {
+            create: {
+              sortOrder: 0,
+              question: {
+                create: {
+                  id: questionId,
+                  authorId: 'user_' + suffix + '_teacher',
+                  text: 'Q F1',
+                  type: 'SINGLE',
+                  points: 5,
+                  options: {
+                    create: [
+                      { id: correctId, text: 'Dung', isCorrect: true, sortOrder: 0 },
+                      { id: wrongId, text: 'Sai', isCorrect: false, sortOrder: 1 },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+          classes: { create: { classId } },
+        },
+      });
+
+      const started = await startAttempt({ examId, studentId, clock: () => now });
+      await prisma.classMember.deleteMany({ where: { classId, studentId } });
+
+      const resumed = await startAttempt({ examId, studentId, clock: () => now });
+      expect(resumed.id).toBe(started.id);
+
+      const snapshotQuestion = await prisma.attemptQuestion.findFirstOrThrow({
+        where: { attemptId: started.id },
+        include: { options: { select: { id: true, isCorrect: true } } },
+      });
+      const correctOptionId = snapshotQuestion.options.find((o) => o.isCorrect)?.id;
+      if (!correctOptionId) throw new Error('Missing correct option');
+      await prisma.attemptAnswer.create({
+        data: {
+          attemptId: started.id,
+          attemptQuestionId: snapshotQuestion.id,
+          selectedOptionIds: [correctOptionId],
+          savedAt: new Date('2026-12-03T10:16:00.000Z'),
+        },
+      });
+
+      const result = await prisma.$transaction((transaction) =>
+        finalizeAttempt(transaction, started.id, 'SUBMITTED', new Date('2026-12-03T10:20:00.000Z')),
+      );
+      expect(result).toBe('SUBMITTED');
+      const attempt = await prisma.attempt.findUniqueOrThrow({
+        where: { id: started.id },
+        select: { status: true, score: true },
+      });
+      expect(attempt).toEqual({ status: 'SUBMITTED', score: 5 });
+    });
     it('HARD_CLOSE: expiresAt capped at windowClosesAt', async () => {
       const examId = 'exam_hard_' + suffix;
       const studentId = baseStudentId;
@@ -311,7 +476,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(result?.id).toBe(attemptId);
     });
 
-    it('parallel starts: one active attempt per exam+student', async () => {
+    it('bat dau lai khi da co luot active tra ve cung luot (khong tao them)', async () => {
       const examId = 'exam_parallel_' + suffix;
       const studentId = baseStudentId;
       const attemptId1 = 'attempt_parallel_1_' + suffix;
@@ -326,10 +491,10 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         '2026-12-03T10:30:00.000Z',
       );
 
+      const result = await startAttempt({ examId, studentId, clock: () => now });
+      expect(result?.id).toBe(attemptId1);
       const count = await getPrisma().attempt.count({ where: { examId, studentId } });
       expect(count).toBe(1);
-      const result = await startAttempt({ examId, studentId, clock: () => now });
-      expect(result).not.toBeNull();
     });
 
     it('exam edit after start does not change attempt window/expiresAt', async () => {
@@ -761,16 +926,17 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(attempt).toEqual({ score: questionIds.length, maxScore: questionIds.length });
     });
 
-    it('hai lan nop song song cho dung mot diem va mot submittedAt', async () => {
+    it('hai lan nop song song qua action cho dung mot diem va mot submittedAt', async () => {
+      const closesAt = new Date(Date.now() + 10 * 60_000);
       const seeded = await seedExamWithQuestion(
         'concurrent_submit',
-        new Date('2026-12-03T10:45:00.000Z'),
-        new Date('2026-12-03T10:15:00.000Z'),
+        closesAt,
+        new Date(Date.now() - 60_000),
       );
       const started = await startAttempt({
         examId: seeded.examId,
         studentId,
-        clock: () => new Date('2026-12-03T10:15:00.000Z'),
+        clock: () => new Date(Date.now() - 60_000),
       });
       const snapshotQuestion = await prisma.attemptQuestion.findFirstOrThrow({
         where: { attemptId: started.id },
@@ -783,18 +949,18 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           attemptId: started.id,
           attemptQuestionId: snapshotQuestion.id,
           selectedOptionIds: [correctOptionId],
-          savedAt: new Date('2026-12-03T10:19:00.000Z'),
+          savedAt: new Date(),
         },
       });
 
-      const submitOnce = () =>
-        submitAttempt({
-          attemptId: started.id,
-          studentId,
-          clock: () => new Date('2026-12-03T10:19:30.000Z'),
-        });
-
-      const results = await Promise.allSettled([submitOnce(), submitOnce()]);
+      sessionCookieJar.clear();
+      sessionCookieJar.setToken(await signSessionFor({ id: studentId, sessionVersion: 0 }));
+      const beforeSubmit = Date.now();
+      const results = await Promise.all([
+        submitAttemptAction(started.id),
+        submitAttemptAction(started.id),
+      ]);
+      const afterSubmit = Date.now();
       const attempt = await prisma.attempt.findUnique({
         where: { id: started.id },
         select: { status: true, score: true, submittedAt: true },
@@ -803,25 +969,38 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         where: { attemptId: started.id },
       });
 
-      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
-      expect(attempt).toMatchObject({
-        status: 'SUBMITTED',
-        score: 5,
-        submittedAt: new Date('2026-12-03T10:19:30.000Z'),
-      });
+      for (const result of results) {
+        expect(result).toMatchObject({ ok: true, terminal: true });
+      }
+      expect(attempt?.status).toBe('SUBMITTED');
+      expect(attempt?.score).toBe(5);
+      expect(attempt?.submittedAt).toBeInstanceOf(Date);
+      expect(attempt!.submittedAt!.getTime()).toBeGreaterThanOrEqual(beforeSubmit);
+      expect(attempt!.submittedAt!.getTime()).toBeLessThanOrEqual(afterSubmit + 5000);
       expect(answerCount).toBe(1);
     });
 
-    it('nop va cham het han song song cho dung mot trang thai cuoi', async () => {
+    it('nop truoc han va job het han du dieu kien van giu SUBMITTED va mot submittedAt', async () => {
+      const isolatedStudentId = 'user_' + suffix + '_student_expire';
+      await prisma.user.create({
+        data: {
+          id: isolatedStudentId,
+          username: 'student_' + suffix + '_expire',
+          name: 'Student expire',
+          passwordHash: 'hash',
+          role: 'STUDENT',
+        },
+      });
+      const closesAt = new Date(Date.now() + 10 * 60_000);
       const seeded = await seedExamWithQuestion(
         'concurrent_submit_expire',
-        new Date('2026-12-03T10:45:00.000Z'),
-        new Date('2026-12-03T10:15:00.000Z'),
+        closesAt,
+        new Date(Date.now() - 60_000),
       );
       const started = await startAttempt({
         examId: seeded.examId,
-        studentId,
-        clock: () => new Date('2026-12-03T10:15:00.000Z'),
+        studentId: isolatedStudentId,
+        clock: () => new Date(Date.now() - 60_000),
       });
       const snapshotQuestion = await prisma.attemptQuestion.findFirstOrThrow({
         where: { attemptId: started.id },
@@ -834,38 +1013,67 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           attemptId: started.id,
           attemptQuestionId: snapshotQuestion.id,
           selectedOptionIds: [correctOptionId],
-          savedAt: new Date('2026-12-03T10:19:59.999Z'),
+          savedAt: new Date(),
         },
       });
 
-      const submitOnce = () =>
-        submitAttempt({
-          attemptId: started.id,
-          studentId,
-          clock: () => new Date('2026-12-03T10:20:00.001Z'),
+      sessionCookieJar.clear();
+      sessionCookieJar.setToken(await signSessionFor({ id: isolatedStudentId, sessionVersion: 0 }));
+
+      const originalTransaction = prisma.$transaction.bind(prisma) as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let expireAtTransaction!: () => void;
+      const expireAtTransactionPromise = new Promise<void>((resolve) => {
+        expireAtTransaction = resolve;
+      });
+      let releaseExpire!: () => void;
+      const releaseExpirePromise = new Promise<void>((resolve) => {
+        releaseExpire = resolve;
+      });
+      const transactionSpy = vi.spyOn(prisma, '$transaction').mockImplementation(((
+        ...args: unknown[]
+      ) => {
+        const options = args[1] as { isolationLevel?: unknown } | undefined;
+        if (!options?.isolationLevel) {
+          expireAtTransaction();
+          return releaseExpirePromise.then(() => originalTransaction(...args));
+        }
+        return originalTransaction(...args);
+      }) as unknown as typeof prisma.$transaction);
+
+      try {
+        const beforeSubmit = Date.now();
+        const expirePromise = expireDueAttemptsForStudent(
+          isolatedStudentId,
+          () => new Date(started.expiresAt.getTime() + 1000),
+        );
+        await expireAtTransactionPromise;
+        const result = await submitAttemptAction(started.id);
+        const afterSubmit = Date.now();
+        releaseExpire();
+        const expiredCount = await expirePromise;
+
+        const attempt = await prisma.attempt.findUnique({
+          where: { id: started.id },
+          select: { status: true, score: true, submittedAt: true, expiresAt: true },
+        });
+        const finals = await prisma.attempt.count({
+          where: { id: started.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
         });
 
-      const results = await Promise.allSettled([
-        submitOnce(),
-        expireDueAttemptsForStudent(studentId, () => new Date('2026-12-03T10:20:00.001Z')),
-      ]);
-
-      const attempt = await prisma.attempt.findUnique({
-        where: { id: started.id },
-        select: { status: true, score: true, submittedAt: true, expiresAt: true },
-      });
-      const finals = await prisma.attempt.count({
-        where: { id: started.id, status: { in: ['SUBMITTED', 'EXPIRED'] } },
-      });
-
-      expect(results.filter((result) => result.status === 'rejected')).toHaveLength(0);
-      expect(finals).toBe(1);
-      expect(attempt?.status === 'SUBMITTED' || attempt?.status === 'EXPIRED').toBe(true);
-      expect(attempt?.score).toBe(5);
-      if (attempt?.status === 'SUBMITTED') {
-        expect(attempt.submittedAt).toEqual(new Date('2026-12-03T10:20:00.001Z'));
-      } else {
-        expect(attempt?.submittedAt).toEqual(attempt?.expiresAt);
+        expect(result).toMatchObject({ ok: true, terminal: true });
+        expect(expiredCount).toBe(0);
+        expect(finals).toBe(1);
+        expect(attempt?.status).toBe('SUBMITTED');
+        expect(attempt?.score).toBe(5);
+        expect(attempt?.submittedAt).toBeInstanceOf(Date);
+        expect(attempt!.submittedAt!.getTime()).toBeGreaterThanOrEqual(beforeSubmit);
+        expect(attempt!.submittedAt!.getTime()).toBeLessThanOrEqual(afterSubmit + 5000);
+        expect(attempt!.submittedAt!.getTime()).toBeLessThan(attempt!.expiresAt.getTime());
+      } finally {
+        releaseExpire();
+        transactionSpy.mockRestore();
       }
     });
   });

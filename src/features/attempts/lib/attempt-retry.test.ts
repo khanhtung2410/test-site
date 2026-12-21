@@ -22,6 +22,23 @@ function adapterConflict(): Error {
   return error;
 }
 
+function wrappedAdapterConflict(): Prisma.PrismaClientKnownRequestError {
+  return new Prisma.PrismaClientKnownRequestError('Invalid `prisma.$queryRaw()` invocation', {
+    code: 'P2010',
+    clientVersion: 'test',
+    meta: {
+      driverAdapterError: {
+        name: 'DriverAdapterError',
+        cause: {
+          originalCode: '40001',
+          originalMessage: 'could not serialize access due to concurrent update',
+          kind: 'TransactionWriteConflict',
+        },
+      },
+    },
+  });
+}
+
 describe('runSerializable', () => {
   it('thử lại khi PostgreSQL trả P2034 rồi trả kết quả', async () => {
     let calls = 0;
@@ -42,6 +59,19 @@ describe('runSerializable', () => {
     const result = await runSerializable(async () => {
       calls += 1;
       if (calls < 2) throw adapterConflict();
+      return 'ok';
+    });
+
+    expect(result).toBe('ok');
+    expect(calls).toBe(2);
+  });
+
+  it('thử lại khi Prisma bọc driver adapter 40001 trong P2010', async () => {
+    let calls = 0;
+
+    const result = await runSerializable(async () => {
+      calls += 1;
+      if (calls < 2) throw wrappedAdapterConflict();
       return 'ok';
     });
 
