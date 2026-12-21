@@ -56,29 +56,38 @@ export async function addClassMember(
   classId: string,
   username: string,
 ): Promise<ActionState> {
-  const found = await getPrisma().class.findFirst({
-    where: where(scope, classId),
-    select: { id: true },
-  });
-  if (!found) notFound();
+  try {
+    return await getPrisma().$transaction(async (tx): Promise<ActionState> => {
+      const found = await tx.class.findFirst({
+        where: where(scope, classId),
+        select: { id: true },
+      });
+      if (!found) notFound();
 
-  const student = await getPrisma().user.findUnique({
-    where: { username },
-    select: { id: true, role: true },
-  });
-  if (!student || student.role !== 'STUDENT') {
-    return {
-      ok: false,
-      message: 'Không tìm thấy học viên.',
-      fieldErrors: { username: ['Không tìm thấy học viên.'] },
-    };
+      const student = await tx.user.findUnique({
+        where: { username },
+        select: { id: true, role: true },
+      });
+      if (!student || student.role !== 'STUDENT') {
+        return {
+          ok: false,
+          message: 'Không tìm thấy học viên.',
+          fieldErrors: { username: ['Không tìm thấy học viên.'] },
+        };
+      }
+
+      await tx.classMember.createMany({
+        data: [{ classId: found.id, studentId: student.id }],
+        skipDuplicates: true,
+      });
+      return { ok: true, message: 'Đã thêm học viên.', fieldErrors: {} };
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      notFound();
+    }
+    throw error;
   }
-
-  await getPrisma().classMember.createMany({
-    data: [{ classId: found.id, studentId: student.id }],
-    skipDuplicates: true,
-  });
-  return { ok: true, message: 'Đã thêm học viên.', fieldErrors: {} };
 }
 
 export async function removeClassMember(

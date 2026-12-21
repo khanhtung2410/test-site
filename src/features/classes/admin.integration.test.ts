@@ -299,6 +299,15 @@ describe('admin class actions', () => {
     ).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
+  it('admin go de voi id khong ton tai tra 404', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    await expect(
+      adminUnassignExamAction(
+        initialActionState,
+        form({ classId, examId: 'exam_' + ctx.suffix + '_none' }),
+      ),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
   it('de admin gan vao lop chi hien voi thanh vien cua lop', async () => {
     ctx.current = { id: adminId, role: 'ADMIN' };
     const classB = 'class_' + ctx.suffix + '_visible';

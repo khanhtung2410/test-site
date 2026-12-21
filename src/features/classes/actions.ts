@@ -68,8 +68,9 @@ export async function renameClassAction(
 ): Promise<ActionState> {
   const session = await requireRole('TEACHER');
   const classId = classIdSchema.safeParse({ classId: formData.get('classId') });
+  if (!classId.success) notFound();
   const name = classNameSchema.safeParse(formData.get('name'));
-  if (!classId.success || !name.success) {
+  if (!name.success) {
     return {
       ok: false,
       message: 'Kiểm tra lại thông tin lớp.',
