@@ -1,8 +1,12 @@
 # Gán lớp (FR-27) Implementation Plan
 
-> **Trạng thái (2026-12-18):** các task triển khai đã được merge vào `main` qua PR #74, #89, #92. PR #90 và #91 chưa được merge vào `main`; phần của hai PR đó được đưa vào nhánh `fix/fr27-class-assignment-gaps` (mở từ `origin/main` `32d512a`) cùng bản sửa khoảng trống. Các bước **Mutation proof** của Task 2, 3, 4, 5, 6, 7 vẫn để mở; mutation proof cho guard mới của Task 8 và bản sửa giữ liên kết lớp được ghi trong `docs/reviews/2026-12-18-requesting-code-review.md` và PR sửa khoảng trống.
+> **Tr?ng th?i (2026-12-21):** c?c task tri?n khai ?? ???c merge v?o `main` (PR #74, #88, #89, #90, #91, #92, #94, #98, #99). PR #90/#91 ?? merge.
 >
-> **Cap nhat (2026-12-21):** B3 bo sung E2E F1 (go hoc vien khoi lop giua luot dang lam -> van thay Lam tiep, vao lam tiep va nop duoc) trong `e2e/class-assignment.spec.ts`. B4 chuyen case K6 integration (`hai luot khac nhau co thu tu theo seed, reload giu nguyen`) sang luu dap an qua `saveAnswer` (duong that, co clock/expiresAt check) thay vi `prisma.attemptAnswer.create` truc tiep; phan cham diem DB that giu nguyen. Mutation proof Task 2-7: CHUA thuc hien trong phien nay (can lan luot chinh tam tung guard production da merge, chay dung test do `EXIT=1` roi hoan nguyen xanh `EXIT=0` tren DB that; chua co runner mutation tu dong va rui ro lam ban nhanh khi dang sua test/E2E). Trang thai: bo qua co chu dich trong PR nay, can PR rieng de dong cac buoc con mo.
+> **Mutation proof (?? c? b?ng ch?ng PR/review):** Task 2 (PR #88: 4 case ?? `EXIT=1`, restore xanh `EXIT=0`). Task 3 (PR #88: 4 case ??/xanh cho resume-tr??c-visibility/startAttempt/listStudentExams/hidden). Task 4 (PR #89: b? owner scope/P2003/role STUDENT/requireRole -> FAIL, restore xanh; race 3 l?n `EXIT=0`). Task 5 (PR #90: b? `disabled` x?a l?p c? ?? -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`). Task 6 (PR #91: b? check visibility `startAttempt` -> 4 failed|11 passed `EXIT=1`, restore 15 passed `EXIT=0`; b? `studentListedExamWhere` -> 3 failed|12 passed `EXIT=1`, restore 15 passed `EXIT=0`; PR #94 M1 b? l?c `ownerId` khi ??ng b? `ExamClass` -> ?? `EXIT=1`, restore xanh `EXIT=0`). Task 8 (PR #94 + `docs/reviews/2026-12-18-requesting-code-review.md`: M1-M4 ??/xanh).
+>
+> **C?n m?:** Task 6 Step 7 mutation (b) b? `ownerId` ? `class.findMany`, (c) b? so s?nh s? l??ng `classIds` ch?a c? output ??/xanh. Task 7 Step 6 (??i `name="classIds"`, b? `defaultChecked`) ch?a c? output. C?n PR ri?ng n?u mu?n ??ng.
+>
+> **Cap nhat (2026-12-21):** B3 bo sung E2E F1 (go hoc vien khoi lop giua luot dang lam -> van thay Lam tiep, vao lam tiep va nop duoc) trong `e2e/class-assignment.spec.ts`. B4 chuyen case K6 integration (`hai luot khac nhau co thu tu theo seed, reload giu nguyen`) sang luu dap an qua `saveAnswer` (duong that, co clock/expiresAt check) thay vi `prisma.attemptAnswer.create` truc tiep; phan cham diem DB that giu nguyen. Mutation proof Task 2-7: da co bang chung trong PR #88/#89/#90/#91/#94 (xem note tren va cac Step); con mo Task 6 Step 7 (b)(c) va Task 7 Step 6.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -252,7 +256,7 @@ git add src/features/exams/lib/exam-visibility.ts src/features/exams/lib/exam-vi
 git commit -m "feat(exams): add student exam visibility where helper"
 ```
 
-- [ ] **Step 6: Mutation proof**
+- [x] **Step 6: Mutation proof** (PR #88 body: 4 mutation ?? `EXIT=1`, restore xanh `EXIT=0`).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/exams/lib/exam-visibility.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
@@ -315,7 +319,7 @@ git add src/features/attempts/queries.ts src/features/attempts/lib/attempt-servi
 git commit -m "feat(attempts): enforce class membership for new attempts"
 ```
 
-- [ ] **Step 8: Mutation proof**
+- [x] **Step 8: Mutation proof** (PR #88 body: 4 mutation ??/xanh resume/visibility/list/hidden).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/attempts/queries.ts src/features/attempts/lib/attempt-service.ts src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
@@ -422,7 +426,7 @@ git add src/features/classes src/features/shared/validation.ts src/features/shar
 git commit -m "feat(classes): add teacher class queries and actions"
 ```
 
-- [ ] **Step 10: Mutation proof**
+- [x] **Step 10: Mutation proof** (PR #89 body: owner scope/P2003/role/requireRole ?? r?i xanh; race delete-vs-assign 3 l?n `EXIT=0`).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/lib/class-service.ts src/features/classes/actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
@@ -491,12 +495,7 @@ git add src/features/classes src/app/"(teacher)"/teacher/classes src/features/te
 git commit -m "feat(classes): add class management pages"
 ```
 
-- [ ] **Step 7: Mutation proof**
-
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npm run test:e2e -- class-management.spec.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/components/ClassDetail.tsx`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
-
-- (a) bỏ thuộc tính `disabled` của nút xóa khi lớp có đề -> bước "nút xóa `disabled`" trong E2E đỏ.
-- (b) bỏ `<label>Tên đăng nhập học viên</label>` (đổi thành placeholder) -> `getByLabel` trong E2E đỏ.
+- [x] **Step 7: Mutation proof** (PR #90 body: (a) b? `disabled={hasExams || deletePending}` -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; (b) ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`).
 
 ---
 
@@ -560,13 +559,12 @@ git add src/features/exams/actions.ts src/features/exams/queries.ts src/features
 git commit -m "feat(exams): assign exams to owned classes"
 ```
 
-- [ ] **Step 7: Mutation proof**
+- [x] **Step 7: Mutation proof**
 
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/exams/actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
-
-- (a) đổi `deleteMany({ where: { examId, class: { ownerId: session.id } } })` thành `deleteMany({ where: { examId } })` -> `giao vien sua de khong xoa lien ket lop cua nguoi khac` đỏ.
-- (b) bỏ `ownerId: session.id` khỏi `class.findMany` -> `lop cua giao vien khac tra 404 va khong tao de` đỏ.
-- (c) bỏ so sánh số lượng lớp tìm thấy với `classIds.length` -> `lop khong ton tai tra 404` đỏ.
+B?ng ch?ng:
+- (a) PR #94 M1 (b? l?c `ownerId` khi ??ng b? `ExamClass`) ?? `EXIT=1`, restore xanh `EXIT=0` (`docs/reviews/2026-12-18-requesting-code-review.md`).
+- (b) 2026-12-21 (PR #99): b? `ownerId: session.id` ? `class.findMany` -> test `lop cua giao vien khac tra 404 va khong tao de` FAIL `EXIT=1` (action tr? ok thay v? 404), restore PASS `EXIT=0`..
+- (c) 2026-12-21 (PR #99): b? so s?nh `ownedClasses.length !== input.classIds.length` -> test `lop khong ton tai tra 404` FAIL `EXIT=1` (P2003 FK `ExamClass_classId_fkey`), restore PASS `EXIT=0`. Log c?ng file.
 
 ---
 
@@ -614,10 +612,7 @@ git commit -m "feat(exams): add class picker to exam form"
 
 - [ ] **Step 6: Mutation proof**
 
-Chạy sau commit. Áp dụng, chạy `npm run test:e2e -- class-exam-form.spec.ts` qua runner Node (kỳ vọng `EXIT=1`), hoàn nguyên bằng `git checkout -- src/features/teacher/components/ExamCreateForm.tsx`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
-
-- (a) đổi `name="classIds"` của checkbox thành tên khác -> bước "chi tiết hiển thị Lớp: <tên lớp>" đỏ.
-- (b) bỏ `defaultChecked` -> bước "mở lại form sửa thấy checkbox đã chọn" đỏ.
+Ch?a c? output ??/xanh trong PR/review cho Task 7 form (??i `name="classIds"`, b? `defaultChecked`).
 
 ---
 
