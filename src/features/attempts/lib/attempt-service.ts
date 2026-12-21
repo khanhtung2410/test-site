@@ -49,17 +49,25 @@ export const ATTEMPT_SERIALIZABLE_OPTIONS = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 } as const;
 
+function hasSerializationConflict(value: unknown, depth = 0): boolean {
+  if (depth > 4 || typeof value !== 'object' || value === null) return false;
+  const candidate = value as { originalCode?: unknown; kind?: unknown; cause?: unknown };
+  if (candidate.originalCode === '40001' || candidate.kind === 'TransactionWriteConflict')
+    return true;
+  return hasSerializationConflict(candidate.cause, depth + 1);
+}
+
 function isRetryableConflict(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return true;
   if (!(error instanceof Error)) return false;
   const candidate = error as Error & {
-    originalCode?: string;
-    kind?: string;
-    cause?: { originalCode?: string; kind?: string };
+    cause?: unknown;
+    meta?: { driverAdapterError?: unknown };
   };
-  const code = candidate.originalCode ?? candidate.cause?.originalCode;
-  const kind = candidate.kind ?? candidate.cause?.kind;
-  return code === '40001' || kind === 'TransactionWriteConflict';
+  return (
+    hasSerializationConflict(candidate) ||
+    hasSerializationConflict(candidate.meta?.driverAdapterError)
+  );
 }
 
 function wait(ms: number): Promise<void> {
@@ -125,6 +133,7 @@ export async function startAttempt({
 
       const current = exam.attempts[0];
       if (current && current.expiresAt > now) {
+        if (exam.hiddenFromStudents) throw new AttemptStartError('NOT_FOUND');
         return await findAttemptWithSnapshot(transaction, current.id);
       }
 

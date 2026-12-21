@@ -3,6 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/features/auth/session';
+import {
+  ATTEMPT_SERIALIZABLE_OPTIONS,
+  runSerializable,
+} from '@/features/attempts/lib/attempt-service';
 import type { ActionState } from '@/features/shared/action-state';
 import { getPrisma } from '@/features/shared/db';
 import { examSchema, getFieldErrors } from '@/features/shared/validation';
@@ -44,7 +48,7 @@ export async function saveExamAction(
   const existingExam = input.examId
     ? await prisma.exam.findFirst({
         where: { id: input.examId, authorId: session.id },
-        select: { id: true, closesAt: true, questions: { select: { questionId: true } } },
+        select: { id: true, questions: { select: { questionId: true } } },
       })
     : null;
   if (input.examId && !existingExam) notFound();
@@ -59,88 +63,91 @@ export async function saveExamAction(
   });
   if (ownedQuestions.length !== input.questionIds.length) notFound();
 
-  const extendClose = input.examId && existingExam && input.closesAt > existingExam.closesAt;
-  let revealedExtension = false;
-  await prisma.$transaction(async (transaction) => {
-    if (extendClose && existingExam) {
-      await transaction.$queryRaw`SELECT id FROM "Exam" WHERE id = ${existingExam.id} FOR UPDATE`;
-      const lockedExam = await transaction.exam.findUnique({
-        where: { id: existingExam.id },
-        select: { closesAt: true },
-      });
-      if (!lockedExam) notFound();
-      const now = new Date();
-      const live = await transaction.attempt.aggregate({
-        where: { examId: existingExam.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
-        _max: { expiresAt: true },
-      });
-      const revealAtBefore = Math.max(
-        lockedExam.closesAt.getTime(),
-        live._max.expiresAt?.getTime() ?? 0,
-      );
-      if (revealAtBefore <= now.getTime()) {
-        revealedExtension = true;
-        return;
+  const outcome = await runSerializable(() =>
+    prisma.$transaction(async (transaction) => {
+      if (input.examId && existingExam) {
+        await transaction.$queryRaw`SELECT id FROM "Exam" WHERE id = ${existingExam.id} FOR UPDATE`;
+        const lockedExam = await transaction.exam.findUnique({
+          where: { id: existingExam.id },
+          select: { closesAt: true },
+        });
+        if (!lockedExam) notFound();
+        const extendClose = input.closesAt > lockedExam.closesAt;
+        if (extendClose) {
+          const now = new Date();
+          const live = await transaction.attempt.aggregate({
+            where: { examId: existingExam.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
+            _max: { expiresAt: true },
+          });
+          const revealAtBefore = Math.max(
+            lockedExam.closesAt.getTime(),
+            live._max.expiresAt?.getTime() ?? 0,
+          );
+          if (revealAtBefore <= now.getTime()) {
+            return 'REVEALED' as const;
+          }
+        }
       }
-    }
-    if (input.classIds.length > 0) {
-      const ownedClasses = await transaction.class.findMany({
-        where: { id: { in: input.classIds }, ownerId: session.id },
-        select: { id: true },
-      });
-      if (ownedClasses.length !== input.classIds.length) notFound();
-    }
+      if (input.classIds.length > 0) {
+        const ownedClasses = await transaction.class.findMany({
+          where: { id: { in: input.classIds }, ownerId: session.id },
+          select: { id: true },
+        });
+        if (ownedClasses.length !== input.classIds.length) notFound();
+      }
 
-    let examId: string;
-    if (input.examId) {
-      const exam = existingExam;
-      if (!exam) notFound();
-      await transaction.exam.update({
-        where: { id: exam.id },
-        data: {
-          title: input.title,
-          durationMinutes: input.durationMinutes,
-          maxAttempts: input.maxAttempts,
-          allowReview: input.allowReview,
-          opensAt: input.opensAt,
-          closesAt: input.closesAt,
-        },
+      let examId: string;
+      if (input.examId) {
+        const exam = existingExam;
+        if (!exam) notFound();
+        await transaction.exam.update({
+          where: { id: exam.id },
+          data: {
+            title: input.title,
+            durationMinutes: input.durationMinutes,
+            maxAttempts: input.maxAttempts,
+            allowReview: input.allowReview,
+            opensAt: input.opensAt,
+            closesAt: input.closesAt,
+          },
+        });
+        await transaction.examQuestion.deleteMany({ where: { examId: exam.id } });
+        examId = exam.id;
+      } else {
+        const exam = await transaction.exam.create({
+          data: {
+            authorId: session.id,
+            title: input.title,
+            durationMinutes: input.durationMinutes,
+            maxAttempts: input.maxAttempts,
+            allowReview: input.allowReview,
+            opensAt: input.opensAt,
+            closesAt: input.closesAt,
+          },
+          select: { id: true },
+        });
+        examId = exam.id;
+      }
+      await transaction.examQuestion.createMany({
+        data: input.questionIds.map((questionId, sortOrder) => ({
+          examId,
+          questionId,
+          sortOrder,
+        })),
       });
-      await transaction.examQuestion.deleteMany({ where: { examId: exam.id } });
-      examId = exam.id;
-    } else {
-      const exam = await transaction.exam.create({
-        data: {
-          authorId: session.id,
-          title: input.title,
-          durationMinutes: input.durationMinutes,
-          maxAttempts: input.maxAttempts,
-          allowReview: input.allowReview,
-          opensAt: input.opensAt,
-          closesAt: input.closesAt,
-        },
-        select: { id: true },
+      await transaction.examClass.deleteMany({
+        where: { examId, class: { ownerId: session.id } },
       });
-      examId = exam.id;
-    }
-    await transaction.examQuestion.createMany({
-      data: input.questionIds.map((questionId, sortOrder) => ({
-        examId,
-        questionId,
-        sortOrder,
-      })),
-    });
-    await transaction.examClass.deleteMany({
-      where: { examId, class: { ownerId: session.id } },
-    });
-    if (input.classIds.length > 0) {
-      await transaction.examClass.createMany({
-        data: input.classIds.map((classId) => ({ examId, classId })),
-      });
-    }
-  });
+      if (input.classIds.length > 0) {
+        await transaction.examClass.createMany({
+          data: input.classIds.map((classId) => ({ examId, classId })),
+        });
+      }
+      return 'SAVED' as const;
+    }, ATTEMPT_SERIALIZABLE_OPTIONS),
+  );
 
-  if (revealedExtension) {
+  if (outcome === 'REVEALED') {
     return {
       ok: false,
       message: 'Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở.',

@@ -287,4 +287,238 @@ describe('K5 snapshot survives real teacher actions (B3)', () => {
     expect(exam).toMatchObject({ durationMinutes: 60, title: 'De B3 exam da sua' });
     expect(exam.closesAt.toISOString()).toBe('2026-12-03T03:40:00.000Z');
   });
+
+  it('cho phep gia han khi closesAt da qua nhung luot IN_PROGRESS con expiresAt tuong lai (A4 live expiresAt)', async () => {
+    const examId = 'exam_a4_live_' + ctx.suffix;
+    const questionId = 'question_a4_live_' + ctx.suffix;
+    const now = new Date();
+    const closesAt = new Date(now.getTime() - 10 * 60_000);
+    const opensAt = new Date(now.getTime() - 60 * 60_000);
+    const windowClosesAt = new Date(now.getTime() + 30 * 60_000);
+    // closesAt da qua nhung luot IN_PROGRESS van con expiresAt tuong lai => dap an chua mo.
+    await prisma.exam.create({
+      data: {
+        id: examId,
+        authorId: ctx.teacherId,
+        title: 'De A4 live',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt,
+        closesAt,
+        questions: {
+          create: {
+            sortOrder: 0,
+            question: {
+              create: {
+                id: questionId,
+                authorId: ctx.teacherId,
+                text: 'Cau hoi A4 live',
+                type: 'SINGLE',
+                points: 5,
+                options: { create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }] },
+              },
+            },
+          },
+        },
+      },
+    });
+    await prisma.attempt.create({
+      data: {
+        id: 'attempt_a4_live_' + ctx.suffix,
+        examId,
+        studentId: ctx.studentId,
+        attemptNumber: 1,
+        seed: 'seed-a4-live',
+        allowReview: false,
+        status: 'IN_PROGRESS',
+        startedAt: new Date(now.getTime() - 5 * 60_000),
+        expiresAt: new Date(now.getTime() + 10 * 60_000),
+        durationSeconds: 1800,
+        extraSeconds: 0,
+        windowClosesAt,
+        maxScore: 5,
+      },
+    });
+
+    const formData = new FormData();
+    formData.set('examId', examId);
+    formData.set('title', 'De A4 live gia han');
+    formData.set('durationMinutes', '30');
+    formData.set('maxAttempts', '1');
+    formData.set('opensAt', '2026-01-01T00:00');
+    formData.set('closesAt', '2099-01-01T00:00');
+    formData.append('questionIds', questionId);
+
+    const result = await saveExamAction(initialActionState, formData);
+    expect(result).toMatchObject({ ok: true });
+
+    const exam = await prisma.exam.findUniqueOrThrow({
+      where: { id: examId },
+      select: { closesAt: true, title: true },
+    });
+    expect(exam.closesAt.getTime()).toBeGreaterThan(closesAt.getTime());
+    expect(exam.title).toBe('De A4 live gia han');
+  });
+
+  it('khong cho gia han khi mot lan luu khac vua rut ngan closesAt sau lan doc ngoai transaction (A3 A4)', async () => {
+    const examId = 'exam_a3_a4_race_' + ctx.suffix;
+    const questionId = 'question_a3_a4_race_' + ctx.suffix;
+    const initialClosesAt = new Date('2099-01-01T00:00:00.000Z');
+    const shortenedClosesAt = new Date('2020-01-01T00:00:00.000Z');
+    await prisma.exam.create({
+      data: {
+        id: examId,
+        authorId: ctx.teacherId,
+        title: 'De A3 A4',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2000-01-01T00:00:00.000Z'),
+        closesAt: initialClosesAt,
+        questions: {
+          create: {
+            sortOrder: 0,
+            question: {
+              create: {
+                id: questionId,
+                authorId: ctx.teacherId,
+                text: 'Cau hoi A3 A4',
+                type: 'SINGLE',
+                points: 5,
+                options: { create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }] },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const offset = prisma.$transaction.bind(prisma) as (...args: unknown[]) => Promise<unknown>;
+    let injected = false;
+    const spy = vi.spyOn(prisma, '$transaction').mockImplementation(((...args: unknown[]) => {
+      if (injected) return offset(...args);
+      injected = true;
+      return prisma.exam
+        .update({ where: { id: examId }, data: { closesAt: shortenedClosesAt } })
+        .then(() => offset(...args));
+    }) as unknown as typeof prisma.$transaction);
+
+    const formData = new FormData();
+    formData.set('examId', examId);
+    formData.set('title', 'De A3 A4 gia han');
+    formData.set('durationMinutes', '30');
+    formData.set('maxAttempts', '1');
+    formData.set('opensAt', '2000-01-01T07:00');
+    formData.set('closesAt', '2098-01-01T07:00');
+    formData.append('questionIds', questionId);
+
+    const result = await (async () => {
+      try {
+        return await saveExamAction(initialActionState, formData);
+      } finally {
+        spy.mockRestore();
+      }
+    })();
+
+    expect(injected).toBe(true);
+    expect(result).toMatchObject({ ok: false });
+    expect(result.message).toContain('gia h\u1ea1n');
+
+    const exam = await prisma.exam.findUniqueOrThrow({
+      where: { id: examId },
+      select: { closesAt: true, title: true },
+    });
+    expect(exam.closesAt.toISOString()).toBe(shortenedClosesAt.toISOString());
+    expect(exam.title).toBe('De A3 A4');
+  });
+
+  it('hai lan luu dong thoi rut ngan va gia han khong de closesAt cu thang (A3 A4 Serializable)', async () => {
+    const examId = 'exam_a3_a4_parallel_' + ctx.suffix;
+    const questionId = 'question_a3_a4_parallel_' + ctx.suffix;
+    const shortenedClosesAt = new Date('2020-01-01T00:00:00.000Z');
+    await prisma.exam.create({
+      data: {
+        id: examId,
+        authorId: ctx.teacherId,
+        title: 'De A3 A4 song song',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2000-01-01T00:00:00.000Z'),
+        closesAt: new Date('2099-01-01T00:00:00.000Z'),
+        questions: {
+          create: {
+            sortOrder: 0,
+            question: {
+              create: {
+                id: questionId,
+                authorId: ctx.teacherId,
+                text: 'Cau hoi A3 A4 song song',
+                type: 'SINGLE',
+                points: 5,
+                options: { create: [{ text: 'Dung', isCorrect: true, sortOrder: 0 }] },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const formFor = (title: string, closesAt: string) => {
+      const formData = new FormData();
+      formData.set('examId', examId);
+      formData.set('title', title);
+      formData.set('durationMinutes', '30');
+      formData.set('maxAttempts', '1');
+      formData.set('opensAt', '2000-01-01T07:00');
+      formData.set('closesAt', closesAt);
+      formData.append('questionIds', questionId);
+      return formData;
+    };
+
+    const original = prisma.$transaction.bind(prisma) as (...args: unknown[]) => Promise<unknown>;
+    const pending: Array<{
+      args: unknown[];
+      resolve: (value: unknown) => void;
+      reject: (reason: unknown) => void;
+    }> = [];
+    let calls = 0;
+    let releaseAll!: () => void;
+    const bothEntered = new Promise<void>((resolve) => {
+      releaseAll = resolve;
+    });
+    const spy = vi.spyOn(prisma, '$transaction').mockImplementation(((...args: unknown[]) => {
+      calls += 1;
+      if (calls > 2) return original(...args);
+      return new Promise((resolve, reject) => {
+        pending.push({ args, resolve, reject });
+        if (pending.length === 2) releaseAll();
+      });
+    }) as unknown as typeof prisma.$transaction);
+
+    try {
+      const shortenPromise = saveExamAction(
+        initialActionState,
+        formFor('De A3 A4 rut ngan', '2020-01-01T07:00'),
+      );
+      const extendPromise = saveExamAction(
+        initialActionState,
+        formFor('De A3 A4 gia han', '2098-01-01T07:00'),
+      );
+      await bothEntered;
+      for (const item of pending) {
+        original(...item.args).then(item.resolve, item.reject);
+      }
+
+      const [shortenResult, extendResult] = await Promise.all([shortenPromise, extendPromise]);
+      expect(shortenResult).toMatchObject({ ok: true });
+      expect(extendResult.ok === true || extendResult.ok === false).toBe(true);
+
+      const exam = await prisma.exam.findUniqueOrThrow({
+        where: { id: examId },
+        select: { closesAt: true },
+      });
+      expect(exam.closesAt.toISOString()).toBe(shortenedClosesAt.toISOString());
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
