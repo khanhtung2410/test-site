@@ -1,3 +1,30 @@
+## 2026-12-21 - Sua A5 A6 tren nhanh moi
+
+### Prompt nguyen van da dung
+
+> pull main andd continue with A5 ? F2 c?n s?t m?t ngu?n lu?t th? hai. isExamVisibleToStudent (exam-visibility.ts:3-9) b? qua hiddenFromStudents, ???c export v? c? unit test nh?ng kh?ng c?n d?ng trong production. ??y l? b?n lu?t th? hai d? l?ch v?i studentVisibleExamWhere.
+> X?a predicate n?y c?ng test c?a n?, ch? gi? studentVisibleExamWhere/studentListedExamWhere. N?u c?n gi? cho b?ng ca c?a plan, s?a n? ?? t?nh c? hiddenFromStudents v? ghi r? ch? d?ng cho test.
+> A6 ? V?i ???ng ki?m tra-r?i-ghi ch?a ??ng k?n (m?c th?p). addClassMember (class-service.ts:59-80) v? adminAssignExamAction ki?m tra t?n t?i r?i insert ? b??c sau, kh?ng c?ng transaction: l?p/??/gi?o vi?n b? x?a ho?c ??i vai tr? ??ng gi?a hai b??c s? n?m P2003 kh?ng ???c b?t ? trang l?i 500. adminUnassignExamAction v?i id b?a tr? ok thay v? 404; renameClassAction v?i classId r?ng tr? l?i m?m thay v? 404 th?ng nh?t.
+> M?t transaction cho m?i lu?ng, ho?c b?t P2003 v? tr? c?ng th?ng b?o/404 nh? c?c tr??ng h?p sai quy?n kh?c. G? g?n v?i id kh?ng t?n t?i tr? 404.
+> updte relevanet docs anf oprn pr
+
+### Tu kiem chung minh
+
+- A5/F2: xoa `isExamVisibleToStudent` va `exam-visibility.test.ts`; chi giu `studentVisibleExamWhere`/`studentListedExamWhere` (1 nguon su that). `rg isExamVisibleToStudent src/features` khong con ket qua.
+- A6: `addClassMember` chay trong transaction va bat P2003 -> `notFound()`; `adminAssignExamAction` kiem tra ton tai + insert trong transaction va bat P2003 -> `notFound()`; `adminUnassignExamAction` tra 404 khi `deleted.count === 0`; `renameClassAction`/`adminRenameClassAction` tra 404 khi `classId` rong.
+- Test them: `doi ten voi classId rong tra 404` (actions.integration), `admin go de voi id khong ton tai tra 404` (admin.integration). Class integration 34 passed.
+- Kiem chung: format:check/lint/typecheck/test/build/check:language EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-main.txt`); e2e exam_e2e 98 passed EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-e2e.txt`). Test total sau them 2 test: 66 files, 519 tests, EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-final2.txt`).
+
+### AI sai o dau (vi du cu the)
+
+- Khi sua file, nhieu lan dung shell/PowerShell lam hong encoding tieng Viet va lam mat mot so patch; da phuc hoi tu `git show HEAD:...` va ap patch lai bang Node script tren UTF-8, sau do chay lai typecheck/test/e2e.
+- Lan dau them test A6 dat sai vi tri/tao trung test va lam hong syntax; da sua va chay lai integration tests.
+
+### Gioi han
+
+- Khong chay clean-state `rm -rf .next && npm ci` trong phien nay.
+
+---
 ## 2026-12-21 - Them AI log, commit va mo PR
 
 ### Prompt nguyen van da dung

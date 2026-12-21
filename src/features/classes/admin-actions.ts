@@ -91,8 +91,9 @@ export async function adminRenameClassAction(
 ): Promise<ActionState> {
   await requireRole('ADMIN');
   const classId = classIdSchema.safeParse({ classId: formData.get('classId') });
+  if (!classId.success) notFound();
   const name = classNameSchema.safeParse(formData.get('name'));
-  if (!classId.success || !name.success) {
+  if (!name.success) {
     return {
       ok: false,
       message: 'Kiểm tra lại thông tin lớp.',
@@ -163,17 +164,25 @@ export async function adminAssignExamAction(
   });
   if (!parsed.success) notFound();
 
-  const [cls, exam] = await Promise.all([
-    getPrisma().class.findUnique({ where: { id: parsed.data.classId }, select: { id: true } }),
-    getPrisma().exam.findUnique({ where: { id: parsed.data.examId }, select: { id: true } }),
-  ]);
-  if (!cls || !exam) notFound();
-
-  await getPrisma().examClass.createMany({
-    data: [{ classId: cls.id, examId: exam.id }],
-    skipDuplicates: true,
-  });
-  revalidate(cls.id);
+  try {
+    await getPrisma().$transaction(async (tx) => {
+      const [cls, exam] = await Promise.all([
+        tx.class.findUnique({ where: { id: parsed.data.classId }, select: { id: true } }),
+        tx.exam.findUnique({ where: { id: parsed.data.examId }, select: { id: true } }),
+      ]);
+      if (!cls || !exam) notFound();
+      await tx.examClass.createMany({
+        data: [{ classId: cls.id, examId: exam.id }],
+        skipDuplicates: true,
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      notFound();
+    }
+    throw error;
+  }
+  revalidate(parsed.data.classId);
   return { ok: true, message: 'Đã gán đề vào lớp.', fieldErrors: {} };
 }
 
@@ -188,9 +197,10 @@ export async function adminUnassignExamAction(
   });
   if (!parsed.success) notFound();
 
-  await getPrisma().examClass.deleteMany({
+  const deleted = await getPrisma().examClass.deleteMany({
     where: { classId: parsed.data.classId, examId: parsed.data.examId },
   });
+  if (deleted.count === 0) notFound();
   revalidate(parsed.data.classId);
   return { ok: true, message: 'Đã gỡ đề khỏi lớp.', fieldErrors: {} };
 }

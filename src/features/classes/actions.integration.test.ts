@@ -167,6 +167,12 @@ describe('class actions', () => {
     expect(found.name).toBe('Lop doi ten ' + ctx.suffix);
   });
 
+  it('doi ten voi classId rong tra 404', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    await expect(
+      renameClassAction(initialActionState, form({ classId: '', name: 'Ten moi' })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
   it('doi ten lop cua minh', async () => {
     ctx.current = { id: teacherId, role: 'TEACHER' };
     const name = 'Lop da doi ten ' + ctx.suffix;
