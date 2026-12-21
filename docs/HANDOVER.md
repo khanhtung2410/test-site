@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-18 (FR-27: lớp học và gán đề cho lớp; giáo viên quản lý lớp của mình, admin quản lý mọi lớp; sửa đề giữ liên kết lớp do admin gán).
-> **Trạng thái:** Tài liệu/wireframe Mốc 1 là bản chuẩn đối chiếu giao diện thật (chưa có bằng chứng mentor duyệt). `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
+> **Trạng thái (2026-12-21):** Mốc 1 (spec/wireframe) chưa có bằng chứng mentor duyệt được ghi trong tài liệu; chưa ghi ngày đạt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -74,7 +74,7 @@ Ghi chú trạng thái:
 - [x] Tạo `prisma/schema.prisma`, migration đầu tiên, seed demo — migration `20261201034417_init` đã áp cho `exam_dev`, `exam_test`, `exam_e2e`.
 - [ ] Docker Compose cho PostgreSQL local/test/e2e — hiện dùng PostgreSQL cài sẵn và script `npm run db:create`.
 - [x] `ci.yml` với `static`, `test`, `build`, `e2e` — file đã có và là required checks trên `main` từ 2026-11-28. Job `lighthouse` còn lại ở giai đoạn 5.
-- [x] Branch protection trên `main` — kiểm chứng 2026-12-16 bằng `gh api repos/khanhtung2410/test-site/branches/main/protection`: `required_approving_review_count=0`, required checks `static`,`test`,`build`,`e2e` (`strict=true`), `enforce_admins=true`. Các lần merge admin/0-review được ghi lại; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
+- [x] Branch protection trên `main` — kiểm chứng 2026-12-21 bằng `gh api repos/khanhtung2410/test-site/branches/main/protection` (tài khoản có quyền admin): `required_approving_review_count=0`, required checks `static`,`test`,`build`,`e2e` (`strict=true`), `enforce_admins=true`, `required_linear_history=false`, `allow_force_pushes=false`, `allow_deletions=false`. Các lần merge 0-review (kể cả #63–#95) là ngoại lệ/quy ước đã biết; xem [`DEPLOY.md`](DEPLOY.md) mục 4.
 - [x] Authentication: session JWT, cookie, logout action và thu hồi phiên theo `sessionVersion` đã có; E2E đăng nhập bằng tài khoản thật chạy qua. Đăng xuất là toàn cục (C3 Option B, 2026-12-12): `sessionVersion` tăng nên mọi phiên của người dùng hết hiệu lực; khi đang làm bài, hàng đợi offline được flush trước khi đăng xuất và chỉ xóa sau khi logout thành công (PR #71).
 - [x] Rate limit đăng nhập và kiểm thử riêng cho khóa tài khoản/admin cuối cùng (test integration: `src/features/auth/actions.integration.test.ts`, `src/features/users/actions.integration.test.ts`).
 - [x] Phân quyền server-side: `requireRole` có trong page/action; quyền sở hữu kiểm inline; truy cập sai quyền trả 404 (test integration mới, xem PR Phase 1).
@@ -104,7 +104,7 @@ Ghi chú trạng thái:
 
 - [ ] Lighthouse CI đạt ngưỡng.
 - [ ] a11y: axe 0 serious/critical; bàn phím; 360 px.
-- [x] `deploy.yml` — đã có workflow, guard (kể cả kiểm tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production và rollback qua Vercel REST API; chưa có run xanh. Run `47883175549` fail ở smoke (login 500) và rollback (team token). Run `47992705680` silent-skip khi không có migration pending, đã sửa bằng `always() && !cancelled()`.
+- [x] `deploy.yml` — đã có workflow, guard (kể cả kiểm tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production và rollback qua Vercel REST API. Đã có run xanh: CI [50250954529](https://github.com/khanhtung2410/test-site/actions/runs/50250954529) và Deploy [50251478200](https://github.com/khanhtung2410/test-site/actions/runs/50251478200) của sha `238171d` (2026-12-18, smoke/health production `{"status":"ok","db":"up"}`). Hai lần Deploy fail trên `150382b` (PR #80, run [49738249028](https://github.com/khanhtung2410/test-site/actions/runs/49738249028), 2026-12-16) và `6d53cd9` (PR #82, run [49745338317](https://github.com/khanhtung2410/test-site/actions/runs/49745338317), 2026-12-16): fail ở bước "Production smoke (auth + perf)" với login production trả 500 / React #441; rollback của 150382b fail vì deployment target chưa từng phục vụ production traffic. Run cũ [47883175549](https://github.com/khanhtung2410/test-site/actions/runs/47883175549) (2026-12-07, smoke login 500) và [47992705680](https://github.com/khanhtung2410/test-site/actions/runs/47992705680) (2026-12-08, silent-skip khi không có migration pending, đã sửa bằng `always() && !cancelled()`) vẫn thuộc lịch sử cũ.
 - [ ] Tài khoản demo 3 vai trò và video demo ≤ 3 phút.
 - [ ] Cập nhật `HANDOVER.md` lần cuối sau khi merge.
 

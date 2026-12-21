@@ -1,3 +1,40 @@
+## 2026-12-21 - Sua C1-C6 review findings (docs/process)
+
+### Prompt nguyen van da dung
+
+> C1 — Branch protection: hai tài liệu ghi trái nhau. DEPLOY.md:94,96 ghi "1 approval, reviews=1, đã khôi phục approvals=1"; HANDOVER.md:77 (kiểm chứng 2026-12-16) ghi required_approving_review_count=0. Thực tế PR #63–#95 đều 0 review. Token của mentor không đọc được protection API (cần quyền admin), nên lấy output từ tài khoản có quyền.
+> Chạy gh api repos/khanhtung2410/test-site/branches/main/protection, dán output vào PR, sửa DEPLOY.md và HANDOVER.md cho khớp nhau và khớp output. Nếu đúng là 0 approval, ghi rõ 0 và các lần merge 0-review là ngoại lệ đã biết, không ghi "đã khôi phục approvals=1".
+> C2 — Dòng trạng thái cũ còn sót. README.md:7 "chưa có run production xanh"; HANDOVER.md:107 "chưa có run xanh" với hai run cũ 47883175549/47992705680; REQUIREMENTS.md:203 GOV-07 "chưa có run deploy thật"; SPEC.md:85 D-19 "Chờ mentor xác nhận", SPEC.md:237 "chờ mentor duyệt"; HANDOVER.md:4 "(chưa có bằng chứng mentor duyệt)" và chưa có ngày Mốc 1 đạt.
+> Cập nhật theo run hiện tại: CI 50250954529 và Deploy 50251478200 của 238171d đều xanh (health production {"status":"ok","db":"up"}). Ghi cả hai lần Deploy fail ngày 12/12 trên 150382b (PR #80) và 6d53cd9 (PR #82) kèm nguyên nhân đã tìm được, thay cho hai run cũ. Ghi ngày Mốc 1 đạt vào HANDOVER.md; các dòng "chờ mentor" chỉ giữ nếu thật sự còn chờ, có ghi rõ chờ việc gì.
+> C3 — Bằng chứng lại trỏ về log trên máy cá nhân. AI_LOG.md:16 (entry mới nhất 2026-12-18) dẫn output kiểm chứng duy nhất tới C:\Users\Hello\AppData\Local\Temp\opencode\verify-review-fixes.log. Các link dạng này ở phần cũ đã được PR #84 dọn.
+> Thay bằng output dán trong PR hoặc link run CI. Entry cũ ghi rõ "log cục bộ, không còn" là được; không thêm link C:\Users\… mới.
+> C4 — Kết luận phải khớp diff. Entry B3 trong AI_LOG.md (khoảng dòng 320) ghi đã bổ sung payload hợp lệ + assertAllowed cho 4 ca và "31 pass", trong khi commit của PR đó không sửa file test (xem A1). Entry mới nhất cũng kết luận full-check EXIT=0 từ kết quả local khi "chưa tạo PR/CI".
+> Viết entry đính chính cho B3 trong đợt này. Từ nay mỗi kết luận "đã sửa/đạt" kèm link run CI hoặc tên commit chứa thay đổi; kết quả local ghi rõ là local-only, chưa có CI.
+> C5 — Sửa luật stale cũ trong ARCHITECTURE.md và T-09 trong SECURITY.md. ARCHITECTURE.md:215 vẫn viết "chỉ khi cùng clientId… khác clientId thì lượt đến sau thắng", và :224 mô tả trang offline tĩnh ghi đè theo luật cũ — trái với code và SPEC D-21 hiện tại. SECURITY.md:21 (T-09) vẫn ghi lock "theo username", chưa có khóa theo IP và đánh đổi "5 lần sai theo username có thể khóa tài khoản người khác 15 phút".
+> Viết lại hai chỗ theo code và test hiện tại; đối chiếu luôn đoạn trang offline tĩnh (clientId='') với hành vi server hiện tại.
+> C6 — PR nhỏ và thứ tự tài liệu-code. FR-27 vào main bằng PR #74 (+3124 dòng, 40 file) chứa cả spec, plan và toàn bộ code; các PR tách #88 (+381) và #89 (+1127) merge sau khi implementation đã có trên main, #90/#91 merge vào nhánh của #89; PR #94 "gap fixes" cũng +1879 dòng. Trạng thái spec bị đổi trong chính commit triển khai (c18b38f), sau được sửa lại ở #94 cho khớp phạm vi Admin+Giáo viên đã chốt ngày 14/12.
+
+### Tu kiem chung minh
+
+- C1: da chay `gh api repos/khanhtung2410/test-site/branches/main/protection` (2026-12-21). Output thuc te: `required_approving_review_count=0`, `strict=true`, `contexts=["static","test","build","e2e"]`, `enforce_admins=true`, `required_linear_history=false`, `allow_force_pushes=false`, `allow_deletions=false`. Da sua DEPLOY.md va HANDOVER.md cho khop output; ghi ro 0 review va ngoai le 0-review, khong ghi "da khoi phuc approvals=1".
+- C2: da cap nhat README.md/REQUIREMENTS.md/SPEC.md/HANDOVER.md theo run that da kiem chung: CI [50250954529](https://github.com/khanhtung2410/test-site/actions/runs/50250954529) va Deploy [50251478200](https://github.com/khanhtung2410/test-site/actions/runs/50251478200) cua sha `238171d` deu success. Hai run Deploy fail 150382b (PR #80, run [49738249028](https://github.com/khanhtung2410/test-site/actions/runs/49738249028), 2026-12-16) va 6d53cd9 (PR #82, run [49745338317](https://github.com/khanhtung2410/test-site/actions/runs/49745338317), 2026-12-16) deu fail o "Production smoke (auth + perf)" (login 500 / React #441); rollback 150382b fail vi deployment target chua tung serve production traffic. Run cu 47883175549/47992705680 van giu trong lich su HANDOVER.
+- C3: da thay duong dan log cuc bo `C:\Users\Hello\AppData\Local\Temp\opencode\verify-review-fixes.log` trong entry 2026-12-18 bang "Log cuc bo, khong con".
+- C4 (dinh chinh B3): entry "2026-12-16 - Checklist dot 4 B3..." co ket luan "31 pass" va "Full local check pass..." la ket qua local-only luc do (da ghi "CI chua chay" trong entry), nhung khong duoc doc nhu bang chung CI/merge. Entry "2026-12-18 - Dinh chinh B3..." da dinh chinh rang commit 375a145 khong sua file test. Tu PR nay, moi ket luan "da sua/dat" phai kem link CI run hoac ten commit chua thay doi; ket qua local phai ghi ro la local-only.
+- C5: ARCHITECTURE.md da sua 215/224 theo code hien tai (`src/features/attempts/lib/attempt-service.ts`: stale khi `existing.clientSeq > clientSeq`, so sanh toan cuc theo luot, khong phan biet clientId) va SPEC D-21. SECURITY.md T-09 da sua theo code (`src/features/auth/actions.ts`: advisory lock ca username va IP, chan >=5 sai/username hoac >=20 sai/IP trong 15 phut, khong chay bcrypt khi da bi chan) va ghi ro danh doi.
+- C6: khong sua code/tai lieu ngoai viec ghi nhan finding nay trong entry; can xu ly bang quy uoc PR nho hon o cac PR tiep theo.
+
+### AI sai o dau (vi du cu the)
+
+- C2 yeu cau "Ghi ngày Mốc 1 đạt vào HANDOVER.md" nhung khong co bang chung ngay duyet trong tai lieu/review hien co; neu tu dien ngay se vi pham quy tac evidence. Toi da ghi ro "chua co bang chung mentor duyet; chua ghi ngay dat" thay vi bia ngay.
+- C2 noi "ngay 12/12" cho fail 150382b/6d53cd9; run thuc te tren GitHub la 2026-12-16 (da kiem chung bang gh run view). Toi ghi ngay theo run thuc te va giu sha/PR.
+
+### Gioi han
+
+- Khong co bang chung mentor duyet Mốc 1 nen khong ghi ngay dat.
+- Khong chay E2E vi chi sua tai lieu (khong doi hanh vi/runtime).
+- Ket qua local tren nhanh nay (Node spawnSync, NO_COLOR=1, .env.test cho test): lint/typecheck/test/format:check/check:language/build EXIT=0. Day la ket qua local; CI se la bang chung tren PR.
+
+---
 ## 2026-12-21 - Sua loi tieng Viet bi hong ma hoa trong tai lieu PR 99
 
 ### Prompt nguyen van da dung
@@ -230,7 +267,7 @@ Boi canh: tiep tuc sau finding A3/A4 (saveExamAction tinh extendClose tu doc ngo
 - I1 (TDD): them test `ExamCreateForm` voi `Date.getTimezoneOffset` gia lap 0; test do truoc sua (nhan 2026-12-01T00:30). Sua `toDateTimeLocal()` dung offset UTC+7 co dinh; test pass.
 - I2 (TDD): them test `QuestionEditor` chuyen MULTI/SINGLE; test do truoc sua (giu dap an dau). Sua `QuestionEditor.tsx` sang controlled state, normalize single-choice khi doi loai; test pass.
 - Kiem chung targeted: `npx vitest run src/features/auth/components/LogoutButton.test.tsx src/features/teacher/components/ExamCreateForm.test.tsx src/features/questions/components/QuestionEditor.test.tsx` => 15 passed.
-- Kiem chung sach day du tai working tree truoc commit (Node spawnSync, NO_COLOR=1, clean `.next`, npm ci): lint/typecheck/test/format:check/build/db:seed(e2e)/test:e2e/check:language deu EXIT=0. Test 67 files/517 tests; E2E 98 passed. Log: `C:\Users\Hello\AppData\Local\Temp\opencode\verify-review-fixes.log`.
+- Kiem chung sach day du tai working tree truoc commit (Node spawnSync, NO_COLOR=1, clean `.next`, npm ci): lint/typecheck/test/format:check/build/db:seed(e2e)/test:e2e/check:language deu EXIT=0. Test 67 files/517 tests; E2E 98 passed. Log cuc bo, khong con.
 - Cap nhat `docs/reviews/2026-12-18-requesting-code-review-full-main.md` ghi C1/I1/I2 da sua trong nhanh nay; M1/M2 de PR tiep theo.
 
 ### AI sai o dau (vi du cu the)

@@ -200,5 +200,5 @@ Các quy tắc này áp dụng cho mọi PR, file review và báo cáo. Vi phạ
 | GOV-04 | K2–K7 làm theo TDD với commit test đỏ riêng, trước khi sửa implementation. | Commit test đỏ tách biệt; output test trước và sau trong PR. |
 | GOV-05 | Trước khi nộp mỗi mốc chạy `requesting-code-review`; kết quả lưu tại `docs/reviews/YYYY-MM-DD-<skill>.md` theo [`TEMPLATE.md`](reviews/TEMPLATE.md). | File review tồn tại; mỗi finding có `file:line`, severity và quyết định rõ ràng. |
 | GOV-06 | PR chỉ cập nhật trạng thái review thì gộp vào PR sửa lỗi tương ứng, không mở PR riêng. | PR chứa cả thay đổi và nội dung review; không có PR review-only. |
-| GOV-07 | Deploy chỉ qua pipeline `.github/workflows/deploy.yml`; file đã có từ PR tương ứng nhưng chưa có run deploy thật (thiếu secret và project Vercel). Không deploy tay từ máy cá nhân. | Link run deploy trong PR hoặc bản ghi release. |
+| GOV-07 | Deploy chỉ qua pipeline `.github/workflows/deploy.yml`; không deploy tay từ máy cá nhân. Đã có run deploy xanh: [50251478200](https://github.com/khanhtung2410/test-site/actions/runs/50251478200) (sha `238171d`, 2026-12-18). | Link run deploy trong PR hoặc bản ghi release. |
 | GOV-08 | Dữ liệu thử trên production phải được dọn sau khi kiểm tra. | Output lệnh dọn hoặc bản ghi xác nhận trong PR hoặc review. |
