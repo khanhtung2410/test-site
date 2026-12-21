@@ -1,14 +1,12 @@
-# Gán lớp (FR-27) Implementation Plan
+# FR-27: G?n ?? cho l?p ? Implementation Plan
 
 > **Tr?ng th?i (2026-12-21):** c?c task tri?n khai ?? ???c merge v?o `main` (PR #74, #88, #89, #90, #91, #92, #94, #98, #99). PR #90/#91 ?? merge.
->
-> **Mutation proof (?? c? b?ng ch?ng PR/review):** Task 2 (PR #88: 4 case ?? `EXIT=1`, restore xanh `EXIT=0`). Task 3 (PR #88: 4 case ??/xanh cho resume-tr??c-visibility/startAttempt/listStudentExams/hidden). Task 4 (PR #89: b? owner scope/P2003/role STUDENT/requireRole -> FAIL, restore xanh; race 3 l?n `EXIT=0`). Task 5 (PR #90: b? `disabled` x?a l?p c? ?? -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`). Task 6 (PR #91: b? check visibility `startAttempt` -> 4 failed|11 passed `EXIT=1`, restore 15 passed `EXIT=0`; b? `studentListedExamWhere` -> 3 failed|12 passed `EXIT=1`, restore 15 passed `EXIT=0`; PR #94 M1 b? l?c `ownerId` khi ??ng b? `ExamClass` -> ?? `EXIT=1`, restore xanh `EXIT=0`). Task 8 (PR #94 + `docs/reviews/2026-12-18-requesting-code-review.md`: M1-M4 ??/xanh).
->
-> **C?n m?:** Task 6 Step 7 mutation (b) b? `ownerId` ? `class.findMany`, (c) b? so s?nh s? l??ng `classIds` ch?a c? output ??/xanh. Task 7 Step 6 (??i `name="classIds"`, b? `defaultChecked`) ch?a c? output. C?n PR ri?ng n?u mu?n ??ng.
->
-> **Cap nhat (2026-12-21):** B3 bo sung E2E F1 (go hoc vien khoi lop giua luot dang lam -> van thay Lam tiep, vao lam tiep va nop duoc) trong `e2e/class-assignment.spec.ts`. B4 chuyen case K6 integration (`hai luot khac nhau co thu tu theo seed, reload giu nguyen`) sang luu dap an qua `saveAnswer` (duong that, co clock/expiresAt check) thay vi `prisma.attemptAnswer.create` truc tiep; phan cham diem DB that giu nguyen. Mutation proof Task 2-7: da co bang chung trong PR #88/#89/#90/#91/#94 (xem note tren va cac Step); con mo Task 6 Step 7 (b)(c) va Task 7 Step 6.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Mutation proof (?? c? b?ng ch?ng PR/review):** Task 2 (PR #88: 4 case ?? `EXIT=1`, restore xanh `EXIT=0`). Task 3 (PR #88: 4 case ??/xanh cho resume-tr??c-visibility/startAttempt/listStudentExams/hidden). Task 4 (PR #89: b? owner scope/P2003/role STUDENT/requireRole -> FAIL, restore xanh; race 3 l?n `EXIT=0`). Task 5 (PR #90: b? `disabled` x?a l?p c? ?? -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`). Task 6 (PR #91: b? check visibility `startAttempt` -> 4 failed|11 passed `EXIT=1`, restore 15 passed `EXIT=0`; b? `studentListedExamWhere` -> 3 failed|12 passed `EXIT=1`, restore 15 passed `EXIT=0`; PR #94 M1 b? l?c `ownerId` khi ??ng b? `ExamClass` -> ?? `EXIT=1`, restore xanh `EXIT=0`). Task 8 (PR #94 + `docs/reviews/2026-12-18-requesting-code-review.md`: M1-M4 ??/xanh).
+
+> **C?n m?:** kh?ng. Task 6 Step 7 (b)(c) v? Task 7 Step 6 ?? c? mutation proof v? ???c ghi trong PR #99.
+
+** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Admin hoặc giáo viên tạo lớp, thêm học viên, gán đề cho lớp; đề có lớp chỉ hiện và chỉ bắt đầu lượt mới được với thành viên, đề không gán lớp giữ nguyên công khai. Giáo viên chỉ thao tác trên lớp và đề của mình; Admin thao tác trên mọi lớp.
 
@@ -563,8 +561,8 @@ git commit -m "feat(exams): assign exams to owned classes"
 
 B?ng ch?ng:
 - (a) PR #94 M1 (b? l?c `ownerId` khi ??ng b? `ExamClass`) ?? `EXIT=1`, restore xanh `EXIT=0` (`docs/reviews/2026-12-18-requesting-code-review.md`).
-- (b) 2026-12-21 (PR #99): b? `ownerId: session.id` ? `class.findMany` -> test `lop cua giao vien khac tra 404 va khong tao de` FAIL `EXIT=1` (action tr? ok thay v? 404), restore PASS `EXIT=0`..
-- (c) 2026-12-21 (PR #99): b? so s?nh `ownedClasses.length !== input.classIds.length` -> test `lop khong ton tai tra 404` FAIL `EXIT=1` (P2003 FK `ExamClass_classId_fkey`), restore PASS `EXIT=0`. Log c?ng file.
+- (b) 2026-12-21 (PR #99): b? `ownerId: session.id` ? `class.findMany` -> test `lop cua giao vien khac tra 404 va khong tao de` FAIL `EXIT=1` (action tr? ok thay v? 404), restore PASS `EXIT=0`.
+- (c) 2026-12-21 (PR #99): b? so s?nh `ownedClasses.length !== input.classIds.length` -> test `lop khong ton tai tra 404` FAIL `EXIT=1` (P2003 FK `ExamClass_classId_fkey`), restore PASS `EXIT=0`.
 
 ---
 
@@ -612,7 +610,7 @@ git commit -m "feat(exams): add class picker to exam form"
 
 - [ ] **Step 6: Mutation proof**
 
-Ch?a c? output ??/xanh trong PR/review cho Task 7 form (??i `name="classIds"`, b? `defaultChecked`).
+?? c? output mutation proof Task 7 form (PR #99, 2026-12-21): ??i `name="classIds"` th?nh `name="classIdsBroken"`, build production, ch?y `e2e/class-exam-form.spec.ts` (chromium, exam_e2e) -> FAIL `EXIT=1` (kh?ng th?y `L?p: <t?n l?p>` sau l?u v? classIds kh?ng ???c submit). Restore + build + ch?y l?i -> PASS `EXIT=0` (`1 passed`).
 
 ---
 
