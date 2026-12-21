@@ -156,6 +156,7 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | `npm run test:e2e` | Có | Playwright trên production build |
 | `npm run smoke:perf` | Có | Seed tạm, đăng nhập thật, Lighthouse mobile trên `/attempts/<id>`, xoá dữ liệu; cần `SITE_URL`, `DATABASE_URL` |
 | `npm run smoke:cleanup` | Có | Xoá dữ liệu smoke theo `.smoke/manifest.json` (idempotent) |
+| `node --env-file=.env.demo scripts/record-demo.mjs` | Có | Quay video demo D3 trên site thật theo kịch bản ở mục 6.1 |
 | `npm run format` / `format:check` | Có | Prettier ghi / kiểm tra |
 | `npm run db:create` | Có | Tạo `exam_dev`, `exam_test`, `exam_e2e` nếu chưa có |
 | `npm run db:migrate:dev` | Có | Tạo/áp dụng migration local |
@@ -178,6 +179,42 @@ npm run smoke:cleanup
 Không chạy smoke này trên production bằng tay; production chỉ chạy qua `deploy.yml`.
 
 Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy đủ từ trạng thái sạch nằm trong [`docs/reviews/2026-11-27-mentor-document-state.md`](docs/reviews/2026-11-27-mentor-document-state.md) mục "Bổ sung sau fix".
+
+### 6.1. Quay video demo D3
+
+Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
+
+Tạo `.env.demo` ở thư mục gốc repo (đã gitignore, không commit) với các biến sau:
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `DEMO_BASE_URL` | Có | URL site cần quay, ví dụ `https://test-site-kappa-dusky.vercel.app` |
+| `DEMO_STUDENT_USERNAME` | Có | Tài khoản học viên demo dùng riêng để quay |
+| `DEMO_STUDENT_PASSWORD` | Có | Mật khẩu tài khoản học viên demo |
+| `DEMO_EXAM_MAIN` | Có | Tên đề chính đúng như học viên thấy; cần từ 3 câu, ít nhất 2 lượt làm |
+| `DEMO_EXAM_SHORT` | Có | Tên đề ngắn dùng cho cảnh hết giờ; nên có thời lượng khoảng 1 phút |
+| `DEMO_SHORT_SECONDS` | Không | Thời lượng đề ngắn (giây) để chờ cảnh hết giờ, mặc định `45` |
+| `DEMO_EXAM_TWO_TABS` | Không | Tên đề cho cảnh hai tab, mặc định dùng `DEMO_EXAM_MAIN` và cần thêm một lượt |
+| `DEMO_RECORD_TAB2` | Không | Đặt `1` để lưu thêm video tab thứ hai `demo-videos/demo-d3-tab2.webm` |
+| `DEMO_PACE` | Không | Hệ số nghỉ giữa các thao tác, mặc định `1`; giảm xuống `0.5` nếu video dài quá 180 giây |
+| `DEMO_HEADED` | Không | Đặt `1` để mở trình duyệt hiển thị khi quay |
+
+Chạy quay:
+
+```bash
+node --env-file=.env.demo scripts/record-demo.mjs
+```
+
+Nếu một cảnh lỗi, script vẫn lưu phần video đã quay và in tên cảnh bị lỗi để sửa selector hoặc cấu hình. Khi chạy trên production, script tạo lượt làm bài thật: chỉ dùng tài khoản học viên demo, không dùng tài khoản cá nhân, và dọn dữ liệu thử sau khi quay theo `docs/DEPLOY.md` mục 9. Các tài khoản, câu hỏi, đề tạm đã tạo để quay phải được xóa sau khi kiểm tra xong.
+
+Chuyển sang MP4 và kiểm tra thời lượng trước khi nộp (cần cài `ffmpeg` và `ffprobe`):
+
+```bash
+ffmpeg -i demo-videos/demo-d3.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart demo-videos/demo-d3.mp4
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 demo-videos/demo-d3.mp4
+```
+
+Thời lượng phải nhỏ hơn hoặc bằng 180 giây. Sau đó tải video lên YouTube (unlisted) hoặc Google Drive (chia sẻ bằng link) và dán link công khai vào đây. Tình trạng hiện tại ngày 2026-12-21: đã quay thử trên production, file MP4 dài 164,6 giây với kích thước 412x914; chưa upload lên YouTube/Drive nên chưa có link công khai (bước upload chưa kiểm chứng).
 
 ---
 

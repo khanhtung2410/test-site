@@ -1,3 +1,37 @@
+## 2026-12-21 - Tích hợp và quay thử script record-demo
+
+### Prompt nguyên văn đã dùng
+
+> i give admin test account [mật khẩu đã ẩn] you create other account
+>
+> admin [mật khẩu đã ẩn]
+
+Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu vào tài liệu.
+
+### Tự kiểm chứng minh
+
+- Thêm `scripts/record-demo.mjs`, cập nhật `.gitignore` cho `.env.demo` và `demo-videos/`.
+- Sửa selector và luồng chờ theo UI thật: thẻ đề là `article` lọc theo tiêu đề, nút làm bài/làm tiếp, ô đáp án theo `fieldset legend`, trạng thái lưu và cảnh báo mất mạng, chờ trang kết quả `/attempts/<id>/result` kèm tiêu đề "Kết quả bài làm".
+- Cảnh tải lại chỉ kiểm tra đáp án đã lưu còn nguyên sau reload (số ô đã chọn trước/sau bằng nhau), không giả định trang mở lại đúng câu cũ vì ứng dụng lưu chỉ số câu và có thể quay về câu đầu.
+- Chạy thử trên bản production dựng tại local với database `exam_e2e`: cả 6 cảnh chạy xong, video khoảng 84 giây.
+- Chạy thật trên production `https://test-site-kappa-dusky.vercel.app` bằng tài khoản giáo viên và học viên tạm tạo qua UI admin, cùng 2 đề tạm (3 câu, 15 phút; 1 câu, 1 phút). Cả 6 cảnh chạy xong, video khoảng 164 giây; chuyển MP4 bằng ffmpeg, `ffprobe` xác nhận `h264`, 412x914, dài 164,600000 giây.
+- Dọn dữ liệu production tạm bằng script có transaction theo đúng id tạo ra: xóa 10 AttemptAnswer, 14 AttemptQuestion, 6 Attempt, 4 ExamQuestion, 2 Exam, 12 QuestionOption, 3 Question, 4 LoginAttempt, 2 User; truy vấn lại còn 0 dòng. Lượt `IN_PROGRESS` sẵn có của `demo_student01` không bị sửa (còn 1). Đã xóa `.env.demo` và file tạm chứa mật khẩu sau khi quay.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 ghi rõ biến môi trường, cách quay, cách chuyển MP4, kiểm tra thời lượng và tình trạng chưa upload video.
+- Kiểm chứng local trên nhánh này (lint, typecheck, test, format:check, check:language, build) được dán đầy đủ trong body PR; đây là kết quả local, CI là bằng chứng cuối trên PR.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu đoán selector theo desktop hoặc `aria-label` của thanh điều hướng câu hỏi, nhưng thanh này bị ẩn trên mobile; phải chuyển sang lọc theo `fieldset legend` và kiểm tra bằng lần chạy local.
+- Ban đầu giả định tải lại trang sẽ mở đúng câu đang làm; thực tế ứng dụng ghi chỉ số câu 0 khi mount rồi mới đọc lại, nên chờ đúng prompt câu cũ bị timeout; đã sửa sang kiểm tra đáp án đã chọn còn nguyên.
+- Một lệnh Node viết trực tiếp trong PowerShell bị lỗi quote khi ghi `.env.demo`; đã chuyển sang file script tạm rồi xóa.
+
+### Giới hạn
+
+- Chưa upload video lên YouTube/Drive vì không có tài khoản/quyền upload được cấp; do đó `README.md` chưa có link video công khai (chưa kiểm chứng bước upload). Video MP4 chỉ nằm ở `demo-videos/demo-d3.mp4` trên máy local, thư mục này đã gitignore.
+- Các tài khoản và đề tạm trên production đã bị xóa sau khi quay để tuân thủ quy tắc dọn dữ liệu thử; muốn quay lại cần tạo tài khoản và đề tạm mới rồi điền `.env.demo`.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm script quay video, tài liệu và `.gitignore`, không đổi hành vi ứng dụng.
+
+---
 ## 2026-12-21 - Sua C1-C6 review findings (docs/process)
 
 ### Prompt nguyen van da dung
