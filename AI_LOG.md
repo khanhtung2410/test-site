@@ -1,3 +1,31 @@
+## 2026-12-21 - Xu ly D5 E5 E6 E7 tren PR 100
+
+### Prompt nguyen van da dung
+
+> D5 — Lighthouse và a11y ở mục 3.4. HANDOVER.md vẫn để trống hạng mục Lighthouse CI và axe/bàn phím/360px, trong khi CI đã có job lighthouse. Chốt bằng chứng (link run, ngưỡng đạt) hoặc ghi rõ chưa đạt ngưỡng nào.
+> Mục Should còn lại (CSV FR-24, thống kê từng câu FR-25, xem lại bài FR-26) chỉ bắt đầu sau khi các mục trên đạt. FR-27 đã xong phần code, các tồn đọng ở mục E sửa cùng đợt với A/B.
+> E5 (F3/F4 mức thấp) — Đóng kín các đường kiểm tra-rồi-ghi. Xem A6. Ghi nhận thông tin chéo đã có chủ đích: giáo viên thấy classIds/tên lớp do Admin gán vào đề mình (exams/queries.ts:30,41-43) và tiêu đề đề của giáo viên khác trong lớp mình (classes/queries.ts:54-57) — nếu giữ chủ đích này thì ghi vào PERMISSIONS.md, nếu không thì lọc lại.
+> E6 (F4) — Dọn mục “Điều chưa chốt” trong PERMISSIONS.md. Cuối file (:80-83) vẫn giữ tiêu đề “Điều chưa chốt” dù nội dung ghi “đã chốt có”. Bỏ tiêu đề này, chuyển nội dung đã chốt thành quy tắc thường trực; đồng thời xóa bản plan trùng ở docs/ gốc trong working tree, chỉ giữ bản trong docs/superpowers/plans/.
+> E7 (F7) — Lệnh trong plan chạy được nguyên văn. Các bước kiểm chứng trong plan còn placeholder DATABASE_URL=<URL exam_e2e theo README mục 4> (ví dụ plan:748). Ghi lệnh đặt biến trỏ thẳng exam_e2e như README mục 4, vẫn chạy qua runner Node spawnSync.
+
+### Tu kiem chung minh
+
+- D5: da cap nhat HANDOVER.md muc 3.4 voi bang chung cu the: CI job lighthouse pass run [50250954529](https://github.com/khanhtung2410/test-site/actions/runs/50250954529) (sha 238171d), cau hinh `.lighthouserc.json` (/login, mobile, 3 runs; accessibility >= 0.9 error, CLS <= 0.1 error, performance >= 0.85 warn). Ghi ro chua co bang chung Lighthouse cho man lam bai/ket qua/teacher/admin. A11y ghi bang chung hien co (axe-core trong mot so e2e, keyboard-attempt, project pixel7) va ghi ro chua chot toan bo man hinh.
+- E5 (phan tai lieu): da ghi nhan thong tin cheo co chu dich vao PERMISSIONS.md (classIds/ten lop do admin gan vao de cua giao vien; tieu de de cua giao vien khac trong lop minh; khong lo noi dung de/cau hoi/dap an). Phan code "dong kin cac duong kiem tra-roi-ghi" (A6) chua sua them trong dot nay vi can danh sach duong cu the + test cho tung duong.
+- E6: bo tieu de "Dieu chua chot" trong PERMISSIONS.md; chuyen noi dung thanh "Quy tac bo sung". Khong tim thay ban plan trung o docs/ goc (chi co docs/superpowers/plans/2026-12-14-class-assignment.md).
+- E7: da thay placeholder `DATABASE_URL=<URL exam_e2e theo README mục 4>` bang URL exam_e2e localhost ro rang trong plan; giu runner Node spawnSync theo huong dan plan.
+
+### AI sai o dau (vi du cu the)
+
+- Chua the ket luan "Lighthouse CI dat nguong" toan cuc vi config chi do /login; neu danh dau dat se la qua claim.
+- E5 yeu cau "Dong kin cac duong kiem tra-roi-ghi" (code) nhung khong co danh sach file cu the; toi chi xu ly phan tai lieu de tranh sua code rong khong co bang chung.
+
+### Gioi han
+
+- E5 phan code (TOCTOU/check-then-write con lai) chua duoc sua.
+- Khong chay E2E/full test vi chi sua docs; can chay check nhanh (format/check:language/lint/typecheck) truoc khi push.
+
+---
 ## 2026-12-21 - Sua C1-C6 review findings (docs/process)
 
 ### Prompt nguyen van da dung

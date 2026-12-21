@@ -77,7 +77,8 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
-## Điều chưa chốt
+## Quy tắc bổ sung
 
-- Admin có được xem danh sách đề để hỗ trợ vận hành không — mặc định **không**; nếu chủ dự án yêu cầu, thêm quyền chỉ-đọc và ghi vào đây.
-- Admin có được quản lý lớp học thay giáo viên không — **đã chốt có** (SPEC D-22, FR-27): admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; admin chưa đổi được giáo viên phụ trách lớp sau khi tạo.
+- Admin không xem danh sách đề để hỗ trợ vận hành (mặc định). Nếu chủ dự án yêu cầu, thêm quyền chỉ-đọc và cập nhật bảng quyền.
+- Admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; admin chưa đổi được giáo viên phụ trách lớp sau khi tạo (SPEC D-22, FR-27).
+- Thông tin chéo có chủ đích: giáo viên thấy `classIds`/tên lớp do admin gán vào đề của mình (`exams/queries.ts`), và thấy tiêu đề đề của giáo viên khác trong lớp mình (`classes/queries.ts`) để biết lớp đang gán đề nào; không lộ nội dung đề/câu hỏi/đáp án của người khác. Nếu chủ dự án đổi quyết định, phải lọc lại và cập nhật tài liệu.
