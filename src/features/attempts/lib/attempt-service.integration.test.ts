@@ -900,15 +900,17 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
           if (!correct) throw new Error('Missing correct option for ' + question.id);
           return { attemptQuestionId: question.id, selectedOptionIds: [correct] };
         });
-      for (const answer of picked) {
-        await prisma.attemptAnswer.create({
-          data: {
-            attemptId: startedA.id,
-            attemptQuestionId: answer.attemptQuestionId,
-            selectedOptionIds: answer.selectedOptionIds,
-            savedAt: new Date('2026-12-03T10:20:00.000Z'),
-          },
+      for (const [index, answer] of picked.entries()) {
+        const result = await saveAnswer({
+          attemptId: startedA.id,
+          studentId: studentA,
+          questionId: answer.attemptQuestionId,
+          optionIds: answer.selectedOptionIds,
+          clientSeq: index + 1,
+          clientId: 'k6-save',
+          clock: () => new Date('2026-12-03T10:20:00.000Z'),
         });
+        expect(result).toEqual({ status: 'saved' });
       }
       const status = await getPrisma().$transaction((transaction) =>
         finalizeAttempt(
