@@ -1,3 +1,34 @@
+## 2026-12-21 - B3 B4 B5 class assignment follow-up
+
+### Prompt nguyen van da dung
+
+> B3 ? F1 thi?u E2E. e2e/class-assignment.spec.ts ch? c? 1 test; ca ?b? x?a kh?i l?p khi ?ang l?m? m?i ch?ng minh ? integration.
+> E2E: h?c vi?n ?ang l?m ? gi?o vi?n g? h?c vi?n kh?i l?p ? danh s?ch ?? v?n c? th? ?L?m ti?p? ? v?o l?m ti?p v? n?p ???c.
+> B4 ? B2 (K6) n?n ?i ???ng l?u th?t. Test ch?m l??t ?? x?o ghi AttemptAnswer th?ng b?ng prisma.attemptAnswer.create, b? qua saveAnswer v? ki?m tra savedAt < expiresAt; th? t? x?o ???c ch?ng minh b?ng c?ch g?i l?i ch?nh h?m shuffle() c?a production.
+> Chuy?n sang l?u qua saveAnswer/saveAnswerAction v?i option ID ??ng trong snapshot ?? x?o. Ph?n ch?m ?i?m qua DB th?t hi?n c? gi? nguy?n.
+> B5 ? Mutation proof trong plan c?n ?? m?. Plan 2026-12-14 c?n ghi c?c mutation proof c?a Task 2?7 ch?a l?m (ch? Task 8 xong).
+> L?m n?t c?c mutation proof c?n m?, ho?c ghi r? trong plan l? b? qua v? v? sao. Kh?ng ?? plan ? tr?ng th?i dang d? m? kh?ng ghi.
+> pull main andd continue with
+> yes
+
+### Tu kiem chung minh
+
+- B3: cap nhat `e2e/class-assignment.spec.ts` them flow F1 E2E: hoc vien dang lam bai, giao vien go khoi lop, hoc vien quay lai van thay "Lam tiep", vao lam tiep, chon dap an, nop bai va den trang ket qua; hoc vien ngoai lop van khong thay de.
+- B4: cap nhat case K6 trong `src/features/attempts/lib/attempt-service.integration.test.ts` (`hai luot khac nhau co thu tu theo seed, reload giu nguyen`) de luu dap an qua `saveAnswer` (co `clock`, di qua check expiresAt/save path that) thay vi `prisma.attemptAnswer.create` truc tiep; phan cham diem/finalize DB that giu nguyen.
+- B5: cap nhat `docs/superpowers/plans/2026-12-14-class-assignment.md` ghi ro mutation proof Task 2-7 chua thuc hien trong phien nay, ly do (can sua tam tung guard production da merge + chay do/xanh co kiem soat tren DB that, chua co runner mutation tu dong, rui ro lam ban nhanh), trang thai bo qua co chu dich trong PR nay va can PR rieng de dong.
+- Kiem chung se duoc dan trong PR (lint/typecheck/test/format:check/build; e2e class-assignment/chay theo log).
+
+### AI sai o dau (vi du cu the)
+
+- Khi sua E2E, lan dau dung label/button ASCII khong khop UI that (UI dung tieng Viet co dau) nen phai sua lai theo selector thuc te tu spec/test hien co.
+- Khi sua integration test K6, lan dau dat `savedAt` vao `saveAnswer` (API khong co tham so nay) va lam test fail do bi coi la het han/terminal; da sua sang dung `clock`.
+
+### Gioi han
+
+- Khong chay mutation proof Task 2-7 (da ghi ro trong plan).
+- Chua chay clean-state `rm -rf .next && npm ci`.
+
+---
 ## 2026-12-21 - Sua A5 A6 tren nhanh moi
 
 ### Prompt nguyen van da dung

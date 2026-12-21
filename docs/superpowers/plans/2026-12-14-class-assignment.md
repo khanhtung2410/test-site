@@ -1,6 +1,8 @@
 # Gán lớp (FR-27) Implementation Plan
 
 > **Trạng thái (2026-12-18):** các task triển khai đã được merge vào `main` qua PR #74, #89, #92. PR #90 và #91 chưa được merge vào `main`; phần của hai PR đó được đưa vào nhánh `fix/fr27-class-assignment-gaps` (mở từ `origin/main` `32d512a`) cùng bản sửa khoảng trống. Các bước **Mutation proof** của Task 2, 3, 4, 5, 6, 7 vẫn để mở; mutation proof cho guard mới của Task 8 và bản sửa giữ liên kết lớp được ghi trong `docs/reviews/2026-12-18-requesting-code-review.md` và PR sửa khoảng trống.
+>
+> **Cap nhat (2026-12-21):** B3 bo sung E2E F1 (go hoc vien khoi lop giua luot dang lam -> van thay Lam tiep, vao lam tiep va nop duoc) trong `e2e/class-assignment.spec.ts`. B4 chuyen case K6 integration (`hai luot khac nhau co thu tu theo seed, reload giu nguyen`) sang luu dap an qua `saveAnswer` (duong that, co clock/expiresAt check) thay vi `prisma.attemptAnswer.create` truc tiep; phan cham diem DB that giu nguyen. Mutation proof Task 2-7: CHUA thuc hien trong phien nay (can lan luot chinh tam tung guard production da merge, chay dung test do `EXIT=1` roi hoan nguyen xanh `EXIT=0` tren DB that; chua co runner mutation tu dong va rui ro lam ban nhanh khi dang sua test/E2E). Trang thai: bo qua co chu dich trong PR nay, can PR rieng de dong cac buoc con mo.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
