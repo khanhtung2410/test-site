@@ -1,13 +1,39 @@
+## 2026-12-21 - Sua loi tieng Viet bi hong ma hoa trong tai lieu PR 99
+
+### Prompt nguyen van da dung
+
+> fix pr 99 document vietnaamese error ex: c?c or v?o
+>
+> commit
+
+### Tu kiem chung minh
+
+- Sua ky tu tieng Viet bi hong ma hoa (dau `?` thay cho chu co dau) trong `docs/superpowers/plans/2026-12-14-class-assignment.md` (cac muc mutation proof Task 4/5/6/7, PR 99).
+- Sua cac block prompt bi hong ma hoa trong `AI_LOG.md` (entry B3 B4 B5, B1 B2, A5 A6 tren nhanh PR 99) de khoi phuc noi dung doc duoc; khong doi y ngoai phan khoi phuc ky tu bi hong.
+- Kiem chung: `npm run check:language` EXIT=0, `npm run format:check` EXIT=0, `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` (co `.env.test`) EXIT=0 (66 files, 521 tests), `npm run build` EXIT=0.
+
+### AI sai o dau (vi du cu the)
+
+- Luc dau chay test bang `npm test` khong nap `.env.test` nen that bai voi `DATABASE_URL chưa được đặt` (EXIT=1); da chay lai voi env tu `.env.test` va PASS.
+- Luc dau thu dung script node inline/heredoc qua PowerShell bi loi parse; da chuyen sang file script tam va xoa sau khi dung.
+
+### Gioi han
+
+- Chua cap nhat body PR 99 tren GitHub (van con text hong ma hoa).
+- Khong chay E2E (chi sua tai lieu, khong doi hanh vi).
+- Cac prompt trong AI_LOG duoc khoi phuc tu ban bi hong ma hoa theo ngu canh; day la sua loi ma hoa theo yeu cau, khong phai giu nguyen byte hong.
+
+---
 ## 2026-12-21 - B3 B4 B5 class assignment follow-up
 
 ### Prompt nguyen van da dung
 
-> B3 ? F1 thi?u E2E. e2e/class-assignment.spec.ts ch? c? 1 test; ca ?b? x?a kh?i l?p khi ?ang l?m? m?i ch?ng minh ? integration.
-> E2E: h?c vi?n ?ang l?m ? gi?o vi?n g? h?c vi?n kh?i l?p ? danh s?ch ?? v?n c? th? ?L?m ti?p? ? v?o l?m ti?p v? n?p ???c.
-> B4 ? B2 (K6) n?n ?i ???ng l?u th?t. Test ch?m l??t ?? x?o ghi AttemptAnswer th?ng b?ng prisma.attemptAnswer.create, b? qua saveAnswer v? ki?m tra savedAt < expiresAt; th? t? x?o ???c ch?ng minh b?ng c?ch g?i l?i ch?nh h?m shuffle() c?a production.
-> Chuy?n sang l?u qua saveAnswer/saveAnswerAction v?i option ID ??ng trong snapshot ?? x?o. Ph?n ch?m ?i?m qua DB th?t hi?n c? gi? nguy?n.
-> B5 ? Mutation proof trong plan c?n ?? m?. Plan 2026-12-14 c?n ghi c?c mutation proof c?a Task 2?7 ch?a l?m (ch? Task 8 xong).
-> L?m n?t c?c mutation proof c?n m?, ho?c ghi r? trong plan l? b? qua v? v? sao. Kh?ng ?? plan ? tr?ng th?i dang d? m? kh?ng ghi.
+> B3 — F1 thiếu E2E. e2e/class-assignment.spec.ts chỉ có 1 test; ca "bị xóa khỏi lớp khi đang làm" mới chứng minh ở integration.
+> E2E: học viên đang làm → giáo viên gỡ học viên khỏi lớp → danh sách đề vẫn có thể "Làm tiếp" → vào làm tiếp và nộp được.
+> B4 — B2 (K6) nên đi đường lưu thật. Test chấm lượt đã xáo ghi AttemptAnswer thẳng bằng prisma.attemptAnswer.create, bỏ qua saveAnswer và kiểm tra savedAt < expiresAt; thứ tự xáo được chứng minh bằng cách gọi lại chính hàm shuffle() của production.
+> Chuyển sang lưu qua saveAnswer/saveAnswerAction với option ID đúng trong snapshot đã xáo. Phần chấm điểm qua DB thật hiện có giữ nguyên.
+> B5 — Mutation proof trong plan còn để mở. Plan 2026-12-14 cần ghi các mutation proof của Task 2–7 chưa làm (chỉ Task 8 xong).
+> Làm nốt các mutation proof còn mở, hoặc ghi rõ trong plan là bỏ qua và vì sao. Không để plan ở trạng thái dang dở mở không ghi.
 > pull main andd continue with
 > yes
 
@@ -33,10 +59,10 @@
 
 ### Prompt nguyen van da dung
 
-> B1 ? F8a: ??i ?? t? c?ng khai sang c? l?p khi h?c vi?n ngo?i l?p ?ang l?m. Ch?a c? integration hay E2E ri?ng cho ca n?y (class-assignment.integration.test.ts kh?ng c? ca ??i tr?ng th?i gi?a l??t). Lu?t ? tr?ng th?i cu?i gi?ng ca x?a-kh?i-l?p (F1) n?n logic ?? ph? t??ng ???ng, nh?ng ??t 4 y?u c?u test ri?ng.
-> Test: h?c vi?n ngo?i l?p ?ang l?m b?i ? gi?o vi?n g?n ?? v?o m?t l?p kh?ng c? h?c vi?n ?? ? h?c vi?n v?n th?y th? ?L?m ti?p?, l?m ti?p v? n?p ???c; h?t l??t c? th? kh?ng b?t ??u l??t m?i.
-> B2 ? F8c: ch?ng minh DTO h?c vi?n kh?ng l? th?ng tin l?p. DTO map t??ng minh v? kh?ng c? classIds (??t ? t?ng code, attempts/queries.ts:32-58), nh?ng ch?a c? assert n?o ki?m ?i?u ??.
-> Th?m assert tr?n k?t qu? listStudentExams: kh?ng c? key classIds, kh?ng c? t?n l?p; classIds ch? xu?t hi?n trong DTO c?a gi?o vi?n/admin.
+> B1 — F8a: đổi đề từ công khai sang có lớp khi học viên ngoài lớp đang làm. Chưa có integration hay E2E riêng cho ca này (class-assignment.integration.test.ts không có ca đổi trạng thái giữa lượt). Luật ở trạng thái cuối giống ca xóa-khỏi-lớp (F1) nên logic đã phủ tương đương, nhưng đề 4 yêu cầu test riêng.
+> Test: học viên ngoài lớp đang làm bài → giáo viên gán đề vào một lớp không có học viên đó → học viên vẫn thấy thẻ "Làm tiếp", làm tiếp và nộp được; hết lượt có thể không bắt đầu lượt mới.
+> B2 — F8c: chứng minh DTO học viên không lộ thông tin lớp. DTO map tường minh và không có classIds (đọc ở tầng code, attempts/queries.ts:32-58), nhưng chưa có assert nào kiểm điều đó.
+> Thêm assert trên kết quả listStudentExams: không có key classIds, không có tên lớp; classIds chỉ xuất hiện trong DTO của giáo viên/admin.
 > pull main andd continue with
 > yes
 
@@ -62,10 +88,10 @@
 
 ### Prompt nguyen van da dung
 
-> pull main andd continue with A5 ? F2 c?n s?t m?t ngu?n lu?t th? hai. isExamVisibleToStudent (exam-visibility.ts:3-9) b? qua hiddenFromStudents, ???c export v? c? unit test nh?ng kh?ng c?n d?ng trong production. ??y l? b?n lu?t th? hai d? l?ch v?i studentVisibleExamWhere.
-> X?a predicate n?y c?ng test c?a n?, ch? gi? studentVisibleExamWhere/studentListedExamWhere. N?u c?n gi? cho b?ng ca c?a plan, s?a n? ?? t?nh c? hiddenFromStudents v? ghi r? ch? d?ng cho test.
-> A6 ? V?i ???ng ki?m tra-r?i-ghi ch?a ??ng k?n (m?c th?p). addClassMember (class-service.ts:59-80) v? adminAssignExamAction ki?m tra t?n t?i r?i insert ? b??c sau, kh?ng c?ng transaction: l?p/??/gi?o vi?n b? x?a ho?c ??i vai tr? ??ng gi?a hai b??c s? n?m P2003 kh?ng ???c b?t ? trang l?i 500. adminUnassignExamAction v?i id b?a tr? ok thay v? 404; renameClassAction v?i classId r?ng tr? l?i m?m thay v? 404 th?ng nh?t.
-> M?t transaction cho m?i lu?ng, ho?c b?t P2003 v? tr? c?ng th?ng b?o/404 nh? c?c tr??ng h?p sai quy?n kh?c. G? g?n v?i id kh?ng t?n t?i tr? 404.
+> pull main andd continue with A5 — F2 cần siết một nguồn luật thứ hai. isExamVisibleToStudent (exam-visibility.ts:3-9) bỏ qua hiddenFromStudents, được export và có unit test nhưng không còn dùng trong production. Đây là bản luật thứ hai dễ lệch với studentVisibleExamWhere.
+> Xóa predicate này cùng test của nó, chỉ giữ studentVisibleExamWhere/studentListedExamWhere. Nếu cần giữ cho bằng ca của plan, sửa nó để tính cả hiddenFromStudents và ghi rõ chỉ dùng cho test.
+> A6 — Vài đường kiểm tra-rồi-ghi chưa đóng kín (mức thấp). addClassMember (class-service.ts:59-80) và adminAssignExamAction kiểm tra tồn tại rồi insert ở bước sau, không cùng transaction: lớp/đề/giáo viên bị xóa hoặc đổi vai trò đúng giữa hai bước sẽ ném P2003 không được bắt → trang lỗi 500. adminUnassignExamAction với id bịa trả ok thay vì 404; renameClassAction với classId rỗng trả lỗi mềm thay vì 404 thống nhất.
+> Một transaction cho mỗi luồng, hoặc bắt P2003 và trả cùng thông báo/404 như các trường hợp sai quyền khác. Gỡ gán với id không tồn tại trả 404.
 > updte relevanet docs anf oprn pr
 
 ### Tu kiem chung minh

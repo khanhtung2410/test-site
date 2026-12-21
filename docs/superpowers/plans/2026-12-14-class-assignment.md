@@ -1,12 +1,12 @@
-# FR-27: G?n ?? cho l?p ? Implementation Plan
+# FR-27: Gán đề cho lớp — Implementation Plan
 
-> **Tr?ng th?i (2026-12-21):** c?c task tri?n khai ?? ???c merge v?o `main` (PR #74, #88, #89, #90, #91, #92, #94, #98, #99). PR #90/#91 ?? merge.
+> **Trạng thái (2026-12-21):** các task triển khai đã được merge vào `main` (PR #74, #88, #89, #90, #91, #92, #94, #98, #99). PR #90/#91 đã merge.
 
-> **Mutation proof (?? c? b?ng ch?ng PR/review):** Task 2 (PR #88: 4 case ?? `EXIT=1`, restore xanh `EXIT=0`). Task 3 (PR #88: 4 case ??/xanh cho resume-tr??c-visibility/startAttempt/listStudentExams/hidden). Task 4 (PR #89: b? owner scope/P2003/role STUDENT/requireRole -> FAIL, restore xanh; race 3 l?n `EXIT=0`). Task 5 (PR #90: b? `disabled` x?a l?p c? ?? -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`). Task 6 (PR #91: b? check visibility `startAttempt` -> 4 failed|11 passed `EXIT=1`, restore 15 passed `EXIT=0`; b? `studentListedExamWhere` -> 3 failed|12 passed `EXIT=1`, restore 15 passed `EXIT=0`; PR #94 M1 b? l?c `ownerId` khi ??ng b? `ExamClass` -> ?? `EXIT=1`, restore xanh `EXIT=0`). Task 8 (PR #94 + `docs/reviews/2026-12-18-requesting-code-review.md`: M1-M4 ??/xanh).
+> **Mutation proof (đã có bằng chứng PR/review):** Task 2 (PR #88: 4 case đỏ `EXIT=1`, restore xanh `EXIT=0`). Task 3 (PR #88: 4 case đỏ/xanh cho resume-trước-visibility/startAttempt/listStudentExams/hidden). Task 4 (PR #89: bỏ owner scope/P2003/role STUDENT/requireRole -> FAIL, restore xanh; race 3 lần `EXIT=0`). Task 5 (PR #90: bỏ `disabled` xóa lớp có đề -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; đổi label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`). Task 6 (PR #91: bỏ check visibility `startAttempt` -> 4 failed|11 passed `EXIT=1`, restore 15 passed `EXIT=0`; bỏ `studentListedExamWhere` -> 3 failed|12 passed `EXIT=1`, restore 15 passed `EXIT=0`; PR #94 M1 bỏ lọc `ownerId` khi đồng bộ `ExamClass` -> đỏ `EXIT=1`, restore xanh `EXIT=0`). Task 8 (PR #94 + `docs/reviews/2026-12-18-requesting-code-review.md`: M1-M4 đỏ/xanh).
 
-> **C?n m?:** kh?ng. Task 6 Step 7 (b)(c) v? Task 7 Step 6 ?? c? mutation proof v? ???c ghi trong PR #99.
+> **Còn mở:** không. Task 6 Step 7 (b)(c) và Task 7 Step 6 đã có mutation proof và được ghi trong PR #99.
 
-** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+**REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Admin hoặc giáo viên tạo lớp, thêm học viên, gán đề cho lớp; đề có lớp chỉ hiện và chỉ bắt đầu lượt mới được với thành viên, đề không gán lớp giữ nguyên công khai. Giáo viên chỉ thao tác trên lớp và đề của mình; Admin thao tác trên mọi lớp.
 
@@ -424,7 +424,7 @@ git add src/features/classes src/features/shared/validation.ts src/features/shar
 git commit -m "feat(classes): add teacher class queries and actions"
 ```
 
-- [x] **Step 10: Mutation proof** (PR #89 body: owner scope/P2003/role/requireRole ?? r?i xanh; race delete-vs-assign 3 l?n `EXIT=0`).
+- [x] **Step 10: Mutation proof** (PR #89 body: owner scope/P2003/role/requireRole đỏ rồi xanh; race delete-vs-assign 3 lần `EXIT=0`).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/lib/class-service.ts src/features/classes/actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
@@ -493,7 +493,7 @@ git add src/features/classes src/app/"(teacher)"/teacher/classes src/features/te
 git commit -m "feat(classes): add class management pages"
 ```
 
-- [x] **Step 7: Mutation proof** (PR #90 body: (a) b? `disabled={hasExams || deletePending}` -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; (b) ??i label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`).
+- [x] **Step 7: Mutation proof** (PR #90 body: (a) bỏ `disabled={hasExams || deletePending}` -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`; (b) đổi label username -> 2 failed `EXIT=1`, restore 2 passed `EXIT=0`).
 
 ---
 
@@ -559,10 +559,10 @@ git commit -m "feat(exams): assign exams to owned classes"
 
 - [x] **Step 7: Mutation proof**
 
-B?ng ch?ng:
-- (a) PR #94 M1 (b? l?c `ownerId` khi ??ng b? `ExamClass`) ?? `EXIT=1`, restore xanh `EXIT=0` (`docs/reviews/2026-12-18-requesting-code-review.md`).
-- (b) 2026-12-21 (PR #99): b? `ownerId: session.id` ? `class.findMany` -> test `lop cua giao vien khac tra 404 va khong tao de` FAIL `EXIT=1` (action tr? ok thay v? 404), restore PASS `EXIT=0`.
-- (c) 2026-12-21 (PR #99): b? so s?nh `ownedClasses.length !== input.classIds.length` -> test `lop khong ton tai tra 404` FAIL `EXIT=1` (P2003 FK `ExamClass_classId_fkey`), restore PASS `EXIT=0`.
+Bằng chứng:
+- (a) PR #94 M1 (bỏ lọc `ownerId` khi đồng bộ `ExamClass`) đỏ `EXIT=1`, restore xanh `EXIT=0` (`docs/reviews/2026-12-18-requesting-code-review.md`).
+- (b) 2026-12-21 (PR #99): bỏ `ownerId: session.id` ở `class.findMany` -> test `lop cua giao vien khac tra 404 va khong tao de` FAIL `EXIT=1` (action trả ok thay vì 404), restore PASS `EXIT=0`.
+- (c) 2026-12-21 (PR #99): bỏ so sánh `ownedClasses.length !== input.classIds.length` -> test `lop khong ton tai tra 404` FAIL `EXIT=1` (P2003 FK `ExamClass_classId_fkey`), restore PASS `EXIT=0`.
 
 ---
 
@@ -608,9 +608,9 @@ git add src/features/teacher/components/ExamCreateForm.tsx src/app/"(teacher)"/t
 git commit -m "feat(exams): add class picker to exam form"
 ```
 
-- [ ] **Step 6: Mutation proof**
+- [x] **Step 6: Mutation proof**
 
-?? c? output mutation proof Task 7 form (PR #99, 2026-12-21): ??i `name="classIds"` th?nh `name="classIdsBroken"`, build production, ch?y `e2e/class-exam-form.spec.ts` (chromium, exam_e2e) -> FAIL `EXIT=1` (kh?ng th?y `L?p: <t?n l?p>` sau l?u v? classIds kh?ng ???c submit). Restore + build + ch?y l?i -> PASS `EXIT=0` (`1 passed`).
+Đã có output mutation proof Task 7 form (PR #99, 2026-12-21): đổi `name="classIds"` thành `name="classIdsBroken"`, build production, chạy `e2e/class-exam-form.spec.ts` (chromium, exam_e2e) -> FAIL `EXIT=1` (không thấy `Lớp: <tên lớp>` sau lưu vì classIds không được submit). Restore + build + chạy lại -> PASS `EXIT=0` (`1 passed`).
 
 ---
 
