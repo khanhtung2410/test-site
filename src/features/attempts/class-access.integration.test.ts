@@ -40,6 +40,7 @@ const removalExamId = 'exam_' + suffix + '_removal';
 const multiExamId = 'exam_' + suffix + '_multi';
 const toggleExamId = 'exam_' + suffix + '_toggle';
 const hiddenExamId = 'exam_' + suffix + '_hidden';
+const publicToClassExamId = 'exam_' + suffix + '_public_to_class';
 
 const opensAt = new Date('2026-01-01T00:00:00.000Z');
 const closesAt = new Date('2099-01-01T00:00:00.000Z');
@@ -53,6 +54,7 @@ async function cleanup() {
     multiExamId,
     toggleExamId,
     hiddenExamId,
+    publicToClassExamId,
   ];
   await prisma.attemptAnswer.deleteMany({ where: { attempt: { examId: { in: examIds } } } });
   await prisma.attemptQuestion.deleteMany({ where: { attempt: { examId: { in: examIds } } } });
@@ -155,6 +157,7 @@ beforeAll(async () => {
     ],
   });
   await seedExam(toggleExamId, 'De doi cong khai', classAId);
+  await seedExam(publicToClassExamId, 'De doi cong khai sang co lop');
   await prisma.exam.create({
     data: {
       id: hiddenExamId,
@@ -205,6 +208,73 @@ describe('listStudentExams theo lop', () => {
     expect(exams.map((exam) => exam.id)).not.toContain(hiddenExamId);
   });
 
+  it('doi de tu cong khai sang co lop khi hoc vien ngoai lop dang lam: van thay lam tiep, luu/nop duoc, het luot cu thi khong bat dau moi', async () => {
+    ctx.currentId = outsiderId;
+    const started = await startAttempt({ examId: publicToClassExamId, studentId: outsiderId });
+    const question = started.questions[0];
+
+    await prisma.examClass.create({ data: { examId: publicToClassExamId, classId: classAId } });
+
+    const exams = await listStudentExams();
+    const listed = exams.find((exam) => exam.id === publicToClassExamId);
+    expect(listed?.activeAttemptId).toBe(started.id);
+
+    const resumed = await startAttempt({ examId: publicToClassExamId, studentId: outsiderId });
+    expect(resumed.id).toBe(started.id);
+
+    await saveAnswer({
+      attemptId: resumed.id,
+      studentId: outsiderId,
+      questionId: question.id,
+      optionIds: [question.options[0].id],
+      clientSeq: 1,
+      clientId: 'public-to-class-resume',
+    });
+    const submitted = await submitAttempt({ attemptId: resumed.id, studentId: outsiderId });
+    expect(submitted.status).toBe('SUBMITTED');
+
+    const after = await listStudentExams();
+    const afterListed = after.find((exam) => exam.id === publicToClassExamId);
+    expect(afterListed?.activeAttemptId).toBeNull();
+    expect(afterListed?.latestAttemptStatus).toBe('SUBMITTED');
+    expect(afterListed?.attemptsUsed).toBe(1);
+
+    await expect(
+      startAttempt({ examId: publicToClassExamId, studentId: outsiderId }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+  it('DTO listStudentExams khong lo classIds hay ten lop', async () => {
+    ctx.currentId = studentId;
+    const exams = await listStudentExams();
+    expect(exams.length).toBeGreaterThan(0);
+    const allowedKeys = [
+      'id',
+      'title',
+      'durationMinutes',
+      'questionCount',
+      'maxScore',
+      'maxAttempts',
+      'attemptsUsed',
+      'activeAttemptId',
+      'latestAttemptId',
+      'latestAttemptStatus',
+      'openAt',
+      'closeAt',
+      'status',
+      'windowClosesAt',
+      'serverNow',
+      'allowReview',
+    ].sort();
+    for (const exam of exams) {
+      expect(Object.keys(exam).sort()).toEqual(allowedKeys);
+      const json = JSON.stringify(exam);
+      expect(json).not.toContain('classIds');
+      expect(json).not.toContain('className');
+      expect(json).not.toContain('"classes"');
+      expect(json).not.toContain(classAId);
+      expect(json).not.toContain(classBId);
+    }
+  });
   it('doi de tu co lop sang cong khai doi danh sach va giu diem cu', async () => {
     ctx.currentId = studentId;
     const attempt = await startAttempt({ examId: toggleExamId, studentId });

@@ -29,6 +29,35 @@
 - Chua chay clean-state `rm -rf .next && npm ci`.
 
 ---
+## 2026-12-21 - Them test B1 B2 class assignment
+
+### Prompt nguyen van da dung
+
+> B1 ? F8a: ??i ?? t? c?ng khai sang c? l?p khi h?c vi?n ngo?i l?p ?ang l?m. Ch?a c? integration hay E2E ri?ng cho ca n?y (class-assignment.integration.test.ts kh?ng c? ca ??i tr?ng th?i gi?a l??t). Lu?t ? tr?ng th?i cu?i gi?ng ca x?a-kh?i-l?p (F1) n?n logic ?? ph? t??ng ???ng, nh?ng ??t 4 y?u c?u test ri?ng.
+> Test: h?c vi?n ngo?i l?p ?ang l?m b?i ? gi?o vi?n g?n ?? v?o m?t l?p kh?ng c? h?c vi?n ?? ? h?c vi?n v?n th?y th? ?L?m ti?p?, l?m ti?p v? n?p ???c; h?t l??t c? th? kh?ng b?t ??u l??t m?i.
+> B2 ? F8c: ch?ng minh DTO h?c vi?n kh?ng l? th?ng tin l?p. DTO map t??ng minh v? kh?ng c? classIds (??t ? t?ng code, attempts/queries.ts:32-58), nh?ng ch?a c? assert n?o ki?m ?i?u ??.
+> Th?m assert tr?n k?t qu? listStudentExams: kh?ng c? key classIds, kh?ng c? t?n l?p; classIds ch? xu?t hi?n trong DTO c?a gi?o vi?n/admin.
+> pull main andd continue with
+> yes
+
+### Tu kiem chung minh
+
+- B1: them integration test trong `src/features/attempts/class-access.integration.test.ts` cho ca public -> gan vao lop (hoc vien ngoai lop dang lam). Ket qua: `listStudentExams` van tra `activeAttemptId` (lam tiep), `startAttempt` tra lai cung luot, `saveAnswer` + `submitAttempt` thanh cong; sau nop khong bat dau luot moi (`startAttempt` -> `NOT_FOUND`).
+- B2: them assert DTO `listStudentExams` chi co dung key cho phep, khong co `classIds/classes/className`, JSON khong chua field/id lop. DTO teacher/admin van co `classIds` (da co test o `class-assignment.integration.test.ts`).
+- Kiem chung: `src/features/attempts/class-access.integration.test.ts` PASS (17 tests). Full checks PASS: lint/typecheck/test/format:check/check:language/build (66 files, 521 tests). Log: `C:UsersHelloAppDataLocalTempopencodechecks-b1b2.txt`.
+
+### AI sai o dau (vi du cu the)
+
+- Khi viet test B1 lan dau, assert sau khi nop mong de bien mat khoi danh sach; nhung `studentListedExamWhere` van cho hien de neu da co attempt cu. Da sua assert cho dung luat hien tai (van thay attempt cu, nhung khong tao luot moi).
+- Khi patch test bang shell, co lan match chuoi that bai do ky tu escape; da sua bang cach cat/ghep theo marker.
+
+### Gioi han
+
+- Chi them integration test, khong them E2E Playwright cho B1.
+- Chua chay clean-state `rm -rf .next && npm ci`.
+- Khong chay `npm run test:e2e` vi khong co thay doi hanh vi (chi bo sung test).
+
+---
 ## 2026-12-21 - Sua A5 A6 tren nhanh moi
 
 ### Prompt nguyen van da dung
