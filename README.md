@@ -182,6 +182,10 @@ Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy
 
 ### 6.1. Quay video demo D3
 
+Video demo D3 quay trên production (MP4, 164,6 giây, 412x914): nhấn vào video để mở hoặc tải xuống.
+
+https://github.com/user-attachments/assets/f7e2f0d7-31a9-458b-8216-281c03851b2c
+
 Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
 
 Tạo `.env.demo` ở thư mục gốc repo (đã gitignore, không commit) với các biến sau:
@@ -214,7 +218,7 @@ ffmpeg -i demo-videos/demo-d3.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movfla
 ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 demo-videos/demo-d3.mp4
 ```
 
-Thời lượng phải nhỏ hơn hoặc bằng 180 giây. Sau đó tải video lên YouTube (unlisted) hoặc Google Drive (chia sẻ bằng link) và dán link công khai vào đây. Tình trạng hiện tại ngày 2026-12-21: đã quay thử trên production, file MP4 dài 164,6 giây với kích thước 412x914; chưa upload lên YouTube/Drive nên chưa có link công khai (bước upload chưa kiểm chứng).
+Thời lượng phải nhỏ hơn hoặc bằng 180 giây. Sau đó tải video lên YouTube (unlisted), Google Drive (chia sẻ bằng link) hoặc đính kèm lên GitHub bằng `gh pr comment --attach` và dán link vào mục Video demo ở đầu mục 6.1.
 
 ---
 

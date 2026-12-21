@@ -1,3 +1,27 @@
+## 2026-12-21 - Upload video demo vao README
+
+### Prompt nguyên văn đã dùng
+
+> upload video on readme, point to it and fix doc that tell not show it
+
+### Tự kiểm chứng minh
+
+- Upload `demo-videos/demo-d3.mp4` lên GitHub user-attachments bằng `gh pr comment 101 --body-file ... --attach ./demo-videos/demo-d3.mp4`; link: <https://github.com/user-attachments/assets/f7e2f0d7-31a9-458b-8216-281c03851b2c>.
+- Kiểm tra link công khai bằng `curl.exe -s -L -r 0-1023` trả `206 video/mp4`, tải được 1024 byte.
+- Cập nhật `README.md` mục 6.1: nhúng link video demo ở đầu mục, bỏ câu ghi chưa upload/chưa có link, bổ sung cách upload qua GitHub attachment bên cạnh YouTube/Drive.
+- Cập nhật `docs/HANDOVER.md` mục 6: ghi video đã có link tại README mục 6.1, bỏ câu chưa upload.
+- Kiểm chứng local trên nhánh này (lint, typecheck, test, format:check, check:language, build) và body PR được cập nhật đầy đủ; đây là kết quả local, CI là bằng chứng cuối trên PR.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu dùng `curl -I -L` để kiểm tra link nhưng S3 trả 403 cho HEAD; sau đó kiểm tra bằng GET có range và nhận `206 video/mp4` nên link thực tế truy cập được.
+
+### Giới hạn
+
+- Video được đính kèm trên GitHub (repo public) thay vì YouTube/Drive vì không có tài khoản/quyền upload Google; link GitHub cho phép phát/tải công khai.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm tài liệu và link video, không đổi hành vi ứng dụng.
+
+---
 ## 2026-12-21 - Tích hợp và quay thử script record-demo
 
 ### Prompt nguyên văn đã dùng

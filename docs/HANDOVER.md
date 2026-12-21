@@ -174,7 +174,7 @@ Ngoài ra:
 8. Đăng nhập giáo viên, xem kết quả theo đề.
 9. (Nếu có) để hết giờ ở một lượt khác → trạng thái `EXPIRED`, điểm theo đáp án đã lưu.
 
-Script quay tự động: `scripts/record-demo.mjs`, cấu hình và cách chuyển MP4/upload ghi ở [`../README.md`](../README.md) mục 6.1. Ngày 2026-12-21 đã quay thử trên production (file MP4 dài 164,6 giây, 412x914); chưa upload lên YouTube/Drive nên chưa có link công khai, bước upload chưa kiểm chứng. Các tài khoản, câu hỏi, đề tạm tạo để quay đã được xóa và kiểm tra còn 0 dòng; không đụng tới lượt đang làm của `demo_student01`.
+Script quay tự động: `scripts/record-demo.mjs`, cấu hình và cách chuyển MP4/upload ghi ở [`../README.md`](../README.md) mục 6.1; video demo D3 đã quay trên production (MP4 dài 164,6 giây, 412x914) và đính kèm link tại [`../README.md`](../README.md) mục 6.1. Các tài khoản, câu hỏi, đề tạm tạo để quay đã được xóa và kiểm tra còn 0 dòng; không đụng tới lượt đang làm của `demo_student01`.
 
 Khi demo trên production, dọn toàn bộ dữ liệu thử sau khi quay video.
 
