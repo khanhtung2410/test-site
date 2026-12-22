@@ -56,7 +56,7 @@
 ### Giới hạn
 
 - Video hiện tại trong PR #101 được quay trên bản production cũ, trước bản sửa này, nên cảnh hết giờ trong video vẫn cho thấy màn hình `00:00:00` trong lúc chờ. Muốn video phản ánh giao diện mới cần quay lại sau khi bản sửa được deploy; không deploy thủ công.
-- Bằng chứng E2E và full check trong entry này là kết quả local với PostgreSQL `exam_e2e`/`exam_test`. CI run [50965424544](https://github.com/khanhtung2410/test-site/actions/runs/50965424544) có `test`, `build`, `e2e`, `lighthouse` xanh; riêng `static` fail ở bước `npm audit --omit=dev --audit-level=high` vì advisory `mysql2`/`prisma` (>=6.20.0-dev.1) đã có trước PR này. PR không đổi `package.json` hay lockfile; không tự ý hạ major Prisma để sửa audit trong phạm vi sửa đồng hồ.
+- Bằng chứng E2E và full check trong entry này là kết quả local với PostgreSQL `exam_e2e`/`exam_test`. CI run 50965424544 có `test`, `build`, `e2e`, `lighthouse` xanh; riêng `static` fail ở bước `npm audit --omit=dev --audit-level=high` vì advisory `mysql2`/`prisma` (>=6.20.0-dev.1) đã có trước PR này. PR không đổi `package.json` hay lockfile; không tự ý hạ major Prisma để sửa audit trong phạm vi sửa đồng hồ.
 - Không đo riêng từng phần độ trễ của `/clock`, render trang kết quả và DB trên production trong lần quay cũ vì lúc đó không ghi log network.
 
 ---

@@ -1177,7 +1177,7 @@ EXIT=0
 
 ## Giới hạn
 
-- Kết quả local chạy trên PostgreSQL local `exam_test` và `exam_e2e`. CI run [50965424544](https://github.com/khanhtung2410/test-site/actions/runs/50965424544): `test`, `build`, `e2e`, `lighthouse` xanh; `static` fail ở `npm audit --omit=dev --audit-level=high` do advisory `mysql2` (từ `prisma >=6.20.0-dev.1`) có trước PR. `git diff origin/main..HEAD --name-only` không chứa file dependency; không đổi phiên bản Prisma trong PR này.
+- Kết quả local chạy trên PostgreSQL local `exam_test` và `exam_e2e`. CI run 50965424544: `test`, `build`, `e2e`, `lighthouse` xanh; `static` fail ở `npm audit --omit=dev --audit-level=high` do advisory `mysql2` (từ `prisma >=6.20.0-dev.1`) có trước PR. `git diff origin/main..HEAD --name-only` không chứa file dependency; không đổi phiên bản Prisma trong PR này.
 - Chưa tách riêng từng phần độ trễ của `/clock`, RSC và DB trên production trong lần quay video cũ (không có log network lúc quay).
 
 Link entry AI_LOG: `AI_LOG.md` mục `2026-12-22 - Sua dong ho het gio trong PR video`.
