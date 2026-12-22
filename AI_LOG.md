@@ -22,6 +22,39 @@
 - Chưa chạy E2E và build từ trạng thái sạch; cần chạy npm run test:e2e sau khi build production.
 
 ---
+## 2026-12-22 - Sua test A2 cho startAttemptAction
+
+### Prompt nguyên văn đã dùng
+
+> if done merge andd continue with A2 — Ca “được phép” của startAttemptAction trong test K8 còn mờ. action-authorization.integration.test.ts:301-307 chỉ assert attempt fixture có từ beforeAll vẫn IN_PROGRESS; action này chỉ resume rồi redirect, nên bản sửa hỏng dạng “redirect mà không resume” vẫn pass.
+> Xoá fixture attempt trước khi gọi, hoặc ghi lại danh sách attempt trước/sau: ca được phép phải tạo (hoặc resume đúng) một lượt IN_PROGRESS của chính học viên đó và kết quả redirect trỏ tới lượt đó.
+
+> merge pull and continue a2
+
+### Tự kiểm chứng minh
+
+- Xác nhận PR #103 (A1) đã merge vào `main` tại `7eff553`; tạo nhánh `fix/a2-start-attempt-action-test` từ `origin/main`.
+- Sửa `src/features/shared/action-authorization.integration.test.ts`: mở rộng mock `next/navigation.redirect` để lưu `nav.lastRedirect`; trong ca `startAttemptAction` xoá mọi attempt của `{ studentId, examId }` trước khi gọi action và reset `nav.lastRedirect`; `assertAllowed` kiểm đúng 1 lượt `IN_PROGRESS` thuộc học viên/đề đó, id khác fixture cũ, và `nav.lastRedirect === '/attempts/' + created.id`.
+- Điều chỉnh helper `ensureLiveAttempt` dọn attempt theo `{ examId, studentId }` rồi dựng lại fixture duy nhất, tránh va unique `attempt_one_active` và `(examId, studentId, attemptNumber)` sau khi ca A2 xoá fixture.
+- Mutation proof: thay lời gọi `startAttempt` bằng `attemptId = 'nonexistent-mutant'` (redirect mà không tạo/resume) → test lọc `-t "STUDENT is allowed"` đỏ `EXIT=1`; hoàn nguyên → xanh `EXIT=0`.
+- Chạy skill `requesting-code-review` (subagent độc lập) với Base `7eff553`, Head `ddde8a9`; lưu kết quả tại `docs/reviews/2026-12-22-requesting-code-review-a2.md`. Finding Important về phụ thuộc thứ tự test đã sửa trong commit `ddde8a9` và kiểm chứng lại với cả lệnh lọc riêng lẫn toàn file (`EXIT=0`).
+- Chạy bộ kiểm tra từ trạng thái sạch bằng Node `spawnSync` UTF-8 (`NO_COLOR=1`), gồm lint, typecheck, test, format:check, check:language, audit, build và E2E; output đầy đủ kèm `EXIT=` dán trong body PR.
+
+### Findings đã chấp nhận
+
+- Review A2: 1 finding Important (`src/features/shared/action-authorization.integration.test.ts:310`) — **Accepted trong PR A2**: bỏ đếm trước/sau phụ thuộc thứ tự, assert `after` có đúng 1 lượt sau khi đã xoá fixture; đã chạy lại lệnh lọc riêng `-t "STUDENT is allowed"` và toàn file, đều `EXIT=0`. Không có finding nào bị từ chối.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Viết bản đầu đếm `after.length === startAttemptIdsBefore.length + 1` với `startAttemptIdsBefore` lấy **trước** lệnh xoá; chạy toàn file pass vì các ca `ADMIN`/`TEACHER` bị từ chối đã xoá fixture trước, nhưng chạy riêng ca `STUDENT is allowed` fail `expected 1 to be 2`. Reviewer độc lập phát hiện; đã đổi sang assert độc lập thứ tự.
+- Khi xoá fixture attempt, helper `ensureLiveAttempt` ban đầu tạo lại `attemptNumber: 1` cộng với lượt mới → vi phạm unique; sau đó dùng `max + 1` thì lại vi phạm `attempt_one_active`; cuối cùng dọn sạch attempt của `{ examId, studentId }` rồi tạo fixture duy nhất.
+
+### Giới hạn
+
+- Bằng chứng local dùng PostgreSQL `exam_test` và `exam_e2e`; CI trên GitHub là bằng chứng cuối sau khi mở PR.
+- Chỉ siết ca được phép của `startAttemptAction` trong bộ test K8; không đổi hành vi production của action.
+
+---
 ## 2026-12-22 - Sua CI static audit mysql2
 
 ### Prompt nguyên văn đã dùng
