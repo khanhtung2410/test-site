@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Attempt, AttemptQuestion } from '@/features/shared/domain/types';
 import type { ActionState } from '@/features/shared/action-state';
@@ -288,6 +288,150 @@ describe('AttemptView', () => {
 
     await waitFor(() => expect(submitAttemptAction).toHaveBeenCalledWith('a1'));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+  });
+
+  it('hiện trạng thái đang chốt bài ngay khi đồng hồ về 0', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('đóng hộp thoại nộp bài khi đồng hồ về 0', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    );
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Nộp bài' })[0]);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('bỏ trạng thái chốt bài nếu server báo vẫn còn giờ', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    let resolveClock!: (response: Response) => void;
+    const secondClock = new Promise<Response>((resolve) => {
+      resolveClock = resolve;
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          serverNow: '2099-01-01T00:00:00.000Z',
+          expiresAt: '2099-01-01T00:00:02.000Z',
+          status: 'IN_PROGRESS',
+        }),
+      )
+      .mockReturnValueOnce(secondClock);
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+      await act(async () => {
+        resolveClock(
+          Response.json({
+            serverNow: '2099-01-01T00:00:01.000Z',
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            status: 'IN_PROGRESS',
+          }),
+        );
+        await secondClock;
+      });
+      expect(screen.queryByText('Đang chốt bài...')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('timer')[0]).toHaveTextContent('00:00:01');
+      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('bỏ trạng thái chốt bài khi không gọi được máy chủ', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(screen.queryByText('Đang chốt bài...')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('chuyển sang trang kết quả khi đồng hồ server báo đã quá hạn', async () => {
