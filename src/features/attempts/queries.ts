@@ -83,12 +83,13 @@ export async function getStudentAttempt(
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
     include: {
-      exam: { select: { title: true } },
+      exam: { select: { title: true, hiddenFromStudents: true } },
       questions: { orderBy: { sortOrder: 'asc' }, include: { options: true } },
       answers: true,
     },
   });
   if (!attempt) notFound();
+  if (attempt.exam.hiddenFromStudents) notFound();
 
   if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
   const now = new Date();
@@ -157,11 +158,11 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
     include: {
-      exam: { select: { title: true, closesAt: true } },
+      exam: { select: { title: true, closesAt: true, hiddenFromStudents: true } },
       questions: { orderBy: { sortOrder: 'asc' }, include: { options: true, answer: true } },
     },
   });
-  if (!attempt || attempt.status === 'IN_PROGRESS') notFound();
+  if (!attempt || attempt.status === 'IN_PROGRESS' || attempt.exam.hiddenFromStudents) notFound();
 
   // D-03-01: answers stay locked while any attempt on this exam can still save.
   const live = await getPrisma().attempt.aggregate({

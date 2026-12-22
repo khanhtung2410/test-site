@@ -260,9 +260,14 @@ export async function submitAttempt({
       const now = clock();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId },
-        select: { id: true, status: true, expiresAt: true },
+        select: {
+          id: true,
+          status: true,
+          expiresAt: true,
+          exam: { select: { hiddenFromStudents: true } },
+        },
       });
-      if (!attempt) return { status: 'not-found' as const };
+      if (!attempt || attempt.exam.hiddenFromStudents) return { status: 'not-found' as const };
       if (attempt.status !== 'IN_PROGRESS') return { status: attempt.status };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
@@ -295,9 +300,14 @@ export async function saveAnswer({
       const now = clock();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId },
-        select: { id: true, status: true, expiresAt: true },
+        select: {
+          id: true,
+          status: true,
+          expiresAt: true,
+          exam: { select: { hiddenFromStudents: true } },
+        },
       });
-      if (!attempt) return { status: 'not-found' };
+      if (!attempt || attempt.exam.hiddenFromStudents) return { status: 'not-found' };
       if (attempt.status !== 'IN_PROGRESS') return { status: 'terminal' };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
