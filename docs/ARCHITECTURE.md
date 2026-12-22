@@ -306,10 +306,11 @@ Chi tiết ở [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: admin quản lý 
 | `Attempt.durationSeconds`, `windowClosesAt` | PostgreSQL | Server chụp từ đề khi bắt đầu |
 | `Attempt.expiresAt` | PostgreSQL, UTC | Server: `LEAST(startedAt + durationSeconds, windowClosesAt)` |
 | `serverNow` gửi client | Không lưu | Server mỗi lần render và mỗi lần gọi `/api/attempts/[id]/clock` |
-| Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow`, tick mỗi giây |
+| Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow` theo offset, làm tròn lên, tick mỗi giây; cập nhật tại chỗ khi `serverNow` đổi |
 
 - Không dùng giờ client để quyết định hạn.
 - Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi thì giữ ước tính hiện tại.
+- Khi đồng hồ về 0: gọi `GET /api/attempts/[id]/clock`, flush hàng đợi rồi chuyển trang kết quả; UI hiện "Đang chốt bài..." trong lúc chờ và bỏ trạng thái đó nếu server báo còn giờ hoặc request lỗi.
 - Hết hạn xử lý lazy (D-06). Hàm `expireDueAttemptsForStudent(studentId, now)` chạy trước các thao tác đọc/ghi liên quan; `finalizeAttempt` dùng chung cho nộp và hết hạn.
 
 ---

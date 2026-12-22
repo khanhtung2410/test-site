@@ -1,3 +1,196 @@
+## 2026-12-22 - Sua CI static audit mysql2
+
+### Prompt nguyên văn đã dùng
+
+> ci static pull request faild 2s
+> Run npm audit --omit=dev --audit-level=high
+>
+> # npm audit report
+> mysql2  <=3.24.6
+> Severity: high
+> mysql2: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL mode - https://github.com/advisories/GHSA-f763-mv98-7rv9
+> fix available via `npm audit fix --force`
+> Will install prisma@6.19.3, which is a breaking change
+> node_modules/mysql2
+>   prisma  >=6.20.0-dev.1
+>   Depends on vulnerable versions of mysql2
+>   node_modules/prisma
+> 2 high severity vulnerabilities
+> To address all issues (including breaking changes), run:
+>   npm audit fix --force
+> Error: Process completed with exit code 1.
+
+### Tự kiểm chứng minh
+
+- Reproduce local: `npm audit --omit=dev --audit-level=high` cho `EXIT=1`, đúng thông báo CI. `npm ls` cho thấy chuỗi `@prisma/client@7.10.1 -> prisma@7.10.1 -> mysql2@3.24.4`; `npm view prisma@7.10.1 dependencies.mysql2` là `3.24.4` (khóa cứng), bản ổn định mới nhất của Prisma 7 vẫn là `7.10.1`.
+- `npm audit fix --force` muốn hạ Prisma xuống `6.19.3` (breaking). Không làm theo; thay bằng `overrides.mysql2 = 3.27.0` trong `package.json` (bản đã vá GHSA-f763-mv98-7rv9), giữ nguyên Prisma `7.10.1`. Ứng dụng dùng `@prisma/adapter-pg`, không tạo kết nối MySQL.
+- Chạy `npm install` cập nhật lockfile: `npm ls` báo `mysql2@3.27.0 overridden`; diff lockfile chỉ đổi bản `mysql2` và bỏ gói `named-placeholders` không còn dùng. `npm audit --omit=dev --audit-level=high` giờ `EXIT=0`, `found 0 vulnerabilities`.
+- Cập nhật `docs/SECURITY.md`: ghi rõ hai override và sự thật là job `static` trong CI đã chạy audit (trước đó docs ghi chưa có).
+- Chạy bộ kiểm tra từ trạng thái sạch với Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, audit, build và E2E tuần tự (`--workers=1`) đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu mình ghi CI `static` đỏ là lỗi có sẵn ngoài phạm vi và để PR ở trạng thái đỏ; sự thật là có thể sửa bằng override mà không hạ major Prisma.
+- Ban đầu định chạy `npm audit fix --force` theo gợi ý; đây là hạ Prisma 7 xuống 6, thay đổi lớn không cần thiết. Phải đọc dependency tree và phiên bản registry trước khi chọn override.
+
+### Giới hạn
+
+- Override chỉ kiểm chứng bằng Prisma generation, build, unit/integration và E2E dùng PostgreSQL adapter; không có kết nối MySQL thật trong repo để thử nghiệm thêm.
+- Advisory có thể thay đổi; cần chạy lại audit khi nâng Prisma hoặc Dependabot cập nhật dependency.
+
+---
+## 2026-12-22 - Quay lai video demo sau khi sua dong ho
+
+### Prompt nguyên văn đã dùng
+
+> reshoot vieo and replace
+
+### Tự kiểm chứng minh
+
+- Tạo fixture tạm trực tiếp trên PostgreSQL `exam_e2e` với tag `smoke-demo-fix-2212`: 4 câu hỏi (3 cho đề chính, 1 cho đề ngắn), 2 đề không gán lớp nên học viên thấy, dùng tài khoản demo có sẵn `student`/`teacher` (không tạo tài khoản mới). Script fixture chỉ nằm ở thư mục tạm, không commit.
+- Chạy `npm run start -- -p 3100` từ production build của HEAD có bản sửa đồng hồ, `DATABASE_URL` trỏ `exam_e2e`; xác nhận `/login` trả `HTTP=200`.
+- Chạy `node --env-file=.env.demo scripts/record-demo.mjs`: cả 6 cảnh xong, `EXIT=0`; script báo video chính khoảng 87 giây. Ghép tab 2 bằng `ffmpeg` từ `ffmpeg-static`, `FFMPEG_EXIT=0`; `ffprobe` xác nhận `duration=84.840000`, `codec_name=h264`, `width=412`, `height=914`, `pix_fmt=yuv420p`, dung lượng 811562 byte.
+- Kiểm tra khung hình: giây 74,6 và 74,8 thấy overlay "Đang chốt bài..." với nút "Nộp bài" mờ; giây 75 thấy trang kết quả "Quá hạn · Điểm đã có"; giây 81 thấy khung tab 2 hình trong hình. Đồng hồ ở giây 74 còn `00:00:01` rồi mới về 0, không còn đứng 0 sớm.
+- Upload video lên GitHub user-attachments bằng `gh pr comment 101 --attach`: link mới <https://github.com/user-attachments/assets/5e31a1c8-f048-438d-b73c-a9b0e997346c>. Kiểm tra `curl.exe -s -L -r 0-1023` trả `HTTP=206 TYPE=video/mp4 BYTES=1024`. Xóa comment cũ `7919212684` chứa link video cũ; comment mới là `7936367639`.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 sang link mới, ghi rõ video quay trên bản production build tại local đã có bản sửa đồng hồ. Chạy `npm run smoke:cleanup` với `SMOKE_TAG=smoke-demo-fix-2212` trên `exam_e2e` (`EXIT=0`); truy vấn lại exam/question/attempt/user theo prefix đều bằng 0. Đã xóa `.env.demo`.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Khởi động server lần đầu đặt biến môi trường trong tiến trình Node con (`@'...'@ | node -`) nên `npm run start` không thấy `DATABASE_URL` của `exam_e2e`; đã khởi động lại bằng cách gán biến trực tiếp trong PowerShell và kiểm tra dòng `SERVER_DB=exam_e2e`.
+- Script fixture dùng `type: 'single'` nhưng enum Prisma là `SINGLE`; lần insert đầu fail với `invalid input value for enum QuestionType`, đã đổi sang `SINGLE` rồi chạy lại.
+- `ffmpeg`/`ffprobe` không có trong PATH của phiên này; đã dùng file `ffmpeg-static`/`ffprobe-static` có sẵn trong thư mục tạm thay vì cài đặt lại.
+
+### Giới hạn
+
+- Site production công khai vẫn chưa deploy PR này, nên video được quay từ production build trên máy với database `exam_e2e`, không phải từ URL production. Sau khi PR merge/deploy, có thể quay lại trên production nếu cần.
+- Video mới ngắn hơn video cũ vì chờ SSR/chuyển trang trên máy local nhanh hơn production; không đổi kịch bản cảnh.
+- Dữ liệu tạm đã dọn trên `exam_e2e`; không đụng tới dữ liệu production từ lần quay trước.
+
+---
+## 2026-12-22 - Sua dong ho het gio trong PR video
+
+### Prompt nguyên văn đã dùng
+
+> ok, tell me why when timer reach 0 the interval is so long
+
+> address this problem in newest pr (the one with videdo)
+
+### Tự kiểm chứng minh
+
+- Đọc lại `Timer.tsx`, `AttemptView.tsx`, `timer.ts`, `AttemptHeader.tsx`, route `/clock`, trang kết quả, các test unit và E2E liên quan; đo thử trên production build local với database `exam_e2e`: đồng hồ hiện `00:00:00` khi server vẫn chưa tới hạn, sau đó có nhiều request `/clock` liên tiếp trước khi server xác nhận quá hạn. Đây là nguyên nhân gây cảm giác "đứng" ở mốc 0, không phải `setInterval` chạy chậm.
+- TDD: commit `c6e3cd9` chỉ chứa test; checkout detached commit này và chạy ba file unit test cho `RED_EXIT=1` với 8 test fail. Commit `932caeb` sửa: làm tròn lên trong `remainingSeconds`/`remainingSecondsFromOffset`, tính đồng hồ từ offset `serverNow` và cập nhật tại chỗ (bỏ `key={serverNow}`), cho `onExpire` bắn lại khi server cấp thêm thời gian, hiện overlay "Đang chốt bài..." và đóng hộp thoại nộp bài ngay khi hết giờ, bỏ trạng thái chờ khi server báo còn giờ hoặc request lỗi. Chạy lại cùng lệnh cho `EXIT=0` với 33 test pass.
+- Chạy bộ kiểm tra từ trạng thái sạch (`rm -rf .next`, `npm ci`) bằng Node `spawnSync` UTF-8 với `NO_COLOR=1`: lint, typecheck, test, format:check, check:language, build và `test:e2e`; output đầy đủ kèm `EXIT=` được dán trong review file và body PR #101.
+- Chạy skill `requesting-code-review` (reviewer subagent độc lập) với Base `fb89626`, Head `b4ea9b3`, lưu toàn bộ kết quả tại `docs/reviews/2026-12-22-requesting-code-review-timer-expiry.md`; cập nhật `docs/SPEC.md` D-16/mục 6 và `docs/ARCHITECTURE.md` mục 8 theo hành vi mới.
+- E2E chạy song song trên máy local fail ở ba test không liên quan đến timer trong ba lần chạy (`class-assignment`, `class-exam-form`, `shared-layout`; mỗi lần 99/100 pass) và có một lần 100/100 pass với 2 worker; test `class-assignment` chạy riêng pass. Bộ kiểm tra cuối cùng chạy E2E tuần tự (`--workers=1`) và 100/100 pass. Đây là flake riêng, không phải lỗi timer; ghi trong review file, không tăng timeout để che.
+
+### Findings đã chấp nhận
+
+- Cả ba finding Minor trong review file đều **Accepted trong PR #101/nhánh `chore/demo-recording-script`**: (1) re-arm `onExpire` khi server cấp thêm thời gian, (2) đưa toàn bộ test mới vào commit test đỏ riêng, (3) đóng dialog nộp bài khi hiện overlay chốt bài. Không có finding nào bị từ chối; không có Critical/Important.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu chỉ định sửa hai triệu chứng (làm tròn và overlay) nên reviewer tìm ra `expireFired` không được đặt lại khi server trả `IN_PROGRESS` với thời gian còn dưới một giây; người dùng vẫn thấy `00:00:00` thêm một khoảng trước fallback.
+- Ban đầu thêm hai test cho đường "bỏ trạng thái chốt bài" sau khi đã sửa code, trong cùng commit implementation, vi phạm yêu cầu commit test đỏ riêng cho hành vi K2; đã sắp xếp lại lịch sử commits trên nhánh và chạm minh chứng đỏ/xanh.
+- Ban đầu overlay chốt bài chỉ phủ lên trên hộp thoại xác nhận mà không đóng hộp thoại, nên người dùng bàn phím vẫn có thể kích hoạt nút nộp bên dưới; đã đóng dialog trong `handleTimeUp` và nhánh hết hạn của `/clock`.
+- Trước đó mình trả lời nguyên nhân mà chưa đo trực tiếp; phải chạy thử local mới phân biệt được làm tròn xuống sớm và remount Timer gây lặp `/clock`.
+
+### Giới hạn
+
+- Video hiện tại trong PR #101 được quay trên bản production cũ, trước bản sửa này, nên cảnh hết giờ trong video vẫn cho thấy màn hình `00:00:00` trong lúc chờ. Muốn video phản ánh giao diện mới cần quay lại sau khi bản sửa được deploy; không deploy thủ công.
+- Bằng chứng E2E và full check trong entry này là kết quả local với PostgreSQL `exam_e2e`/`exam_test`. CI run 50965424544 có `test`, `build`, `e2e`, `lighthouse` xanh; riêng `static` fail ở bước `npm audit --omit=dev --audit-level=high` vì advisory `mysql2`/`prisma` (>=6.20.0-dev.1) đã có trước PR này. PR không đổi `package.json` hay lockfile; không tự ý hạ major Prisma để sửa audit trong phạm vi sửa đồng hồ.
+- Không đo riêng từng phần độ trễ của `/clock`, render trang kết quả và DB trên production trong lần quay cũ vì lúc đó không ghi log network.
+
+---
+## 2026-12-21 - Sua video demo de thay ro hai tab
+
+### Prompt nguyên văn đã dùng
+
+> how do i know 2 tab, video only show 1
+
+### Tự kiểm chứng minh
+
+- Sửa `scripts/record-demo.mjs`: luôn quay tab 2 thành video riêng `demo-videos/demo-d3-tab2.webm`, ghi `demo-videos/demo-d3-timeline.json` và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) có viền vàng; tự cắt đoạn đầu tab 2 còn trắng khi trang đang tải.
+- Tab 2 mở thẳng URL lượt làm bài đang có của tab 1 (không qua `/exams` để giảm độ trễ production); tab 1 không bấm "Nộp bài" lần nữa mà tải lại trang và chờ trang kết quả của lượt đã nộp ở tab 2.
+- Quay lại trên production `https://test-site-kappa-dusky.vercel.app` ngày 2026-12-21 với fixture tạm gắn tag `smoke-demo-mxxhxnxh1`: cả 6 cảnh chạy xong (`SCRIPT_EXIT=0`), thời lượng quay khoảng 161 giây; ghép PiP bằng `ffmpeg`, `ffprobe` xác nhận `codec_name=h264`, `width=412`, `height=914`, `pix_fmt=yuv420p`, `duration=159.000000`.
+- Kiểm tra khung hình video cuối: khung 143 giây thấy rõ khung tab 2 ở góc dưới bên phải đang ở trang làm bài, khung 153,5 giây thấy khung tab 2 ở trang "Kết quả bài làm"; caption ghi "Tab 1" và "Tab 2"; khung 154,5 giây khung tab 2 đã tắt và tab 1 đang tải lại để hiện kết quả.
+- Upload video mới lên GitHub user-attachments: <https://github.com/user-attachments/assets/1374ec16-8984-4786-951d-11e142aa9096>; kiểm tra bằng `curl.exe -s -L -r 0-1023` trả `HTTP=206 TYPE=video/mp4 BYTES=1024`. Đã xóa comment cũ `7916847441` chứa video chỉ thấy một tab; comment mới là `7919212684`.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 sang video mới, mô tả khung tab 2 và lệnh ghép PiP.
+- Dọn dữ liệu production tạm bằng `npm run smoke:cleanup` với `SMOKE_TAG=smoke-demo-mxxhxnxh1` (`cleanup EXIT=0`); truy vấn lại `Remaining rows` đều bằng 0, lượt `IN_PROGRESS` sẵn có của `demo_student01` vẫn là 1. Đã xóa `.env.demo` và file trạng thái tạm.
+- Chạy bộ kiểm tra đầy đủ từ trạng thái sạch (`rm -rf .next`, `npm ci`) bằng Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, build đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Video đầu tiên (link cũ `f7e2f0d7-...`) chỉ quay tab 1 ở cảnh hai tab nên người xem không biết có tab 2; ban đầu script chỉ ghi tab 2 khi bật `DEMO_RECORD_TAB2` và không ghép vào video.
+- Sau khi sửa, tab 1 bấm "Nộp bài" lần nữa sau khi tab 2 đã nộp nên bị chuyển hướng sang trang kết quả làm selector timeout; đã sửa thành tải lại tab 1 và chờ kết quả.
+- Hai bản quay production thử sau khi sửa dài 202 giây và 197 giây (quá 180 giây) vì tab 2 mở qua `/exams` và chờ kết quả lâu; đã cho tab 2 mở thẳng URL lượt làm bài và giảm `DEMO_PACE` xuống `0.3`, bản cuối còn 159,0 giây.
+- Bản ghép PiP đầu tiên để khung trắng khoảng 1,5 giây đầu do chưa cắt đoạn tab 2 đang tải trang; đã thêm `trim=start=...` vào lệnh ghép và kiểm tra lại bằng khung hình.
+
+### Giới hạn
+
+- Video được đính kèm trên GitHub (repo public) thay vì YouTube/Drive vì không có tài khoản/quyền upload Google; link GitHub cho phép phát/tải công khai.
+- Fixture production được tạo bằng script tạm (không commit) với các id và username bắt đầu bằng `smoke-demo-mxxhxnxh1` rồi dọn bằng `npm run smoke:cleanup` đã có trong repo; muốn quay lại cần tạo fixture tạm mới và tạo lại `.env.demo` (đã xóa sau khi quay).
+- Thời lượng video phụ thuộc độ trễ production; nếu production chậm hơn có thể cần giảm `DEMO_PACE` để giữ video không quá 180 giây.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm script quay video, tài liệu và link video, không đổi hành vi ứng dụng.
+
+---
+## 2026-12-21 - Upload video demo vao README
+
+### Prompt nguyên văn đã dùng
+
+> upload video on readme, point to it and fix doc that tell not show it
+
+### Tự kiểm chứng minh
+
+- Upload `demo-videos/demo-d3.mp4` lên GitHub user-attachments bằng `gh pr comment 101 --body-file ... --attach ./demo-videos/demo-d3.mp4`; link: <https://github.com/user-attachments/assets/f7e2f0d7-31a9-458b-8216-281c03851b2c>.
+- Kiểm tra link công khai bằng `curl.exe -s -L -r 0-1023` trả `206 video/mp4`, tải được 1024 byte.
+- Cập nhật `README.md` mục 6.1: nhúng link video demo ở đầu mục, bỏ câu ghi chưa upload/chưa có link, bổ sung cách upload qua GitHub attachment bên cạnh YouTube/Drive.
+- Cập nhật `docs/HANDOVER.md` mục 6: ghi video đã có link tại README mục 6.1, bỏ câu chưa upload.
+- Kiểm chứng local trên nhánh này (lint, typecheck, test, format:check, check:language, build) và body PR được cập nhật đầy đủ; đây là kết quả local, CI là bằng chứng cuối trên PR.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu dùng `curl -I -L` để kiểm tra link nhưng S3 trả 403 cho HEAD; sau đó kiểm tra bằng GET có range và nhận `206 video/mp4` nên link thực tế truy cập được.
+
+### Giới hạn
+
+- Video được đính kèm trên GitHub (repo public) thay vì YouTube/Drive vì không có tài khoản/quyền upload Google; link GitHub cho phép phát/tải công khai.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm tài liệu và link video, không đổi hành vi ứng dụng.
+
+---
+## 2026-12-21 - Tích hợp và quay thử script record-demo
+
+### Prompt nguyên văn đã dùng
+
+> i give admin test account [mật khẩu đã ẩn] you create other account
+>
+> admin [mật khẩu đã ẩn]
+
+Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu vào tài liệu.
+
+### Tự kiểm chứng minh
+
+- Thêm `scripts/record-demo.mjs`, cập nhật `.gitignore` cho `.env.demo` và `demo-videos/`.
+- Sửa selector và luồng chờ theo UI thật: thẻ đề là `article` lọc theo tiêu đề, nút làm bài/làm tiếp, ô đáp án theo `fieldset legend`, trạng thái lưu và cảnh báo mất mạng, chờ trang kết quả `/attempts/<id>/result` kèm tiêu đề "Kết quả bài làm".
+- Cảnh tải lại chỉ kiểm tra đáp án đã lưu còn nguyên sau reload (số ô đã chọn trước/sau bằng nhau), không giả định trang mở lại đúng câu cũ vì ứng dụng lưu chỉ số câu và có thể quay về câu đầu.
+- Chạy thử trên bản production dựng tại local với database `exam_e2e`: cả 6 cảnh chạy xong, video khoảng 84 giây.
+- Chạy thật trên production `https://test-site-kappa-dusky.vercel.app` bằng tài khoản giáo viên và học viên tạm tạo qua UI admin, cùng 2 đề tạm (3 câu, 15 phút; 1 câu, 1 phút). Cả 6 cảnh chạy xong, video khoảng 164 giây; chuyển MP4 bằng ffmpeg, `ffprobe` xác nhận `h264`, 412x914, dài 164,600000 giây.
+- Dọn dữ liệu production tạm bằng script có transaction theo đúng id tạo ra: xóa 10 AttemptAnswer, 14 AttemptQuestion, 6 Attempt, 4 ExamQuestion, 2 Exam, 12 QuestionOption, 3 Question, 4 LoginAttempt, 2 User; truy vấn lại còn 0 dòng. Lượt `IN_PROGRESS` sẵn có của `demo_student01` không bị sửa (còn 1). Đã xóa `.env.demo` và file tạm chứa mật khẩu sau khi quay.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 ghi rõ biến môi trường, cách quay, cách chuyển MP4, kiểm tra thời lượng và tình trạng chưa upload video.
+- Kiểm chứng local trên nhánh này (lint, typecheck, test, format:check, check:language, build) được dán đầy đủ trong body PR; đây là kết quả local, CI là bằng chứng cuối trên PR.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu đoán selector theo desktop hoặc `aria-label` của thanh điều hướng câu hỏi, nhưng thanh này bị ẩn trên mobile; phải chuyển sang lọc theo `fieldset legend` và kiểm tra bằng lần chạy local.
+- Ban đầu giả định tải lại trang sẽ mở đúng câu đang làm; thực tế ứng dụng ghi chỉ số câu 0 khi mount rồi mới đọc lại, nên chờ đúng prompt câu cũ bị timeout; đã sửa sang kiểm tra đáp án đã chọn còn nguyên.
+- Một lệnh Node viết trực tiếp trong PowerShell bị lỗi quote khi ghi `.env.demo`; đã chuyển sang file script tạm rồi xóa.
+
+### Giới hạn
+
+- Chưa upload video lên YouTube/Drive vì không có tài khoản/quyền upload được cấp; do đó `README.md` chưa có link video công khai (chưa kiểm chứng bước upload). Video MP4 chỉ nằm ở `demo-videos/demo-d3.mp4` trên máy local, thư mục này đã gitignore.
+- Các tài khoản và đề tạm trên production đã bị xóa sau khi quay để tuân thủ quy tắc dọn dữ liệu thử; muốn quay lại cần tạo tài khoản và đề tạm mới rồi điền `.env.demo`.
+- Không chạy `npm run test:e2e` vì thay đổi chỉ gồm script quay video, tài liệu và `.gitignore`, không đổi hành vi ứng dụng.
+
+---
 ## 2026-12-21 - Sua C1-C6 review findings (docs/process)
 
 ### Prompt nguyen van da dung

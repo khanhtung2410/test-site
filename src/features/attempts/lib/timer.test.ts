@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { clock, remainingSeconds, remainingSecondsFromOffset, timerMilestone } from './timer';
 
 describe('remainingSeconds', () => {
-  it('tính chênh lệch và làm tròn xuống', () => {
+  it('tính chênh lệch và làm tròn lên', () => {
     expect(remainingSeconds('2026-11-27T08:42:13.000Z', '2026-11-27T08:00:00.000Z')).toBe(2533);
+    expect(remainingSeconds('2026-11-27T08:00:00.400Z', '2026-11-27T08:00:00.000Z')).toBe(1);
   });
   it('trả 300 khi state là near', () => {
     expect(remainingSeconds('2026-11-27T08:42:13.000Z', '2026-11-27T08:00:00.000Z', 'near')).toBe(
@@ -21,6 +22,11 @@ describe('remainingSecondsFromOffset', () => {
     const expiresAt = '2026-11-27T08:42:13.000Z';
     const clientNowMs = Date.parse(expiresAt) - 600_000; // 600 seconds earlier
     expect(remainingSecondsFromOffset(expiresAt, clientNowMs, 0)).toBe(600);
+  });
+  it('không hiện 0 khi vẫn còn dưới một giây', () => {
+    const expiresAt = '2026-11-27T08:42:13.000Z';
+    const clientNowMs = Date.parse(expiresAt) - 400;
+    expect(remainingSecondsFromOffset(expiresAt, clientNowMs, 0)).toBe(1);
   });
   it('không trả số âm hoặc NaN', () => {
     const future = '2026-11-27T08:42:13.000Z';

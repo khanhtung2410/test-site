@@ -1,16 +1,17 @@
 /**
- * Số giây còn lại giữa hai mốc ISO, làm tròn xuống và không bao giờ âm.
+ * Số giây còn lại giữa hai mốc ISO, làm tròn lên và không bao giờ âm.
+ * Làm tròn lên để đồng hồ không hiện 00:00:00 khi server vẫn còn thời gian.
  * `state === 'near'` trả trước 300 giây để khớp màn hình mô phỏng.
  */
 export function remainingSeconds(expiresAt: string, serverNow: string, state?: string): number {
   if (state === 'near') return 300;
   const delta = Date.parse(expiresAt) - Date.parse(serverNow);
-  return Number.isFinite(delta) ? Math.max(0, Math.floor(delta / 1000)) : 0;
+  return Number.isFinite(delta) ? Math.max(0, Math.ceil(delta / 1000)) : 0;
 }
 
 /**
  * Giá còn lại tính từ offset máy khách để ticking hiển thị.
- * `expiresAt` - `clientNowMs + serverOffsetMs`, làm tròn xuống, floor 0.
+ * `expiresAt` - `clientNowMs + serverOffsetMs`, làm tròn lên, floor 0.
  */
 export function remainingSecondsFromOffset(
   expiresAt: string,
@@ -19,7 +20,7 @@ export function remainingSecondsFromOffset(
 ): number {
   const effectiveNow = clientNowMs + serverOffsetMs;
   const delta = Date.parse(expiresAt) - effectiveNow;
-  return Number.isFinite(delta) ? Math.max(0, Math.floor(delta / 1000)) : 0;
+  return Number.isFinite(delta) ? Math.max(0, Math.ceil(delta / 1000)) : 0;
 }
 
 /**

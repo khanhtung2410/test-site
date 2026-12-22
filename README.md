@@ -156,6 +156,7 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | `npm run test:e2e` | Có | Playwright trên production build |
 | `npm run smoke:perf` | Có | Seed tạm, đăng nhập thật, Lighthouse mobile trên `/attempts/<id>`, xoá dữ liệu; cần `SITE_URL`, `DATABASE_URL` |
 | `npm run smoke:cleanup` | Có | Xoá dữ liệu smoke theo `.smoke/manifest.json` (idempotent) |
+| `node --env-file=.env.demo scripts/record-demo.mjs` | Có | Quay video demo D3 trên site thật theo kịch bản ở mục 6.1 |
 | `npm run format` / `format:check` | Có | Prettier ghi / kiểm tra |
 | `npm run db:create` | Có | Tạo `exam_dev`, `exam_test`, `exam_e2e` nếu chưa có |
 | `npm run db:migrate:dev` | Có | Tạo/áp dụng migration local |
@@ -178,6 +179,46 @@ npm run smoke:cleanup
 Không chạy smoke này trên production bằng tay; production chỉ chạy qua `deploy.yml`.
 
 Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy đủ từ trạng thái sạch nằm trong [`docs/reviews/2026-11-27-mentor-document-state.md`](docs/reviews/2026-11-27-mentor-document-state.md) mục "Bổ sung sau fix".
+
+### 6.1. Quay video demo D3
+
+Video demo D3 quay lại trên bản production build tại local đã có bản sửa đồng hồ (MP4, 84,84 giây, 412x914, h264; cảnh hai tab có khung tab 2 hình trong hình ở góc dưới bên phải, cảnh hết giờ hiện "Đang chốt bài..."): nhấn vào video để mở hoặc tải xuống.
+
+https://github.com/user-attachments/assets/5e31a1c8-f048-438d-b73c-a9b0e997346c
+
+Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Ở cảnh hai tab, script quay thêm tab 2 và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) để người xem thấy cả tab 1 và tab 2. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
+
+Tạo `.env.demo` ở thư mục gốc repo (đã gitignore, không commit) với các biến sau:
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `DEMO_BASE_URL` | Có | URL site cần quay, ví dụ `https://test-site-kappa-dusky.vercel.app` |
+| `DEMO_STUDENT_USERNAME` | Có | Tài khoản học viên demo dùng riêng để quay |
+| `DEMO_STUDENT_PASSWORD` | Có | Mật khẩu tài khoản học viên demo |
+| `DEMO_EXAM_MAIN` | Có | Tên đề chính đúng như học viên thấy; cần từ 3 câu, ít nhất 2 lượt làm |
+| `DEMO_EXAM_SHORT` | Có | Tên đề ngắn dùng cho cảnh hết giờ; nên có thời lượng khoảng 1 phút |
+| `DEMO_SHORT_SECONDS` | Không | Thời lượng đề ngắn (giây) để chờ cảnh hết giờ, mặc định `45` |
+| `DEMO_EXAM_TWO_TABS` | Không | Tên đề cho cảnh hai tab, mặc định dùng `DEMO_EXAM_MAIN` và cần thêm một lượt |
+| `DEMO_PACE` | Không | Hệ số nghỉ giữa các thao tác, mặc định `1`; giảm xuống khoảng `0.3`–`0.5` nếu video dài quá 180 giây |
+| `DEMO_HEADED` | Không | Đặt `1` để mở trình duyệt hiển thị khi quay |
+
+Chạy quay:
+
+```bash
+node --env-file=.env.demo scripts/record-demo.mjs
+```
+
+Nếu một cảnh lỗi, script vẫn lưu phần video đã quay và in tên cảnh bị lỗi để sửa selector hoặc cấu hình. Khi chạy trên production, script tạo lượt làm bài thật: chỉ dùng tài khoản học viên demo, không dùng tài khoản cá nhân, và dọn dữ liệu thử sau khi quay theo `docs/DEPLOY.md` mục 9. Các tài khoản, câu hỏi, đề tạm đã tạo để quay phải được xóa sau khi kiểm tra xong.
+
+Sau khi quay xong, script lưu `demo-videos/demo-d3.webm`, `demo-videos/demo-d3-tab2.webm`, `demo-videos/demo-d3-timeline.json` và in sẵn lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) trong video chính. Chạy lệnh `ffmpeg` đó để tạo MP4 rồi kiểm tra thời lượng (cần cài `ffmpeg` và `ffprobe`):
+
+```bash
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 demo-videos/demo-d3.mp4
+```
+
+Nếu chỉ cần video chính không có khung tab 2, có thể tự chuyển `demo-videos/demo-d3.webm` sang MP4 bằng `ffmpeg -i demo-videos/demo-d3.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart demo-videos/demo-d3.mp4`, nhưng bản nộp nên dùng lệnh ghép tab 2 để cảnh hai tab thấy rõ cả hai tab.
+
+Thời lượng phải nhỏ hơn hoặc bằng 180 giây. Sau đó tải video lên YouTube (unlisted), Google Drive (chia sẻ bằng link) hoặc đính kèm lên GitHub bằng `gh pr comment --attach` và dán link vào mục Video demo ở đầu mục 6.1.
 
 ---
 

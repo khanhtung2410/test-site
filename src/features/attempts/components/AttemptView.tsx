@@ -85,6 +85,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [errorMessage, setErrorMessage] = useState('');
   const [sessionEnded, setSessionEnded] = useState(false);
   const [terminalMessage, setTerminalMessage] = useState('');
+  const [finishing, setFinishing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -309,31 +310,51 @@ export function AttemptView({ attempt, questions, title }: Props) {
         const response = await fetch(`/api/attempts/${attempt.id}/clock`, {
           cache: 'no-store',
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (!cancelled) setFinishing(false);
+          return;
+        }
         const data = (await response.json()) as {
           serverNow?: string;
           expiresAt?: string;
           status?: string;
         };
-        if (cancelled || !data.serverNow || !data.expiresAt) return;
+        if (cancelled) return;
+        if (!data.serverNow || !data.expiresAt) {
+          setFinishing(false);
+          return;
+        }
         setServerNow(data.serverNow);
         if (
           data.status !== 'IN_PROGRESS' ||
           Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
         ) {
           clearExpiryTimer();
-          if (terminalRef.current) return;
+          setSubmitOpen(false);
+          if (terminalRef.current) {
+            setFinishing(false);
+            return;
+          }
+          setFinishing(true);
           const outcome = await flushRef.current();
-          if (cancelled || outcome !== 'done') return;
+          if (cancelled || outcome !== 'done') {
+            if (!cancelled) setFinishing(false);
+            return;
+          }
           const remaining = await getQueuedAnswers(attempt.id).catch(() => null);
-          if (remaining === null || remaining.length > 0) return;
+          if (remaining === null || remaining.length > 0) {
+            if (!cancelled) setFinishing(false);
+            return;
+          }
           navigatingRef.current = true;
           router.replace(`/attempts/${attempt.id}/result`);
           return;
         }
+        if (!cancelled) setFinishing(false);
         scheduleExpiryCheck(data.expiresAt, data.serverNow);
       } catch {
         // Mat mang: giu dong ho hien thi hien tai, khong quyet dinh gi o client.
+        if (!cancelled) setFinishing(false);
       } finally {
         clockInFlightRef.current = false;
       }
@@ -458,6 +479,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
     void saveSelection(question.id, next).catch(() => undefined);
   }
 
+  function handleTimeUp() {
+    setSubmitOpen(false);
+    setFinishing(true);
+    checkClockRef.current();
+  }
+
   async function submit() {
     if (offline || (typeof globalThis.navigator !== 'undefined' && !globalThis.navigator.onLine)) {
       setSubmitOpen(false);
@@ -512,10 +539,10 @@ export function AttemptView({ attempt, questions, title }: Props) {
         label={`Câu ${index + 1}/${questions.length}`}
         saved={saved}
         serverNow={serverNow}
-        submitDisabled={offline || submitting}
+        submitDisabled={offline || submitting || finishing}
         onToggleNav={() => setNavOpen(true)}
         onSubmit={() => setSubmitOpen(true)}
-        onTimeUp={() => checkClockRef.current()}
+        onTimeUp={handleTimeUp}
       />
       {offline && (
         <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm">
@@ -608,12 +635,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
               THỜI GIAN CÒN LẠI
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Timer
-                key={serverNow}
-                expiresAt={attempt.expiresAt}
-                serverNow={serverNow}
-                onExpire={() => checkClockRef.current()}
-              />
+              <Timer expiresAt={attempt.expiresAt} serverNow={serverNow} onExpire={handleTimeUp} />
             </div>
             <p className="mt-2 text-xs text-[var(--color-neutral-600)]">
               {answered.length}/{questions.length} đã trả lời
@@ -642,7 +664,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
           {questionNavigator}
           <button
             type="button"
-            disabled={offline || submitting}
+            disabled={offline || submitting || finishing}
             onClick={() => setSubmitOpen(true)}
             className={`${primaryButton} mt-4 w-full disabled:opacity-50`}
           >
@@ -662,6 +684,20 @@ export function AttemptView({ attempt, questions, title }: Props) {
         <p role="status" className="sr-only">
           Đang nộp bài...
         </p>
+      )}
+      {finishing && !terminalMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 p-4">
+          <div
+            role="status"
+            aria-live="polite"
+            className="w-full max-w-sm rounded-2xl bg-[var(--color-surface)] p-5 text-center shadow-lg"
+          >
+            <p className="text-base font-semibold">Đang chốt bài...</p>
+            <p className="mt-1 text-sm text-[var(--color-neutral-600)]">
+              Đang tải kết quả, vui lòng chờ trong giây lát.
+            </p>
+          </div>
+        </div>
       )}
       {terminalMessage && (
         <ModalDialog

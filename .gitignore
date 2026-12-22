@@ -35,6 +35,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+.env.demo
+
+# demo recording output (video is uploaded and linked, not committed)
+demo-videos/
 
 # vercel
 .vercel
