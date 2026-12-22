@@ -1,3 +1,44 @@
+## 2026-12-22 - Sua CI static audit mysql2
+
+### Prompt nguyên văn đã dùng
+
+> ci static pull request faild 2s
+> Run npm audit --omit=dev --audit-level=high
+>
+> # npm audit report
+> mysql2  <=3.24.6
+> Severity: high
+> mysql2: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL mode - https://github.com/advisories/GHSA-f763-mv98-7rv9
+> fix available via `npm audit fix --force`
+> Will install prisma@6.19.3, which is a breaking change
+> node_modules/mysql2
+>   prisma  >=6.20.0-dev.1
+>   Depends on vulnerable versions of mysql2
+>   node_modules/prisma
+> 2 high severity vulnerabilities
+> To address all issues (including breaking changes), run:
+>   npm audit fix --force
+> Error: Process completed with exit code 1.
+
+### Tự kiểm chứng minh
+
+- Reproduce local: `npm audit --omit=dev --audit-level=high` cho `EXIT=1`, đúng thông báo CI. `npm ls` cho thấy chuỗi `@prisma/client@7.10.1 -> prisma@7.10.1 -> mysql2@3.24.4`; `npm view prisma@7.10.1 dependencies.mysql2` là `3.24.4` (khóa cứng), bản ổn định mới nhất của Prisma 7 vẫn là `7.10.1`.
+- `npm audit fix --force` muốn hạ Prisma xuống `6.19.3` (breaking). Không làm theo; thay bằng `overrides.mysql2 = 3.27.0` trong `package.json` (bản đã vá GHSA-f763-mv98-7rv9), giữ nguyên Prisma `7.10.1`. Ứng dụng dùng `@prisma/adapter-pg`, không tạo kết nối MySQL.
+- Chạy `npm install` cập nhật lockfile: `npm ls` báo `mysql2@3.27.0 overridden`; diff lockfile chỉ đổi bản `mysql2` và bỏ gói `named-placeholders` không còn dùng. `npm audit --omit=dev --audit-level=high` giờ `EXIT=0`, `found 0 vulnerabilities`.
+- Cập nhật `docs/SECURITY.md`: ghi rõ hai override và sự thật là job `static` trong CI đã chạy audit (trước đó docs ghi chưa có).
+- Chạy bộ kiểm tra từ trạng thái sạch với Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, audit, build và E2E tuần tự (`--workers=1`) đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu mình ghi CI `static` đỏ là lỗi có sẵn ngoài phạm vi và để PR ở trạng thái đỏ; sự thật là có thể sửa bằng override mà không hạ major Prisma.
+- Ban đầu định chạy `npm audit fix --force` theo gợi ý; đây là hạ Prisma 7 xuống 6, thay đổi lớn không cần thiết. Phải đọc dependency tree và phiên bản registry trước khi chọn override.
+
+### Giới hạn
+
+- Override chỉ kiểm chứng bằng Prisma generation, build, unit/integration và E2E dùng PostgreSQL adapter; không có kết nối MySQL thật trong repo để thử nghiệm thêm.
+- Advisory có thể thay đổi; cần chạy lại audit khi nâng Prisma hoặc Dependabot cập nhật dependency.
+
+---
 ## 2026-12-22 - Quay lai video demo sau khi sua dong ho
 
 ### Prompt nguyên văn đã dùng

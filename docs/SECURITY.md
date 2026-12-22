@@ -37,7 +37,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 - `DATABASE_URL` production dùng chuỗi kết nối có SSL; không đặt ở cấp repository.
 - `.env`, `.env.local`, `.env.production.local` nằm trong `.gitignore`; chỉ `.env.example` được commit.
 - Không log mật khẩu, token, cookie, `AUTH_SECRET`, nội dung đáp án đúng.
-- `package.json` overrides `effect` của `@prisma/config` lên `3.22.1` để giữ Prisma `7.10.1` và dùng bản không còn advisory; xác minh lại bằng Prisma generation và npm audit khi cập nhật Prisma.
+- `package.json` overrides `effect` của `@prisma/config` lên `3.22.1` và `mysql2` lên `3.27.0` (bản đã vá GHSA-f763-mv98-7rv9) để giữ Prisma `7.10.1` mà không hạ major; xác minh lại bằng Prisma generation và `npm audit --omit=dev --audit-level=high` khi cập nhật Prisma. Ứng dụng dùng adapter PostgreSQL nên không tạo kết nối MySQL.
 
 ### 2.2. Header và cookie
 
@@ -75,12 +75,12 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 | Unit + integration | Vitest, PostgreSQL test | Có trong CI job `test` (`.github/workflows/ci.yml`) |
 | E2E + quét rò đáp án | Playwright | Có trong CI job `e2e` (`.github/workflows/ci.yml`), gồm `e2e/k1-answer-leak.spec.ts` |
 | Accessibility | `@axe-core/playwright` | Một phần: `e2e/routes.spec.ts` có kiểm tra axe; chưa có gate riêng |
-| Dependency audit | `npm audit --omit=dev --audit-level=high` | Đã kiểm tra local; chưa có job audit bắt buộc trong CI |
+| Dependency audit | `npm audit --omit=dev --audit-level=high` | Có trong CI job `static` (`.github/workflows/ci.yml`) và kiểm tra local |
 | Static analysis | CodeQL (JavaScript/TypeScript) | Chưa cấu hình |
 | Cập nhật dependency | Dependabot (npm + GitHub Actions) | Đã cấu hình (`.github/dependabot.yml`) |
 | Secret scan | `git grep` + review trước merge | Thủ công; chưa có scan chuyên dụng |
 
-Dependency audit đã chạy local; output đầy đủ được ghi trong PR. Kết quả test/E2E chạy trong CI nhưng link run xanh theo commit cần lấy từ GitHub Actions. CodeQL và secret scan chuyên dụng chưa có. Khi có kết quả, ghi output/link vào PR; không ghi "đạt" nếu không có bằng chứng.
+Dependency audit chạy trong job `static` của CI và đã chạy local; output đầy đủ được ghi trong PR. Kết quả test/E2E chạy trong CI; ghi mã run và kết quả vào PR mà không dẫn tới file log bên ngoài repo. CodeQL và secret scan chuyên dụng chưa có. Không ghi "đạt" nếu không có bằng chứng.
 
 ## 4. Ngoại lệ advisory
 
