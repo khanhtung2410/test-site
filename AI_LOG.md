@@ -1,3 +1,27 @@
+## 2026-12-22 - Giai pha hidden exam gioi phuc terminal attempt
+
+### Prompt nguyên văn đã dùng
+
+> The change in src/features/attempts/queries.ts (getStudentAttempt) It now also selects exam.hiddenFromStudents. After the "not in progress" redirect and the expiry handling, it calls notFound() if the exam is hidden. To apply it: git switch -c fix/a1-hidden-exam-attempt-page && git apply a1-hidden-exam-attempt-page.patch. try it, the 2 file is temporary in script you can move it if done
+
+### Tự kiểm chứng minh
+
+- Applied the patch intent: moved the hidden exam check in getStudentAttempt after the not-in-progress redirect and the expiry finalization block, so an expired attempt is still graded (EXPIRED) and redirected to the result page; a terminal attempt on a hidden exam still redirects to its result instead of 404.
+- getStudentResult no longer 404s terminal attempts on a hidden exam; it still blocks IN_PROGRESS attempts with notFound. Updated the A1 test in src/features/attempts/queries.integration.test.ts to assert the submitted attempt on a hidden exam still returns its result.
+- Moved scripts/hidden-attempt.integration.test.ts to src/features/attempts/hidden-attempt.integration.test.ts (6 tests: hidden in-progress -> 404, open exam still opens, hide then unhide allows open, class removal still allows open, expired-on-hidden still redirects and finalizes EXPIRED, submitted-on-hidden still redirects to result).
+- Updated src/app/api/attempts/[attemptId]/clock/route.test.ts for the new select shape (exam.hiddenFromStudents) and added a hidden-exam 404 test.
+- Added e2e test for a submitted attempt on a hidden exam: opening the attempt URL redirects to the result URL and shows the result.
+- saveAnswer and submitAttempt hidden checks were already present and pinned by tests (attempt-service.integration.test.ts: A1: de bi an giua luot thi saveAnswer va submitAttempt tra not-found).
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu giữ hidden check trước redirect/expiry, khi quyết định chốt cho lượt đã xong là vẫn vào trang kết quả; test getStudentResult A1 (muốn 404) bị sửa sang kỳ vọng kết quả được trả.
+
+### Giới hạn
+
+- Chưa chạy E2E và build từ trạng thái sạch; cần chạy npm run test:e2e sau khi build production.
+
+---
 ## 2026-12-22 - Sua CI static audit mysql2
 
 ### Prompt nguyên văn đã dùng

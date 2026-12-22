@@ -32,7 +32,7 @@ Any change touching the attempt payload, clock, state transitions, scoring or au
 | K6 | Shuffle is stable per attempt. | Seed stored server-side; deterministic Fisher–Yates; reload keeps order; two attempts differ; scoring uses option IDs, not positions. |
 | K7 | Multi-answer scoring is all-or-nothing. | Pure `scoreAttempt`; no partial credit, no negative marking; table-driven tests cover empty, all correct, missing, extra, all wrong; rule shown before start. |
 | K8 | Authorization is server-side. | Every page/action calls `requireRole`/`assertOwn*`; unauthorized record returns 404; direct Server Action calls with a wrong-role account are rejected. |
-| K9 | Visibility rules apply to every attempt surface, not only `startAttempt`. | When `Exam.hiddenFromStudents = true`, every read/write on that attempt (RSC attempt page, result page, `/clock`, `/answers`, `saveAnswer`, `submitAttempt`, `startAttempt`, `listStudentExams`) returns 404/`not-found` indistinguishable from an unknown id. Exception: removal from a class (exam not hidden) keeps the active attempt usable. |
+| K9 | Visibility rules apply to every attempt surface, not only `startAttempt`. | When `Exam.hiddenFromStudents = true`, every read/write on that attempt (RSC attempt page, result page, `/clock`, `/answers`, `saveAnswer`, `submitAttempt`, `startAttempt`, `listStudentExams`) returns 404/`not-found` indistinguishable from an unknown id. Exception: removal from a class (exam not hidden) keeps the active attempt usable; also, attempts already in a terminal state (SUBMITTED/EXPIRED) are still reachable via the result page, while in-progress attempts on a hidden exam are blocked with 404/not-found. |
 
 Additional safety rules:
 

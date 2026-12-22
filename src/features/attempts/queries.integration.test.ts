@@ -430,6 +430,16 @@ describe('getStudentResult', () => {
     });
     expect(result.revealAt).toBe(new Date('2026-11-02T00:00:00.000Z').toISOString());
   });
+
+  it('A1: de da nop tren de bi an van duoc xem ket qua', async () => {
+    await prisma.exam.update({ where: { id: doneExamId }, data: { hiddenFromStudents: true } });
+    try {
+      const result = await getStudentResult(doneAttemptAId);
+      expect(result.attemptId).toBe(doneAttemptAId);
+    } finally {
+      await prisma.exam.update({ where: { id: doneExamId }, data: { hiddenFromStudents: false } });
+    }
+  });
 });
 
 describe('getStudentAttempt', () => {

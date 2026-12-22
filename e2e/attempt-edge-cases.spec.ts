@@ -120,3 +120,22 @@ test('đáp án ngoại tuyến sau hết giờ không được tính và UI bá
     await fixture.cleanup();
   }
 });
+
+test('luot da nop tren de bi an: mo URL luot cam sang trang ket qua', async ({ page }) => {
+  test.setTimeout(60_000);
+  const fixture = await seedAttempt({
+    questionCount: 2,
+    status: 'SUBMITTED',
+    answeredCount: 2,
+    hiddenFromStudents: true,
+  });
+  if (!fixture.attemptId) throw new Error('Thiếu attemptId');
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    await page.goto(`/attempts/${fixture.attemptId}`);
+    await expect(page).toHaveURL(new RegExp(`/attempts/${fixture.attemptId}/result$`));
+    await expect(page.getByText('10/10')).toBeVisible();
+  } finally {
+    await fixture.cleanup();
+  }
+});

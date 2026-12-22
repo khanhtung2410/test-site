@@ -28,6 +28,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 | T-16 | Dependency có lỗ hổng | Tùy mức độ | Dependabot, `npm audit --omit=dev --audit-level=high`, CodeQL | Output CI; ghi ngoại lệ vào mục 3 |
 | T-17 | Gửi payload lớn / spam lưu đáp án | Tốn tài nguyên | Giới hạn độ dài input bằng Zod; giới hạn số đáp án chọn; rate limit theo phiên (Should) | Test validation; theo dõi log |
 | T-18 | Dò tài khoản qua thông báo lỗi | Lộ danh sách tài khoản | Cùng một lỗi cho sai mật khẩu và tài khoản bị khóa/không tồn tại | Test message |
+| T-19 | Terminal attempt on a hidden exam is still reachable via the result page | Không mất kết quả đã chấm của lượt đã xong khi đề bị ẩn giữa lượt | Attempt page redirects SUBMITTED/EXPIRED to the result; result page still returns the result; IN_PROGRESS on hidden exam is 404 | Test `src/features/attempts/hidden-attempt.integration.test.ts`, `src/features/attempts/queries.integration.test.ts`, E2E `e2e/attempt-edge-cases.spec.ts` |
 
 ## 2. Kiểm soát bắt buộc
 
