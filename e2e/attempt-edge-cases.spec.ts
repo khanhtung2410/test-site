@@ -51,6 +51,21 @@ test('hai tab nộp cùng lúc: một bản ghi điểm và cùng kết quả', 
   }
 });
 
+test('đề bị ẩn giữa lượt: vào thẳng URL lượt đang làm nhận 404', async ({ page }) => {
+  test.setTimeout(60_000);
+  const fixture = await seedAttempt({ questionCount: 2, hiddenFromStudents: true });
+  if (!fixture.attemptId) throw new Error('Thiếu attemptId');
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    await page.goto(`/attempts/${fixture.attemptId}`);
+    await expect(page.getByRole('heading', { name: 'Không tìm thấy trang' })).toBeVisible();
+    const clock = await page.request.get(`/api/attempts/${fixture.attemptId}/clock`);
+    expect(clock.status()).toBe(404);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test('đáp án ngoại tuyến sau hết giờ không được tính và UI báo rõ', async ({ page }) => {
   test.setTimeout(90_000);
   const fixture = await seedAttempt({ questionCount: 2 });

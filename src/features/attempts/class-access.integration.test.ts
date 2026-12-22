@@ -12,6 +12,14 @@ vi.mock('@/features/auth/session', () => ({
     return { id: ctx.currentId, name: 'Hoc vien', username: 'student', role: 'STUDENT' };
   },
 }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+  redirect: (url: string) => {
+    throw new Error('NEXT_REDIRECT:' + url);
+  },
+}));
 
 import { getPrisma } from '@/features/shared/db';
 import {
@@ -21,7 +29,7 @@ import {
   startAttempt,
 } from '@/features/attempts/lib/attempt-service';
 import { submitAttempt } from '@/features/attempts/lib/attempt-service';
-import { listStudentExams } from '@/features/attempts/queries';
+import { getStudentAttempt, listStudentExams } from '@/features/attempts/queries';
 
 const prisma = getPrisma();
 const suffix = ctx.suffix;
@@ -218,6 +226,10 @@ describe('listStudentExams theo lop', () => {
     const exams = await listStudentExams();
     const listed = exams.find((exam) => exam.id === publicToClassExamId);
     expect(listed?.activeAttemptId).toBe(started.id);
+
+    // Ngoại lệ: bị xóa khỏi lớp (đề không bị ẩn) vẫn mở thẳng URL lượt đang làm được.
+    const direct = await getStudentAttempt(started.id);
+    expect(direct.attempt.id).toBe(started.id);
 
     const resumed = await startAttempt({ examId: publicToClassExamId, studentId: outsiderId });
     expect(resumed.id).toBe(started.id);

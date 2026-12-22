@@ -441,6 +441,15 @@ describe('getStudentAttempt', () => {
     expect(serialized).not.toContain('awardedPoints');
     expect(serialized).not.toContain('sourceOptionId');
   });
+
+  it('A1: đề bị ẩn giữa lượt thì vào thẳng URL lượt đang làm nhận 404', async () => {
+    await prisma.exam.update({ where: { id: openExamId }, data: { hiddenFromStudents: true } });
+    try {
+      await expect(getStudentAttempt(openAttemptId)).rejects.toThrow('NEXT_NOT_FOUND');
+    } finally {
+      await prisma.exam.update({ where: { id: openExamId }, data: { hiddenFromStudents: false } });
+    }
+  });
 });
 
 describe('listStudentExams', () => {
