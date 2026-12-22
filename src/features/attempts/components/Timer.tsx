@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { clock, remainingSeconds, timerMilestone } from '@/features/attempts/lib/timer';
+import {
+  clock,
+  remainingSeconds,
+  remainingSecondsFromOffset,
+  timerMilestone,
+} from '@/features/attempts/lib/timer';
 
 export function Timer({
   expiresAt,
@@ -21,11 +26,22 @@ export function Timer({
   const expireFired = useRef(false);
 
   useEffect(() => {
-    const tick = setInterval(() => setRemaining((value) => Math.max(0, value - 1)), 1000);
+    if (state === 'near') {
+      const tick = setInterval(() => setRemaining((value) => Math.max(0, value - 1)), 1000);
+      return () => clearInterval(tick);
+    }
+    const serverOffsetMs = Date.parse(serverNow) - Date.now();
+    const update = () =>
+      setRemaining(remainingSecondsFromOffset(expiresAt, Date.now(), serverOffsetMs));
+    update();
+    const tick = setInterval(update, 1000);
     return () => clearInterval(tick);
-  }, []);
+  }, [expiresAt, serverNow, state]);
 
   useEffect(() => {
+    // Server co the cap them thoi gian sau khi dong ho da cham 0; cho onExpire
+    // duoc bao lai lan sau thay vi de o 00:00:00 cho den fallback 1,5 giay.
+    if (remaining > 0) expireFired.current = false;
     if (remaining <= 300 && remaining > 0 && !nearFired.current && onNear) {
       nearFired.current = true;
       onNear();

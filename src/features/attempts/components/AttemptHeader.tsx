@@ -71,7 +71,6 @@ export function AttemptHeader({
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pb-3 text-sm">
         <span className="font-medium">{label}</span>
         <Timer
-          key={serverNow}
           expiresAt={attempt.expiresAt}
           serverNow={serverNow}
           state={timerState}
