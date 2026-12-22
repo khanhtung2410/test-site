@@ -214,6 +214,7 @@ docs(spec): record the all-or-nothing scoring rule
 - [ ] `npm run format:check` pass.
 - [ ] `npm run build` thành công.
 - [ ] `npm run test:e2e` pass (nếu thay đổi hành vi).
+- [ ] Với thay đổi quyền hoặc ẩn đề (K9): đã liệt kê và kiểm thử mọi bề mặt của lượt làm (danh sách, bắt đầu, trang làm bài, kết quả, `/clock`, `/answers`, lưu/nộp) ở cả chiều bị chặn 404 lẫn ngoại lệ được phép.
 - [ ] Đã cập nhật tài liệu nếu hành vi hoặc cấu hình đổi.
 - [ ] Đã thêm entry `AI_LOG.md` nếu dùng AI.
 - [ ] Đã tự review diff.

@@ -430,6 +430,16 @@ describe('getStudentResult', () => {
     });
     expect(result.revealAt).toBe(new Date('2026-11-02T00:00:00.000Z').toISOString());
   });
+
+  it('A1: de da nop tren de bi an van duoc xem ket qua', async () => {
+    await prisma.exam.update({ where: { id: doneExamId }, data: { hiddenFromStudents: true } });
+    try {
+      const result = await getStudentResult(doneAttemptAId);
+      expect(result.attemptId).toBe(doneAttemptAId);
+    } finally {
+      await prisma.exam.update({ where: { id: doneExamId }, data: { hiddenFromStudents: false } });
+    }
+  });
 });
 
 describe('getStudentAttempt', () => {
@@ -440,6 +450,15 @@ describe('getStudentAttempt', () => {
     expect(serialized).not.toContain('isCorrect');
     expect(serialized).not.toContain('awardedPoints');
     expect(serialized).not.toContain('sourceOptionId');
+  });
+
+  it('A1: đề bị ẩn giữa lượt thì vào thẳng URL lượt đang làm nhận 404', async () => {
+    await prisma.exam.update({ where: { id: openExamId }, data: { hiddenFromStudents: true } });
+    try {
+      await expect(getStudentAttempt(openAttemptId)).rejects.toThrow('NEXT_NOT_FOUND');
+    } finally {
+      await prisma.exam.update({ where: { id: openExamId }, data: { hiddenFromStudents: false } });
+    }
   });
 });
 

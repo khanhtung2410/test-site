@@ -8,6 +8,7 @@ import {
   expireDueAttemptsForStudent,
   finalizeAttempt,
   saveAnswer,
+  submitAttempt,
 } from './attempt-service';
 import { shuffle } from './shuffle';
 import { sessionCookieJar, signSessionFor, testAuthSecret } from '@/test/session-fixture';
@@ -359,6 +360,37 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       await expect(startAttempt({ examId, studentId, clock: () => now })).rejects.toMatchObject({
         name: 'AttemptStartError',
         code: 'NOT_FOUND',
+      });
+      const attempt = await prisma.attempt.findUnique({
+        where: { id: started.id },
+        select: { status: true },
+      });
+      expect(attempt?.status).toBe('IN_PROGRESS');
+    });
+
+    it('A1: de bi an giua luot thi saveAnswer va submitAttempt tra not-found', async () => {
+      const examId = 'exam_hidden_write_' + suffix;
+      const studentId = baseStudentId;
+      const authorId = 'user_' + suffix + '_teacher';
+      await insertExam(examId, authorId, new Date('2026-12-03T10:30:00.000Z'));
+
+      const started = await startAttempt({ examId, studentId, clock: () => now });
+      const question = started.questions[0];
+      await prisma.exam.update({ where: { id: examId }, data: { hiddenFromStudents: true } });
+
+      expect(
+        await saveAnswer({
+          attemptId: started.id,
+          studentId,
+          questionId: question.id,
+          optionIds: [question.options[0].id],
+          clientSeq: 1,
+          clientId: 'a1-hidden-exam',
+          clock: () => now,
+        }),
+      ).toEqual({ status: 'not-found' });
+      expect(await submitAttempt({ attemptId: started.id, studentId, clock: () => now })).toEqual({
+        status: 'not-found',
       });
       const attempt = await prisma.attempt.findUnique({
         where: { id: started.id },

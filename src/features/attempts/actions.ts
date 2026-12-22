@@ -124,9 +124,9 @@ export async function submitAttemptAction(attemptId: string): Promise<ActionStat
       const now = new Date();
       const attempt = await transaction.attempt.findFirst({
         where: { id: attemptId, studentId: session.id },
-        select: { id: true, status: true },
+        select: { id: true, status: true, exam: { select: { hiddenFromStudents: true } } },
       });
-      if (!attempt) notFound();
+      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) notFound();
       if (attempt.status !== 'IN_PROGRESS') return attempt.status;
       return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
     }, ATTEMPT_SERIALIZABLE_OPTIONS),

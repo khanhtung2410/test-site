@@ -47,7 +47,7 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
     expect(response.status).toBe(404);
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'a1', studentId: 's1' },
-      select: { status: true, expiresAt: true },
+      select: { status: true, expiresAt: true, exam: { select: { hiddenFromStudents: true } } },
     });
   });
 
@@ -56,6 +56,7 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
     findFirst.mockResolvedValue({
       status: 'IN_PROGRESS',
       expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+      exam: { hiddenFromStudents: false },
     });
 
     const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
@@ -68,5 +69,30 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
     });
     expect(typeof body.serverNow).toBe('string');
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('trả 404 khi đề bị ẩn', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    findFirst.mockResolvedValue({
+      status: 'IN_PROGRESS',
+      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+      exam: { hiddenFromStudents: true },
+    });
+
+    const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
+
+    expect(response.status).toBe(404);
+  });
+
+  it('tra 404 khi luot ton tai nhung de bi mat', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    findFirst.mockResolvedValue({
+      status: 'IN_PROGRESS',
+      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+    });
+
+    const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
+
+    expect(response.status).toBe(404);
   });
 });

@@ -16,9 +16,13 @@ export async function GET(
 
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
-    select: { status: true, expiresAt: true },
+    select: {
+      status: true,
+      expiresAt: true,
+      exam: { select: { hiddenFromStudents: true } },
+    },
   });
-  if (!attempt) return notFoundResponse();
+  if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) return notFoundResponse();
 
   return Response.json(
     {

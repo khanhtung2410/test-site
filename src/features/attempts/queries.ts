@@ -83,12 +83,12 @@ export async function getStudentAttempt(
   const attempt = await getPrisma().attempt.findFirst({
     where: { id: attemptId, studentId: session.id },
     include: {
-      exam: { select: { title: true } },
+      exam: { select: { title: true, hiddenFromStudents: true } },
       questions: { orderBy: { sortOrder: 'asc' }, include: { options: true } },
       answers: true,
     },
   });
-  if (!attempt) notFound();
+  if (!attempt || !attempt.exam) notFound();
 
   if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
   const now = new Date();
@@ -101,6 +101,10 @@ export async function getStudentAttempt(
     );
     redirect(`/attempts/${attempt.id}/result`);
   }
+
+  // A hidden exam can no longer be opened by URL. Expiry above still runs so the
+  // attempt is graded; being removed from a class is not checked here on purpose.
+  if (attempt.exam.hiddenFromStudents) notFound();
 
   const answers: Record<string, string[]> = {};
   const savedAt: Record<string, string> = {};
@@ -161,7 +165,7 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
       questions: { orderBy: { sortOrder: 'asc' }, include: { options: true, answer: true } },
     },
   });
-  if (!attempt || attempt.status === 'IN_PROGRESS') notFound();
+  if (!attempt || !attempt.exam || attempt.status === 'IN_PROGRESS') notFound();
 
   // D-03-01: answers stay locked while any attempt on this exam can still save.
   const live = await getPrisma().attempt.aggregate({
