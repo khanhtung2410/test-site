@@ -88,7 +88,7 @@ export async function getStudentAttempt(
       answers: true,
     },
   });
-  if (!attempt) notFound();
+  if (!attempt || !attempt.exam) notFound();
 
   if (attempt.status !== 'IN_PROGRESS') redirect(`/attempts/${attempt.id}/result`);
   const now = new Date();
@@ -165,7 +165,7 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
       questions: { orderBy: { sortOrder: 'asc' }, include: { options: true, answer: true } },
     },
   });
-  if (!attempt || attempt.status === 'IN_PROGRESS') notFound();
+  if (!attempt || !attempt.exam || attempt.status === 'IN_PROGRESS') notFound();
 
   // D-03-01: answers stay locked while any attempt on this exam can still save.
   const live = await getPrisma().attempt.aggregate({

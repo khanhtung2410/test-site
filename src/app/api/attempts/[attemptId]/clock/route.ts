@@ -22,7 +22,7 @@ export async function GET(
       exam: { select: { hiddenFromStudents: true } },
     },
   });
-  if (!attempt || attempt.exam.hiddenFromStudents) return notFoundResponse();
+  if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) return notFoundResponse();
 
   return Response.json(
     {

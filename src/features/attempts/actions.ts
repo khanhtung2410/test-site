@@ -126,7 +126,7 @@ export async function submitAttemptAction(attemptId: string): Promise<ActionStat
         where: { id: attemptId, studentId: session.id },
         select: { id: true, status: true, exam: { select: { hiddenFromStudents: true } } },
       });
-      if (!attempt || attempt.exam.hiddenFromStudents) notFound();
+      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) notFound();
       if (attempt.status !== 'IN_PROGRESS') return attempt.status;
       return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
     }, ATTEMPT_SERIALIZABLE_OPTIONS),

@@ -267,7 +267,8 @@ export async function submitAttempt({
           exam: { select: { hiddenFromStudents: true } },
         },
       });
-      if (!attempt || attempt.exam.hiddenFromStudents) return { status: 'not-found' as const };
+      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents)
+        return { status: 'not-found' as const };
       if (attempt.status !== 'IN_PROGRESS') return { status: attempt.status };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
@@ -307,7 +308,8 @@ export async function saveAnswer({
           exam: { select: { hiddenFromStudents: true } },
         },
       });
-      if (!attempt || attempt.exam.hiddenFromStudents) return { status: 'not-found' };
+      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents)
+        return { status: 'not-found' };
       if (attempt.status !== 'IN_PROGRESS') return { status: 'terminal' };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);

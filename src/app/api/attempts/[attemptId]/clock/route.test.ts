@@ -83,4 +83,16 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
 
     expect(response.status).toBe(404);
   });
+
+  it('tra 404 khi luot ton tai nhung de bi mat', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    findFirst.mockResolvedValue({
+      status: 'IN_PROGRESS',
+      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+    });
+
+    const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
+
+    expect(response.status).toBe(404);
+  });
 });
