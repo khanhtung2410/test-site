@@ -22,7 +22,7 @@ Ngoài ba finding trên, reviewer không tìm thấy Critical hay Important. M�
 ## Không đánh giá
 
 - Độ trễ mạng/SSR trên production khi chuyển trang kết quả: đây là đặc tính môi trường quay video, không phải logic timer; chưa đo được từng phần trên production trong PR này.
-- Video MP4 đã upload: quay trên bản production cũ trước khi sửa đồng hồ, nên cảnh hết giờ trong video vẫn hiện `00:00:00` trong lúc chờ. Việc quay lại video sau khi bản sửa được deploy nằm ngoài phạm vi commit này.
+- Video MP4 đã được quay lại từ production build tại local có bản sửa đồng hồ (site production công khai vẫn chưa deploy PR này), link mới trong `README.md` mục 6.1; khung giây 74,6/74,8 cho thấy overlay `Đang chốt bài...`. Chi tiết ở entry AI_LOG `2026-12-22 - Quay lai video demo sau khi sua dong ho`.
 - Flake E2E khi chạy song song trên máy local: ba lần fail ở ba test khác nhau, đều không liên quan đến đồng hồ (`class-assignment`, `class-exam-form`, `shared-layout` nav link-active; mỗi lần 99/100 pass), và có một lần 100/100 pass với 2 worker. Test `class-assignment` chạy riêng với 1 worker pass. Để có bằng chứng ổn định, bộ kiểm tra cuối cùng chạy E2E tuần tự (`--workers=1`) và 100/100 pass. Đây là vấn đề tách biệt với đồng hồ, không sửa trong PR này; không đổi timeout để che race.
 - CI sau khi push các commit mới: chưa có kết quả tại thời điểm review; bằng chứng trong file này là kết quả local từ trạng thái sạch.
 

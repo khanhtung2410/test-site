@@ -182,9 +182,9 @@ Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy
 
 ### 6.1. Quay video demo D3
 
-Video demo D3 quay trên production (MP4, 159,0 giây, 412x914, h264; cảnh hai tab có khung tab 2 hình trong hình ở góc dưới bên phải): nhấn vào video để mở hoặc tải xuống.
+Video demo D3 quay lại trên bản production build tại local đã có bản sửa đồng hồ (MP4, 84,84 giây, 412x914, h264; cảnh hai tab có khung tab 2 hình trong hình ở góc dưới bên phải, cảnh hết giờ hiện "Đang chốt bài..."): nhấn vào video để mở hoặc tải xuống.
 
-https://github.com/user-attachments/assets/1374ec16-8984-4786-951d-11e142aa9096
+https://github.com/user-attachments/assets/5e31a1c8-f048-438d-b73c-a9b0e997346c
 
 Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Ở cảnh hai tab, script quay thêm tab 2 và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) để người xem thấy cả tab 1 và tab 2. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
 

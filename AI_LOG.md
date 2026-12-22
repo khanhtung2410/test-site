@@ -1,3 +1,31 @@
+## 2026-12-22 - Quay lai video demo sau khi sua dong ho
+
+### Prompt nguyên văn đã dùng
+
+> reshoot vieo and replace
+
+### Tự kiểm chứng minh
+
+- Tạo fixture tạm trực tiếp trên PostgreSQL `exam_e2e` với tag `smoke-demo-fix-2212`: 4 câu hỏi (3 cho đề chính, 1 cho đề ngắn), 2 đề không gán lớp nên học viên thấy, dùng tài khoản demo có sẵn `student`/`teacher` (không tạo tài khoản mới). Script fixture chỉ nằm ở thư mục tạm, không commit.
+- Chạy `npm run start -- -p 3100` từ production build của HEAD có bản sửa đồng hồ, `DATABASE_URL` trỏ `exam_e2e`; xác nhận `/login` trả `HTTP=200`.
+- Chạy `node --env-file=.env.demo scripts/record-demo.mjs`: cả 6 cảnh xong, `EXIT=0`; script báo video chính khoảng 87 giây. Ghép tab 2 bằng `ffmpeg` từ `ffmpeg-static`, `FFMPEG_EXIT=0`; `ffprobe` xác nhận `duration=84.840000`, `codec_name=h264`, `width=412`, `height=914`, `pix_fmt=yuv420p`, dung lượng 811562 byte.
+- Kiểm tra khung hình: giây 74,6 và 74,8 thấy overlay "Đang chốt bài..." với nút "Nộp bài" mờ; giây 75 thấy trang kết quả "Quá hạn · Điểm đã có"; giây 81 thấy khung tab 2 hình trong hình. Đồng hồ ở giây 74 còn `00:00:01` rồi mới về 0, không còn đứng 0 sớm.
+- Upload video lên GitHub user-attachments bằng `gh pr comment 101 --attach`: link mới <https://github.com/user-attachments/assets/5e31a1c8-f048-438d-b73c-a9b0e997346c>. Kiểm tra `curl.exe -s -L -r 0-1023` trả `HTTP=206 TYPE=video/mp4 BYTES=1024`. Xóa comment cũ `7919212684` chứa link video cũ; comment mới là `7936367639`.
+- Cập nhật `README.md` mục 6.1 và `docs/HANDOVER.md` mục 6 sang link mới, ghi rõ video quay trên bản production build tại local đã có bản sửa đồng hồ. Chạy `npm run smoke:cleanup` với `SMOKE_TAG=smoke-demo-fix-2212` trên `exam_e2e` (`EXIT=0`); truy vấn lại exam/question/attempt/user theo prefix đều bằng 0. Đã xóa `.env.demo`.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Khởi động server lần đầu đặt biến môi trường trong tiến trình Node con (`@'...'@ | node -`) nên `npm run start` không thấy `DATABASE_URL` của `exam_e2e`; đã khởi động lại bằng cách gán biến trực tiếp trong PowerShell và kiểm tra dòng `SERVER_DB=exam_e2e`.
+- Script fixture dùng `type: 'single'` nhưng enum Prisma là `SINGLE`; lần insert đầu fail với `invalid input value for enum QuestionType`, đã đổi sang `SINGLE` rồi chạy lại.
+- `ffmpeg`/`ffprobe` không có trong PATH của phiên này; đã dùng file `ffmpeg-static`/`ffprobe-static` có sẵn trong thư mục tạm thay vì cài đặt lại.
+
+### Giới hạn
+
+- Site production công khai vẫn chưa deploy PR này, nên video được quay từ production build trên máy với database `exam_e2e`, không phải từ URL production. Sau khi PR merge/deploy, có thể quay lại trên production nếu cần.
+- Video mới ngắn hơn video cũ vì chờ SSR/chuyển trang trên máy local nhanh hơn production; không đổi kịch bản cảnh.
+- Dữ liệu tạm đã dọn trên `exam_e2e`; không đụng tới dữ liệu production từ lần quay trước.
+
+---
 ## 2026-12-22 - Sua dong ho het gio trong PR video
 
 ### Prompt nguyên văn đã dùng
