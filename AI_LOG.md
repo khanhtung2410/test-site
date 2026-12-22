@@ -1,3 +1,37 @@
+## 2026-12-22 - Sua dong ho het gio trong PR video
+
+### Prompt nguyên văn đã dùng
+
+> ok, tell me why when timer reach 0 the interval is so long
+
+> address this problem in newest pr (the one with videdo)
+
+### Tự kiểm chứng minh
+
+- Đọc lại `Timer.tsx`, `AttemptView.tsx`, `timer.ts`, `AttemptHeader.tsx`, route `/clock`, trang kết quả, các test unit và E2E liên quan; đo thử trên production build local với database `exam_e2e`: đồng hồ hiện `00:00:00` khi server vẫn chưa tới hạn, sau đó có nhiều request `/clock` liên tiếp trước khi server xác nhận quá hạn. Đây là nguyên nhân gây cảm giác "đứng" ở mốc 0, không phải `setInterval` chạy chậm.
+- TDD: commit `c6e3cd9` chỉ chứa test; checkout detached commit này và chạy ba file unit test cho `RED_EXIT=1` với 8 test fail. Commit `932caeb` sửa: làm tròn lên trong `remainingSeconds`/`remainingSecondsFromOffset`, tính đồng hồ từ offset `serverNow` và cập nhật tại chỗ (bỏ `key={serverNow}`), cho `onExpire` bắn lại khi server cấp thêm thời gian, hiện overlay "Đang chốt bài..." và đóng hộp thoại nộp bài ngay khi hết giờ, bỏ trạng thái chờ khi server báo còn giờ hoặc request lỗi. Chạy lại cùng lệnh cho `EXIT=0` với 33 test pass.
+- Chạy bộ kiểm tra từ trạng thái sạch (`rm -rf .next`, `npm ci`) bằng Node `spawnSync` UTF-8 với `NO_COLOR=1`: lint, typecheck, test, format:check, check:language, build và `test:e2e`; output đầy đủ kèm `EXIT=` được dán trong review file và body PR #101.
+- Chạy skill `requesting-code-review` (reviewer subagent độc lập) với Base `fb89626`, Head `b4ea9b3`, lưu toàn bộ kết quả tại `docs/reviews/2026-12-22-requesting-code-review-timer-expiry.md`; cập nhật `docs/SPEC.md` D-16/mục 6 và `docs/ARCHITECTURE.md` mục 8 theo hành vi mới.
+- E2E chạy song song trên máy local fail ở ba test không liên quan đến timer trong ba lần chạy (`class-assignment`, `class-exam-form`, `shared-layout`; mỗi lần 99/100 pass) và có một lần 100/100 pass với 2 worker; test `class-assignment` chạy riêng pass. Bộ kiểm tra cuối cùng chạy E2E tuần tự (`--workers=1`) và 100/100 pass. Đây là flake riêng, không phải lỗi timer; ghi trong review file, không tăng timeout để che.
+
+### Findings đã chấp nhận
+
+- Cả ba finding Minor trong review file đều **Accepted trong PR #101/nhánh `chore/demo-recording-script`**: (1) re-arm `onExpire` khi server cấp thêm thời gian, (2) đưa toàn bộ test mới vào commit test đỏ riêng, (3) đóng dialog nộp bài khi hiện overlay chốt bài. Không có finding nào bị từ chối; không có Critical/Important.
+
+### AI sai ở đâu (ví dụ cụ thể)
+
+- Ban đầu chỉ định sửa hai triệu chứng (làm tròn và overlay) nên reviewer tìm ra `expireFired` không được đặt lại khi server trả `IN_PROGRESS` với thời gian còn dưới một giây; người dùng vẫn thấy `00:00:00` thêm một khoảng trước fallback.
+- Ban đầu thêm hai test cho đường "bỏ trạng thái chốt bài" sau khi đã sửa code, trong cùng commit implementation, vi phạm yêu cầu commit test đỏ riêng cho hành vi K2; đã sắp xếp lại lịch sử commits trên nhánh và chạm minh chứng đỏ/xanh.
+- Ban đầu overlay chốt bài chỉ phủ lên trên hộp thoại xác nhận mà không đóng hộp thoại, nên người dùng bàn phím vẫn có thể kích hoạt nút nộp bên dưới; đã đóng dialog trong `handleTimeUp` và nhánh hết hạn của `/clock`.
+- Trước đó mình trả lời nguyên nhân mà chưa đo trực tiếp; phải chạy thử local mới phân biệt được làm tròn xuống sớm và remount Timer gây lặp `/clock`.
+
+### Giới hạn
+
+- Video hiện tại trong PR #101 được quay trên bản production cũ, trước bản sửa này, nên cảnh hết giờ trong video vẫn cho thấy màn hình `00:00:00` trong lúc chờ. Muốn video phản ánh giao diện mới cần quay lại sau khi bản sửa được deploy; không deploy thủ công.
+- Bằng chứng E2E và full check trong entry này là kết quả local với PostgreSQL `exam_e2e`/`exam_test`. CI run [50965424544](https://github.com/khanhtung2410/test-site/actions/runs/50965424544) có `test`, `build`, `e2e`, `lighthouse` xanh; riêng `static` fail ở bước `npm audit --omit=dev --audit-level=high` vì advisory `mysql2`/`prisma` (>=6.20.0-dev.1) đã có trước PR này. PR không đổi `package.json` hay lockfile; không tự ý hạ major Prisma để sửa audit trong phạm vi sửa đồng hồ.
+- Không đo riêng từng phần độ trễ của `/clock`, render trang kết quả và DB trên production trong lần quay cũ vì lúc đó không ghi log network.
+
+---
 ## 2026-12-21 - Sua video demo de thay ro hai tab
 
 ### Prompt nguyên văn đã dùng
