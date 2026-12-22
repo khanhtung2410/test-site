@@ -39,6 +39,8 @@ Ngoài ba finding trên, reviewer không tìm thấy Critical hay Important. M�
 
 ## Output kiểm chứng
 
+Đường dẫn tuyệt đối trong output được rút thành đường dẫn tương đối so với repo.
+
 ### Bộ kiểm tra đầy đủ từ trạng thái sạch
 
 ```text
@@ -295,7 +297,7 @@ Running 100 tests using 4 workers
       67 |     await resumeCard.getByRole('link', { name: 'Làm tiếp' }).click();
       68 |     await expect(page).toHaveURL(/\/attempts\/[^/]+$/, { timeout: 20_000 });
       69 |     await page.getByRole('radio').first().click();
-        at D:\thuc tap\test-site\e2e\class-assignment.spec.ts:66:70
+        at e2e\class-assignment.spec.ts:66:70
 
     Error Context: test-results\class-assignment-giao-vien-b6588--luot-van-lam-tiep-nop-duoc-chromium\error-context.md
 
@@ -321,13 +323,13 @@ Running 100 tests using 4 workers
 (node:9780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 [WebServer] ⨯ TypeError: Cannot read properties of null (reading 'points')
-[WebServer]     at D:\thuc tap\test-site\.next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2237
+[WebServer]     at .next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2237
 [WebServer]     at Array.reduce (<anonymous>)
-[WebServer]     at D:\thuc tap\test-site\.next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2210
+[WebServer]     at .next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2210
 [WebServer]     at Array.map (<anonymous>)
-[WebServer]     at D:\thuc tap\test-site\.next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2012
+[WebServer]     at .next\server\chunks\ssr\src_features_attempts_queries_ts_1yly5ipiop-0p._.js:1:2012
 [WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
-[WebServer]     at async D:\thuc tap\test-site\.next\server\chunks\ssr\[root-of-the-server]__17nx8vkbax7mj._.js:1:678 {
+[WebServer]     at async .next\server\chunks\ssr\[root-of-the-server]__17nx8vkbax7mj._.js:1:678 {
 [WebServer]   digest: '2591732211'
 [WebServer] }
 (node:18856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
@@ -484,7 +486,7 @@ Running 100 tests using 4 workers
       36 |     await page.getByRole('link', { name: 'Sửa' }).click();
       37 |
       38 |     const checked = page.getByRole('checkbox', { name: fixture.className, exact: true });
-        at D:\thuc tap\test-site\e2e\class-exam-form.spec.ts:35:63
+        at e2e\class-exam-form.spec.ts:35:63
 
     Error Context: test-results\class-exam-form-form-de-ch-336ee-lop-va-giu-lua-chon-khi-sua-pixel7\error-context.md
 
@@ -638,12 +640,12 @@ Running 100 tests using 2 workers
 (node:4912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 [WebServer] ⨯ TypeError: Cannot read properties of null (reading 'name')
-[WebServer]     at D:\thuc tap\test-site\.next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:2260
+[WebServer]     at .next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:2260
 [WebServer]     at Array.map (<anonymous>)
-[WebServer]     at D:\thuc tap\test-site\.next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:2210
+[WebServer]     at .next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:2210
 [WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
 [WebServer]     at async Promise.all (index 1)
-[WebServer]     at async D:\thuc tap\test-site\.next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:398 {
+[WebServer]     at async .next\server\chunks\ssr\src_1hkjbagxezgo1._.js:1:398 {
 [WebServer]   digest: '869758779'
 [WebServer] }
 EXIT=0
@@ -901,7 +903,7 @@ Running 100 tests using 2 workers
        99 |   await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
       100 | });
       101 |
-        at D:\thuc tap\test-site\e2e\shared-layout.spec.ts:98:55
+        at e2e\shared-layout.spec.ts:98:55
 
     Error Context: test-results\shared-layout--admin-users-keeps-the-nav-link-active-pixel7\error-context.md
 
