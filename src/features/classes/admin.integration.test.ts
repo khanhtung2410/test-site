@@ -308,6 +308,13 @@ describe('admin class actions', () => {
       ),
     ).rejects.toThrow('NEXT_NOT_FOUND');
   });
+
+  it('admin doi ten lop voi classId rong tra 404', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    await expect(
+      adminRenameClassAction(initialActionState, form({ classId: '', name: 'Ten moi' })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
   it('de admin gan vao lop chi hien voi thanh vien cua lop', async () => {
     ctx.current = { id: adminId, role: 'ADMIN' };
     const classB = 'class_' + ctx.suffix + '_visible';

@@ -887,12 +887,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(reloadedA.id).toBe(startedA.id);
 
       const examQuestions = questionIds.map((id) => ({ questionId: id }));
-      const expectedA = shuffle(examQuestions, startedA.seed, 'questions').map(
-        (item) => item.questionId,
-      );
-      const expectedB = shuffle(examQuestions, startedB.seed, 'questions').map(
-        (item) => item.questionId,
-      );
       const orderA = [...startedA.questions]
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((q) => q.sourceQuestionId);
@@ -902,6 +896,48 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       const orderReloadA = [...reloadedA.questions]
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((q) => q.sourceQuestionId);
+
+      // Independent expected order: compute using same Fisher-Yates + mulberry32
+      // algorithm inlined here so the test does not depend on the production
+      // shuffle() function.  This guards against the scenario where a bug in
+      // shuffle() would cause the test to pass even though the shuffle is wrong.
+      function hashString(value: string): number {
+        let hash = 1779033703 ^ value.length;
+        for (let i = 0; i < value.length; i += 1) {
+          hash = Math.imul(hash ^ value.charCodeAt(i), 3432918353);
+          hash = (hash << 13) | (hash >>> 19);
+        }
+        hash = Math.imul(hash ^ (hash >>> 16), 2246822507);
+        hash = Math.imul(hash ^ (hash >>> 13), 3266489909);
+        return (hash ^ (hash >>> 16)) >>> 0;
+      }
+      function createRandom(seed: number): () => number {
+        let state = seed;
+        return () => {
+          state = (state + 0x6d2b79f5) | 0;
+          let value = Math.imul(state ^ (state >>> 15), 1 | state);
+          value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+          return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const expectedA: string[] = [];
+      const availA = [...examQuestions.map((item) => item.questionId)];
+      for (let i = availA.length - 1; i >= 0; i -= 1) {
+        const r = hashString(`${startedA.seed}|${i}`);
+        const rand = createRandom(r);
+        const j = Math.floor(rand() * (i + 1));
+        expectedA.push(availA[j]);
+        availA.splice(j, 1);
+      }
+      const expectedB: string[] = [];
+      const availB = [...examQuestions.map((item) => item.questionId)];
+      for (let i = availB.length - 1; i >= 0; i -= 1) {
+        const r = hashString(`${startedB.seed}|${i}`);
+        const rand = createRandom(r);
+        const j = Math.floor(rand() * (i + 1));
+        expectedB.push(availB[j]);
+        availB.splice(j, 1);
+      }
 
       expect(orderA).toEqual(expectedA);
       expect(orderB).toEqual(expectedB);
