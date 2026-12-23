@@ -1,3 +1,42 @@
+## 2026-12-23 - A3 timer expiry overlay retry inert
+
+### Prompt nguyên văn đã dùng
+
+> finish job
+>
+> resole conflict of pr 104, merge and continue with c C. Tài liệu và quy trình
+> C1 — Dòng deploy cũ còn sót một chỗ và hai dòng "chờ mentor". ... (đầy đủ C1-C4, B1-B4 theo tin nhắn user 2026-12-23 trong phiên này)
+
+Prompt phần C/B giữ nguyên trong tin nhắn user của phiên; đoạn trên chỉ là nhãn tóm tắt.
+
+### Tự kiểm chứng minh
+
+- Đọc lại `AttemptView.tsx`, `AttemptHeader.tsx`, `Timer.tsx`, `AttemptView.test.tsx`, `clock/route.ts`, `docs/SPEC.md`, `docs/ARCHITECTURE.md` trước khi sửa.
+- TDD (K2/K4 liên quan UI timer): commit `9a333d0` thêm test đỏ cho 4 yêu cầu A3; chạy mục tiêu cho `EXIT=1` (6 fail / 15 pass). Sau sửa, chạy `AttemptView.test.tsx` xanh `EXIT=0` (21 pass). Commit test chỉnh `43db5e3`, commit fix `afdd487`.
+- Mutation proof tay: tạm sửa guard `if (cancelled || outcome !== 'done') return;` thành nhánh đặt `setFinishing(false)` rồi chạy test "giữ overlay và cho thử lại ngay khi flush chốt bài còn dở" => `EXIT=1` (1 failed). Khôi phục file, test xanh.
+- Kiểm tra PR #104: đã merge vào `main` là commit `582fb0d` (CI xanh, mergeStateStatus CLEAN trước merge); không còn conflict cần xử lý.
+- Clean-state checks: `rm -rf .next`, `npm ci` EXIT=0, rồi lint/typecheck/test/format:check/check:language/audit/build/test:e2e đều EXIT=0 (log đã sanitize đường dẫn tuyệt đối). Test 544 pass; E2E 104 pass.
+- Đã cập nhật `docs/SPEC.md` D-16 và `docs/ARCHITECTURE.md` mục timer để khớp hành vi mới.
+
+### Findings accepted / rejected
+
+- Accepted (A3, nhánh này): dùng `clientExpiresAt` từ `/clock` cho cả header/sidebar; giữ overlay đến khi server terminal; retry 1 giây + nút "Thử lại ngay"; `inert` cho nền; `clockPendingRef` để không bỏ lỡ resync khi timer chạm 0 lúc request đang bay.
+- Rejected: không thêm polling server-side mới ngoài `/clock` hiện có; không tự ý đổi ngữ nghĩa K2/K4.
+
+### AI sai ở đâu
+
+- Lần đầu sửa A3, tôi đặt `inert` trên wrapper nền nhưng logic resync vẫn clear `finishing` khi fetch lỗi/flush chưa xong, khiến test mới timeout/fail (EXIT=1). Cụ thể: chạy `vitest AttemptView.test.tsx` sau bản sửa đầu cho thấy 3 fail timeout ("giữ trạng thái chốt bài..." / "chạy lại /clock ngay..." / "giữ overlay..." do overlay bị bỏ hoặc vòng retry không chạy như kỳ vọng).
+- Tôi cũng viết script debug mutation với filter tiếng Việt không khớp, cho kết quả "21 skipped EXIT=0" giả; phải đổi sang filter `-t overlay` mới thấy mutation thực sự làm test đỏ.
+- Trước đó tôi chạy full check mà thiếu `DATABASE_URL` trong shell capture, làm `npm run test` và e2e báo lỗi môi trường (integration "DATABASE_URL chưa được đặt", e2e thiếu seed exam_e2e). Đây là lỗi quy trình capture, không phải lỗi mã; tôi đã rerun với env đúng và ghi log cuối.
+
+### Giới hạn
+
+- Không chạy mutation runner tự động (Stryker); chỉ có mutation proof tay cho một guard.
+- Chưa làm C1-C4/B1-B4 trong PR A3 này (scope khác). PR #104 đã merge; các mục C/B cần PR riêng từ `origin/main`.
+- E2E lần đầu full suite có 7 fail do timeout/kết nối DB cuối run (log local), rerun file thất bại và rerun full suite sau đó đều pass (104 passed). Không sửa mã sản phẩm cho flake này.
+- Không deploy/merge PR mới trong phiên này nếu CI chưa xanh.
+
+---
 ## 2026-12-22 - Giai pha hidden exam gioi phuc terminal attempt
 
 ### Prompt nguyên văn đã dùng
