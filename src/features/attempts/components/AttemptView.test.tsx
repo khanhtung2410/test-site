@@ -351,7 +351,7 @@ describe('AttemptView', () => {
     }
   });
 
-  it('bỏ trạng thái chốt bài nếu server báo vẫn còn giờ', async () => {
+  it('giữ trạng thái chốt bài tới khi máy chủ báo trạng thái kết thúc', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
     let resolveClock!: (response: Response) => void;
@@ -367,7 +367,14 @@ describe('AttemptView', () => {
           status: 'IN_PROGRESS',
         }),
       )
-      .mockReturnValueOnce(secondClock);
+      .mockReturnValueOnce(secondClock)
+      .mockResolvedValueOnce(
+        Response.json({
+          serverNow: '2099-01-01T00:00:05.000Z',
+          expiresAt: '2099-01-01T00:00:02.000Z',
+          status: 'IN_PROGRESS',
+        }),
+      );
     vi.stubGlobal('fetch', fetchMock);
     try {
       render(
@@ -396,16 +403,134 @@ describe('AttemptView', () => {
         );
         await secondClock;
       });
-      expect(screen.queryByText('Đang chốt bài...')).not.toBeInTheDocument();
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
       expect(screen.getAllByRole('timer')[0]).toHaveTextContent('00:00:01');
-      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeEnabled();
+      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeDisabled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
   });
 
-  it('bỏ trạng thái chốt bài khi không gọi được máy chủ', async () => {
+  it('chạy lại /clock ngay khi đồng hồ về 0 trong lúc request trước còn đang bay', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    let resolveFirst!: (response: Response) => void;
+    let resolveSecond!: (response: Response) => void;
+    const firstClock = new Promise<Response>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const secondClock = new Promise<Response>((resolve) => {
+      resolveSecond = resolve;
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(firstClock)
+      .mockReturnValueOnce(secondClock);
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+
+      await act(async () => {
+        resolveFirst(
+          Response.json({
+            serverNow: '2099-01-01T00:00:00.000Z',
+            expiresAt: '2099-01-01T00:00:03.000Z',
+            status: 'IN_PROGRESS',
+          }),
+        );
+        await firstClock;
+      });
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        resolveSecond(
+          Response.json({
+            serverNow: '2099-01-01T00:00:04.000Z',
+            expiresAt: '2099-01-01T00:00:03.000Z',
+            status: 'IN_PROGRESS',
+          }),
+        );
+        await secondClock;
+      });
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('giữ overlay và cho thử lại ngay khi flush chốt bài còn dở', async () => {
+    const pending = {
+      attemptId: 'a1',
+      questionId: 'q1',
+      optionIds: ['o1'],
+      clientSeq: 3,
+      clientId: 'client-1',
+      savedAt: '2099-01-01T00:00:00.000Z',
+    };
+    let removed = false;
+    let allowAnswers = false;
+    queuedAnswers.getQueuedAnswers.mockImplementation(async () => (removed ? [] : [pending]));
+    queueRemove.removeQueuedAnswerIfSeq.mockImplementation(async () => {
+      removed = true;
+      return true;
+    });
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/clock')) {
+        return Response.json({
+          serverNow: '2099-01-01T00:31:00.000Z',
+          expiresAt: '2099-01-01T00:30:00.000Z',
+          status: 'IN_PROGRESS',
+        });
+      }
+      if (url.includes('/answers')) {
+        if (!allowAnswers) return new Response(null, { status: 500 });
+        return Response.json({ status: 'accepted' });
+      }
+      return Response.json({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+      expect(await screen.findByText('Đang chốt bài...')).toBeInTheDocument();
+      const retry = await screen.findByRole('button', { name: 'Thử lại ngay' });
+      expect(router.replace).not.toHaveBeenCalled();
+
+      allowAnswers = true;
+      fireEvent.click(retry);
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+      expect(removed).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('giữ trạng thái chốt bài và cho thử lại khi không gọi được máy chủ', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
     const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
@@ -426,8 +551,92 @@ describe('AttemptView', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Thử lại ngay' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeDisabled();
+
+      const callsAfterExpiry = fetchMock.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterExpiry);
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('dùng expiresAt mới nhất từ /clock cho cả hai đồng hồ và lịch chốt bài', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        serverNow: '2099-01-01T00:00:00.000Z',
+        expiresAt: '2099-01-01T00:01:00.000Z',
+        status: 'IN_PROGRESS',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      const timers = screen.getAllByRole('timer');
+      expect(timers).toHaveLength(2);
+      for (const timer of timers) expect(timer).toHaveTextContent('00:01:00');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(screen.queryByText('Đang chốt bài...')).not.toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: 'Nộp bài' })[0]).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('đặt inert cho phần nền khi overlay chốt bài hiện', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
+    );
+    try {
+      render(
+        <AttemptView
+          attempt={{
+            ...attempt,
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            serverNow: '2099-01-01T00:00:00.000Z',
+          }}
+          questions={questions}
+          title={defaultTitle}
+        />,
+      );
+      expect(screen.getByLabelText('Đáp án A').closest('[inert]')).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+      expect(screen.getByLabelText('Đáp án A').closest('[inert]')).not.toBeNull();
+      expect(screen.getByText('Đang chốt bài...').closest('[inert]')).toBeNull();
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
