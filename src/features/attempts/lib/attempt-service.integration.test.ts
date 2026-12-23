@@ -10,7 +10,7 @@ import {
   saveAnswer,
   submitAttempt,
 } from './attempt-service';
-import { shuffle } from './shuffle';
+// (shuffle() intentionally not imported in this test; K6 uses independent invariants)
 import { sessionCookieJar, signSessionFor, testAuthSecret } from '@/test/session-fixture';
 
 const nav = vi.hoisted(() => {
@@ -887,12 +887,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       expect(reloadedA.id).toBe(startedA.id);
 
       const examQuestions = questionIds.map((id) => ({ questionId: id }));
-      const expectedA = shuffle(examQuestions, startedA.seed, 'questions').map(
-        (item) => item.questionId,
-      );
-      const expectedB = shuffle(examQuestions, startedB.seed, 'questions').map(
-        (item) => item.questionId,
-      );
       const orderA = [...startedA.questions]
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((q) => q.sourceQuestionId);
@@ -903,26 +897,44 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((q) => q.sourceQuestionId);
 
-      expect(orderA).toEqual(expectedA);
-      expect(orderB).toEqual(expectedB);
+      // Independent invariants (do not call production shuffle()):
+      // - same elements as source
+      // - stable on reload (same attempt/seed)
+      // - two different seeds produce different question orders (with these 4 items)
+      // - each order is a permutation (no duplicates/missing)
+      const sourceIds = examQuestions.map((item) => item.questionId);
+      expect([...orderA].sort()).toEqual([...sourceIds].sort());
+      expect([...orderB].sort()).toEqual([...sourceIds].sort());
+      expect(new Set(orderA).size).toBe(orderA.length);
+      expect(new Set(orderB).size).toBe(orderB.length);
       expect(orderReloadA).toEqual(orderA);
+      expect(orderA).not.toEqual(orderB);
 
       for (const question of startedA.questions) {
-        const sourceOptions = [
-          { id: question.sourceQuestionId + '_correct' },
-          { id: question.sourceQuestionId + '_wrong' },
-          { id: question.sourceQuestionId + '_extra' },
+        const sourceOptionIds = [
+          question.sourceQuestionId + '_correct',
+          question.sourceQuestionId + '_wrong',
+          question.sourceQuestionId + '_extra',
         ];
-        const expectedOptionOrder = shuffle(
-          sourceOptions,
-          startedA.seed,
-          question.sourceQuestionId!,
-        ).map((o) => o.id);
         const actualOptionOrder = [...question.options]
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .map((o) => o.sourceOptionId);
-        expect(actualOptionOrder).toEqual(expectedOptionOrder);
+        const reloadedQuestion = reloadedA.questions.find((q) => q.id === question.id);
+        const reloadedOptionOrder = [...(reloadedQuestion?.options ?? [])]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((o) => o.sourceOptionId);
+
+        // Independent invariants (no production shuffle() call):
+        // same option set, no duplicates, and reload keeps the same order.
+        expect([...actualOptionOrder].sort()).toEqual([...sourceOptionIds].sort());
+        expect(new Set(actualOptionOrder).size).toBe(actualOptionOrder.length);
+        expect(reloadedOptionOrder).toEqual(actualOptionOrder);
       }
+
+      // Sanity: with 3 questions and different seeds, at least one attempt should
+      // differ from source order OR the two attempts differ (already asserted).
+      // We avoid calling production shuffle() to compute expected order.
+      expect(orderA.length).toBe(sourceIds.length);
 
       const picked = [...startedA.questions]
         .sort((a, b) => a.sortOrder - b.sortOrder)

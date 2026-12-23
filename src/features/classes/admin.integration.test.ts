@@ -308,6 +308,47 @@ describe('admin class actions', () => {
       ),
     ).rejects.toThrow('NEXT_NOT_FOUND');
   });
+
+  it('admin doi ten lop voi classId rong tra 404', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    await expect(
+      adminRenameClassAction(initialActionState, form({ classId: '', name: 'Ten moi' })),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('admin gan de vao lop bi xoa dung luc gan tra 404 (race P2003)', async () => {
+    ctx.current = { id: adminId, role: 'ADMIN' };
+    const raceClassId = 'class_' + ctx.suffix + '_race';
+    await prisma.class.create({
+      data: { id: raceClassId, ownerId: teacherId, name: 'Lop race ' + ctx.suffix },
+    });
+    const { Client } = await import('pg');
+    const lock = new Client({ connectionString: process.env.DATABASE_URL });
+    await lock.connect();
+    try {
+      await lock.query('BEGIN');
+      await lock.query('SELECT id FROM "Class" WHERE id = $1 FOR UPDATE', [raceClassId]);
+      await lock.query('DELETE FROM "Class" WHERE id = $1', [raceClassId]);
+
+      const actionPromise = adminAssignExamAction(
+        initialActionState,
+        form({ classId: raceClassId, examId }),
+      );
+
+      await lock.query('COMMIT');
+      await expect(actionPromise).rejects.toThrow('NEXT_NOT_FOUND');
+      const link = await prisma.examClass.findUnique({
+        where: { examId_classId: { examId, classId: raceClassId } },
+        select: { examId: true },
+      });
+      expect(link).toBeNull();
+    } finally {
+      await lock.query('ROLLBACK').catch(() => undefined);
+      await lock.end();
+      await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
+      await prisma.class.deleteMany({ where: { id: raceClassId } });
+    }
+  });
   it('de admin gan vao lop chi hien voi thanh vien cua lop', async () => {
     ctx.current = { id: adminId, role: 'ADMIN' };
     const classB = 'class_' + ctx.suffix + '_visible';
