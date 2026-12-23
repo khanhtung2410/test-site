@@ -457,7 +457,131 @@ describe('action authorization (K8)', () => {
               can(role, permission),
             );
             if (!expectedAllowed) {
+              // Read relevant DB record before action (for rollback/verification)
+              let recordBefore: unknown;
+              switch (actionCase.name) {
+                case 'startAttemptAction':
+                  recordBefore = await prisma.attempt.findUnique({
+                    where: { id: attemptId },
+                    select: { status: true, studentId: true, examId: true },
+                  });
+                  break;
+                case 'saveAnswerAction':
+                  const questionBefore = await prisma.attemptQuestion.findFirst({
+                    where: { attemptId: ids.attemptId, sourceQuestionId: ids.questionId },
+                  });
+                  recordBefore = questionBefore
+                    ? await prisma.attemptAnswer.findUnique({
+                        where: {
+                          attemptId_attemptQuestionId: {
+                            attemptId: ids.attemptId,
+                            attemptQuestionId: questionBefore.id,
+                          },
+                        },
+                        select: { selectedOptionIds: true },
+                      })
+                    : null;
+                  break;
+                case 'submitAttemptAction':
+                  recordBefore = await prisma.attempt.findUnique({
+                    where: { id: attemptId },
+                    select: { status: true, submittedAt: true },
+                  });
+                  break;
+                case 'saveExamAction':
+                  recordBefore = await prisma.exam.findUnique({
+                    where: { id: examId },
+                    select: { title: true, closesAt: true },
+                  });
+                  break;
+                case 'createUserAction':
+                  recordBefore = await prisma.user.findUnique({
+                    where: { id: users[role].id },
+                    select: { role: true, sessionVersion: true },
+                  });
+                  break;
+                case 'updateUserAction':
+                  recordBefore = await prisma.user.findUnique({
+                    where: { id: managedUserId },
+                    select: { role: true, sessionVersion: true, name: true },
+                  });
+                  break;
+                case 'resetUserPasswordAction':
+                  recordBefore = await prisma.user.findUnique({
+                    where: { id: managedUserId },
+                    select: { sessionVersion: true },
+                  });
+                  break;
+                default:
+                  recordBefore = null;
+              }
+
               await expect(actionCase.call(ids)).rejects.toBe(nav.notFoundError);
+
+              // Read same DB record after action and assert unchanged
+              let recordAfter: unknown;
+              switch (actionCase.name) {
+                case 'startAttemptAction':
+                  recordAfter = await prisma.attempt.findUnique({
+                    where: { id: attemptId },
+                    select: { status: true, studentId: true, examId: true },
+                  });
+                  break;
+                case 'saveAnswerAction':
+                  const questionAfter = await prisma.attemptQuestion.findFirst({
+                    where: { attemptId: ids.attemptId, sourceQuestionId: ids.questionId },
+                  });
+                  recordAfter = questionAfter
+                    ? await prisma.attemptAnswer.findUnique({
+                        where: {
+                          attemptId_attemptQuestionId: {
+                            attemptId: ids.attemptId,
+                            attemptQuestionId: questionAfter.id,
+                          },
+                        },
+                        select: { selectedOptionIds: true },
+                      })
+                    : null;
+                  break;
+                case 'submitAttemptAction':
+                  recordAfter = await prisma.attempt.findUnique({
+                    where: { id: attemptId },
+                    select: { status: true, submittedAt: true },
+                  });
+                  break;
+                case 'saveExamAction':
+                  recordAfter = await prisma.exam.findUnique({
+                    where: { id: examId },
+                    select: { title: true, closesAt: true },
+                  });
+                  break;
+                case 'createUserAction':
+                  recordAfter = await prisma.user.findUnique({
+                    where: { id: users[role].id },
+                    select: { role: true, sessionVersion: true },
+                  });
+                  break;
+                case 'updateUserAction':
+                  recordAfter = await prisma.user.findUnique({
+                    where: { id: managedUserId },
+                    select: { role: true, sessionVersion: true, name: true },
+                  });
+                  break;
+                case 'resetUserPasswordAction':
+                  recordAfter = await prisma.user.findUnique({
+                    where: { id: managedUserId },
+                    select: { sessionVersion: true },
+                  });
+                  break;
+                default:
+                  recordAfter = null;
+              }
+
+              // Assert record unchanged (key invariant: denial must not mutate DB)
+              if (recordBefore !== null && recordBefore !== undefined) {
+                expect(recordAfter).toEqual(recordBefore);
+              }
+
               return;
             }
             const outcome = await actionCase.call(ids).then(
