@@ -410,7 +410,7 @@ describe('AttemptView', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
-      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+      expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result');
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
@@ -474,8 +474,9 @@ describe('AttemptView', () => {
           }),
         );
         await secondClock;
+        await vi.advanceTimersByTimeAsync(0);
       });
-      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
+      expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result');
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
