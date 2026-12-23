@@ -610,7 +610,9 @@ git commit -m "feat(exams): add class picker to exam form"
 
 - [x] **Step 6: Mutation proof**
 
-Đã có output mutation proof Task 7 form (PR #99, 2026-12-21): đổi `name="classIds"` thành `name="classIdsBroken"`, build production, chạy `e2e/class-exam-form.spec.ts` (chromium, exam_e2e) -> FAIL `EXIT=1` (không thấy `Lớp: <tên lớp>` sau lưu vì classIds không được submit). Restore + build + chạy lại -> PASS `EXIT=0` (`1 passed`).
+?? c? output mutation proof Task 7 form (PR #99, 2026-12-21): (a) ??i `name="classIds"` th?nh `name="classIdsBroken"`, build production, ch?y `e2e/class-exam-form.spec.ts` (chromium, exam_e2e) -> FAIL `EXIT=1` (kh?ng th?y `L?p: <t?n l?p>` sau l?u v? classIds kh?ng ???c submit). Restore + build + ch?y l?i -> PASS `EXIT=0` (`1 passed`).
+
+B?ng ch?ng (b) (2026-12-23, nh?nh `fix/b1-b4-c1-c4-followups`): b? `defaultChecked={exam?.classIds?.includes(item.id)}` t?i `src/features/teacher/components/ExamCreateForm.tsx` (d?ng ch?n l?p), build production, ch?y `npx playwright test e2e/class-exam-form.spec.ts --project=chromium` tr?n `exam_e2e` -> FAIL `EXIT=1` (`expect(locator).toBeChecked() failed`, d?ng `await expect(checked).toBeChecked()` trong `e2e/class-exam-form.spec.ts`). Restore + build + ch?y l?i -> PASS `EXIT=0` (`1 passed (10.0s)`). Log local: `local, kh?ng c?n` (?? d?n file t?m sau khi ghi nh?n).
 
 ---
 
