@@ -8,6 +8,7 @@ import { Timer } from './Timer';
 
 export function AttemptHeader({
   attempt,
+  expiresAt,
   title,
   label,
   saved,
@@ -19,6 +20,7 @@ export function AttemptHeader({
   onTimeUp,
 }: {
   attempt: Attempt;
+  expiresAt?: string;
   title: ReactNode;
   label: string;
   saved: boolean;
@@ -71,7 +73,7 @@ export function AttemptHeader({
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pb-3 text-sm">
         <span className="font-medium">{label}</span>
         <Timer
-          expiresAt={attempt.expiresAt}
+          expiresAt={expiresAt ?? attempt.expiresAt}
           serverNow={serverNow}
           state={timerState}
           onNear={() => void onToggleNav}
