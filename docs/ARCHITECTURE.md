@@ -306,11 +306,11 @@ Chi tiết ở [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: admin quản lý 
 | `Attempt.durationSeconds`, `windowClosesAt` | PostgreSQL | Server chụp từ đề khi bắt đầu |
 | `Attempt.expiresAt` | PostgreSQL, UTC | Server: `LEAST(startedAt + durationSeconds, windowClosesAt)` |
 | `serverNow` gửi client | Không lưu | Server mỗi lần render và mỗi lần gọi `/api/attempts/[id]/clock` |
-| Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow` theo offset, làm tròn lên, tick mỗi giây; cập nhật tại chỗ khi `serverNow` đổi |
+| ??ng h? hi?n th? | Client | T?nh t? `expiresAt - serverNow` theo offset, l?m tr?n l?n, tick m?i gi?y; c?p nh?t t?i ch? khi `serverNow` ho?c `expiresAt` ??i |
 
 - Không dùng giờ client để quyết định hạn.
 - Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi thì giữ ước tính hiện tại.
-- Khi đồng hồ về 0: gọi `GET /api/attempts/[id]/clock`, flush hàng đợi rồi chuyển trang kết quả; UI hiện "Đang chốt bài..." trong lúc chờ và bỏ trạng thái đó nếu server báo còn giờ hoặc request lỗi.
+- Khi ??ng h? v? 0: g?i `GET /api/attempts/[id]/clock`, flush h?ng ??i r?i m?i chuy?n trang k?t qu?; UI hi?n "?ang ch?t b?i...", ??t `inert` cho ph?n n?n, t? th? l?i m?i 1 gi?y v? c? n?t "Th? l?i ngay" khi flush c?n d? ho?c m?t m?ng. Ch? b? tr?ng th?i ch? khi server x?c nh?n l??t ?? k?t th?c; n?u server b?o c?n gi? th? ??ng h? ti?p t?c ch?y theo `expiresAt` m?i.
 - Hết hạn xử lý lazy (D-06). Hàm `expireDueAttemptsForStudent(studentId, now)` chạy trước các thao tác đọc/ghi liên quan; `finalizeAttempt` dùng chung cho nộp và hết hạn.
 
 ---
