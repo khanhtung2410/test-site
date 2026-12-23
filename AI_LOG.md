@@ -1,3 +1,38 @@
+## 2026-12-23 - C1-C3 va B2-B4 sau PR 105
+
+### Prompt nguy?n v?n ?? d?ng
+
+> pull main, check pr 105
+
+> so can you clse 105 and finish b and c
+
+Ng? c?nh: user y?u c?u ??ng PR 105 v? ho?n t?t B1-B4, C1-C4 (chi ti?t B/C ?? n?u trong phi?n).
+
+### T? ki?m ch?ng minh
+
+- ??ng b? `main` local v? `origin/main` (`8a979f4`, PR #106 ?? merge). Ki?m tra PR #105: OPEN, CONFLICTING/DIRTY, kh?ng c? CI checks, head `25a9a0e` base c? `582fb0d`, l?n commit A3 ?? merge. ?? ??ng PR #105 theo y?u c?u user.
+- C1: c?p nh?t `docs/HANDOVER.md` d?ng Deploy sang run xanh m?i nh?t CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605) v? Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099) c?a `2dd8482`; gi? nguy?n c?c d?ng "ch? mentor" D-19/SPEC:238/HANDOVER:4 v? ch?a c? b?ng ch?ng x?c nh?n ng?y M?c 1 trong repo.
+- C2: thay 4 ???ng d?n log local `C:\Users\...\Temp\opencode\*.txt` trong AI_LOG b?ng "local, kh?ng c?n" (c?c d?ng log, kh?ng ph?i prompt nguy?n v?n).
+- C3: b? sung link CI/Deploy 50973329605/50973941099 v?o entry PR #101 timer.
+- B2: th?m snapshot tr??c/sau cho nh?nh denied trong `action-authorization.integration.test.ts` (exam title/closesAt, managed user role/sessionVersion/name, actor role/sessionVersion, attempt count kh?ng t?ng). Ch?y file n?y: 31 pass.
+- B3: th?m test admin rename classId r?ng tr? 404; th?m test race P2003 (lock row Class b?ng pg client tx, x?a r?i commit trong l?c `adminAssignExamAction` ?ang ch?) trong `admin.integration.test.ts`.
+- B4: b? `shuffle()` production kh?i k? v?ng K6 ? `attempt-service.integration.test.ts`; thay b?ng b?t bi?n ??c l?p (c?ng t?p ph?n t?, kh?ng tr?ng, reload gi? nguy?n, hai seed kh?c nhau cho th? t? kh?c).
+- Targeted integration: `attempt-service.integration.test.ts`, `admin.integration.test.ts`, `action-authorization.integration.test.ts` => 3 files, 80 tests, EXIT=0.
+
+### AI sai ? ??u
+
+- L?n ??u ?p B2, t?i ??a side effect v?o `call()` cho denied case (startAttemptAction x?a attempt, resetUserPasswordAction reset sessionVersion v? 0) r?i so s?nh before/after; k?t qu? cho th?y mutation gi? t? harness (resetUserPasswordAction TEACHER denied: sessionVersion 1 -> 0) v? l?m test fail. Ph?i chuy?n setup ch? sang nh?nh allowed.
+- T?i c?ng l?m h?ng `saveAnswerAction.call()` khi patch th? c?ng (l?p `attemptId/questionId`), khi?n `npm run build` fail TS1117/TS18047; ?? s?a v? ch?y l?i targeted tests xanh.
+- T?i ?? t? x?a nh?m ph?n C1/C2/C3 kh?i working tree khi restore stash cleanup; ph?i ?p l?i.
+
+### Gi?i h?n
+
+- B1 (mutation proof (b) "b? defaultChecked" cho Task 7) ch?a ch?y l?i trong nh?nh n?y; c?n build + e2e class-exam-form ?? cho b?ng ch?ng ??/xanh trong repo.
+- C4 l? quy t?c quy tr?nh; PR n?y ch? tu?n theo (PR nh?, t?ch scope) ch? kh?ng s?a l?ch s? PR c?.
+- Kh?ng ch?y full clean-state check trong l??t n?y sau khi s?a ti?p B2; ch? ch?y 3 file integration li?n quan.
+- Kh?ng t? suy di?n ng?y M?c 1/D-19 ?? ???c mentor duy?t.
+
+---
 ## 2026-12-23 - A3 timer expiry overlay retry inert
 
 ### Prompt nguyên văn đã dùng
