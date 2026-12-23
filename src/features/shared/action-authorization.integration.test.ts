@@ -11,10 +11,12 @@ const nav = vi.hoisted(() => {
   return {
     notFoundError,
     redirectError,
+    lastRedirect: '',
     notFound: () => {
       throw notFoundError;
     },
-    redirect: () => {
+    redirect: (url: string) => {
+      nav.lastRedirect = url;
       throw redirectError;
     },
   };
@@ -85,39 +87,28 @@ async function ensureLiveAttempt() {
   });
   const live = existing && existing.status === 'IN_PROGRESS' && existing.expiresAt.getTime() > now;
   if (!live) {
-    await prisma.attemptAnswer.deleteMany({ where: { attemptId } });
-    await prisma.attemptQuestion.deleteMany({ where: { attemptId } });
-    await prisma.attempt.updateMany({
-      where: { id: attemptId },
+    // startAttemptAction xoá attempt fixture để chứng minh action thật sự tạo/resume;
+    // dựng lại fixture duy nhất cho exam+student này trước các ca còn lại.
+    await prisma.attemptAnswer.deleteMany({ where: { attempt: { examId, studentId } } });
+    await prisma.attemptQuestion.deleteMany({ where: { attempt: { examId, studentId } } });
+    await prisma.attempt.deleteMany({ where: { examId, studentId } });
+    await prisma.attempt.create({
       data: {
+        id: attemptId,
+        examId,
+        studentId,
+        attemptNumber: 1,
+        seed: 'seed',
+        allowReview: false,
         status: 'IN_PROGRESS',
         startedAt: new Date(now),
         expiresAt: new Date(now + 30 * 60_000),
-        submittedAt: null,
-        score: null,
+        durationSeconds: 1800,
         extraSeconds: 0,
+        windowClosesAt: new Date('2026-12-31T00:00:00.000Z'),
+        maxScore: 1,
       },
     });
-    const updated = await prisma.attempt.count({ where: { id: attemptId } });
-    if (updated === 0) {
-      await prisma.attempt.create({
-        data: {
-          id: attemptId,
-          examId,
-          studentId,
-          attemptNumber: 1,
-          seed: 'seed',
-          allowReview: false,
-          status: 'IN_PROGRESS',
-          startedAt: new Date(now),
-          expiresAt: new Date(now + 30 * 60_000),
-          durationSeconds: 1800,
-          extraSeconds: 0,
-          windowClosesAt: new Date('2026-12-31T00:00:00.000Z'),
-          maxScore: 1,
-        },
-      });
-    }
   }
   const question = await prisma.attemptQuestion.findFirst({
     where: { attemptId, sourceQuestionId: questionId },
@@ -296,14 +287,24 @@ describe('action authorization (K8)', () => {
     {
       name: 'startAttemptAction',
       permissions: ['attempts.start'],
-      call: () => startAttemptAction(initialActionState, startAttemptForm()),
+      call: async () => {
+        // Xoá fixture attempt để ca được phép phải thật sự tạo/resume một lượt
+        // IN_PROGRESS của chính học viên này, không phụ thuộc thứ tự test trước đó.
+        await prisma.attempt.deleteMany({ where: { studentId, examId } });
+        nav.lastRedirect = '';
+        return startAttemptAction(initialActionState, startAttemptForm());
+      },
       expectRedirect: true,
       assertAllowed: async () => {
-        const attempt = await prisma.attempt.findUnique({
-          where: { id: attemptId },
-          select: { status: true, studentId: true, examId: true },
+        const after = await prisma.attempt.findMany({
+          where: { studentId, examId },
+          select: { id: true, status: true, studentId: true, examId: true },
         });
-        expect(attempt).toMatchObject({ status: 'IN_PROGRESS', studentId, examId });
+        expect(after).toHaveLength(1);
+        const created = after[0];
+        expect(created).toMatchObject({ status: 'IN_PROGRESS', studentId, examId });
+        expect(created.id).not.toBe(attemptId);
+        expect(nav.lastRedirect).toBe('/attempts/' + created.id);
       },
     },
     {
