@@ -90,6 +90,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [serverNow, setServerNow] = useState(attempt.serverNow);
+  const [clientExpiresAt, setClientExpiresAt] = useState(attempt.expiresAt);
 
   const indexRef = useRef(index);
   const answersRef = useRef<Record<string, string[]>>(attempt.answers);
@@ -98,6 +99,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const flushPendingRef = useRef(false);
   const checkClockRef = useRef<() => void>(() => {});
   const clockInFlightRef = useRef(false);
+  const clockPendingRef = useRef(false);
+  const expiryHandledRef = useRef(false);
   const navigatingRef = useRef(false);
   const terminalRef = useRef(false);
 
@@ -304,27 +307,27 @@ export function AttemptView({ attempt, questions, title }: Props) {
     }
 
     async function resyncClock() {
-      if (cancelled || navigatingRef.current || clockInFlightRef.current) return;
+      if (cancelled || navigatingRef.current) return;
+      if (clockInFlightRef.current) {
+        clockPendingRef.current = true;
+        return;
+      }
       clockInFlightRef.current = true;
+      clockPendingRef.current = false;
       try {
         const response = await fetch(`/api/attempts/${attempt.id}/clock`, {
           cache: 'no-store',
         });
-        if (!response.ok) {
-          if (!cancelled) setFinishing(false);
-          return;
-        }
+        if (!response.ok) return;
         const data = (await response.json()) as {
           serverNow?: string;
           expiresAt?: string;
           status?: string;
         };
         if (cancelled) return;
-        if (!data.serverNow || !data.expiresAt) {
-          setFinishing(false);
-          return;
-        }
+        if (!data.serverNow || !data.expiresAt) return;
         setServerNow(data.serverNow);
+        setClientExpiresAt(data.expiresAt);
         if (
           data.status !== 'IN_PROGRESS' ||
           Date.parse(data.expiresAt) <= Date.parse(data.serverNow)
@@ -337,26 +340,23 @@ export function AttemptView({ attempt, questions, title }: Props) {
           }
           setFinishing(true);
           const outcome = await flushRef.current();
-          if (cancelled || outcome !== 'done') {
-            if (!cancelled) setFinishing(false);
-            return;
-          }
+          if (cancelled || outcome !== 'done') return;
           const remaining = await getQueuedAnswers(attempt.id).catch(() => null);
-          if (remaining === null || remaining.length > 0) {
-            if (!cancelled) setFinishing(false);
-            return;
-          }
+          if (cancelled || remaining === null || remaining.length > 0) return;
           navigatingRef.current = true;
           router.replace(`/attempts/${attempt.id}/result`);
           return;
         }
-        if (!cancelled) setFinishing(false);
+        expiryHandledRef.current = false;
         scheduleExpiryCheck(data.expiresAt, data.serverNow);
       } catch {
         // Mat mang: giu dong ho hien thi hien tai, khong quyet dinh gi o client.
-        if (!cancelled) setFinishing(false);
       } finally {
         clockInFlightRef.current = false;
+        if (clockPendingRef.current && !cancelled && !navigatingRef.current) {
+          clockPendingRef.current = false;
+          void resyncClock();
+        }
       }
     }
 
@@ -371,6 +371,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
+      clockPendingRef.current = false;
       checkClockRef.current = () => {};
       window.clearInterval(tick);
       clearExpiryTimer();
@@ -378,6 +379,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [attempt.id, router]);
+
+  useEffect(() => {
+    if (!finishing || terminalMessage) return;
+    const retry = window.setInterval(() => checkClockRef.current(), 1_000);
+    return () => window.clearInterval(retry);
+  }, [finishing, terminalMessage]);
 
   function toggleFlag() {
     setFlagged((current) =>
@@ -480,6 +487,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
   }
 
   function handleTimeUp() {
+    if (expiryHandledRef.current) return;
+    expiryHandledRef.current = true;
     setSubmitOpen(false);
     setFinishing(true);
     checkClockRef.current();
@@ -531,160 +540,167 @@ export function AttemptView({ attempt, questions, title }: Props) {
     />
   );
 
+  const backgroundInert = finishing || Boolean(terminalMessage);
+
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">
-      <AttemptHeader
-        attempt={attempt}
-        title={title}
-        label={`Câu ${index + 1}/${questions.length}`}
-        saved={saved}
-        serverNow={serverNow}
-        submitDisabled={offline || submitting || finishing}
-        onToggleNav={() => setNavOpen(true)}
-        onSubmit={() => setSubmitOpen(true)}
-        onTimeUp={handleTimeUp}
-      />
-      {offline && (
-        <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm">
-          <div role="alert" className="flex flex-wrap items-center gap-2">
-            <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
-            {unsavedCount > 0 && (
-              <span>{unsavedCount} câu chưa lưu trước khi hết giờ sẽ không được tính.</span>
-            )}
-            <span>Kết nối lại để nộp bài.</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine) {
-                setOfflineByFailure(false);
-              }
-              void flushRef.current();
-            }}
-            className={secondaryButton}
-          >
-            Thử lại
-          </button>
-        </div>
-      )}
-      {!offline && errorMessage && (
-        <div
-          role="alert"
-          className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-error)] bg-[var(--color-surface)] px-4 py-2 text-sm text-[var(--color-error)]"
-        >
-          <p>{errorMessage}</p>
-          {sessionEnded && (
-            <a href="/login" className="font-medium underline">
-              Đăng nhập lại
-            </a>
-          )}
-        </div>
-      )}
-      <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
-        <section className="min-w-0 flex-1">
-          <QuestionOptions
-            question={question}
-            selected={answers[question.id] ?? []}
-            onToggle={toggleOption}
-          />
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={index === 0}
-              onClick={() => setIndex(index - 1)}
-              className={navButton}
-            >
-              Câu trước
-            </button>
-            <button
-              type="button"
-              disabled={index === questions.length - 1}
-              onClick={() => setIndex(index + 1)}
-              className={navButton}
-            >
-              Câu sau
-            </button>
-            <button
-              type="button"
-              aria-pressed={flagged.includes(index)}
-              onClick={toggleFlag}
-              className={`${secondaryButton} ${flagged.includes(index) ? 'border-[var(--color-warning)] bg-[var(--color-warning)]/10 text-[var(--color-warning)]' : ''}`}
-            >
-              <span aria-hidden="true">⚑</span>
-              {flagged.includes(index) ? 'Đã đánh dấu' : 'Cần xem lại'}
-            </button>
-          </div>
-        </section>
-        {navOpen && <div className={`${shade} z-40 md:hidden`} onClick={() => setNavOpen(false)} />}
-        <aside className={`${navOpen ? 'block' : 'hidden md:block'} ${sheet}`}>
-          <div className="mb-3 flex justify-end md:hidden">
-            <button
-              type="button"
-              onClick={() => setNavOpen(false)}
-              aria-label="Đóng danh sách câu"
-              className={`${secondaryButton} min-w-[44px]`}
-            >
-              Đóng
-            </button>
-          </div>
-          <section className={`${card} mb-4`} aria-labelledby="timer-card-title">
-            <h2
-              id="timer-card-title"
-              className="text-xs font-semibold uppercase tracking-wide text-[var(--color-neutral-600)]"
-            >
-              THỜI GIAN CÒN LẠI
-            </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Timer expiresAt={attempt.expiresAt} serverNow={serverNow} onExpire={handleTimeUp} />
+      <div inert={backgroundInert}>
+        <AttemptHeader
+          attempt={attempt}
+          expiresAt={clientExpiresAt}
+          title={title}
+          label={`Câu ${index + 1}/${questions.length}`}
+          saved={saved}
+          serverNow={serverNow}
+          submitDisabled={offline || submitting || finishing}
+          onToggleNav={() => setNavOpen(true)}
+          onSubmit={() => setSubmitOpen(true)}
+          onTimeUp={handleTimeUp}
+        />
+        {offline && (
+          <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-2 text-sm">
+            <div role="alert" className="flex flex-wrap items-center gap-2">
+              <span>Không có kết nối. Câu trả lời đang chờ được lưu.</span>
+              {unsavedCount > 0 && (
+                <span>{unsavedCount} câu chưa lưu trước khi hết giờ sẽ không được tính.</span>
+              )}
+              <span>Kết nối lại để nộp bài.</span>
             </div>
-            <p className="mt-2 text-xs text-[var(--color-neutral-600)]">
-              {answered.length}/{questions.length} đã trả lời
-            </p>
-            <div
-              role="progressbar"
-              aria-label="Tiến độ làm bài"
-              aria-valuenow={answered.length}
-              aria-valuemin={0}
-              aria-valuemax={questions.length}
-              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-primary-soft)]"
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof globalThis.navigator === 'undefined' || globalThis.navigator.onLine) {
+                  setOfflineByFailure(false);
+                }
+                void flushRef.current();
+              }}
+              className={secondaryButton}
             >
-              <div
-                className="h-full rounded-full bg-[var(--color-primary)]"
-                style={{ width: `${answeredPercent}%` }}
-              />
+              Thử lại
+            </button>
+          </div>
+        )}
+        {!offline && errorMessage && (
+          <div
+            role="alert"
+            className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-error)] bg-[var(--color-surface)] px-4 py-2 text-sm text-[var(--color-error)]"
+          >
+            <p>{errorMessage}</p>
+            {sessionEnded && (
+              <a href="/login" className="font-medium underline">
+                Đăng nhập lại
+              </a>
+            )}
+          </div>
+        )}
+        <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
+          <section className="min-w-0 flex-1">
+            <QuestionOptions
+              question={question}
+              selected={answers[question.id] ?? []}
+              onToggle={toggleOption}
+            />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => setIndex(index - 1)}
+                className={navButton}
+              >
+                Câu trước
+              </button>
+              <button
+                type="button"
+                disabled={index === questions.length - 1}
+                onClick={() => setIndex(index + 1)}
+                className={navButton}
+              >
+                Câu sau
+              </button>
+              <button
+                type="button"
+                aria-pressed={flagged.includes(index)}
+                onClick={toggleFlag}
+                className={`${secondaryButton} ${flagged.includes(index) ? 'border-[var(--color-warning)] bg-[var(--color-warning)]/10 text-[var(--color-warning)]' : ''}`}
+              >
+                <span aria-hidden="true">⚑</span>
+                {flagged.includes(index) ? 'Đã đánh dấu' : 'Cần xem lại'}
+              </button>
             </div>
           </section>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Danh sách câu</h2>
-            <span className="text-xs text-[var(--color-neutral-600)]">
-              {answered.length}/{questions.length}
-            </span>
-          </div>
-          <p className={`${hint} mb-3`}>Nhấn số để chuyển nhanh giữa các câu</p>
-          {questionNavigator}
-          <button
-            type="button"
-            disabled={offline || submitting || finishing}
-            onClick={() => setSubmitOpen(true)}
-            className={`${primaryButton} mt-4 w-full disabled:opacity-50`}
-          >
-            Nộp bài
-          </button>
-        </aside>
+          {navOpen && (
+            <div className={`${shade} z-40 md:hidden`} onClick={() => setNavOpen(false)} />
+          )}
+          <aside className={`${navOpen ? 'block' : 'hidden md:block'} ${sheet}`}>
+            <div className="mb-3 flex justify-end md:hidden">
+              <button
+                type="button"
+                onClick={() => setNavOpen(false)}
+                aria-label="Đóng danh sách câu"
+                className={`${secondaryButton} min-w-[44px]`}
+              >
+                Đóng
+              </button>
+            </div>
+            <section className={`${card} mb-4`} aria-labelledby="timer-card-title">
+              <h2
+                id="timer-card-title"
+                className="text-xs font-semibold uppercase tracking-wide text-[var(--color-neutral-600)]"
+              >
+                THỜI GIAN CÒN LẠI
+              </h2>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Timer expiresAt={clientExpiresAt} serverNow={serverNow} onExpire={handleTimeUp} />
+              </div>
+              <p className="mt-2 text-xs text-[var(--color-neutral-600)]">
+                {answered.length}/{questions.length} đã trả lời
+              </p>
+              <div
+                role="progressbar"
+                aria-label="Tiến độ làm bài"
+                aria-valuenow={answered.length}
+                aria-valuemin={0}
+                aria-valuemax={questions.length}
+                className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-primary-soft)]"
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--color-primary)]"
+                  style={{ width: `${answeredPercent}%` }}
+                />
+              </div>
+            </section>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Danh sách câu</h2>
+              <span className="text-xs text-[var(--color-neutral-600)]">
+                {answered.length}/{questions.length}
+              </span>
+            </div>
+            <p className={`${hint} mb-3`}>Nhấn số để chuyển nhanh giữa các câu</p>
+            {questionNavigator}
+            <button
+              type="button"
+              disabled={offline || submitting || finishing}
+              onClick={() => setSubmitOpen(true)}
+              className={`${primaryButton} mt-4 w-full disabled:opacity-50`}
+            >
+              Nộp bài
+            </button>
+          </aside>
+        </div>
+        {submitOpen && (
+          <SubmitDialog
+            unansweredCount={unanswered.length}
+            unansweredNumbers={unanswered}
+            onCancel={() => setSubmitOpen(false)}
+            onSubmit={() => void submit()}
+          />
+        )}
+        {submitting && (
+          <p role="status" className="sr-only">
+            Đang nộp bài...
+          </p>
+        )}
       </div>
-      {submitOpen && (
-        <SubmitDialog
-          unansweredCount={unanswered.length}
-          unansweredNumbers={unanswered}
-          onCancel={() => setSubmitOpen(false)}
-          onSubmit={() => void submit()}
-        />
-      )}
-      {submitting && (
-        <p role="status" className="sr-only">
-          Đang nộp bài...
-        </p>
-      )}
       {finishing && !terminalMessage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-neutral-900)]/50 p-4">
           <div
@@ -696,6 +712,13 @@ export function AttemptView({ attempt, questions, title }: Props) {
             <p className="mt-1 text-sm text-[var(--color-neutral-600)]">
               Đang tải kết quả, vui lòng chờ trong giây lát.
             </p>
+            <button
+              type="button"
+              onClick={() => checkClockRef.current()}
+              className={`${secondaryButton} mt-4`}
+            >
+              Thử lại ngay
+            </button>
           </div>
         </div>
       )}
