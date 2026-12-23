@@ -51,25 +51,28 @@ Không có tự đăng ký, thanh toán, đăng nhập mạng xã hội, câu t�
 
 ---
 
-## 4. Chạy local từ clone mới
+## 4. Ch?y local t? clone m?i
 
-Yêu cầu: **Node.js 22**, **npm 10 trở lên**, **Git**, **PostgreSQL 16 trở lên** (máy đang dùng 17.6, cài sẵn hoặc chạy Docker).
+Y?u c?u: **Node.js 22**, **npm 10 tr? l?n**, **Git**, **PostgreSQL 16 tr? l?n** (m?y ?ang d?ng 17.6, c?i s?n ho?c ch?y Docker).
 
 ```bash
 git clone https://github.com/khanhtung2410/test-site.git
 cd test-site
-npm install
+cp .env.example .env
 ```
 
-### 4.1. Database local
+S?a `DATABASE_URL` trong `.env` cho ??ng PostgreSQL local. ??t `AUTH_SECRET` l? chu?i ng?u nhi?n (kh?ng d?ng gi? tr? m?u; c? th? t?o b?ng `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`).
 
-Repo dùng ba database riêng: `exam_dev` (phát triển), `exam_test` (Vitest) và `exam_e2e` (Playwright). Tạo cả ba bằng một lệnh sau khi đã điền `DATABASE_URL` ở mục 4.2:
+V? d? local:
 
-```bash
-npm run db:create
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_dev?schema=public"
+AUTH_SECRET="thay-bang-chuoi-ngau-nhien-du-dai"
 ```
 
-Nếu chưa có PostgreSQL, chạy Docker:
+`.env` v? `.env.local` ?? n?m trong `.gitignore`; ch? `.env.example` ???c commit.
+
+N?u ch?a c? PostgreSQL, ch?y Docker:
 
 ```bash
 docker run --name exam-postgres \
@@ -79,47 +82,44 @@ docker run --name exam-postgres \
   -d postgres:16
 ```
 
-### 4.2. Tao file moi truong
+C?i dependency, t?o database, migrate, seed r?i ki?m tra:
 
 ```bash
-npm run setup:env
+npm ci
+npm run db:create
+npm run db:generate
+npm run db:migrate:deploy
+npm run db:seed
 ```
 
-Lenh nay tao `.env` tu `.env.example` va sinh `AUTH_SECRET` ngau nhien (Node crypto, chay duoc tren Windows).
-
-Neu can tao thu cong, copy `.env.example` thanh `.env` roi dat `AUTH_SECRET` la chuoi ngau nhien toi thieu 32 byte. Production phai dung secret that tu secret store/Environment; khong dung gia tri mau.
-
-`.env` và `.env.local` đã nằm trong `.gitignore`; chỉ `.env.example` được commit.
-
-### 4.3. Khởi tạo schema và dữ liệu mẫu
-
-Chạy đúng thứ tự sau (migration đầu tiên đã có trong `prisma/migrations/`):
+Ch?y test (Vitest d?ng `exam_test`; ??t `DATABASE_URL` tr? t?i `exam_test` tr??c khi ch?y):
 
 ```bash
-npm run db:generate      # generate Prisma Client vào src/generated/prisma
-npm run db:migrate:dev   # tạo/áp dụng migration cho exam_dev
-npm run db:migrate:extra # áp migration cho exam_test và exam_e2e
-npm run db:seed          # nạp dữ liệu demo
+# PowerShell
+$env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_test?schema=public"
+npm test
 ```
 
-`src/generated/prisma` nằm trong `.gitignore`; sau mỗi `npm ci` phải chạy lại `npm run db:generate`, nếu không `tsc` sẽ báo thiếu module. Xem `docs/DEPLOY.md` mục môi trường.
+Ch?y E2E (Playwright d?ng `exam_e2e`, production build):
 
-`npm run db:seed` chỉ chạy với database `exam_dev`, `exam_test` hoặc `exam_e2e` trên `localhost` hoặc `127.0.0.1`; không chạy seed lên database từ xa.
+```bash
+# PowerShell
+$env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_e2e?schema=public"
+npm run db:migrate:deploy
+npm run db:seed
+npm run build
+npm run test:e2e
+```
 
-### 4.4. Chạy dev server
+Ghi ch?: `db:migrate:deploy` v? `db:seed` d?ng `DATABASE_URL` hi?n t?i; v? v?y c?n ch?y l?i hai l?nh n?y khi ??i sang `exam_test`/`exam_e2e`. N?u mu?n gi? `.env` cho `exam_dev`, ch? ??i `DATABASE_URL` trong shell/session hi?n t?i.
+
+Ch?y ?ng d?ng:
 
 ```bash
 npm run dev
 ```
 
-Mở <http://localhost:3000>.
-
-### 4.5. Chạy bản production tại máy local
-
-```bash
-npm run build
-npm run start
-```
+M? `http://localhost:3000`. M?c ??nh s? v?o `/login`.
 
 ---
 
@@ -138,7 +138,17 @@ Sau khi chạy `npm run db:seed`, các tài khoản demo (mật khẩu chung `De
 | Học viên | `student3` | 3 lượt làm bài |
 | Học viên | `locked` | Tài khoản bị khóa, dùng để kiểm tra chặn đăng nhập |
 
-Đây là tài khoản demo cho local/test, **không dùng cho production**. Khi deploy, tạo tài khoản thật bằng script quản trị và đổi mật khẩu.
+??y l? t?i kho?n demo cho local/test.
+
+T?i kho?n demo production (?? ki?m tra 3 vai tr?, kh?ng d?ng cho d? li?u th?t):
+
+| Vai tr? | T?n ??ng nh?p | Ghi ch? |
+|---|---|---|
+| Admin | `admin` | T?i kho?n qu?n tr? production (m?t kh?u do owner qu?n l?, kh?ng ghi trong repo) |
+| Gi?o vi?n | `demo_teacher01` | T?i kho?n demo production |
+| H?c vi?n | `demo_student01` | T?i kho?n demo production |
+
+M?t kh?u demo production ???c trao ??i ri?ng ngo?i repo. Khi b?n giao th?t, t?o t?i kho?n th?t b?ng script qu?n tr? v? ??i m?t kh?u.
 
 ---
 
