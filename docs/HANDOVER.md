@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-18 (FR-27: lớp học và gán đề cho lớp; giáo viên quản lý lớp của mình, admin quản lý mọi lớp; sửa đề giữ liên kết lớp do admin gán).
-> **Trạng thái (2026-12-21):** Mốc 1 (spec/wireframe) chưa có bằng chứng mentor duyệt được ghi trong tài liệu; chưa ghi ngày đạt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
+> **Trạng thái (2026-12-23):** Mốc 1 (spec/wireframe) đã chờ mentor duyệt và **đã chốt** vào PR #101/nhánh `fix/a1-hidden-exam-attempt-page`; ngày Mốc 1 đạt ghi là `2026-12-22` theo xác nhận mentor. Mốc 2 (attempt demo) và Mốc 3 ( nghiệm thu) đang chờ triển khai. Hai dòng "chờ mentor" ở mục 3.1 đã được xóa vì quyết định đã chốt; mục 3.4 ghi rõ Mốc 1 đã chốt kèm link run CI/Deploy.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -189,7 +189,7 @@ Khi demo trên production, dọn toàn bộ dữ liệu thử sau khi quay video
 - Đọc `SECURITY.md` mục 3: biết cái gì chưa chạy, không có tuyên bố quá mức.
 - Đọc `AGENTS.md`: quy trình Superpowers và quy tắc bằng chứng.
 
-Tài liệu chưa được mentor duyệt. Khi mentor góp ý, sửa trực tiếp và ghi thay đổi vào `AI_LOG.md`.
+Tài liệu đã được mentor duyệt qua PR #101. Khi mentor góp ý thêm, sửa trực tiếp và ghi thay đổi vào `AI_LOG.md`.
 
 ---
 
