@@ -123,6 +123,7 @@ Prompt phần C/B giữ nguyên trong tin nhắn user của phiên; đoạn trê
 - Chạy `npm install` cập nhật lockfile: `npm ls` báo `mysql2@3.27.0 overridden`; diff lockfile chỉ đổi bản `mysql2` và bỏ gói `named-placeholders` không còn dùng. `npm audit --omit=dev --audit-level=high` giờ `EXIT=0`, `found 0 vulnerabilities`.
 - Cập nhật `docs/SECURITY.md`: ghi rõ hai override và sự thật là job `static` trong CI đã chạy audit (trước đó docs ghi chưa có).
 - Chạy bộ kiểm tra từ trạng thái sạch với Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, audit, build và E2E tuần tự (`--workers=1`) đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
+- CI/Deploy xanh c?a commit `2dd8482` (sau merge PR #101): CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605), Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099).
 
 ### AI sai ở đâu (ví dụ cụ thể)
 
@@ -396,7 +397,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 
 - B1: them integration test trong `src/features/attempts/class-access.integration.test.ts` cho ca public -> gan vao lop (hoc vien ngoai lop dang lam). Ket qua: `listStudentExams` van tra `activeAttemptId` (lam tiep), `startAttempt` tra lai cung luot, `saveAnswer` + `submitAttempt` thanh cong; sau nop khong bat dau luot moi (`startAttempt` -> `NOT_FOUND`).
 - B2: them assert DTO `listStudentExams` chi co dung key cho phep, khong co `classIds/classes/className`, JSON khong chua field/id lop. DTO teacher/admin van co `classIds` (da co test o `class-assignment.integration.test.ts`).
-- Kiem chung: `src/features/attempts/class-access.integration.test.ts` PASS (17 tests). Full checks PASS: lint/typecheck/test/format:check/check:language/build (66 files, 521 tests). Log: `C:UsersHelloAppDataLocalTempopencodechecks-b1b2.txt`.
+- Kiem chung: `src/features/attempts/class-access.integration.test.ts` PASS (17 tests). Full checks PASS: lint/typecheck/test/format:check/check:language/build (66 files, 521 tests). Log: local, kh?ng c?n.
 
 ### AI sai o dau (vi du cu the)
 
@@ -425,7 +426,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 - A5/F2: xoa `isExamVisibleToStudent` va `exam-visibility.test.ts`; chi giu `studentVisibleExamWhere`/`studentListedExamWhere` (1 nguon su that). `rg isExamVisibleToStudent src/features` khong con ket qua.
 - A6: `addClassMember` chay trong transaction va bat P2003 -> `notFound()`; `adminAssignExamAction` kiem tra ton tai + insert trong transaction va bat P2003 -> `notFound()`; `adminUnassignExamAction` tra 404 khi `deleted.count === 0`; `renameClassAction`/`adminRenameClassAction` tra 404 khi `classId` rong.
 - Test them: `doi ten voi classId rong tra 404` (actions.integration), `admin go de voi id khong ton tai tra 404` (admin.integration). Class integration 34 passed.
-- Kiem chung: format:check/lint/typecheck/test/build/check:language EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-main.txt`); e2e exam_e2e 98 passed EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-e2e.txt`). Test total sau them 2 test: 66 files, 519 tests, EXIT=0 (log `C:\Users\Hello\AppData\Local\Temp\opencode\checks-a5a6-final2.txt`).
+- Kiem chung: format:check/lint/typecheck/test/build/check:language EXIT=0 (log `local, kh?ng c?n`); e2e exam_e2e 98 passed EXIT=0 (log `local, kh?ng c?n`). Test total sau them 2 test: 66 files, 519 tests, EXIT=0 (log `local, kh?ng c?n`).
 
 ### AI sai o dau (vi du cu the)
 
@@ -470,7 +471,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 - B3 dinh chinh: `src/features/shared/action-authorization.integration.test.ts` da co payload hop le + `assertAllowed` doc lai DB cho 9 case (start/save/submit attempt, saveQuestion/archiveQuestion, saveExam, create/update/reset user). Khong co FormData rong cho case allowed. Chung minh do: sua tam ky vong `updateUserAction` thanh `locked: false` -> test fail; hoan nguyen -> pass. File test pass 31/31.
 - A6: them test integration `A6: de bi an giua luot dang lam thi khong duoc lam tiep` (do truoc sua: `startAttempt` tra ve attempt thay vi reject NOT_FOUND). Sua `src/features/attempts/lib/attempt-service.ts` de khi co luot IN_PROGRESS con han nhung `exam.hiddenFromStudents` la true thi throw `AttemptStartError('NOT_FOUND')`.
 - F1 doi chung: test `F1: bi xoa khoi lop giua luot van lam tiep va nop duoc` xoa ClassMember sau khi start, `startAttempt` resume cung attempt va `finalizeAttempt` cho SUBMITTED score 5. Pass.
-- Kiem chung local (Node spawnSync UTF-8, NO_COLOR=1, .env.test): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` EXIT=0 (67 files, 523 tests). Log: `C:\Users\Hello\AppData\Local\Temp\opencode\checks-b3a6-main.txt`.
+- Kiem chung local (Node spawnSync UTF-8, NO_COLOR=1, .env.test): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` EXIT=0 (67 files, 523 tests). Log: `local, kh?ng c?n`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -497,7 +498,7 @@ Boi canh: tiep tuc sau finding A3/A4 (saveExamAction tinh extendClose tu doc ngo
 - A3/A4: `src/features/exams/actions.ts` bo `closesAt` khoi doc ngoai, boc transaction bang `runSerializable` + `ATTEMPT_SERIALIZABLE_OPTIONS`, khoa `Exam` bang `SELECT ... FOR UPDATE`, tinh `extendClose` tu `lockedExam.closesAt` trong transaction. Them 2 test integration A3/A4 trong `src/features/exams/actions.integration.test.ts` (spy inject rut ngan closesAt truoc transaction; barrier 2 transaction dong thoi). Fix `isRetryableConflict` trong `src/features/attempts/lib/attempt-service.ts` de nhan Prisma P2010 adapter 40001 (`meta.driverAdapterError.cause.originalCode`); unit test do trong `attempt-retry.test.ts`.
 - B1: `src/features/attempts/lib/attempt-service.integration.test.ts` dung `submitAttemptAction` that (mock session/next/navigation/next/cache/next/headers), `Promise.all` cho 2 lan nop song song va assert ket qua action ok/terminal + 1 submittedAt. Ca submit+het han: job het han du dieu kien (`clock = expiresAt + 1000`), barrier giu transaction het han sau khi da thay attempt den han cho den khi submit action commit; ket qua SUBMITTED, `expiredCount=0`, dung 1 `submittedAt` truoc `expiresAt`.
 - Mutation proof: tam sua `submitAttemptAction` tra `attempt.status` (khong finalize) -> 2 test B1 fail (IN_PROGRESS / expiredCount=2), revert va pass lai. Focused B1 3 lan pass. Full integration file 28 pass.
-- Kiem chung full (Node spawnSync UTF-8, NO_COLOR=1, .env.test; e2e dung override DATABASE_URL=exam_e2e): lint EXIT=0, typecheck EXIT=0, npm test EXIT=0 (67 files, 521 tests), format:check EXIT=0, check:language EXIT=0, build EXIT=0, test:e2e EXIT=0 (98 passed). Log: `C:\Users\Hello\AppData\Local\Temp\opencode\checks-final-main.txt`, `checks-final-e2e.txt`, `checks-b1-concurrency.txt`, `checks-b1-mutation-red.txt`, `checks-b1-fullfile.txt`.
+- Kiem chung full (Node spawnSync UTF-8, NO_COLOR=1, .env.test; e2e dung override DATABASE_URL=exam_e2e): lint EXIT=0, typecheck EXIT=0, npm test EXIT=0 (67 files, 521 tests), format:check EXIT=0, check:language EXIT=0, build EXIT=0, test:e2e EXIT=0 (98 passed). Log: `local, kh?ng c?n`, `checks-final-e2e.txt`, `checks-b1-concurrency.txt`, `checks-b1-mutation-red.txt`, `checks-b1-fullfile.txt`.
 
 ### AI sai o dau (vi du cu the)
 
