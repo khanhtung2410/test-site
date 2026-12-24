@@ -300,7 +300,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   useEffect(() => {
     let cancelled = false;
     let expiryTimer: number | undefined;
-    let clockInterval: number | undefined;
+    const clockInterval = window.setInterval(() => void resyncClock(), 30_000);
 
     function clearExpiryTimer() {
       if (expiryTimer !== undefined) {
@@ -313,7 +313,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       if (cancelled || navigatingRef.current) return;
       navigatingRef.current = true;
       clearExpiryTimer();
-      if (clockInterval !== undefined) window.clearInterval(clockInterval);
+      window.clearInterval(clockInterval);
       setFinishing(false);
       setSubmitOpen(false);
       setAccessRevoked(true);
@@ -388,7 +388,6 @@ export function AttemptView({ attempt, questions, title }: Props) {
 
     void resyncClock();
     checkClockRef.current = () => void resyncClock();
-    clockInterval = window.setInterval(() => void resyncClock(), 30_000);
     const onFocus = () => void resyncClock();
     const onVisibility = () => {
       if (document.visibilityState === 'visible') void resyncClock();
@@ -399,7 +398,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       cancelled = true;
       clockPendingRef.current = false;
       checkClockRef.current = () => {};
-      if (clockInterval !== undefined) window.clearInterval(clockInterval);
+      window.clearInterval(clockInterval);
       clearExpiryTimer();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
