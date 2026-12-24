@@ -17,6 +17,7 @@ This file is the standing agreement for every agent working in this repository. 
 11. **A11y requirements are mandatory even when the spec is silent.** Never close a required accessibility behavior as "non-goal / not in spec"; ask the project owner first. "axe did not catch it" is not a reason to skip it.
 12. **The PR body must contain the full check output.** Never replace the captured verification with a link or a summary only. Paste the complete stdout/stderr of every command in rule 7 with each `EXIT=` line.
 13. **Performance numbers live only in `docs/PERFORMANCE.md`.** Other docs and PRs link to it; never copy the numbers elsewhere.
+14. **Shift-left for Vietnamese/UTF-8 text (prevent mojibake):** when editing files that contain Vietnamese, use the `edit`/`write` tools or Node scripts that read/write UTF-8 files; never use PowerShell here-strings, `Set-Content`, `Out-File`, `Tee-Object`, or shell redirection to write Vietnamese content. Do not trust terminal display (`rg`/`Select-String`/console) for non-ASCII text; verify by reading the file with Node and by running `npm run check:language` plus a quick scan for replacement characters (`U+FFFD`) before commit. If a command output is needed, capture with Node `spawnSync` UTF-8 as in rule 6.
 
 ## 2. Exam-specific invariants (non-negotiable)
 
