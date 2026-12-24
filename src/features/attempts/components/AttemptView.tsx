@@ -16,6 +16,10 @@ import {
   unansweredNumbers,
 } from '@/features/attempts/lib/answer-state';
 import {
+  ATTEMPT_UNAVAILABLE_NOTICE,
+  storeAttemptAccessNotice,
+} from '@/features/attempts/lib/access-notice';
+import {
   cacheAttempt,
   clearAttemptQueue,
   getCurrentQuestionIndex,
@@ -71,6 +75,10 @@ function sameSelection(left: string[], right: string[]): boolean {
   return left.length === leftSet.size && right.every((optionId) => leftSet.has(optionId));
 }
 
+function isPermanentClockFailure(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429;
+}
+
 export function AttemptView({ attempt, questions, title }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
@@ -85,6 +93,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const [errorMessage, setErrorMessage] = useState('');
   const [sessionEnded, setSessionEnded] = useState(false);
   const [terminalMessage, setTerminalMessage] = useState('');
+  const [accessRevoked, setAccessRevoked] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -291,12 +300,25 @@ export function AttemptView({ attempt, questions, title }: Props) {
   useEffect(() => {
     let cancelled = false;
     let expiryTimer: number | undefined;
+    let clockInterval: number | undefined;
 
     function clearExpiryTimer() {
       if (expiryTimer !== undefined) {
         window.clearTimeout(expiryTimer);
         expiryTimer = undefined;
       }
+    }
+
+    function loseAccess() {
+      if (cancelled || navigatingRef.current) return;
+      navigatingRef.current = true;
+      clearExpiryTimer();
+      if (clockInterval !== undefined) window.clearInterval(clockInterval);
+      setFinishing(false);
+      setSubmitOpen(false);
+      setAccessRevoked(true);
+      storeAttemptAccessNotice();
+      router.replace('/exams');
     }
 
     function scheduleExpiryCheck(expiresAt: string, serverNow: string) {
@@ -318,7 +340,11 @@ export function AttemptView({ attempt, questions, title }: Props) {
         const response = await fetch(`/api/attempts/${attempt.id}/clock`, {
           cache: 'no-store',
         });
-        if (!response.ok) return;
+        if (cancelled) return;
+        if (!response.ok) {
+          if (isPermanentClockFailure(response.status)) loseAccess();
+          return;
+        }
         const data = (await response.json()) as {
           serverNow?: string;
           expiresAt?: string;
@@ -362,7 +388,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
 
     void resyncClock();
     checkClockRef.current = () => void resyncClock();
-    const tick = window.setInterval(() => void resyncClock(), 30_000);
+    clockInterval = window.setInterval(() => void resyncClock(), 30_000);
     const onFocus = () => void resyncClock();
     const onVisibility = () => {
       if (document.visibilityState === 'visible') void resyncClock();
@@ -373,7 +399,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       cancelled = true;
       clockPendingRef.current = false;
       checkClockRef.current = () => {};
-      window.clearInterval(tick);
+      if (clockInterval !== undefined) window.clearInterval(clockInterval);
       clearExpiryTimer();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -381,10 +407,10 @@ export function AttemptView({ attempt, questions, title }: Props) {
   }, [attempt.id, router]);
 
   useEffect(() => {
-    if (!finishing || terminalMessage) return;
+    if (!finishing || terminalMessage || accessRevoked) return;
     const retry = window.setInterval(() => checkClockRef.current(), 1_000);
     return () => window.clearInterval(retry);
-  }, [finishing, terminalMessage]);
+  }, [finishing, terminalMessage, accessRevoked]);
 
   function toggleFlag() {
     setFlagged((current) =>
@@ -541,6 +567,19 @@ export function AttemptView({ attempt, questions, title }: Props) {
   );
 
   const backgroundInert = finishing || Boolean(terminalMessage);
+
+  if (accessRevoked) {
+    return (
+      <main className="min-h-screen bg-[var(--color-neutral-50)] px-4 py-10">
+        <div
+          role="alert"
+          className="mx-auto max-w-xl rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-3 text-sm font-medium"
+        >
+          {ATTEMPT_UNAVAILABLE_NOTICE}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[var(--color-neutral-50)] pb-10">

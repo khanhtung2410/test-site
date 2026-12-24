@@ -309,8 +309,9 @@ Chi tiết ở [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: admin quản lý 
 | Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow` theo offset, làm tròn lên, tick mỗi giây; cập nhật tại chỗ khi `serverNow` hoặc `expiresAt` đổi |
 
 - Không dùng giờ client để quyết định hạn.
-- Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi thì giữ ước tính hiện tại.
-- Khi đồng hồ về 0: gọi `GET /api/attempts/[id]/clock`, flush hàng đợi rồi mới chuyển trang kết quả; UI hiện "Đang chốt bài...", đặt `inert` cho phần nền, tự thử lại mỗi 1 giây và có nút "Thử lại ngay" khi flush còn dở hoặc mất mạng. Chỉ bỏ trạng thái chờ khi server xác nhận lượt đã kết thúc; nếu server báo còn giờ thì đồng hồ tiếp tục chạy theo `expiresAt` mới.
+- Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi tạm thời thì giữ ước tính hiện tại.
+- `GET /api/attempts/[id]/clock` trả 404 cho lượt không tồn tại/không thuộc người gọi, hoặc lượt `IN_PROGRESS` còn hạn trên đề bị ẩn; lượt `IN_PROGRESS` đã quá hạn trả `status = EXPIRED`, lượt terminal trả trạng thái thật (D-23).
+- Khi đồng hồ về 0: gọi `GET /api/attempts/[id]/clock`, flush hàng đợi rồi mới chuyển trang kết quả; UI hiện "Đang chốt bài...", đặt `inert` cho phần nền, tự thử lại mỗi 1 giây và có nút "Thử lại ngay" khi flush còn dở hoặc mất mạng. Nếu `/clock` trả lỗi vĩnh viễn 4xx (trừ 408/425/429), client dừng thử lại, bỏ trạng thái chờ, ẩn nội dung đề, ghi thông báo vào `sessionStorage` và chuyển về `/exams`; `LoginForm` và `ExamsClient` đọc thông báo một lần để hiển thị bằng `role="alert"`. Lỗi 5xx hoặc mất mạng vẫn giữ trạng thái chờ và thử lại. Chỉ bỏ trạng thái chờ khi server xác nhận lượt đã kết thúc; nếu server báo còn giờ thì đồng hồ tiếp tục chạy theo `expiresAt` mới.
 - Hết hạn xử lý lazy (D-06). Hàm `expireDueAttemptsForStudent(studentId, now)` chạy trước các thao tác đọc/ghi liên quan; `finalizeAttempt` dùng chung cho nộp và hết hạn.
 
 ---

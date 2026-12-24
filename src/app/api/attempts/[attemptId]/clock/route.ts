@@ -22,13 +22,21 @@ export async function GET(
       exam: { select: { hiddenFromStudents: true } },
     },
   });
-  if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) return notFoundResponse();
+  if (!attempt || !attempt.exam) return notFoundResponse();
+
+  const now = new Date();
+  const expired = attempt.status === 'IN_PROGRESS' && attempt.expiresAt <= now;
+  // Đề bị ẩn chỉ chặn lượt còn đang làm; lượt đã chết hoặc đã quá hạn vẫn
+  // được chốt và xem kết quả giống trang kết quả (D-23, K9).
+  if (attempt.exam.hiddenFromStudents && attempt.status === 'IN_PROGRESS' && !expired) {
+    return notFoundResponse();
+  }
 
   return Response.json(
     {
-      serverNow: new Date().toISOString(),
+      serverNow: now.toISOString(),
       expiresAt: attempt.expiresAt.toISOString(),
-      status: attempt.status,
+      status: expired ? 'EXPIRED' : attempt.status,
     },
     { headers: { 'cache-control': 'no-store' } },
   );

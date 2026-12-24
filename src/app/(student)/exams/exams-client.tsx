@@ -1,8 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { startAttemptAction } from '@/features/attempts/actions';
 import { QueuedAnswersCleanup } from '@/features/attempts/components/QueuedAnswersCleanup';
+import { consumeAttemptAccessNotice } from '@/features/attempts/lib/access-notice';
 import { ExamCard } from '@/features/shared/components/ExamCard';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { initialActionState } from '@/features/shared/action-state';
@@ -29,6 +30,11 @@ function ExamGrid({
 
 export function ExamsClient({ session, exams }: { session: Session; exams: StudentExam[] }) {
   const [state, formAction, pending] = useActionState(startAttemptAction, initialActionState);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setNotice(consumeAttemptAccessNotice());
+  }, []);
 
   const openExams = exams.filter((exam) => exam.status === 'open');
   const upcomingExams = exams.filter((exam) => exam.status === 'upcoming');
@@ -47,6 +53,14 @@ export function ExamsClient({ session, exams }: { session: Session; exams: Stude
         }
       />
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-6">
+        {notice && (
+          <p
+            role="alert"
+            className="rounded-2xl border border-[var(--color-warning)] bg-[var(--color-surface)] px-4 py-3 text-sm font-medium"
+          >
+            {notice}
+          </p>
+        )}
         {!state.ok && state.message && (
           <p
             role="alert"

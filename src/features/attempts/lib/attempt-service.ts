@@ -267,13 +267,13 @@ export async function submitAttempt({
           exam: { select: { hiddenFromStudents: true } },
         },
       });
-      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents)
-        return { status: 'not-found' as const };
+      if (!attempt || !attempt.exam) return { status: 'not-found' as const };
       if (attempt.status !== 'IN_PROGRESS') return { status: attempt.status };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
         return { status: 'EXPIRED' as const };
       }
+      if (attempt.exam.hiddenFromStudents) return { status: 'not-found' as const };
       return { status: await finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now) };
     }, ATTEMPT_SERIALIZABLE_OPTIONS),
   );
@@ -308,13 +308,13 @@ export async function saveAnswer({
           exam: { select: { hiddenFromStudents: true } },
         },
       });
-      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents)
-        return { status: 'not-found' };
+      if (!attempt || !attempt.exam) return { status: 'not-found' };
       if (attempt.status !== 'IN_PROGRESS') return { status: 'terminal' };
       if (attempt.expiresAt <= now) {
         await finalizeAttempt(transaction, attempt.id, 'EXPIRED', now);
         return { status: 'terminal' };
       }
+      if (attempt.exam.hiddenFromStudents) return { status: 'not-found' };
 
       const active = await transaction.attempt.updateMany({
         where: { id: attempt.id, status: 'IN_PROGRESS', expiresAt: { gt: now } },
