@@ -1,9 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState } from 'react';
 import { startAttemptAction } from '@/features/attempts/actions';
 import { QueuedAnswersCleanup } from '@/features/attempts/components/QueuedAnswersCleanup';
-import { consumeAttemptAccessNotice } from '@/features/attempts/lib/access-notice';
+import { useAttemptAccessNotice } from '@/features/attempts/lib/use-attempt-access-notice';
 import { ExamCard } from '@/features/shared/components/ExamCard';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { initialActionState } from '@/features/shared/action-state';
@@ -30,11 +30,7 @@ function ExamGrid({
 
 export function ExamsClient({ session, exams }: { session: Session; exams: StudentExam[] }) {
   const [state, formAction, pending] = useActionState(startAttemptAction, initialActionState);
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    setNotice(consumeAttemptAccessNotice());
-  }, []);
+  const notice = useAttemptAccessNotice();
 
   const openExams = exams.filter((exam) => exam.status === 'open');
   const upcomingExams = exams.filter((exam) => exam.status === 'upcoming');

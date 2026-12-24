@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState } from 'react';
 import { loginAction, type LoginState } from '@/features/auth/actions';
-import { consumeAttemptAccessNotice } from '@/features/attempts/lib/access-notice';
+import { useAttemptAccessNotice } from '@/features/attempts/lib/use-attempt-access-notice';
 import { pageTitle, primaryButtonWide } from '@/features/shared/components/ui';
 
 const fieldClass =
@@ -12,11 +12,7 @@ const initialState: LoginState = { message: '', fieldErrors: {} };
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    setNotice(consumeAttemptAccessNotice());
-  }, []);
+  const notice = useAttemptAccessNotice();
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--color-neutral-50)] px-4 py-10">
