@@ -16,6 +16,7 @@ async function deleteRecord(client: Client, record: FixtureCleanupRecord): Promi
     return;
   }
   if (record.kind === 'question') {
+    await client.query('DELETE FROM "ExamQuestion" WHERE "questionId" = $1', [record.questionId]);
     await client.query('DELETE FROM "Question" WHERE id = $1', [record.questionId]);
     await client.query('DELETE FROM "Tag" WHERE id = $1', [record.tagId]);
     return;

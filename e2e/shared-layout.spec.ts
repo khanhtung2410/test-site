@@ -693,7 +693,7 @@ test('/teacher/exams?mode=create saves a new exam and lists it', async ({ page }
   await page.getByRole('textbox', { name: 'Tên đề thi' }).fill(title);
   await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
   await page.getByLabel('Đóng lúc').fill('2030-12-31T17:00');
-  await page.locator('input[name="questionIds"]').first().check();
+  await page.locator('input[name="questionIds"][value="seed_question_single"]').check();
 
   await page.getByRole('button', { name: 'Lưu đề thi' }).click();
 
@@ -709,7 +709,7 @@ test('a teacher-created exam appears for the student', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Tên đề thi' }).fill(title);
   await page.getByLabel('Mở lúc').fill('2020-01-01T08:00');
   await page.getByLabel('Đóng lúc').fill('2030-12-31T17:00');
-  await page.locator('input[name="questionIds"]').first().check();
+  await page.locator('input[name="questionIds"][value="seed_question_single"]').check();
   await page.getByRole('button', { name: 'Lưu đề thi' }).click();
   await expect(page.getByText('Đã lưu đề thi.')).toBeVisible();
 
