@@ -27,7 +27,7 @@ test('giao vien quan ly lop va thay chan xoa khi lop co de', async ({ page }, te
     expect(listAxe.violations).toEqual([]);
 
     // Tao lop moi
-    const className = `Lop E2E ${Date.now().toString(36).slice(-4)}`;
+    const className = `Lop E2E ${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     await page.getByLabel('Tên lớp').fill(className);
     await page.getByRole('button', { name: 'Tạo lớp' }).click();
     await expect(page.getByRole('link', { name: className })).toBeVisible();

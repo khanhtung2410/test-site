@@ -1,5 +1,6 @@
 import { hashSync } from 'bcryptjs';
 import { Client } from 'pg';
+import { deferFixtureCleanup } from './fixture-cleanup';
 
 const DEMO_PASSWORD = 'Demo@12345';
 
@@ -361,10 +362,12 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
     correctAttemptOptionIds: attemptOptionIdsByQuestion.map((ids) => ids[0]),
     attemptQuestionIds,
     cleanup: async () => {
-      await client.query('DELETE FROM "Attempt" WHERE "examId" = $1', [examId]);
-      await client.query('DELETE FROM "Exam" WHERE id = $1', [examId]);
-      await client.query('DELETE FROM "Question" WHERE id = ANY($1)', [questionIds]);
-      await client.query('DELETE FROM "User" WHERE id = ANY($1)', [[teacherId, studentId]]);
+      deferFixtureCleanup({
+        kind: 'attempt',
+        examId,
+        questionIds,
+        userIds: [teacherId, studentId],
+      });
     },
   };
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { loginAsTeacher } from './helpers/auth';
+import { deferFixtureCleanup } from './helpers/fixture-cleanup';
 
 const SEEDED_QUESTION_ID = 'seed_question_single';
 
@@ -87,8 +88,7 @@ async function createQuestionFixture(suffix: string): Promise<QuestionFixture> {
     tagName,
     optionTexts,
     cleanup: async () => {
-      await client.query('DELETE FROM "Question" WHERE id = $1', [id]);
-      await client.query('DELETE FROM "Tag" WHERE id = $1', [tagId]);
+      deferFixtureCleanup({ kind: 'question', questionId: id, tagId });
     },
   };
 }
