@@ -1,3 +1,24 @@
+## 2026-12-24 - Thêm rule 15 bug-hunt sau review miss
+
+### Prompt nguyên văn đã dùng
+
+> add rule base on ypur finding of how you faild to find bug and when write code
+
+### Tự kiểm chứng minh
+
+- Đã thêm rule 15 vào `AGENTS.md` dựa trên lỗi bỏ sót khi review: không chỉ check runtime path, phải review test như code (mutation mindset), phải dò nhánh non-OK/permanent error trong state machine async, phải so sánh semantics giữa các surface, phải mô hình hóa thay đổi trạng thái giữa chừng.
+- Đã chạy `npm run check:language` sau khi sửa.
+
+### AI sai ở đâu
+
+- Khi review trước đó tôi chỉ tìm bug runtime ở `AttemptView` (nhánh 200 + server còn giờ) và bỏ sót A1 (clock 404 là lỗi vĩnh viễn nhưng UI retry vô hạn), đồng thời bỏ sót A2-A5 vì không review test code như code có thể sai.
+
+### Giới hạn
+
+- Rule mới là guardrail quy trình; vẫn cần review/test thực tế để bắt bug cụ thể.
+
+---
+
 ## 2026-12-24 - Kiểm tra mojibake tiếng Việt và chốt quyền admin
 
 ### Prompt nguyên văn đã dùng
