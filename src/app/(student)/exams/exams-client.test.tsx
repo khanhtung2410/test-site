@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StudentExam } from '@/features/shared/domain/types';
+import {
+  ATTEMPT_ACCESS_NOTICE_KEY,
+  ATTEMPT_UNAVAILABLE_NOTICE,
+} from '@/features/attempts/lib/access-notice';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: ComponentProps<'a'> & { href: string }) => (
@@ -51,7 +55,20 @@ function makeExam(overrides: Partial<StudentExam> = {}): StudentExam {
   };
 }
 
+afterEach(() => {
+  sessionStorage.clear();
+});
+
 describe('ExamsClient', () => {
+  it('hiển thị thông báo khi quay lại từ lượt làm không còn khả dụng', async () => {
+    sessionStorage.setItem(ATTEMPT_ACCESS_NOTICE_KEY, ATTEMPT_UNAVAILABLE_NOTICE);
+
+    render(<ExamsClient session={session} exams={[]} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(ATTEMPT_UNAVAILABLE_NOTICE);
+    expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBeNull();
+  });
+
   it('hiển thị trạng thái rỗng khi danh sách thật không có đề', () => {
     render(<ExamsClient session={session} exams={[]} />);
 

@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { getPrisma } from '@/features/shared/db';
-import { startAttempt, submitAttempt } from '@/features/attempts/lib/attempt-service';
+import { saveAnswer, startAttempt, submitAttempt } from '@/features/attempts/lib/attempt-service';
 import { getStudentAttempt } from '@/features/attempts/queries';
 
 const prisma = getPrisma();
@@ -190,5 +190,38 @@ describe('getStudentAttempt voi de bi an', () => {
     await expect(getStudentAttempt(attempt.id)).rejects.toThrow(
       'NEXT_REDIRECT:/attempts/' + attempt.id + '/result',
     );
+  });
+
+  it('luot het han tren de bi an: saveAnswer chot EXPIRED va tra terminal, khong 404', async () => {
+    await setHidden(expiredExamId, false);
+    const attempt = await startAttempt({
+      examId: expiredExamId,
+      studentId,
+      clock: () => new Date(Date.now() - 31 * 60 * 1000),
+    });
+    await setHidden(expiredExamId, true);
+    const question = await prisma.attemptQuestion.findFirstOrThrow({
+      where: { attemptId: attempt.id },
+      include: { options: true },
+    });
+
+    expect(
+      await saveAnswer({
+        attemptId: attempt.id,
+        studentId,
+        questionId: question.id,
+        optionIds: [question.options[0].id],
+        clientSeq: 1,
+        clientId: 'hidden-expired-write',
+      }),
+    ).toEqual({ status: 'terminal' });
+    const stored = await prisma.attempt.findUnique({
+      where: { id: attempt.id },
+      select: { status: true },
+    });
+    expect(stored?.status).toBe('EXPIRED');
+    expect(await submitAttempt({ attemptId: attempt.id, studentId })).toEqual({
+      status: 'EXPIRED',
+    });
   });
 });

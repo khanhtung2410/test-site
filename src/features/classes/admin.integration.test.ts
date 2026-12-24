@@ -323,8 +323,11 @@ describe('admin class actions', () => {
       data: { id: raceClassId, ownerId: teacherId, name: 'Lop race ' + ctx.suffix },
     });
     const { Client } = await import('pg');
+    const { waitForLockWait } = await import('@/test/pg-barrier');
     const lock = new Client({ connectionString: process.env.DATABASE_URL });
+    const observer = new Client({ connectionString: process.env.DATABASE_URL });
     await lock.connect();
+    await observer.connect();
     try {
       await lock.query('BEGIN');
       await lock.query('SELECT id FROM "Class" WHERE id = $1 FOR UPDATE', [raceClassId]);
@@ -334,6 +337,9 @@ describe('admin class actions', () => {
         initialActionState,
         form({ classId: raceClassId, examId }),
       );
+
+      // Barrier thật: action phải đang chờ khóa ở câu INSERT ExamClass trước khi COMMIT.
+      await waitForLockWait(observer, '%INSERT INTO%"%ExamClass%');
 
       await lock.query('COMMIT');
       await expect(actionPromise).rejects.toThrow('NEXT_NOT_FOUND');
@@ -345,6 +351,7 @@ describe('admin class actions', () => {
     } finally {
       await lock.query('ROLLBACK').catch(() => undefined);
       await lock.end();
+      await observer.end().catch(() => undefined);
       await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
       await prisma.class.deleteMany({ where: { id: raceClassId } });
     }
