@@ -5,12 +5,10 @@ import { notFound, redirect } from 'next/navigation';
 import { Prisma } from '@/generated/prisma/client';
 import { getSession, requireRole } from '@/features/auth/session';
 import {
-  ATTEMPT_SERIALIZABLE_OPTIONS,
   AttemptStartError,
-  finalizeAttempt,
-  runSerializable,
   saveAnswer,
   startAttempt,
+  submitAttempt,
 } from '@/features/attempts/lib/attempt-service';
 import type { AttemptStartErrorCode } from '@/features/attempts/lib/attempt-service';
 import { initialActionState } from '@/features/shared/action-state';
@@ -119,19 +117,8 @@ export async function saveAnswerAction(input: unknown): Promise<ActionState> {
 
 export async function submitAttemptAction(attemptId: string): Promise<ActionState> {
   const session = await requireRole('STUDENT');
-  const status = await runSerializable(() =>
-    getPrisma().$transaction(async (transaction) => {
-      const now = new Date();
-      const attempt = await transaction.attempt.findFirst({
-        where: { id: attemptId, studentId: session.id },
-        select: { id: true, status: true, exam: { select: { hiddenFromStudents: true } } },
-      });
-      if (!attempt || !attempt.exam || attempt.exam.hiddenFromStudents) notFound();
-      if (attempt.status !== 'IN_PROGRESS') return attempt.status;
-      return finalizeAttempt(transaction, attempt.id, 'SUBMITTED', now);
-    }, ATTEMPT_SERIALIZABLE_OPTIONS),
-  );
-  if (!status) notFound();
+  const result = await submitAttempt({ attemptId, studentId: session.id });
+  if (result.status === 'not-found') notFound();
   revalidatePath(`/attempts/${attemptId}/result`);
   return { ok: true, terminal: true, message: 'Bài làm đã được nộp.', fieldErrors: {} };
 }

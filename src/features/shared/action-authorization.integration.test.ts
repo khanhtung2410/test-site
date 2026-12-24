@@ -110,27 +110,124 @@ async function ensureLiveAttempt() {
       },
     });
   }
-  const question = await prisma.attemptQuestion.findFirst({
+  const existingQuestion = await prisma.attemptQuestion.findFirst({
     where: { attemptId, sourceQuestionId: questionId },
     select: { id: true },
   });
-  if (!question) {
-    await prisma.attemptQuestion.create({
+  const attemptQuestionId =
+    existingQuestion?.id ??
+    (
+      await prisma.attemptQuestion.create({
+        data: {
+          attemptId,
+          sourceQuestionId: questionId,
+          text: 'Cau hoi K8',
+          type: 'SINGLE',
+          points: 1,
+          sortOrder: 0,
+          options: {
+            create: [
+              {
+                id: optionId,
+                sourceOptionId: optionId,
+                text: 'Dung',
+                isCorrect: true,
+                sortOrder: 0,
+              },
+            ],
+          },
+        },
+        select: { id: true },
+      })
+    ).id;
+  const existingAnswer = await prisma.attemptAnswer.findUnique({
+    where: { attemptId_attemptQuestionId: { attemptId, attemptQuestionId } },
+    select: { id: true },
+  });
+  if (!existingAnswer) {
+    await prisma.attemptAnswer.create({
       data: {
         attemptId,
-        sourceQuestionId: questionId,
-        text: 'Cau hoi K8',
-        type: 'SINGLE',
-        points: 1,
-        sortOrder: 0,
-        options: {
-          create: [
-            { id: optionId, sourceOptionId: optionId, text: 'Dung', isCorrect: true, sortOrder: 0 },
-          ],
-        },
+        attemptQuestionId,
+        selectedOptionIds: [optionId],
+        savedAt: new Date(),
+        clientSeq: 1,
+        clientId: 'fixture',
       },
     });
   }
+}
+
+async function readDeniedSnapshot(role: 'ADMIN' | 'TEACHER' | 'STUDENT') {
+  const [
+    exam,
+    questions,
+    managed,
+    actor,
+    attempts,
+    answers,
+    attemptCount,
+    userCount,
+    examClassCount,
+  ] = await Promise.all([
+    prisma.exam.findUnique({
+      where: { id: examId },
+      select: { title: true, closesAt: true, hiddenFromStudents: true },
+    }),
+    prisma.question.findMany({
+      where: { id: { in: [questionId, writeQuestionId] } },
+      orderBy: { id: 'asc' },
+      select: { id: true, text: true, archivedAt: true, type: true, points: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: managedUserId },
+      select: { role: true, sessionVersion: true, name: true, passwordHash: true, locked: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: users[role].id },
+      select: { role: true, sessionVersion: true, passwordHash: true, locked: true },
+    }),
+    prisma.attempt.findMany({
+      where: { examId, studentId },
+      orderBy: { id: 'asc' },
+      select: {
+        id: true,
+        status: true,
+        score: true,
+        submittedAt: true,
+        startedAt: true,
+        expiresAt: true,
+        seed: true,
+        attemptNumber: true,
+      },
+    }),
+    prisma.attemptAnswer.findMany({
+      where: { attempt: { examId, studentId } },
+      orderBy: { attemptQuestionId: 'asc' },
+      select: {
+        attemptId: true,
+        attemptQuestionId: true,
+        selectedOptionIds: true,
+        savedAt: true,
+        clientSeq: true,
+        clientId: true,
+      },
+    }),
+    prisma.attempt.count({ where: { examId, studentId } }),
+    prisma.user.count(),
+    prisma.examClass.count(),
+  ]);
+  return {
+    exam,
+    questions,
+    managed,
+    actor,
+    attempts,
+    answers,
+    attemptCount,
+    userCount,
+    examClassCount,
+  };
 }
 
 describe('action authorization (K8)', () => {
@@ -287,13 +384,7 @@ describe('action authorization (K8)', () => {
     {
       name: 'startAttemptAction',
       permissions: ['attempts.start'],
-      call: async () => {
-        // Xoá fixture attempt để ca được phép phải thật sự tạo/resume một lượt
-        // IN_PROGRESS của chính học viên này, không phụ thuộc thứ tự test trước đó.
-        await prisma.attempt.deleteMany({ where: { studentId, examId } });
-        nav.lastRedirect = '';
-        return startAttemptAction(initialActionState, startAttemptForm());
-      },
+      call: () => startAttemptAction(initialActionState, startAttemptForm()),
       expectRedirect: true,
       assertAllowed: async () => {
         const after = await prisma.attempt.findMany({
@@ -454,50 +545,24 @@ describe('action authorization (K8)', () => {
               can(role, permission),
             );
             if (!expectedAllowed) {
-              const examBefore = await prisma.exam.findUnique({
-                where: { id: examId },
-                select: { title: true, closesAt: true },
-              });
-              const managedBefore = await prisma.user.findUnique({
-                where: { id: managedUserId },
-                select: { role: true, sessionVersion: true, name: true },
-              });
-              const actorBefore = await prisma.user.findUnique({
-                where: { id: users[role].id },
-                select: { role: true, sessionVersion: true },
-              });
-              const attemptCountBefore = await prisma.attempt.count({
-                where: { examId, studentId },
-              });
+              await ensureLiveAttempt();
+              const before = await readDeniedSnapshot(role);
+              expect(before.attempts).toHaveLength(1);
+              expect(before.attempts[0]?.status).toBe('IN_PROGRESS');
+              expect(before.answers).toHaveLength(1);
+              expect(before.questions).toHaveLength(2);
 
               await expect(actionCase.call(ids)).rejects.toBe(nav.notFoundError);
 
-              const examAfter = await prisma.exam.findUnique({
-                where: { id: examId },
-                select: { title: true, closesAt: true },
-              });
-              const managedAfter = await prisma.user.findUnique({
-                where: { id: managedUserId },
-                select: { role: true, sessionVersion: true, name: true },
-              });
-              const actorAfter = await prisma.user.findUnique({
-                where: { id: users[role].id },
-                select: { role: true, sessionVersion: true },
-              });
-              const attemptCountAfter = await prisma.attempt.count({
-                where: { examId, studentId },
-              });
-
-              expect(examAfter).toEqual(examBefore);
-              expect(managedAfter).toEqual(managedBefore);
-              expect(actorAfter).toEqual(actorBefore);
-              expect(attemptCountAfter).toBeLessThanOrEqual(attemptCountBefore);
-              // startAttemptAction b? t? ch?i kh?ng ???c t?o l??t m?i cho h?c vi?n/??.
+              const after = await readDeniedSnapshot(role);
+              expect(after).toEqual(before);
+              expect(after.attemptCount).toBe(before.attemptCount);
+              // Action bị từ chối không được tạo lượt mới hay sửa dữ liệu nào.
               return;
             }
 
             if (actionCase.name === 'startAttemptAction') {
-              // Ca ???c ph?p ph?i th?t s? t?o/resume l??t IN_PROGRESS (kh?ng d?ng fixture c?).
+              // Nhánh tạo mới: xoá fixture để action thật sự tạo lượt IN_PROGRESS.
               await prisma.attempt.deleteMany({ where: { studentId, examId } });
               nav.lastRedirect = '';
             }
@@ -528,6 +593,35 @@ describe('action authorization (K8)', () => {
       }
     });
   }
+
+  describe('startAttemptAction resume branch', () => {
+    it('hoc vien resume dung luot dang lam hien co ma khong tao them', async () => {
+      await ensureLiveAttempt();
+      sessionCookieJar.clear();
+      sessionCookieJar.setToken(await signSessionFor(users.STUDENT));
+      nav.lastRedirect = '';
+      const before = await prisma.attempt.findMany({
+        where: { examId, studentId },
+        orderBy: { id: 'asc' },
+        select: { id: true, status: true, startedAt: true, expiresAt: true, seed: true },
+      });
+      expect(before).toHaveLength(1);
+      expect(before[0]).toMatchObject({ id: attemptId, status: 'IN_PROGRESS' });
+
+      await expect(startAttemptAction(initialActionState, startAttemptForm())).rejects.toBe(
+        nav.redirectError,
+      );
+
+      expect(nav.lastRedirect).toBe('/attempts/' + attemptId);
+      const after = await prisma.attempt.findMany({
+        where: { examId, studentId },
+        orderBy: { id: 'asc' },
+        select: { id: true, status: true, startedAt: true, expiresAt: true, seed: true },
+      });
+      expect(after).toEqual(before);
+      expect(after).toHaveLength(1);
+    });
+  });
 
   describe('unauthenticated redirects to login', () => {
     it('startAttemptAction redirects when no session', async () => {

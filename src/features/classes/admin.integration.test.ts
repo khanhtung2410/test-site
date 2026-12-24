@@ -323,17 +323,24 @@ describe('admin class actions', () => {
       data: { id: raceClassId, ownerId: teacherId, name: 'Lop race ' + ctx.suffix },
     });
     const { Client } = await import('pg');
+    const { waitForLockWait } = await import('@/test/pg-barrier');
     const lock = new Client({ connectionString: process.env.DATABASE_URL });
-    await lock.connect();
+    const observer = new Client({ connectionString: process.env.DATABASE_URL });
+    let actionPromise: ReturnType<typeof adminAssignExamAction> | undefined;
     try {
+      await lock.connect();
+      await observer.connect();
       await lock.query('BEGIN');
       await lock.query('SELECT id FROM "Class" WHERE id = $1 FOR UPDATE', [raceClassId]);
       await lock.query('DELETE FROM "Class" WHERE id = $1', [raceClassId]);
 
-      const actionPromise = adminAssignExamAction(
+      actionPromise = adminAssignExamAction(
         initialActionState,
         form({ classId: raceClassId, examId }),
       );
+
+      // Barrier thật: action phải đang chờ khóa ở câu INSERT ExamClass trước khi COMMIT.
+      await waitForLockWait(observer, '%INSERT INTO%"%ExamClass%');
 
       await lock.query('COMMIT');
       await expect(actionPromise).rejects.toThrow('NEXT_NOT_FOUND');
@@ -344,7 +351,9 @@ describe('admin class actions', () => {
       expect(link).toBeNull();
     } finally {
       await lock.query('ROLLBACK').catch(() => undefined);
-      await lock.end();
+      await lock.end().catch(() => undefined);
+      await observer.end().catch(() => undefined);
+      await actionPromise?.catch(() => undefined);
       await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
       await prisma.class.deleteMany({ where: { id: raceClassId } });
     }

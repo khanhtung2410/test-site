@@ -23,7 +23,7 @@ test('admin tao lop, them hoc vien, gan va go de roi xoa lop', async ({ page }, 
     const listAxe = await new AxeBuilder({ page }).analyze();
     expect(listAxe.violations).toEqual([]);
 
-    const className = `Lop admin E2E ${Date.now().toString(36).slice(-6)}`;
+    const className = `Lop admin E2E ${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     await page.getByLabel('Tên lớp').fill(className);
     await page.getByLabel('Giáo viên phụ trách').selectOption(fixture.teacherId);
     await page.getByRole('button', { name: 'Tạo lớp' }).click();

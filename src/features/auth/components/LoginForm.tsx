@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { loginAction, type LoginState } from '@/features/auth/actions';
+import { useAttemptAccessNotice } from '@/features/attempts/lib/use-attempt-access-notice';
 import { pageTitle, primaryButtonWide } from '@/features/shared/components/ui';
 
 const fieldClass =
@@ -11,6 +12,7 @@ const initialState: LoginState = { message: '', fieldErrors: {} };
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
+  const notice = useAttemptAccessNotice();
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--color-neutral-50)] px-4 py-10">
@@ -59,6 +61,11 @@ export function LoginForm() {
               </p>
             ))}
           </div>
+          {notice && (
+            <p role="alert" className="text-sm text-[var(--color-error)]">
+              {notice}
+            </p>
+          )}
           {state.message && (
             <p role="alert" className="text-sm text-[var(--color-error)]">
               {state.message}

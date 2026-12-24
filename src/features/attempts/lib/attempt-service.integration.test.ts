@@ -40,6 +40,35 @@ import { submitAttemptAction } from '@/features/attempts/actions';
 const prisma = getPrisma();
 const suffix = 'test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
+function independentHash(value: string): number {
+  let hash = 1779033703 ^ value.length;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 3432918353);
+    hash = (hash << 13) | (hash >>> 19);
+  }
+  hash = Math.imul(hash ^ (hash >>> 16), 2246822507);
+  hash = Math.imul(hash ^ (hash >>> 13), 3266489909);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+function independentShuffle<T>(values: readonly T[], seed: string, salt: string): T[] {
+  const result = [...values];
+  let state = independentHash(`${seed}|${salt}`);
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    const current = result[index];
+    result[index] = result[swapIndex];
+    result[swapIndex] = current;
+  }
+  return result;
+}
+
 function ids(name: string) {
   return {
     authorId: 'user_' + suffix + '_' + name + '_teacher',
@@ -821,7 +850,10 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       const authorId = 'user_' + suffix + '_teacher';
       const studentA = 'user_' + suffix + '_' + name + '_a';
       const studentB = 'user_' + suffix + '_' + name + '_b';
-      const questionIds = Array.from({ length: 8 }, (_, i) => 'q_' + suffix + '_' + name + '_' + i);
+      const questionIds = Array.from(
+        { length: 12 },
+        (_, i) => 'q_' + suffix + '_' + name + '_' + i,
+      );
       const correctIds = questionIds.map((id) => id + '_correct');
       const wrongIds = questionIds.map((id) => id + '_wrong');
 
@@ -900,13 +932,19 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       // Independent invariants (do not call production shuffle()):
       // - same elements as source
       // - stable on reload (same attempt/seed)
-      // - two different seeds produce different question orders (with these 4 items)
+      // - exact order recomputed independently from the stored attempt seed
+      // - displayed order differs from source order
+      // - two different seeds produce different question orders (with 12 items)
       // - each order is a permutation (no duplicates/missing)
       const sourceIds = examQuestions.map((item) => item.questionId);
       expect([...orderA].sort()).toEqual([...sourceIds].sort());
       expect([...orderB].sort()).toEqual([...sourceIds].sort());
       expect(new Set(orderA).size).toBe(orderA.length);
       expect(new Set(orderB).size).toBe(orderB.length);
+      expect(orderA).toEqual(independentShuffle(questionIds, startedA.seed, 'questions'));
+      expect(orderB).toEqual(independentShuffle(questionIds, startedB.seed, 'questions'));
+      expect(orderA).not.toEqual(sourceIds);
+      expect(orderB).not.toEqual(sourceIds);
       expect(orderReloadA).toEqual(orderA);
       expect(orderA).not.toEqual(orderB);
 
@@ -931,9 +969,8 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         expect(reloadedOptionOrder).toEqual(actualOptionOrder);
       }
 
-      // Sanity: with 3 questions and different seeds, at least one attempt should
-      // differ from source order OR the two attempts differ (already asserted).
-      // We avoid calling production shuffle() to compute expected order.
+      // Sanity: with 12 questions and two random seeds, both orders differ from
+      // source order and from each other (already asserted above).
       expect(orderA.length).toBe(sourceIds.length);
 
       const picked = [...startedA.questions]

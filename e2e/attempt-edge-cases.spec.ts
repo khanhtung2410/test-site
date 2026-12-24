@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expireAttempt, readAttemptRow, seedAttempt } from './helpers/attempt-fixture';
+import { expireAttempt, hideExam, readAttemptRow, seedAttempt } from './helpers/attempt-fixture';
 import { loginAsUsername } from './helpers/auth';
 import { readQueuedAnswers } from './helpers/offline-queue';
 
@@ -59,6 +59,32 @@ test('đề bị ẩn giữa lượt: vào thẳng URL lượt đang làm nhận
     await loginAsUsername(page, fixture.studentUsername);
     await page.goto(`/attempts/${fixture.attemptId}`);
     await expect(page.getByRole('heading', { name: 'Không tìm thấy trang' })).toBeVisible();
+    const clock = await page.request.get(`/api/attempts/${fixture.attemptId}/clock`);
+    expect(clock.status()).toBe(404);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test('đề bị ẩn giữa lượt: đồng bộ /clock nhận 404, rời sang /exams và hiện thông báo', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await seedAttempt({ questionCount: 2 });
+  if (!fixture.attemptId) throw new Error('Thiếu attemptId');
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    await page.goto(`/attempts/${fixture.attemptId}`);
+    await expect(page.getByRole('radio', { name: /-A$/ })).toBeVisible();
+
+    await hideExam(fixture.examId);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+    await expect(page).toHaveURL(/\/exams$/, { timeout: 20_000 });
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Lượt làm này không còn khả dụng' }),
+    ).toBeVisible();
+    await expect(page.getByRole('radio', { name: /-A$/ })).toHaveCount(0);
     const clock = await page.request.get(`/api/attempts/${fixture.attemptId}/clock`);
     expect(clock.status()).toBe(404);
   } finally {

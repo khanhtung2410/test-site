@@ -55,7 +55,7 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
     findFirst.mockResolvedValue({
       status: 'IN_PROGRESS',
-      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+      expiresAt: new Date('2099-12-04T10:00:00.000Z'),
       exam: { hiddenFromStudents: false },
     });
 
@@ -64,18 +64,18 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
 
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
-      expiresAt: '2026-12-04T10:00:00.000Z',
+      expiresAt: '2099-12-04T10:00:00.000Z',
       status: 'IN_PROGRESS',
     });
     expect(typeof body.serverNow).toBe('string');
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('trả 404 khi đề bị ẩn', async () => {
+  it('trả 404 khi đề bị ẩn và lượt còn đang làm', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
     findFirst.mockResolvedValue({
       status: 'IN_PROGRESS',
-      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+      expiresAt: new Date('2099-12-04T10:00:00.000Z'),
       exam: { hiddenFromStudents: true },
     });
 
@@ -84,11 +84,41 @@ describe('GET /api/attempts/[attemptId]/clock', () => {
     expect(response.status).toBe(404);
   });
 
+  it('trả 200 cho lượt đã kết thúc trên đề bị ẩn', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    findFirst.mockResolvedValue({
+      status: 'SUBMITTED',
+      expiresAt: new Date('2099-12-04T10:00:00.000Z'),
+      exam: { hiddenFromStudents: true },
+    });
+
+    const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.status).toBe('SUBMITTED');
+  });
+
+  it('trả EXPIRED cho lượt đã quá hạn trên đề bị ẩn để chuyển tới trang kết quả', async () => {
+    getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
+    findFirst.mockResolvedValue({
+      status: 'IN_PROGRESS',
+      expiresAt: new Date('2000-01-01T00:00:00.000Z'),
+      exam: { hiddenFromStudents: true },
+    });
+
+    const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.status).toBe('EXPIRED');
+  });
+
   it('tra 404 khi luot ton tai nhung de bi mat', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
     findFirst.mockResolvedValue({
       status: 'IN_PROGRESS',
-      expiresAt: new Date('2026-12-04T10:00:00.000Z'),
+      expiresAt: new Date('2099-12-04T10:00:00.000Z'),
     });
 
     const response = await GET(new Request('http://localhost/api/attempts/a1/clock'), ctx);

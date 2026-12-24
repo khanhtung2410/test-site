@@ -1,5 +1,6 @@
 import { hashSync } from 'bcryptjs';
 import { Client } from 'pg';
+import { deferFixtureCleanup } from './fixture-cleanup';
 
 const DEMO_PASSWORD = 'Demo@12345';
 
@@ -144,33 +145,11 @@ export async function seedClassFixture(): Promise<ClassFixture> {
     classedExamTitle,
     questionText,
     cleanup: async () => {
-      const examIds = 'SELECT id FROM "Exam" WHERE "authorId" = $1';
-      const classIds = 'SELECT id FROM "Class" WHERE "ownerId" = $1';
-      await client.query(
-        `DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" IN (${examIds}))`,
-        [teacherId],
-      );
-      await client.query(
-        `DELETE FROM "AttemptQuestion" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" IN (${examIds}))`,
-        [teacherId],
-      );
-      await client.query(`DELETE FROM "Attempt" WHERE "examId" IN (${examIds})`, [teacherId]);
-      await client.query(
-        `DELETE FROM "ExamClass" WHERE "examId" IN (${examIds}) OR "classId" IN (${classIds})`,
-        [teacherId],
-      );
-      await client.query(`DELETE FROM "ExamQuestion" WHERE "examId" IN (${examIds})`, [teacherId]);
-      await client.query(`DELETE FROM "Exam" WHERE "authorId" = $1`, [teacherId]);
-      await client.query(
-        'DELETE FROM "QuestionOption" WHERE "questionId" IN (SELECT id FROM "Question" WHERE "authorId" = $1)',
-        [teacherId],
-      );
-      await client.query('DELETE FROM "Question" WHERE "authorId" = $1', [teacherId]);
-      await client.query(`DELETE FROM "ClassMember" WHERE "classId" IN (${classIds})`, [teacherId]);
-      await client.query('DELETE FROM "Class" WHERE "ownerId" = $1', [teacherId]);
-      await client.query('DELETE FROM "User" WHERE id = ANY($1)', [
-        [teacherId, studentInId, studentOutId],
-      ]);
+      deferFixtureCleanup({
+        kind: 'class',
+        teacherId,
+        userIds: [teacherId, studentInId, studentOutId],
+      });
     },
   };
 }
