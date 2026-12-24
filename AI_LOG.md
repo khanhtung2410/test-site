@@ -1,75 +1,103 @@
-## 2026-12-24 - Ki?m tra mojibake ti?ng Vi?t v? ch?t quy?n admin
+## 2026-12-24 - Kiểm tra mojibake tiếng Việt và chốt quyền admin
 
-### Prompt nguy?n v?n ?? d?ng
+### Prompt nguyên văn đã dùng
 
 > first, check all docs for broken vietnamese why it happen and add rule on the left to prevent it 
 > then read file:///C:/Users/Hello/Downloads/Telegram%20Desktop/checklist-dot-6%20(2).html
 > read pr record and check if the requirement is done with list
 > chot admin khong xem duoc de
 
-### T? ki?m ch?ng minh
+### Tự kiểm chứng minh
 
-- Qu?t docs/README/AI_LOG/AGENTS b?ng Node (UTF-8) t?m `U+FFFD` v? m?u `?` trong t? ti?ng Vi?t.
-- Ph?t hi?n: `docs/ARCHITECTURE.md` b? h?ng m? ti?ng Vi?t (nhi?u d?ng c? `?`) t? c?c commit tr??c (#101/#106) v? local b? h?ng th?m do l?nh PowerShell redirect; `README.md` b? mojibake t? PR #108 (af7a5398); `AI_LOG.md`/?o?n cu?i `docs/PERMISSIONS.md` b? h?ng do s?a b?ng shell/PowerShell v?i ti?ng Vi?t; `docs/HANDOVER.md` c? 1 d?ng h?ng.
-- S?a: kh?i ph?c `ARCHITECTURE.md` d?ng 309/313/409-421 sang ti?ng Vi?t ??ng (so v?i commit s?ch), d?ng l?i README section 4/5 t? b?n s?ch 2dd8482 + c?p nh?t D1/E3, s?a HANDOVER/PERMISSIONS/AI_LOG ??u file. Kh?ng s?a review files l?ch s? (b?ng ch?ng).
-- Th?m rule 14 (shift-left) v?o `AGENTS.md`: kh?ng d?ng PowerShell redirection/here-string ?? ghi ti?ng Vi?t; d?ng `edit/write` ho?c Node UTF-8; ki?m tra b?ng ??c file + `check:language` + qu?t `U+FFFD`.
+- Quét docs/README/AI_LOG/AGENTS bằng Node (UTF-8) tìm `U+FFFD` và mẫu `?` trong từ tiếng Việt.
+- Phát hiện: `docs/ARCHITECTURE.md` bị hỏng mã tiếng Việt (nhiều dòng có `?`) từ các commit trước (#101/#106) và local bị hỏng thêm do lệnh PowerShell redirect; `README.md` bị mojibake từ PR #108 (af7a5398); `AI_LOG.md`/đoạn cuối `docs/PERMISSIONS.md` bị hỏng do sửa bằng shell/PowerShell với tiếng Việt; `docs/HANDOVER.md` có 1 dòng hỏng.
+- Sửa: khôi phục `ARCHITECTURE.md` dòng 309/313/409-421 sang tiếng Việt đúng (so với commit sạch), dựng lại README section 4/5 từ bản sạch 2dd8482 + cập nhật D1/E3, sửa HANDOVER/PERMISSIONS/AI_LOG đầu file. Không sửa review files lịch sử (bằng chứng).
+- Thêm rule 14 (shift-left) vào `AGENTS.md`: không dùng PowerShell redirection/here-string để ghi tiếng Việt; dùng `edit/write` hoặc Node UTF-8; kiểm tra bằng đọc file + `check:language` + quét `U+FFFD`.
 
-### AI sai ? ??u
+### AI sai ở đâu
 
-- T?i d?ng PowerShell `>` / here-string ?? ghi n?i dung ti?ng Vi?t, l?m h?ng encoding (UTF-16LE/mojibake). V? d?: `git show origin/main:docs/ARCHITECTURE.md > docs/ARCHITECTURE.md` bi?n file UTF-8 s?ch th?nh UTF-16LE h?ng.
-- T?i t? s?a AI_LOG/PERMISSIONS b?ng shell string c? ti?ng Vi?t n?n k? t? b? `?`.
+- Tôi dùng PowerShell `>` / here-string để ghi nội dung tiếng Việt, làm hỏng encoding (UTF-16LE/mojibake). Ví dụ: `git show origin/main:docs/ARCHITECTURE.md > docs/ARCHITECTURE.md` biến file UTF-8 sạch thành UTF-16LE hỏng.
+- Tôi tự sửa AI_LOG/PERMISSIONS bằng shell string có tiếng Việt nên ký tự bị `?`.
 
-### Gi?i h?n
+### Giới hạn
 
-- Kh?ng s?a c?c file review/evidence l?ch s? c? k? t? `?` t? log capture c? (rule 9: kh?ng vi?t l?i verbatim l?ch s? ch? ?? ?p rule).
-- Kh?ng th? t? kh?i ph?c ho?n h?o m?i k? t? ?? m?t n?u ch? c?n `?` m? kh?ng c? ngu?n s?ch; c?c ?o?n s?a ???c ??u ??i chi?u ngu?n s?ch ho?c suy ra t? ng? c?nh commit.
+- Không sửa các file review/evidence lịch sử có ký tự `?` từ log capture cũ (rule 9: không viết lại verbatim lịch sử chỉ để ép rule).
+- Không thể tự khôi phục hoàn hảo mọi ký tự đã mất nếu chỉ còn `?` mà không có nguồn sạch; các đoạn sửa được đều đối chiếu nguồn sạch hoặc suy ra từ ngữ cảnh commit.
 
 ---
 
-## 2026-12-24 - Ch?t admin kh?ng xem ???c ??
+## 2026-12-24 - Chốt admin không xem được đề
 
-### Prompt nguy?n v?n ?? d?ng
+### Prompt nguyên văn đã dùng
 
 > chot admin khong xem duoc de
 
-### T? ki?m ch?ng minh
+### Tự kiểm chứng minh
 
-- C?p nh?t `docs/PERMISSIONS.md`: chuy?n m?c "Admin c? ???c xem danh s?ch ??..." t? "?i?u ch?a ch?t" sang "?? ch?t: kh?ng".
+- Cập nhật `docs/PERMISSIONS.md`: chuyển mục "Admin có được xem danh sách đề..." từ "Điều chưa chốt" sang "Đã chốt: không".
 
-### AI sai ? ??u
+### AI sai ở đâu
 
-- Kh?ng c?.
+- Không có.
 
-### Gi?i h?n
+### Giới hạn
 
-- Ch? c?p nh?t t?i li?u quy?n; kh?ng ??i code.
+- Chỉ cập nhật tài liệu quyền; không đổi code.
 
 ---
 
-## 2026-12-24 - E1-E3 permissions v? plan
+## 2026-12-24 - E1-E3 permissions và plan
 
-### Prompt nguy?n v?n ?? d?ng
+### Prompt nguyên văn đã dùng
 
-> E1 ? Ghi quy?t ??nh l? th?ng tin l?p ch?o v?o PERMISSIONS.md. Gi?o vi?n th?y classIds v? t?n l?p do Admin g?n v?o ?? c?a m?nh (exams/queries.ts:30,60-62), v? ti?u ?? ?? c?a gi?o vi?n kh?c n?m trong l?p m?nh (classes/queries.ts:55-57). Hi?n PERMISSIONS.md ch? c? quy t?c 404 chung, ch?a ghi ??y l? ch? ??ch hay c?n l?c l?i.
-> Ch?t m?t trong hai v? ghi v?o PERMISSIONS.md: gi? ch? ??ch (hi?n t?n l?p/?? ?? gi?o vi?n bi?t l? do b? ch?n x?a l?p) th? ghi th?nh quy t?c k?m ph?m vi; n?u kh?ng th? l?c classIds v? l?p c?a ch?nh gi?o vi?n v? ti?u ?? ?? ng??i kh?c kh?i DTO.
-> E2 ? D?n ti?u ?? "?i?u ch?a ch?t" trong PERMISSIONS.md. :80-83 v?n m? ??u b?ng "## ?i?u ch?a ch?t" d? c? hai d?ng b?n d??i ?? ch?t (m?t d?ng "?? ch?t c?" cho qu?n l? l?p). ??ng th?i ??m b?o working tree kh?ng c?n b?n plan tr?ng ? docs/ g?c ? trong repo ch? gi? docs/superpowers/plans/2026-12-14-class-assignment.md.
-> E3 ? Thay placeholder trong plan b?ng l?nh ch?y ???c. Plan c?n DATABASE_URL=<URL exam_e2e theo README m?c 4> ? nhi?u b??c (Task 8 Step 3 kho?ng :743 v? c?c Task 5/7/8); README m?c 4 c?ng ch?a cho URL literal ?? ch?p.
-> Ghi l?nh ??t bi?n tr? th?ng exam_e2e (k?m ?i?n m?t kh?u t? .env.e2e c?a m?y ch?y) nh? README m?c 4, v?n ch?y qua runner Node spawnSync; s?a c? README l?n plan cho kh?p.
+> E1 — Ghi quyết định lộ thông tin lớp chéo vào PERMISSIONS.md. Giáo viên thấy classIds và tên lớp do Admin gán vào đề của mình (exams/queries.ts:30,60-62), và tiêu đề đề của giáo viên khác nằm trong lớp mình (classes/queries.ts:55-57). Hiện PERMISSIONS.md chỉ có quy tắc 404 chung, chưa ghi đây là chủ đích hay cần lọc lại.
+> Chốt một trong hai và ghi vào PERMISSIONS.md: giữ chủ đích (hiện tên lớp/đề để giáo viên biết lý do bị chặn xóa lớp) thì ghi thành quy tắc kèm phạm vi; nếu không thì lọc classIds về lớp của chính giáo viên và tiêu đề đề người khác khỏi DTO.
+> E2 — Dọn tiêu đề "Điều chưa chốt" trong PERMISSIONS.md. :80-83 vẫn mở đầu bằng "## Điều chưa chốt" dù cả hai dòng bên dưới đã chốt (một dòng "đã chốt có" cho quản lý lớp). Đồng thời đảm bảo working tree không còn bản plan trùng ở docs/ gốc — trong repo chỉ giữ docs/superpowers/plans/2026-12-14-class-assignment.md.
+> E3 — Thay placeholder trong plan bằng lệnh chạy được. Plan còn DATABASE_URL=<URL exam_e2e theo README mục 4> ở nhiều bước (Task 8 Step 3 khoảng :743 và các Task 5/7/8); README mục 4 cũng chưa cho URL literal để chép.
+> Ghi lệnh đặt biến trỏ thẳng exam_e2e (kèm điền mật khẩu từ .env.e2e của máy chạy) như README mục 4, vẫn chạy qua runner Node spawnSync; sửa cả README lẫn plan cho khớp.
 
-### T? ki?m ch?ng minh
+### Tự kiểm chứng minh
 
-- ??c `src/features/exams/queries.ts` (classIds/classes c?a ?? m?nh) v? `src/features/classes/queries.ts` (ti?u ?? ?? trong l?p m?nh, k? c? ?? gi?o vi?n kh?c, ch? `canOpen`). Ch?n option A: gi? ch? ??ch, ghi rule 9 ph?m vi h?p v?o `docs/PERMISSIONS.md`.
-- D?n `docs/PERMISSIONS.md`: t?ch m?c "?i?u ch?a ch?t" (ch? item c?n m?) v? "?? ch?t".
-- Thay placeholder `DATABASE_URL=<URL exam_e2e theo README m?c 4>` trong plan b?ng URL literal `exam_e2e` c? `<password>`; c?p nh?t README m?c 4 v? c?u h??ng d?n Step 3 cho kh?p.
-- Ki?m tra kh?ng c? b?n plan tr?ng ? `docs/` g?c.
+- Đọc `src/features/exams/queries.ts` (classIds/classes của đề mình) và `src/features/classes/queries.ts` (tiêu đề đề trong lớp mình, kể cả đề giáo viên khác, chỉ `canOpen`). Chọn option A: giữ chủ đích, ghi rule 9 phạm vi hẹp vào `docs/PERMISSIONS.md`.
+- Dọn `docs/PERMISSIONS.md`: tách mục "Điều chưa chốt" (chỉ item còn mở) và "Đã chốt".
+- Thay placeholder `DATABASE_URL=<URL exam_e2e theo README mục 4>` trong plan bằng URL literal `exam_e2e` có `<password>`; cập nhật README mục 4 và câu hướng dẫn Step 3 cho khớp.
+- Kiểm tra không có bản plan trùng ở `docs/` gốc.
 
-### AI sai ? ??u
+### AI sai ở đâu
 
-- Ban ??u d?ng shell/PowerShell string v?i ti?ng Vi?t ?? s?a PERMISSIONS n?n b? l?i match/encoding; chuy?n sang `edit` tool.
+- Ban đầu dùng shell/PowerShell string với tiếng Việt để sửa PERMISSIONS nên bị lỗi match/encoding; chuyển sang `edit` tool.
 
-### Gi?i h?n
+### Giới hạn
 
-- Kh?ng ??i code runtime (ch? docs/plan); kh?ng ch?y e2e/integration v? kh?ng c? thay ??i h?nh vi.
+- Không đổi code runtime (chỉ docs/plan); không chạy e2e/integration vì không có thay đổi hành vi.
+
+---
+
+## 2026-12-24 - D4/D5 đóng gói HANDOVER và bằng chứng Lighthouse/a11y
+
+### Prompt nguyên văn đã dùng
+
+> D4 — HANDOVER.md chưa chốt lần cuối. Đầu tài liệu còn ghi “Cập nhật lần cuối: 2026-12-18”; mục 3.4 còn 4 ô trống: Lighthouse, a11y, tài khoản demo + video, cập nhật lần cuối sau khi merge (HANDOVER.md:105-109).
+> Cập nhật ngày lần cuối; chỉ tick khi có bằng chứng ở D2/D3/D5. Ghi việc tồn đọng đợt 6 này và đề xuất phiên bản sau vào HANDOVER.
+> D5 — Lighthouse/a11y: có job CI nhưng chưa có điểm số trong repo. CI có job lighthouse với ngưỡng trong .lighthouserc.json và đã pass ở HEAD; e2e có spec axe. HANDOVER vẫn để trống, chưa có điểm số hay kết luận bàn phím/360px.
+> Dán link run lighthouse mới nhất và điểm số từng trang chính, cộng kết luận axe 0 serious/critical + kiểm tra bàn phím và 360px; tick mục 3.4 khi đủ. Nếu ngưỡng chưa đạt ở hạng mục nào, ghi rõ số thật thay vì để trống.,
+> you can add demo student and teacher to readme so user can check, ill delete it when its time to hand over
+
+### Tự kiểm chứng minh
+
+- Lấy artifact Lighthouse từ CI run [51500381954](https://github.com/khanhtung2410/test-site/actions/runs/51500381954) (commit `d8ac08c`, 2026-12-24, job lighthouse pass). Điểm `/login` mobile 3 lần: Performance 92/93/96, Accessibility 100/100/100, Best Practices 96/96/96, SEO 100/100/100. Kiểm tra `.lighthouserc.json`: chỉ đo `/login`.
+- Kiểm tra e2e axe: `e2e/admin-classes.spec.ts`, `e2e/class-management.spec.ts` có `@axe-core/playwright` và assert `violations` rỗng. Keyboard/360px có trong `e2e/keyboard-attempt.spec.ts`, spec layout/shared và project Playwright `pixel7`.
+- Cập nhật HANDOVER: ngày cuối 2026-12-24, tick 3.4 có bằng chứng (Lighthouse/a11y/demo+video/cập nhật cuối). Ghi việc tồn đọng đợt 6.
+- README: thêm mật khẩu demo production cho `demo_teacher01`/`demo_student01` (Demo@12345) theo yêu cầu user để kiểm tra; sẽ xóa/đổi khi bàn giao.
+
+### AI sai ở đâu
+
+- Tôi ban đầu giả định HANDOVER có mục 3.4 "Bốn việc đóng gói còn lại" nhưng file hiện tại dùng 3.4 là "Giai đoạn 5 — Hoàn thiện"; phải đọc lại heading thực tế trước khi sửa.
+
+### Giới hạn
+
+- Lighthouse artifact chỉ có `/login`; không có số Lighthouse riêng cho màn làm bài trong artifact này (PERF-01 màn làm bài thuộc smoke production theo docs).
+- Không chạy lại e2e/lighthouse trong phiên này; dùng bằng chứng run CI đã pass.
 
 ---
 
