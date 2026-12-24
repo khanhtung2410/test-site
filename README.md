@@ -100,11 +100,11 @@ $env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_test?schem
 npm test
 ```
 
-Ch?y E2E (Playwright d?ng `exam_e2e`, production build):
+Ch?y E2E (Playwright d?ng `exam_e2e`, production build). Thay `<password>` b?ng m?t kh?u PostgreSQL local (xem `.env`/`.env.e2e` tr?n m?y ch?y):
 
 ```bash
 # PowerShell
-$env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/exam_e2e?schema=public"
+$env:DATABASE_URL="postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public"
 npm run db:migrate:deploy
 npm run db:seed
 npm run build

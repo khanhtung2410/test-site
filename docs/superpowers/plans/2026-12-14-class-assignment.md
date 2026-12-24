@@ -478,7 +478,7 @@ Fixture dùng `pg` trực tiếp như `e2e/helpers/attempt-fixture.ts`: 1 giáo 
 
 `class-management.spec.ts`: giáo viên đăng nhập, vào `/teacher/classes`, tạo lớp "Lớp E2E <tag>", mở lớp; thêm `studentInUsername` bằng bàn phím (Tab tới ô "Tên đăng nhập học viên", gõ, Enter) và thấy học viên trong danh sách; bớt học viên; đổi tên lớp; xóa lớp rỗng (chấp nhận hộp thoại xác nhận); mở lớp có đề thì nút xóa `disabled` và thấy thông báo "Lớp đang được gán đề..."; kiểm tra axe không vi phạm ở trang danh sách và trang chi tiết; trang không cuộn ngang ở 360px. Dùng `getByLabel` cho mọi input. Test chạy ở cả project chromium và pixel7.
 
-Run: `node run-checks.cjs "DATABASE_URL=<URL exam_e2e theo README mục 4>" "npm run test:e2e -- class-management.spec.ts"`
+Run: `node run-checks.cjs "DATABASE_URL=postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public" "npm run test:e2e -- class-management.spec.ts"`
 Expected: `EXIT=0`, PASS cả hai project, chạy trên production build (không dev server).
 
 - [x] **Step 5: Kiểm tra typecheck**
@@ -589,7 +589,7 @@ Theo quy tắc test: không viết component unit test; giao diện form đượ
 
 - [x] **Step 2: Chạy E2E để thấy đỏ**
 
-Run: `node run-checks.cjs "DATABASE_URL=<URL exam_e2e theo README mục 4>" "npm run test:e2e -- class-exam-form.spec.ts"`
+Run: `node run-checks.cjs "DATABASE_URL=postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public" "npm run test:e2e -- class-exam-form.spec.ts"`
 Expected: `EXIT=1`, FAIL vì form chưa có phần chọn lớp.
 
 - [x] **Step 3: Thêm UI chọn lớp**
@@ -598,7 +598,7 @@ Trong `SectionCard` "Thông tin đề thi" (hoặc section riêng "Lớp đượ
 
 - [x] **Step 4: Chạy E2E để thấy xanh, typecheck và hồi quy**
 
-Run: `node run-checks.cjs "DATABASE_URL=<URL exam_e2e theo README mục 4>" "npm run test:e2e -- class-exam-form.spec.ts" "npm run typecheck"` rồi `npx vitest run --project integration src/features/exams`
+Run: `node run-checks.cjs "DATABASE_URL=postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public" "npm run test:e2e -- class-exam-form.spec.ts" "npm run typecheck"` rồi `npx vitest run --project integration src/features/exams`
 Expected: `EXIT=0` cả ba; PASS cả hai project của Playwright.
 
 - [x] **Step 5: Commit**
@@ -679,7 +679,7 @@ Expected: PASS.
 
 `admin-classes.spec.ts`: Admin đăng nhập, mở `/admin/classes` bằng nav (bằng bàn phím), tạo lớp và chọn giáo viên phụ trách trong `<select>` có label "Giáo viên phụ trách"; mở lớp, thêm học viên; gán đề của giáo viên (từ fixture) và thấy đề trong danh sách đề của lớp, rồi "Gỡ đề"; axe không vi phạm ở hai trang; không cuộn ngang ở 360px. Thêm ca K8: giáo viên đăng nhập mở thẳng `/admin/classes` thấy trang 404, không thấy nội dung Admin. Chạy ở chromium và pixel7.
 
-Run: `node run-checks.cjs "DATABASE_URL=<URL exam_e2e theo README mục 4>" "npm run test:e2e -- admin-classes.spec.ts"`
+Run: `node run-checks.cjs "DATABASE_URL=postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public" "npm run test:e2e -- admin-classes.spec.ts"`
 Expected: `EXIT=0`, PASS cả hai project.
 
 - [x] **Step 6: Chạy test để thấy xanh và typecheck**
@@ -742,7 +742,7 @@ Thêm `seedExamForClass` dùng `pg` trực tiếp: tạo đề từ câu hỏi c
 
 Đặt `DATABASE_URL` trỏ rõ ràng tới database `exam_e2e` bằng URL lấy nguyên văn từ README mục 4 (không đọc cả file `.env.e2e` vào biến) và chạy qua runner Node:
 
-Run: `node run-checks.cjs "DATABASE_URL=<URL exam_e2e theo README mục 4>" "npm run test:e2e -- class-assignment.spec.ts"`
+Run: `node run-checks.cjs "DATABASE_URL=postgresql://postgres:<password>@localhost:5432/exam_e2e?schema=public" "npm run test:e2e -- class-assignment.spec.ts"`
 Expected: `EXIT=0`, PASS cả hai project.
 
 - [x] **Step 4: Cập nhật seed demo**

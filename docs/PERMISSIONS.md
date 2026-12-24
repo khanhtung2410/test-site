@@ -52,6 +52,8 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 7. **Đổi vai trò hoặc đặt lại mật khẩu** tăng `sessionVersion`, hủy mọi phiên cũ. **Đăng xuất (C3, 2026-12-11, Option B/global logout)** cũng tăng `sessionVersion` rồi mới xóa cookie local (`finally` vẫn xóa cookie nếu DB lỗi), nên đăng xuất ở một thiết bị sẽ làm phiên ở thiết bị khác hết hiệu lực. Lý do: session là JWT httpOnly 12h; máy trường dùng chung cần chặn tái sử dụng token sau logout. Option A (session store theo jti) là đường nâng cấp khi cần đăng xuất từng thiết bị. Nếu phiên bị kết thúc từ thiết bị khác trong lúc đang làm bài, thiết bị đang làm bài giữ hàng đợi IndexedDB và chỉ flush sau khi đăng nhập lại; server vẫn từ chối đáp án sau `expiresAt` (K2). Khi người dùng chủ động đăng xuất trên cùng thiết bị, client thử flush trước, hỏi xác nhận nếu còn câu chưa gửi, và chỉ xóa queue sau logout thành công.
 8. **Admin cuối cùng** không được khóa hoặc hạ vai trò. Kiểm tra trong cùng transaction với thao tác cập nhật.
 
+9. **Lộ thông tin lớp chéo có chủ đích (phạm vi hẹp).** Giáo viên chỉ xem/sửa được đề của mình (rule 1), nhưng DTO chi tiết đề của mình có thể chứa `classIds`/tên lớp do admin gán vào chính đề đó (`exams/queries.ts`) để giáo viên hiểu đề đang được gán ở đâu. Khi xem lớp của mình (`classes/queries.ts`), giáo viên thấy tiêu đề đề (và id để mở nếu là đề của mình) của các đề đang gán vào lớp đó, kể cả đề do giáo viên khác tạo; chỉ tiêu đề/id/cờ `canOpen` được lộ, không lộ nội dung câu hỏi/đáp án/kết quả của đề người khác. Đây là chủ đích để giải thích lý do lớp bị chặn xóa/đang có đề gán; nếu thay đổi phạm vi phải cập nhật rule này và test.
+
 ## Thực thi
 
 - `src/features/auth/session.ts` — implementation `getSession()`/`requireRole()`; test thu hồi phiên đã có (`src/features/auth/session-revocation.integration.test.ts`).
@@ -80,4 +82,7 @@ Các test bắt buộc trên đã được xác nhận bằng output kiểm ch�
 ## Điều chưa chốt
 
 - Admin có được xem danh sách đề để hỗ trợ vận hành không — mặc định **không**; nếu chủ dự án yêu cầu, thêm quyền chỉ-đọc và ghi vào đây.
+
+## Đã chốt
+
 - Admin có được quản lý lớp học thay giáo viên không — **đã chốt có** (SPEC D-22, FR-27): admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; admin chưa đổi được giáo viên phụ trách lớp sau khi tạo.
