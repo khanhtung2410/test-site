@@ -311,15 +311,14 @@ describe('action authorization (K8)', () => {
       name: 'saveAnswerAction',
       permissions: ['attempts.save'],
       call: async (ids) => {
-        await ensureLiveAttempt();
         const question = await prisma.attemptQuestion.findFirst({
           where: { attemptId: ids.attemptId, sourceQuestionId: ids.questionId },
           select: { id: true },
         });
-        if (!question) throw new Error('Attempt question not found');
+        const questionIdToUse = question?.id ?? ids.questionId;
         const result = await saveAnswerAction({
           attemptId: ids.attemptId,
-          questionId: question.id,
+          questionId: questionIdToUse,
           optionIds: [optionId],
           clientSeq: 1,
           clientId: 'client-auth',
@@ -425,10 +424,7 @@ describe('action authorization (K8)', () => {
     {
       name: 'resetUserPasswordAction',
       permissions: ['users.resetPassword'],
-      call: async () => {
-        await prisma.user.update({ where: { id: managedUserId }, data: { sessionVersion: 0 } });
-        return resetUserPasswordAction(initialActionState, resetPasswordForm());
-      },
+      call: async () => resetUserPasswordAction(initialActionState, resetPasswordForm()),
       assertAllowed: async () => {
         const stored = await prisma.user.findUnique({
           where: { id: managedUserId },
@@ -458,8 +454,64 @@ describe('action authorization (K8)', () => {
               can(role, permission),
             );
             if (!expectedAllowed) {
+              const examBefore = await prisma.exam.findUnique({
+                where: { id: examId },
+                select: { title: true, closesAt: true },
+              });
+              const managedBefore = await prisma.user.findUnique({
+                where: { id: managedUserId },
+                select: { role: true, sessionVersion: true, name: true },
+              });
+              const actorBefore = await prisma.user.findUnique({
+                where: { id: users[role].id },
+                select: { role: true, sessionVersion: true },
+              });
+              const attemptCountBefore = await prisma.attempt.count({
+                where: { examId, studentId },
+              });
+
               await expect(actionCase.call(ids)).rejects.toBe(nav.notFoundError);
+
+              const examAfter = await prisma.exam.findUnique({
+                where: { id: examId },
+                select: { title: true, closesAt: true },
+              });
+              const managedAfter = await prisma.user.findUnique({
+                where: { id: managedUserId },
+                select: { role: true, sessionVersion: true, name: true },
+              });
+              const actorAfter = await prisma.user.findUnique({
+                where: { id: users[role].id },
+                select: { role: true, sessionVersion: true },
+              });
+              const attemptCountAfter = await prisma.attempt.count({
+                where: { examId, studentId },
+              });
+
+              expect(examAfter).toEqual(examBefore);
+              expect(managedAfter).toEqual(managedBefore);
+              expect(actorAfter).toEqual(actorBefore);
+              expect(attemptCountAfter).toBeLessThanOrEqual(attemptCountBefore);
+              // startAttemptAction b? t? ch?i kh?ng ???c t?o l??t m?i cho h?c vi?n/??.
               return;
+            }
+
+            if (actionCase.name === 'startAttemptAction') {
+              // Ca ???c ph?p ph?i th?t s? t?o/resume l??t IN_PROGRESS (kh?ng d?ng fixture c?).
+              await prisma.attempt.deleteMany({ where: { studentId, examId } });
+              nav.lastRedirect = '';
+            }
+            if (
+              actionCase.name === 'saveAnswerAction' ||
+              actionCase.name === 'submitAttemptAction'
+            ) {
+              await ensureLiveAttempt();
+            }
+            if (actionCase.name === 'resetUserPasswordAction') {
+              await prisma.user.update({
+                where: { id: managedUserId },
+                data: { sessionVersion: 0 },
+              });
             }
             const outcome = await actionCase.call(ids).then(
               (value) => ({ ok: true as const, value }),
