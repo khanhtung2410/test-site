@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ComponentProps } from 'react';
+import { StrictMode, type ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StudentExam } from '@/features/shared/domain/types';
@@ -63,7 +63,11 @@ describe('ExamsClient', () => {
   it('hiển thị thông báo khi quay lại từ lượt làm không còn khả dụng', async () => {
     sessionStorage.setItem(ATTEMPT_ACCESS_NOTICE_KEY, ATTEMPT_UNAVAILABLE_NOTICE);
 
-    render(<ExamsClient session={session} exams={[]} />);
+    render(
+      <StrictMode>
+        <ExamsClient session={session} exams={[]} />
+      </StrictMode>,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(ATTEMPT_UNAVAILABLE_NOTICE);
     expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBeNull();

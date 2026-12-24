@@ -326,14 +326,15 @@ describe('admin class actions', () => {
     const { waitForLockWait } = await import('@/test/pg-barrier');
     const lock = new Client({ connectionString: process.env.DATABASE_URL });
     const observer = new Client({ connectionString: process.env.DATABASE_URL });
-    await lock.connect();
-    await observer.connect();
+    let actionPromise: ReturnType<typeof adminAssignExamAction> | undefined;
     try {
+      await lock.connect();
+      await observer.connect();
       await lock.query('BEGIN');
       await lock.query('SELECT id FROM "Class" WHERE id = $1 FOR UPDATE', [raceClassId]);
       await lock.query('DELETE FROM "Class" WHERE id = $1', [raceClassId]);
 
-      const actionPromise = adminAssignExamAction(
+      actionPromise = adminAssignExamAction(
         initialActionState,
         form({ classId: raceClassId, examId }),
       );
@@ -350,8 +351,9 @@ describe('admin class actions', () => {
       expect(link).toBeNull();
     } finally {
       await lock.query('ROLLBACK').catch(() => undefined);
-      await lock.end();
+      await lock.end().catch(() => undefined);
       await observer.end().catch(() => undefined);
+      await actionPromise?.catch(() => undefined);
       await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
       await prisma.class.deleteMany({ where: { id: raceClassId } });
     }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -20,7 +21,11 @@ describe('LoginForm', () => {
   it('hiển thị thông báo lý do khi bị chuyển về đăng nhập từ lượt làm', async () => {
     sessionStorage.setItem(ATTEMPT_ACCESS_NOTICE_KEY, ATTEMPT_UNAVAILABLE_NOTICE);
 
-    render(<LoginForm />);
+    render(
+      <StrictMode>
+        <LoginForm />
+      </StrictMode>,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(ATTEMPT_UNAVAILABLE_NOTICE);
     expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBeNull();

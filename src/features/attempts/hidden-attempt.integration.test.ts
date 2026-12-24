@@ -6,6 +6,7 @@ const ctx = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/features/auth/session', () => ({
   requireRole: async (role: string) => {
     if (role !== 'STUDENT') throw new Error('UNEXPECTED_ROLE_' + role);
@@ -24,6 +25,7 @@ vi.mock('next/navigation', () => ({
 import { getPrisma } from '@/features/shared/db';
 import { saveAnswer, startAttempt, submitAttempt } from '@/features/attempts/lib/attempt-service';
 import { getStudentAttempt } from '@/features/attempts/queries';
+import { submitAttemptAction } from '@/features/attempts/actions';
 
 const prisma = getPrisma();
 const suffix = ctx.suffix;
@@ -38,6 +40,9 @@ const openExamId = 'exam_' + suffix + '_open';
 const classExamId = 'exam_' + suffix + '_class';
 const expiredExamId = 'exam_' + suffix + '_expired';
 const submittedExamId = 'exam_' + suffix + '_submitted';
+const actionLiveExamId = 'exam_' + suffix + '_action_live';
+const actionExpiredExamId = 'exam_' + suffix + '_action_expired';
+const actionSubmittedExamId = 'exam_' + suffix + '_action_submitted';
 const examIds = [
   hideExamId,
   restoreExamId,
@@ -45,6 +50,9 @@ const examIds = [
   classExamId,
   expiredExamId,
   submittedExamId,
+  actionLiveExamId,
+  actionExpiredExamId,
+  actionSubmittedExamId,
 ];
 
 const opensAt = new Date('2026-01-01T00:00:00.000Z');
@@ -122,6 +130,9 @@ beforeAll(async () => {
   await seedExam(classExamId, 'De co lop', true);
   await seedExam(expiredExamId, 'De het han khi bi an');
   await seedExam(submittedExamId, 'De da nop khi bi an');
+  await seedExam(actionLiveExamId, 'De action con han');
+  await seedExam(actionExpiredExamId, 'De action het han');
+  await seedExam(actionSubmittedExamId, 'De action da nop');
 });
 
 afterAll(async () => {
@@ -223,5 +234,50 @@ describe('getStudentAttempt voi de bi an', () => {
     expect(await submitAttempt({ attemptId: attempt.id, studentId })).toEqual({
       status: 'EXPIRED',
     });
+  });
+
+  it('submitAttemptAction tren de bi an: luot con han 404, luot het han/terminal tra terminal', async () => {
+    const live = await startAttempt({ examId: actionLiveExamId, studentId });
+    await setHidden(actionLiveExamId, true);
+    await expect(submitAttemptAction(live.id)).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(
+      await prisma.attempt.findUnique({
+        where: { id: live.id },
+        select: { status: true },
+      }),
+    ).toEqual({ status: 'IN_PROGRESS' });
+
+    const expired = await startAttempt({
+      examId: actionExpiredExamId,
+      studentId,
+      clock: () => new Date(Date.now() - 31 * 60 * 1000),
+    });
+    await setHidden(actionExpiredExamId, true);
+    await expect(submitAttemptAction(expired.id)).resolves.toMatchObject({
+      ok: true,
+      terminal: true,
+    });
+    expect(
+      await prisma.attempt.findUnique({
+        where: { id: expired.id },
+        select: { status: true },
+      }),
+    ).toEqual({ status: 'EXPIRED' });
+
+    const submitted = await startAttempt({ examId: actionSubmittedExamId, studentId });
+    expect(await submitAttempt({ attemptId: submitted.id, studentId })).toEqual({
+      status: 'SUBMITTED',
+    });
+    await setHidden(actionSubmittedExamId, true);
+    await expect(submitAttemptAction(submitted.id)).resolves.toMatchObject({
+      ok: true,
+      terminal: true,
+    });
+    expect(
+      await prisma.attempt.findUnique({
+        where: { id: submitted.id },
+        select: { status: true },
+      }),
+    ).toEqual({ status: 'SUBMITTED' });
   });
 });

@@ -980,6 +980,72 @@ describe('AttemptView', () => {
     }
   });
 
+  it.each([408, 425, 429])(
+    'clock trả %i là lỗi tạm thời: giữ overlay, giữ câu hỏi và thử lại tới khi xong',
+    async (status) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2099-01-01T00:00:00.000Z'));
+      let clockCalls = 0;
+      const fetchMock = vi.fn<typeof fetch>(async (input) => {
+        const url = String(input);
+        if (!url.includes('/clock')) return new Response(null, { status: 404 });
+        clockCalls += 1;
+        if (clockCalls === 1) {
+          return Response.json({
+            serverNow: '2099-01-01T00:00:00.000Z',
+            expiresAt: '2099-01-01T00:00:02.000Z',
+            status: 'IN_PROGRESS',
+          });
+        }
+        if (clockCalls === 2) {
+          return new Response(null, { status });
+        }
+        return Response.json({
+          serverNow: '2099-01-01T00:00:05.000Z',
+          expiresAt: '2099-01-01T00:00:02.000Z',
+          status: 'IN_PROGRESS',
+        });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        render(
+          <AttemptView
+            attempt={{
+              ...attempt,
+              expiresAt: '2099-01-01T00:00:02.000Z',
+              serverNow: '2099-01-01T00:00:00.000Z',
+            }}
+            questions={questions}
+            title={defaultTitle}
+          />,
+        );
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000);
+        });
+        expect(clockCalls).toBe(2);
+        expect(screen.getByText('Đang chốt bài...')).toBeInTheDocument();
+        expect(screen.getByLabelText('Đáp án A')).toBeInTheDocument();
+        expect(router.replace).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBeNull();
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(clockCalls).toBe(3);
+        expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result');
+        expect(router.replace).not.toHaveBeenCalledWith('/exams');
+      } finally {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it('clock 200 báo SUBMITTED cho lượt trên đề bị ẩn vẫn chuyển tới trang kết quả', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () =>
       Response.json({

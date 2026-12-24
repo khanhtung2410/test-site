@@ -850,7 +850,10 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       const authorId = 'user_' + suffix + '_teacher';
       const studentA = 'user_' + suffix + '_' + name + '_a';
       const studentB = 'user_' + suffix + '_' + name + '_b';
-      const questionIds = Array.from({ length: 8 }, (_, i) => 'q_' + suffix + '_' + name + '_' + i);
+      const questionIds = Array.from(
+        { length: 12 },
+        (_, i) => 'q_' + suffix + '_' + name + '_' + i,
+      );
       const correctIds = questionIds.map((id) => id + '_correct');
       const wrongIds = questionIds.map((id) => id + '_wrong');
 
@@ -931,7 +934,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
       // - stable on reload (same attempt/seed)
       // - exact order recomputed independently from the stored attempt seed
       // - displayed order differs from source order
-      // - two different seeds produce different question orders (with 8 items)
+      // - two different seeds produce different question orders (with 12 items)
       // - each order is a permutation (no duplicates/missing)
       const sourceIds = examQuestions.map((item) => item.questionId);
       expect([...orderA].sort()).toEqual([...sourceIds].sort());
@@ -966,7 +969,7 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         expect(reloadedOptionOrder).toEqual(actualOptionOrder);
       }
 
-      // Sanity: with 8 questions and two random seeds, both orders differ from
+      // Sanity: with 12 questions and two random seeds, both orders differ from
       // source order and from each other (already asserted above).
       expect(orderA.length).toBe(sourceIds.length);
 

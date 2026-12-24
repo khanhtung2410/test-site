@@ -319,9 +319,10 @@ describe('class actions', () => {
     if (!connectionString) throw new Error('DATABASE_URL missing');
     const blocker = new pg.Client({ connectionString });
     const observer = new pg.Client({ connectionString });
-    await blocker.connect();
-    await observer.connect();
+    let deletePromise: ReturnType<typeof deleteClassAction> | undefined;
     try {
+      await blocker.connect();
+      await observer.connect();
       await blocker.query('BEGIN');
       await blocker.query('INSERT INTO "ExamClass" ("examId", "classId") VALUES ($1, $2)', [
         raceExamId,
@@ -329,7 +330,7 @@ describe('class actions', () => {
       ]);
 
       // delete runs while the assigning transaction is still open (real pg lock/race)
-      const deletePromise = deleteClassAction(initialActionState, form({ classId: raceClassId }));
+      deletePromise = deleteClassAction(initialActionState, form({ classId: raceClassId }));
 
       // Barrier thật: action phải đang chờ khóa ở câu DELETE Class trước khi COMMIT.
       await waitForLockWait(observer, '%DELETE FROM%"%Class%');
@@ -342,8 +343,9 @@ describe('class actions', () => {
       expect(await prisma.examClass.count({ where: { classId: raceClassId } })).toBe(1);
     } finally {
       await blocker.query('ROLLBACK').catch(() => {});
-      await blocker.end();
-      await observer.end().catch(() => {});
+      await blocker.end().catch(() => undefined);
+      await observer.end().catch(() => undefined);
+      await deletePromise?.catch(() => undefined);
       await prisma.examClass.deleteMany({ where: { classId: raceClassId } });
       await prisma.exam.deleteMany({ where: { id: raceExamId } });
       await prisma.class.deleteMany({ where: { id: raceClassId } });

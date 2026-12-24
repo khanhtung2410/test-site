@@ -119,6 +119,11 @@ export async function readAttemptRow(attemptId: string): Promise<AttemptRow | nu
  * Server vẫn là nơi quyết định hết hạn: trang kết quả gọi `finalizeAttempt` khi
  * `expiresAt <= now`, nên test chỉ rút ngắn thời gian chứ không tự đổi trạng thái.
  */
+export async function hideExam(examId: string): Promise<void> {
+  const client = await getClient();
+  await client.query('UPDATE "Exam" SET "hiddenFromStudents" = true WHERE id = $1', [examId]);
+}
+
 export async function expireAttempt(attemptId: string): Promise<void> {
   const client = await getClient();
   // Cột là `timestamp without time zone` và fixture ghi bằng UTC (`toISOString()`),
