@@ -81,7 +81,9 @@ test('đề bị ẩn giữa lượt: đồng bộ /clock nhận 404, rời sang
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
     await expect(page).toHaveURL(/\/exams$/, { timeout: 20_000 });
-    await expect(page.getByRole('alert')).toContainText('Lượt làm này không còn khả dụng');
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Lượt làm này không còn khả dụng' }),
+    ).toBeVisible();
     await expect(page.getByRole('radio', { name: /-A$/ })).toHaveCount(0);
     const clock = await page.request.get(`/api/attempts/${fixture.attemptId}/clock`);
     expect(clock.status()).toBe(404);
