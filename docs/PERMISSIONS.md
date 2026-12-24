@@ -79,11 +79,11 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
-## ?i?u ch?a ch?t
+## Điều chưa chốt
 
-- (kh?ng c?)
+- (không có)
 
-## ?? ch?t
+## Đã chốt
 
-- Admin c? ???c xem danh s?ch ?? ?? h? tr? v?n h?nh kh?ng ? **?? ch?t: kh?ng**. Admin kh?ng xem/s?a n?i dung ??; n?u sau n?y c?n h? tr? v?n h?nh, ph?i th?m quy?n ch?-??c ri?ng v? c?p nh?t t?i li?u + test.
-- Admin c? ???c qu?n l? l?p h?c thay gi?o vi?n kh?ng ? **?? ch?t c?** (SPEC D-22, FR-27): admin qu?n l? m?i l?p, t?o l?p ch?n gi?o vi?n ph? tr?ch, g?n/g? m?i ?? v?o m?i l?p; admin ch?a ??i ???c gi?o vi?n ph? tr?ch l?p sau khi t?o.
+- Admin có được xem danh sách đề để hỗ trợ vận hành không — **đã chốt: không**. Admin không xem/sửa nội dung đề; nếu sau này cần hỗ trợ vận hành, phải thêm quyền chỉ-đọc riêng và cập nhật tài liệu + test.
+- Admin có được quản lý lớp học thay giáo viên không — **đã chốt có** (SPEC D-22, FR-27): admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; admin chưa đổi được giáo viên phụ trách lớp sau khi tạo.

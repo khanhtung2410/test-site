@@ -306,11 +306,11 @@ Chi tiết ở [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: admin quản lý 
 | `Attempt.durationSeconds`, `windowClosesAt` | PostgreSQL | Server chụp từ đề khi bắt đầu |
 | `Attempt.expiresAt` | PostgreSQL, UTC | Server: `LEAST(startedAt + durationSeconds, windowClosesAt)` |
 | `serverNow` gửi client | Không lưu | Server mỗi lần render và mỗi lần gọi `/api/attempts/[id]/clock` |
-| ??ng h? hi?n th? | Client | T?nh t? `expiresAt - serverNow` theo offset, l?m tr?n l?n, tick m?i gi?y; c?p nh?t t?i ch? khi `serverNow` ho?c `expiresAt` ??i |
+| Đồng hồ hiển thị | Client | Tính từ `expiresAt - serverNow` theo offset, làm tròn lên, tick mỗi giây; cập nhật tại chỗ khi `serverNow` hoặc `expiresAt` đổi |
 
 - Không dùng giờ client để quyết định hạn.
 - Khi tab focus lại, `visibilitychange` hoặc mỗi 30 giây: gọi `GET /api/attempts/[id]/clock` để lấy `serverNow` và `expiresAt` mới; request thành công thì dùng ngay giá trị server, request lỗi thì giữ ước tính hiện tại.
-- Khi ??ng h? v? 0: g?i `GET /api/attempts/[id]/clock`, flush h?ng ??i r?i m?i chuy?n trang k?t qu?; UI hi?n "?ang ch?t b?i...", ??t `inert` cho ph?n n?n, t? th? l?i m?i 1 gi?y v? c? n?t "Th? l?i ngay" khi flush c?n d? ho?c m?t m?ng. Ch? b? tr?ng th?i ch? khi server x?c nh?n l??t ?? k?t th?c; n?u server b?o c?n gi? th? ??ng h? ti?p t?c ch?y theo `expiresAt` m?i.
+- Khi đồng hồ về 0: gọi `GET /api/attempts/[id]/clock`, flush hàng đợi rồi mới chuyển trang kết quả; UI hiện "Đang chốt bài...", đặt `inert` cho phần nền, tự thử lại mỗi 1 giây và có nút "Thử lại ngay" khi flush còn dở hoặc mất mạng. Chỉ bỏ trạng thái chờ khi server xác nhận lượt đã kết thúc; nếu server báo còn giờ thì đồng hồ tiếp tục chạy theo `expiresAt` mới.
 - Hết hạn xử lý lazy (D-06). Hàm `expireDueAttemptsForStudent(studentId, now)` chạy trước các thao tác đọc/ghi liên quan; `finalizeAttempt` dùng chung cho nộp và hết hạn.
 
 ---
@@ -406,19 +406,19 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ---
 
-## 12.1 Quy t?c hi?n th? ?? theo l?p (FR-27, Task 2/3)
+## 12.1 Quy tắc hiển thị đề theo lớp (FR-27, Task 2/3)
 
-- Ngu?n quy?t ??nh visibility duy nh?t n?m ? `src/features/exams/lib/exam-visibility.ts`.
-- `studentVisibleExamWhere(studentId)`: ch? tr? ?? kh?ng b? ?n; ?? kh?ng g?n l?p th? hi?n th?; ?? c? g?n l?p th? ch? hi?n th? khi h?c vi?n thu?c ?t nh?t m?t l?p ???c g?n.
-- `studentListedExamWhere(studentId)`: g?m ?i?u ki?n visible, ho?c ?? h?c vi?n ?? c? attempt (?? gi? l?ch s? ho?c ti?p t?c sau khi m?t quy?n l?p).
-- `listStudentExams` d?ng `studentListedExamWhere` ? query layer.
-- `startAttempt` ki?m tra visibility sau nh?nh resume l??t `IN_PROGRESS` hi?n c?: l??t ?ang l?m v?n ti?p t?c ???c; t?o l??t m?i b? ch?n khi kh?ng c?n quy?n.
+- Nguồn quyết định visibility duy nhất nằm ở `src/features/exams/lib/exam-visibility.ts`.
+- `studentVisibleExamWhere(studentId)`: chỉ trả đề không bị ẩn; đề không gán lớp thì hiển thị; đề có gán lớp thì chỉ hiển thị khi học viên thuộc ít nhất một lớp được gán.
+- `studentListedExamWhere(studentId)`: gồm điều kiện visible, hoặc đề học viên đã có attempt (để giữ lịch sử hoặc tiếp tục sau khi mất quyền lớp).
+- `listStudentExams` dùng `studentListedExamWhere` ở query layer.
+- `startAttempt` kiểm tra visibility sau nhánh resume lượt `IN_PROGRESS` hiện có: lượt đang làm vẫn tiếp tục được; tạo lượt mới bị chặn khi không còn quyền.
 
-## 12.2 Class service d?ng chung cho teacher/admin (FR-27, Task 4/8)
+## 12.2 Class service dùng chung cho teacher/admin (FR-27, Task 4/8)
 
-- `src/features/classes/lib/class-service.ts` ch?a logic d?ng chung cho thao t?c l?p (??i t?n, x?a, th?m/x?a th?nh vi?n) v?i `scope { ownerId? }`.
-- Teacher actions (`src/features/classes/actions.ts`) v? admin actions (`src/features/classes/admin-actions.ts`) g?i service chung; ki?m tra quy?n v? validation n?m ? action/schema.
-- Quy t?c nghi?p v? gi? nguy?n: ch? th?m user role `STUDENT`, idempotent khi th?m tr?ng, ch?n x?a l?p ?ang ???c g?n ?? (`P2003`).
+- `src/features/classes/lib/class-service.ts` chứa logic dùng chung cho thao tác lớp (đổi tên, xóa, thêm/xóa thành viên) với `scope { ownerId? }`.
+- Teacher actions (`src/features/classes/actions.ts`) và admin actions (`src/features/classes/admin-actions.ts`) gọi service chung; kiểm tra quyền và validation nằm ở action/schema.
+- Quy tắc nghiệp vụ giữ nguyên: chỉ thêm user role `STUDENT`, idempotent khi thêm trùng, chặn xóa lớp đang được gán đề (`P2003`).
 
 
 ## 13. Chưa có / chưa làm
