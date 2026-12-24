@@ -22,6 +22,7 @@
 - Mutation proof bổ sung sau review: bỏ ngoại lệ 408/425/429 ở `isPermanentClockFailure` -> 3 test đỏ `EXIT=1`, hoàn nguyên `EXIT=0`; đưa check hidden lên trước terminal trong `submitAttempt` -> test `submitAttemptAction` đỏ `EXIT=1`, hoàn nguyên `EXIT=0`.
 - Review độc lập bằng `requesting-code-review` lưu tại `docs/reviews/2026-12-24-requesting-code-review.md` (Head `d407c3b`); các finding Important được sửa tiếp trong PR #111. Full check từ trạng thái sạch (xóa `.next`, `npm ci`) chạy local, chưa có CI: output đầy đủ kèm `EXIT=` dán trong PR #111 và file review trên.
 - Docs cập nhật: `docs/SPEC.md` (D-15, D-16, D-23), `docs/ARCHITECTURE.md` mục 8, `docs/SECURITY.md` (T-08, T-19).
+- Lúc chạy full E2E lần đầu sau khi thêm ca clock 404, 3 ca đỏ do fixture xoá `Question`/`Exam`/`User` ngay trong `finally` khi test khác đang đọc danh sách chung; đã chuyển dọn fixture sang `globalTeardown` (`e2e/helpers/fixture-cleanup.ts`, `e2e/global-teardown.ts`, commit `468194d`) và thêm hậu tố ngẫu nhiên cho tên lớp; 18 test liên quan chạy lại đạt `EXIT=0`. Lần full kế tiếp 106/106 test xanh nhưng teardown lỗi khóa ngoại vì test tạo đề qua UI chọn `.first()` trúng câu fixture của test khác; đã sửa `shared-layout.spec.ts` chọn đúng `seed_question_single` và teardown gỡ `ExamQuestion` trước khi xoá `Question`.
 
 ### AI sai ở đâu
 
@@ -29,6 +30,7 @@
 - Tôi viết nhánh loại trừ 408/425/429 nhưng không viết test cho chính nhánh đó, đúng lỗi rule 15(a) mà rule vừa thêm; mutation bỏ loại trừ chứng minh test cũ vẫn xanh.
 - Tôi dùng `useEffect` + `setNotice` trực tiếp nên lint `react-hooks/set-state-in-effect` đỏ và StrictMode có thể nuốt notice; lần kiểm tra trước còn quên chạy `npm run lint` sau khi thêm notice nên tưởng xanh.
 - Tôi để `connect()` ngoài `try` và không bắt rejection của promise action khi barrier lỗi; reviewer chỉ ra.
+- Fixture E2E có sẵn xoá dữ liệu ngay trong từng test dù các test chạy song song và cùng đọc danh sách đề/lớp/câu hỏi; tôi chỉ thấy khi full E2E đỏ 3 ca, phải sửa bằng deferred cleanup ở global teardown. Tên lớp dùng `Date.now().slice` cũng có thể trùng giữa hai project nên đã thêm hậu tố ngẫu nhiên.
 
 ### Giới hạn
 
@@ -36,6 +38,7 @@
 - Barrier `waitForLockWait` vẫn quét `pg_stat_activity` toàn database; chấp nhận được vì integration chạy tuần tự trên `exam_test` riêng, chưa lọc theo backend Prisma.
 - Test K6 dùng seed ngẫu nhiên 12 câu nên xác suất trùng thứ tự cực nhỏ vẫn khác 0; chưa cố định nguồn ngẫu nhiên.
 - Chưa bổ sung snapshot `AttemptQuestion`/`AttemptOption` vào nhánh denied (khuyến nghị thêm, ngoài phạm vi A3 đợt này).
+- Fixture E2E chỉ được dọn khi Playwright thoát bình thường ở `globalTeardown`; nếu tiến trình bị kill giữa chừng thì cần dọn thủ công. Các đề tạo qua UI bởi tài khoản `teacher` seed trong `shared-layout.spec.ts` vẫn không được dọn như trước.
 - Full check là local-only từ trạng thái sạch; chưa có run CI mới tại thời điểm ghi entry, cần đối chiếu CI của PR #111 sau khi push.
 
 ---
