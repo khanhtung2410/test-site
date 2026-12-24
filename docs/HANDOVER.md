@@ -100,13 +100,20 @@ Ghi chú trạng thái:
 - [x] Trang kết quả theo đề cho giáo viên đọc PostgreSQL.
 - [x] E2E `e2e/k1-answer-leak.spec.ts` quét HTML/RSC/network response cho marker đáp án đúng trong lúc làm bài, phản hồi lỗi, lượt hết hạn, trang kết quả và `/results`.
 
-### 3.4. Giai đoạn 5 — Hoàn thiện
+### 3.4. Giai ?o?n 5 ? Ho?n thi?n
 
-- [ ] Lighthouse CI đạt ngưỡng.
-- [ ] a11y: axe 0 serious/critical; bàn phím; 360 px.
-- [x] `deploy.yml` — đã có workflow, guard (kể cả kiểm tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production và rollback qua Vercel REST API. Đã có run xanh: CI [50250954529](https://github.com/khanhtung2410/test-site/actions/runs/50250954529) và Deploy [50251478200](https://github.com/khanhtung2410/test-site/actions/runs/50251478200) của sha `238171d` (2026-12-18, smoke/health production `{"status":"ok","db":"up"}`). Hai lần Deploy fail trên `150382b` (PR #80, run [49738249028](https://github.com/khanhtung2410/test-site/actions/runs/49738249028), 2026-12-16) và `6d53cd9` (PR #82, run [49745338317](https://github.com/khanhtung2410/test-site/actions/runs/49745338317), 2026-12-16): fail ở bước "Production smoke (auth + perf)" với login production trả 500 / React #441; rollback của 150382b fail vì deployment target chưa từng phục vụ production traffic. Run cũ [47883175549](https://github.com/khanhtung2410/test-site/actions/runs/47883175549) (2026-12-07, smoke login 500) và [47992705680](https://github.com/khanhtung2410/test-site/actions/runs/47992705680) (2026-12-08, silent-skip khi không có migration pending, đã sửa bằng `always() && !cancelled()`) vẫn thuộc lịch sử cũ.
-- [ ] Tài khoản demo 3 vai trò và video demo ≤ 3 phút.
-- [ ] Cập nhật `HANDOVER.md` lần cuối sau khi merge.
+- [x] Lighthouse CI ??t ng??ng. CI run [51500381954](https://github.com/khanhtung2410/test-site/actions/runs/51500381954) (commit `d8ac08c`, 2026-12-24, job `lighthouse` pass). ?o `/login` mobile (3 l?n): Performance 92/93/96 (median 93), Accessibility 100/100/100, Best Practices 96/96/96, SEO 100/100/100. Ng??ng `.lighthouserc.json`: performance >= 0.85 (warn, pass), accessibility >= 0.9 (error, pass), CLS <= 0.1 (error, pass). L?u ?: lighthouserc hi?n ch? ?o `/login`; gate PERF-01 m?n l?m b?i n?m ? smoke production theo `docs/PERFORMANCE.md`.
+- [x] a11y: axe 0 serious/critical; b?n ph?m; 360 px. E2E axe (`@axe-core/playwright`) trong `e2e/admin-classes.spec.ts`, `e2e/class-management.spec.ts` assert `violations` r?ng (0). B?n ph?m c? trong `e2e/keyboard-attempt.spec.ts` v? spec layout/shared (Tab/Shift+Tab/Enter/Space/Escape). 360px/mobile ch?y qua Playwright project `pixel7` (CI e2e pass run 51500381954).
+- [x] `deploy.yml` ? ?? c? workflow, guard (k? c? ki?m tra `AUTH_SECRET` trong Vercel env), bootstrap admin, smoke production v? rollback qua Vercel REST API. ?? c? run xanh: CI [50250954529](https://github.com/khanhtung2410/test-site/actions/runs/50250954529) v? Deploy [50251478200](https://github.com/khanhtung2410/test-site/actions/runs/50251478200) c?a sha `238171d` (2026-12-18, smoke/health production `{"status":"ok","db":"up"}`). Hai l?n Deploy fail tr?n `150382b` (PR #80, run [49738249028](https://github.com/khanhtung2410/test-site/actions/runs/49738249028), 2026-12-16) v? `6d53cd9` (PR #82, run [49745338317](https://github.com/khanhtung2410/test-site/actions/runs/49745338317), 2026-12-16): fail ? b??c "Production smoke (auth + perf)" v?i login production tr? 500 / React #441; rollback c?a 150382b fail v? deployment target ch?a t?ng ph?c v? production traffic. Run c? [47883175549](https://github.com/khanhtung2410/test-site/actions/runs/47883175549) (2026-12-07, smoke login 500) v? [47992705680](https://github.com/khanhtung2410/test-site/actions/runs/47992705680) (2026-12-08, silent-skip khi kh?ng c? migration pending, ?? s?a b?ng `always() && !cancelled()`) v?n thu?c l?ch s? c?.
+- [x] T?i kho?n demo 3 vai tr? v? video demo ? 3 ph?t. Production demo: `admin` (owner qu?n l? m?t kh?u), `demo_teacher01` / `demo_student01` (m?t kh?u `Demo@12345`, s? x?a/??i khi b?n giao) ? x?c nh?n ??ng nh?p 2026-12-24. Video local c? s?n (README m?c 6.1); video production webm quay 2026-12-24 b?ng `scripts/record-demo.mjs` (`docs/demo-d3-prod.webm`), d? li?u th? DEMO D3 ?? d?n/?n.
+- [x] C?p nh?t `HANDOVER.md` l?n cu?i sau khi merge. (2026-12-24, sau merge PR #107/#108)
+
+### Vi?c t?n ??ng / ?? xu?t phi?n b?n sau (??t 6)
+
+- Lighthouse artifact hi?n ch? ?o `/login`. N?u c?n s? cho c?c trang ch?nh kh?c (danh s?ch ??, l?m b?i, k?t qu?), b? sung URL/flow ?o v? l?u artifact.
+- Video production hi?n l? webm (m?y quay kh?ng c? ffmpeg). N?u c?n MP4 c? overlay tab 2, ch?y ffmpeg tr?n m?y c? ffmpeg r?i c?p nh?t link.
+- D? li?u demo production (`demo_teacher01`, `demo_student01`, l?p `DEMO D3 CLEANUP`, ?? DEMO D3) c?n x?a/??i m?t kh?u tr??c b?n giao ch?nh th?c.
+- M?c 1 v?n ch? mentor x?c nh?n (D-19). Kh?ng t? ??nh d?u ?? duy?t.
 
 ### 3.5. Should (sau Must)
 

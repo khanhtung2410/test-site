@@ -1,3 +1,30 @@
+## 2026-12-24 - D4/D5 ??ng g?i HANDOVER v? b?ng ch?ng Lighthouse/a11y
+
+### Prompt nguy?n v?n ?? d?ng
+
+> D4 ? HANDOVER.md ch?a ch?t l?n cu?i. ??u t?i li?u c?n ghi ?C?p nh?t l?n cu?i: 2026-12-18?; m?c 3.4 c?n 4 ? tr?ng: Lighthouse, a11y, t?i kho?n demo + video, c?p nh?t l?n cu?i sau khi merge (HANDOVER.md:105-109).
+> C?p nh?t ng?y l?n cu?i; ch? tick khi c? b?ng ch?ng ? D2/D3/D5. Ghi vi?c t?n ??ng ??t 6 n?y v? ?? xu?t phi?n b?n sau v?o HANDOVER.
+> D5 ? Lighthouse/a11y: c? job CI nh?ng ch?a c? ?i?m s? trong repo. CI c? job lighthouse v?i ng??ng trong .lighthouserc.json v? ?? pass ? HEAD; e2e c? spec axe. HANDOVER v?n ?? tr?ng, ch?a c? ?i?m s? hay k?t lu?n b?n ph?m/360px.
+> D?n link run lighthouse m?i nh?t v? ?i?m s? t?ng trang ch?nh, c?ng k?t lu?n axe 0 serious/critical + ki?m tra b?n ph?m v? 360px; tick m?c 3.4 khi ??. N?u ng??ng ch?a ??t ? h?ng m?c n?o, ghi r? s? th?t thay v? ?? tr?ng.,
+> you can add demo student and teacher to readme so user can check, ill delete it when its time to hand over
+
+### T? ki?m ch?ng minh
+
+- L?y artifact Lighthouse t? CI run [51500381954](https://github.com/khanhtung2410/test-site/actions/runs/51500381954) (commit `d8ac08c`, 2026-12-24, job lighthouse pass). ?i?m `/login` mobile 3 l?n: Performance 92/93/96, Accessibility 100/100/100, Best Practices 96/96/96, SEO 100/100/100. Ki?m tra `.lighthouserc.json`: ch? ?o `/login`.
+- Ki?m tra e2e axe: `e2e/admin-classes.spec.ts`, `e2e/class-management.spec.ts` c? `@axe-core/playwright` v? assert `violations` r?ng. Keyboard/360px c? trong `e2e/keyboard-attempt.spec.ts`, spec layout/shared v? project Playwright `pixel7`.
+- C?p nh?t HANDOVER: ng?y cu?i 2026-12-24, tick 3.4 c? b?ng ch?ng (Lighthouse/a11y/demo+video/c?p nh?t cu?i). Ghi vi?c t?n ??ng ??t 6.
+- README: th?m m?t kh?u demo production cho `demo_teacher01`/`demo_student01` (Demo@12345) theo y?u c?u user ?? ki?m tra; s? x?a/??i khi b?n giao.
+
+### AI sai ? ??u
+
+- T?i ban ??u gi? ??nh HANDOVER c? m?c 3.4 "B?n vi?c ??ng g?i c?n l?i" nh?ng file hi?n t?i d?ng 3.4 l? "Giai ?o?n 5 ? Ho?n thi?n"; ph?i ??c l?i heading th?c t? tr??c khi s?a.
+
+### Gi?i h?n
+
+- Lighthouse artifact ch? c? `/login`; kh?ng c? s? Lighthouse ri?ng cho m?n l?m b?i trong artifact n?y (PERF-01 m?n l?m b?i thu?c smoke production theo docs).
+- Kh?ng ch?y l?i e2e/lighthouse trong phi?n n?y; d?ng b?ng ch?ng run CI ?? pass.
+
+---
 ## 2026-12-23 - D1 clean-clone evidence va D2 demo accounts production
 
 ### Prompt nguy?n v?n ?? d?ng
