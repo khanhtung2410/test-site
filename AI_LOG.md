@@ -1,3 +1,30 @@
+## 2026-12-23 - D1 clean-clone evidence va D2 demo accounts production
+
+### Prompt nguy?n v?n ?? d?ng
+
+> D1 ? B?ng ch?ng clone m?i v?n ch?a c?. Ch?a c? output ch?y t? th? m?c s?ch trong repo; README m?c 4 v?n b?t ??u b?ng npm install r?i setup:env/db:create, ch?a ph?i tr?nh t? cp .env.example .env ? npm ci ? migrate/seed ? test.
+> Ch?y tr?n th? m?c s?ch ngo?i c?c clone hi?n c?: ch?p env m?u ? npm ci ? t?o DB/migrate/seed ? npm test v? npm run test:e2e xanh; d?n output k?m EXIT= v?o PR v? s?a snippet README cho kh?p ??ng c?c l?nh ?? ch?y.
+> D2 ? T?i kho?n demo production 3 vai tr? v?n ch?a c? b?ng ch?ng. T?i kho?n trong README v?n l? local/test; production ch? c? ADMIN bootstrap. Script record-demo.mjs ??ng nh?p b?ng t?i kho?n h?c vi?n l?y t? env ch? kh?ng t?o t?i kho?n demo production.
+> create demo account using test admin account; admin <redacted>
+
+### T? ki?m ch?ng minh
+
+- D1: clone s?ch v?o `C:\Users\Hello\AppData\Local\Temp\opencode\test-site-clean` (ngo?i clone hi?n c?). Ch?y: copy `.env.example` -> `.env`, ??t `DATABASE_URL` local v? `AUTH_SECRET` ng?u nhi?n (kh?ng d?ng gi? tr? m?u), `npm ci`, `db:create`, `db:generate`, `db:migrate:deploy`, `db:seed` (exam_dev) EXIT=0. Test: ??t `DATABASE_URL` t?i `exam_test`, migrate+seed, `npm test` => 67 files / 544 tests PASS, EXIT=0. E2E: ??t `DATABASE_URL` t?i `exam_e2e` + `AUTH_SECRET` h?p l?, migrate+seed, `npm run test:e2e` => 104 passed, EXIT=0. Output ??y ?? ?? sanitize (?n m?t kh?u/DB URL) v? d?n v?o PR.
+- README m?c 4 ?? s?a theo tr?nh t? th?c ch?y (cp env, ??t AUTH_SECRET, npm ci, db create/generate/migrate/seed, ch?y test/e2e v?i exam_test/exam_e2e).
+- D2: d?ng t?i kho?n admin production do user cung c?p (kh?ng ghi m?t kh?u v?o repo/log/PR) ?? ki?m tra/t?o t?i kho?n demo. ?? x?c nh?n t?n t?i v? ??ng nh?p ???c: `demo_teacher01` (TEACHER, /teacher/questions) v? `demo_student01` (STUDENT, /exams). Admin production t?n t?i. M?t kh?u demo trao ??i ngo?i repo.
+
+### AI sai ? ??u
+
+- Khi ch?y e2e tr?n clone s?ch l?n ??u, t?i ch?a seed `exam_e2e` v? sau ?? ch?y l?i v?i `.env`/env ch?a kh?p (AUTH_SECRET gi? tr? m?u g?y `AUTH_SECRET khong duoc dung gia tri mau trong production`; thi?u DATABASE_URL cho Playwright fixtures). T?i ?? reset `exam_e2e`, migrate+seed l?i, ??t env ??ng r?i ch?y l?i ??n xanh (104 passed).
+- T?i t?o script t?m trong `tmp/` ?? thao t?c production; ?? x?a c?c script t?m sau khi d?ng.
+
+### Gi?i h?n
+
+- Kh?ng ghi m?t kh?u admin/demo v?o repo, AI_LOG hay PR.
+- Kh?ng ch?y l?i full e2e trong nh?nh docs n?y ngo?i b?ng ch?ng clean-clone ?? ghi; full checks lint/typecheck/test/format:check/check:language/build c?a nh?nh ?? ch?y xanh.
+
+---
+
 ## 2026-12-23 - C1-C3 va B2-B4 sau PR 105
 
 ### Prompt nguy?n v?n ?? d?ng
