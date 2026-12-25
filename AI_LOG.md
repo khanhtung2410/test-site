@@ -15,13 +15,14 @@
 ### AI sai ở đâu
 
 - Trước đó cho bằng chứng mutation chỉ ở PR body (#88/#89/#90/#91/#94/#99) ngoài repo, chỉ Task 6/8 có đường dẫn trong repo — đúng lỗi B1 mentor nêu; readers không thể tự kiểm chứng mà không vào GitHub.
-- Hai dòng plan 613/615 bị hỏng mã (`?? c?`, `th?nh`, `ch?y`, v.v.) do log local cũ bị mất và chưa ghi lại bằng tiếng Việt sạch.
+- Hai dòng plan 613/615 bị hỏng mã (dấu tiếng Việt bị thay bằng `?`) do log local cũ bị mất và chưa ghi lại bằng tiếng Việt sạch.
 
 ### Giới hạn
 
 - Output đỏ/xanh ở trên là lần chạy đơn lẻ trên branch `main` sạch; test đồng thời P2003 (Task 4(d) race) đã chạy 3 lần `EXIT=0` trong PR #89/#94 trước đây, không chạy lại 3 lần ở đợt B1.
 - E2E mutation (Task 5, 7) chạy trên production build; mỗi cặp đỏ/xanh kèm `npm run build` `EXIT=0`.
 - Một số output build Next.js chứa ký hiệu marker build, đã thay bằng `&#402;` để `check:language` qua.
+- Kiểm chứng này chạy local-only (không có link GitHub Actions CI run) vì đây là thay đổi docs, không chạy E2E/CI mới.
 
 ---
 ## 2026-12-24 - A1-A5 bug-hunt fixes PR 111
@@ -102,7 +103,7 @@
 ### Tự kiểm chứng minh
 
 - Quét docs/README/AI_LOG/AGENTS bằng Node (UTF-8) tìm `U+FFFD` và mẫu `?` trong từ tiếng Việt.
-- Phát hiện: `docs/ARCHITECTURE.md` bị hỏng mã tiếng Việt (nhiều dòng có `?`) từ các commit trước (#101/#106) và local bị hỏng thêm do lệnh PowerShell redirect; `README.md` bị mojibake từ PR #108 (af7a5398); `AI_LOG.md`/đoạn cuối `docs/PERMISSIONS.md` bị hỏng do sửa bằng shell/PowerShell với tiếng Việt; `docs/HANDOVER.md` có 1 dòng hỏng.
+- Phát hiện: `docs/ARCHITECTURE.md` bị hỏng mã tiếng Việt (nhiều dòng có `?`) từ các commit trước (#101/#106) và local bị hỏng thêm do lệnh PowerShell redirect; `README.md` bị mojibake từ PR #108 (af7a5398); `AI_LOG.md`/đoạn cuối `docs/PERMISSIONS.md` bị hỏng do sửa bằng shell/PowerShell với tiếng Việt; `docs/HANDOVER.md` đã sửa hết các dòng hỏng dấu trong C1.
 - Sửa: khôi phục `ARCHITECTURE.md` dòng 309/313/409-421 sang tiếng Việt đúng (so với commit sạch), dựng lại README section 4/5 từ bản sạch 2dd8482 + cập nhật D1/E3, sửa HANDOVER/PERMISSIONS/AI_LOG đầu file. Không sửa review files lịch sử (bằng chứng).
 - Thêm rule 14 (shift-left) vào `AGENTS.md`: không dùng PowerShell redirection/here-string để ghi tiếng Việt; dùng `edit/write` hoặc Node UTF-8; kiểm tra bằng đọc file + `check:language` + quét `U+FFFD`.
 

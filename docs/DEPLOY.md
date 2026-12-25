@@ -234,6 +234,8 @@ bước này.
 
 **Lỗi đã gặp ở run `47883175549`:** smoke dừng ở `page.waitForURL: Timeout 20000ms exceeded. waiting for navigation to "**/exams" until "load"`. Nguyên nhân không phải navigation chậm: `POST /login` trả **500** vì Vercel project thiếu `AUTH_SECRET`, nên `createSession()` ném lỗi và không có redirect. Đã thêm `AUTH_SECRET` vào Vercel project env và đổi bước chờ URL; deploy lại mới áp biến môi trường mới.
 
+**Lỗi đã gặp ở run `51049461951` (Deploy #73, sha `7eff553`, PR #103, 2026-12-22):** các job `guard`, `migrate-check`, `bootstrap-admin` xanh, `migrate` skip; job `deploy` fail ở bước **Production smoke (auth + perf)**. Liveness check (`GET /` → 307, `GET /login` → 308) qua, và `guard` xác nhận `AUTH_SECRET` có trong Vercel project env (nên không phải lỗi thiếu `AUTH_SECRET` như run trước). Smoke-perf tạo lượt làm tạm `smoke-51049461951-1` trong database production, rồi Playwright điều hướng tới `/attempts/smoke-51049461951-1-attempt` nhận **HTTP 404** ("Không tìm thấy trang"), hết giờ chờ thẻ smoke và sinh artifact `login-failure`/`attempt-failure`. Bước rollback chạy và hoàn tác về deployment `dpl_DyowcKcL2tfs3mt6cL9qeNwSXVAU`. Nguyên nhân chính xác của HTTP 404 trên trang lượt làm tạm chưa xác định; cần truy cứu thêm khi có lần deploy xanh để so sánh.
+
 Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8. Cleanup có `continue-on-error: true` nên không kích hoạt rollback; nếu cleanup fail, kiểm tra `.smoke/manifest.json` và chạy lại `npm run smoke:cleanup`.
 
 ---
@@ -302,7 +304,7 @@ Smoke production tự xoá dữ liệu tạm; bước `if: always()` là lớp t
 | Secret | 7 ở cấp repository, 3 `PROD_ADMIN_*` ở environment `production`; đủ để `guard` chạy |
 | Admin production | Đã tạo (`admin`, id `cmxe6sbrt0000dwwmzjyqmzgo`) |
 | URL production | https://test-site-kappa-dusky.vercel.app |
-| Lần deploy xanh gần nhất | Chưa có; run `47883175549` fail ở smoke và rollback, run `47992705680` silent-skip khi không có migration pending |
+| Lần deploy xanh gần nhất | Chưa có; run `47883175549` fail ở smoke và rollback, run `47992705680` silent-skip khi không có migration pending, run `51049461951` fail ở smoke (HTTP 404 trên trang lượt làm tạm) và rollback về `dpl_DyowcKcL2tfs3mt6cL9qeNwSXVAU` |
 
 Khi có run deploy xanh, cập nhật bảng này và link run. Không ghi "đã deploy" nếu không có link.
 
