@@ -13,7 +13,7 @@ import {
   secondaryButton,
 } from '@/features/shared/components/ui';
 
-export function CsvImportForm() {
+export function CsvImportForm({ maxRows }: { maxRows: number }) {
   const [state, formAction, pending] = useActionState(
     importQuestionsFromCsvAction,
     initialActionState,
@@ -43,7 +43,7 @@ export function CsvImportForm() {
           className={`${control} w-full`}
         />
       </label>
-      <p className={hint}>Hỗ trợ file .csv mã hóa UTF-8, tối đa 100 dòng dữ liệu.</p>
+      <p className={hint}>Hỗ trợ file .csv mã hóa UTF-8, tối đa {maxRows} dòng dữ liệu.</p>
 
       <label className="flex min-h-[44px] items-center gap-2 text-sm">
         <input
@@ -102,9 +102,20 @@ export function CsvImportForm() {
                   >
                     Dòng {item.lineNumber}
                     {item.duplicateOfLine ? `: trùng với dòng ${item.duplicateOfLine}` : ''}
-                    {item.existingQuestionId
-                      ? `: trùng với câu hỏi đã có (mã ${item.existingQuestionId})`
-                      : ''}
+                    {item.existingQuestionId ? (
+                      <>
+                        {': trùng với câu hỏi đã có ('}
+                        <Link
+                          href={`/teacher/questions/${item.existingQuestionId}`}
+                          className="font-semibold underline underline-offset-2"
+                        >
+                          mở câu hỏi
+                        </Link>
+                        {')'}
+                      </>
+                    ) : (
+                      ''
+                    )}
                   </li>
                 ))}
               </ul>

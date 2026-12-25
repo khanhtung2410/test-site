@@ -1,3 +1,37 @@
+## 2026-12-25 - Fix follow-up sau full review FR-24
+
+### Prompt nguyen van da dung
+
+```text
+fix
+```
+
+### Cong viec da lam
+
+- Sua F2: `src/features/questions/lib/csv-import.ts` tra `ok:true` + rows rong khi file CSV rong/BOM-only/header-only; them 3 unit test.
+- Sua F5: map loi parse CSV chi nhan quote/unterminated la "Ngoac kep khong dong."; loi khac tra "File CSV khong hop le.".
+- Sua F3: `CsvImportForm` nhan `maxRows` tu `getCsvImportLimits()` (server page) thay vi hardcode 100.
+- Sua F4: them link `/teacher/questions/{id}` cho dong trung cau hoi da co.
+- Sua F1: bo sung `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md` (8 mutation a-h, moi ca RED EXIT=1 / GREEN EXIT=0 tren `csv-import.unit.test.ts`).
+- Cap nhat quyet dinh F1-F5 trong `docs/reviews/2026-12-25-requesting-code-review-fr24-code.md` thanh fixed tren nhanh follow-up.
+
+### Kiem chung da chay
+
+- `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` (sau khi them 3 test empty/BOM/header-only): EXIT=0 (53 passed).
+- 8 mutation PR1 parser (a-h): moi ca RED EXIT=1, GREEN EXIT=0 (xem `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md`).
+- Full check se chay truoc khi mo PR.
+
+### AI sai o dau
+
+- Script mutation PR1 lan dau viet pattern khong khop code that (gia dinh ten bien/cau truc khac) nen 8 ca bao NOT APPLIED; phai doc lai code that va sua script. Co luc dung PowerShell quoting gay loi parse command.
+
+### Han che
+
+- Chua chay full check luc ghi entry nay; se bo sung output day du trong PR body.
+- Chua chay e2e cho fix nho nay.
+
+---
+
 ## 2026-12-25 - Full code review FR-24 sau merge
 
 ### Prompt nguyen van da dung

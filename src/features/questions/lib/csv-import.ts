@@ -135,19 +135,20 @@ export function parseQuestionCsv(
       info: true,
       skip_empty_lines: false,
     }) as unknown as unknown[];
-  } catch {
+  } catch (error) {
+    const message =
+      error instanceof Error && /quote|unterminated/i.test(error.message)
+        ? 'Ngoặc kép không đóng.'
+        : 'File CSV không hợp lệ.';
     return {
       ok: false,
-      errors: [fileError('Ngoặc kép không đóng.')],
+      errors: [fileError(message)],
     };
   }
 
   const records = parsed.map((r) => r as { record: unknown[]; info: { bytes: number } });
   if (records.length === 0) {
-    return {
-      ok: false,
-      errors: [lineError(1, 'Thiếu cột bắt buộc: noi_dung.')],
-    };
+    return { ok: true, rows: [], rowErrors: [], ignoredColumns: [] };
   }
 
   const headerCells = records[0].record.map((c) => String(c ?? '').trim());
