@@ -3,9 +3,14 @@
     "collect": {
       "startServerCommand": "npm run start -- -p 3000",
       "startServerReadyPattern": "Ready",
-      "url": ["http://127.0.0.1:3000/login"],
+      "puppeteerScript": "./scripts/lighthouse/puppeteer-auth.cjs",
+      "puppeteerLaunchOptions": {
+        "args": ["--no-sandbox", "--disable-dev-shm-usage"]
+      },
+      "url": ["http://127.0.0.1:3000/login", "http://127.0.0.1:3000/exams"],
       "numberOfRuns": 3,
       "settings": {
+        "disableStorageReset": true,
         "formFactor": "mobile",
         "screenEmulation": {
           "mobile": true,

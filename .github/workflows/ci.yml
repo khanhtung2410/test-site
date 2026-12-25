@@ -152,9 +152,22 @@ jobs:
     name: lighthouse
     needs: build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: exam_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d exam_dev"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/exam_dev?schema=public
-      AUTH_SECRET: lighthouse-ci-secret
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -167,13 +180,26 @@ jobs:
         run: npm ci
       - name: Generate Prisma client
         run: npm run db:generate
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+      - name: Seed fixtures
+        run: npm run db:seed
       - name: Download production build
         uses: actions/download-artifact@v8
         with:
           name: next-build
           path: .next
       - name: Lighthouse CI
-        run: npx --yes @lhci/cli@0.15.x autorun --config=.lighthouserc.json
+        run: |
+          export AUTH_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AUTH_SECRET"
+          CHROME_BIN="$(which google-chrome-stable || which google-chrome || which chromium-browser || which chromium || true)"
+          echo "Chrome path: $CHROME_BIN"
+          export CHROME_PATH="$CHROME_BIN"
+          export PUPPETEER_EXECUTABLE_PATH="$CHROME_BIN"
+          npx --yes @lhci/cli@0.15.x collect --config=.lighthouserc.json --collect.chromePath="$CHROME_BIN"
+          npx --yes @lhci/cli@0.15.x assert --config=.lighthouserc.json
+          npx --yes @lhci/cli@0.15.x upload --config=.lighthouserc.json
       - name: Upload Lighthouse report
         if: always()
         uses: actions/upload-artifact@v7
