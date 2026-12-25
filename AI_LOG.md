@@ -1,3 +1,109 @@
+## 2026-12-25 - Implement PR 4 giao diện/file mẫu/E2E cho FR-24 CSV import
+
+### Prompt nguyen van da dung
+
+```text
+You are a subagent spawned by another session.
+Bạn là implementer của FR-24 (Import câu hỏi từ CSV), nhánh `feat/fr24-csv-import-pr4` (đã tạo từ `origin/main`, base gồm PR 1-3 đã merge). Nhiệm vụ của bạn CHỈ là PR 4 (Giao diện, file mẫu và E2E), không làm PR 5.
+
+## Mục tiêu PR 4
+Nút “Nhập từ CSV” ở trang `/teacher/questions` dẫn `/teacher/questions/import`; ô chọn file, ô “Chỉ kiểm tra, chưa lưu”, liên kết tải mẫu. File mẫu `public/templates/mau-nhap-cau-hoi.csv` (UTF-8+BOM). E2E trên production build.
+
+## Đọc trước khi code
+- Spec: `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md`
+- Plan: `docs/superpowers/plans/2026-12-25-import-cau-hoi-csv-plan.md` (mục PR 4)
+- PR 3 action: `src/features/questions/actions.ts` (`importQuestionsFromCsvAction`), `src/features/shared/action-state.ts` (`CsvImportReport`)
+- Existing teacher questions pages/components: `src/app/(teacher)/teacher/questions/page.tsx`, `src/app/(teacher)/teacher/questions/new/page.tsx`, related components in `src/features/questions/`
+- Existing E2E patterns: `e2e/` (đặc biệt `k1-answer-leak.spec.ts`), `playwright.config.ts`
+
+## Files dự kiến
+- Modify: trang `/teacher/questions` (thêm nút/link “Nhập từ CSV”)
+- Create: `src/app/(teacher)/teacher/questions/import/page.tsx` (và component client nếu cần theo pattern repo)
+- Create: `public/templates/mau-nhap-cau-hoi.csv` (UTF-8+BOM)
+- Create/Modify: `e2e/csv-import.spec.ts` (mới)
+- Possibly modify: `e2e/k1-answer-leak.spec.ts` (mở rộng kiểm tra không lộ đáp án đúng sau import, theo plan) — chỉ nếu phù hợp và nhỏ gọn.
+- Modify: `AI_LOG.md` (prepend entry PR 4)
+- Create: `docs/reviews/2026-12-25-fr24-pr4-mutation-proof.md`
+
+## Quy tắc bắt buộc (AGENTS.md)
+1. **E2E chạy trên production build (`next build && next start`), không dùng dev server.** Theo harness Playwright hiện có của repo.
+2. **A11y bắt buộc:** axe, thao tác bàn phím, màn hình 360px (theo plan). Không đóng "không trong spec" cho a11y.
+3. **TDD khi hợp lý:** viết E2E/test đỏ trước rồi implement.
+4. **Không dùng `vitest -u`, không cập nhật snapshot hiện có.**
+5. **Kiểm tra bằng Node `spawnSync` UTF-8 `NO_COLOR=1`**. Capture full output with EXIT.
+6. **Vietnamese/English letters only** trong code/comment/commit/doc bạn viết. `npm run check:language`.
+7. **Mutation proof** (ghi vào `docs/reviews/2026-12-25-fr24-pr4-mutation-proof.md`): 
+   - (a) Bỏ nhãn của ô chọn file (`getByLabel` phải đỏ).
+   - (b) Bỏ vùng `role="alert"` của lỗi mức file (E2E phải đỏ).
+   Với từng mutation: áp dụng, chạy test mục tiêu (kỳ vọng EXIT=1), hoàn nguyên, chạy lại (kỳ vọng EXIT=0). Dán output.
+8. **Full check set trước commit:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`. Nếu có thay đổi behavior, chạy `npm run test:e2e` nữa (plan yêu cầu E2E). Ghi full output + EXIT. Nếu môi trường không chạy được DB/integration thì phải nêu rõ "chưa kiểm chứng" — nhưng cố gắng chạy với env từ `.env`/`.env.test` như PR 3.
+9. **Conventional Commits.** Không tạo PR, không làm PR 5.
+
+## Ca E2E/behavior (từ plan)
+- Tải file mẫu về (kiểm tra có BOM và dòng tiêu đề), tải chính nó lên, hai câu xuất hiện trong danh sách; file có một dòng lỗi thì các dòng tốt vẫn được lưu và lỗi báo đúng số dòng; tải lại cùng file thì mọi dòng bị bỏ qua vì trùng; file dùng dấu chấm phẩy được nhận; file bảng mã Windows-1258 hiện hướng dẫn lưu bằng CSV UTF-8; câu đã nhập hiện đúng văn bản và các đáp án trong trang làm bài của học viên và không lộ đáp án đúng (mở rộng `k1-answer-leak.spec.ts`).
+- Thêm kiểm tra axe, thao tác bàn phím và màn hình 360px.
+
+## Ràng buộc
+- Không lộ `isCorrect`/đáp án đúng (K1). Báo cáo không lặp nội dung câu hỏi/đáp án.
+- UI phải dùng nhãn thật cho input file (`getByLabel`), lỗi mức file phải có `role="alert"` (mutation proof yêu cầu).
+- File mẫu UTF-8+BOM, tên theo spec: `public/templates/mau-nhap-cau-hoi.csv`.
+- Không migration, không đụng Attempt logic.
+
+## Khi xong
+- Commit trên nhánh `feat/fr24-csv-import-pr4`.
+- Báo lại: commit SHA, danh sách file, kết quả mutation proof (đỏ/xanh), và full output EXIT của check set + e2e.
+- Không tạo PR qua `gh`. Không làm PR 5.
+Bắt đầu ngay.
+```
+
+### Những gì đã làm
+
+- Đọc spec/plan PR 4, action `importQuestionsFromCsvAction`/`CsvImportReport` (PR 3), pattern UI giáo viên (`QuestionBank`, `QuestionEditor`, `PageHeader`, `SectionCard`) và pattern E2E (`k1-answer-leak.spec.ts`, `teacher-questions.spec.ts`, `playwright.config.ts`).
+- Thêm nút/link `Nhập từ CSV` ở `src/features/teacher/components/QuestionBank.tsx` dẫn tới `/teacher/questions/import`.
+- Tạo trang `src/app/(teacher)/teacher/questions/import/page.tsx` (server component, kiểm tra role TEACHER) và form client `src/features/questions/components/CsvImportForm.tsx`:
+  - Ô chọn file có nhãn thật `File CSV` (hỗ trợ `getByLabel`).
+  - Checkbox `Chỉ kiểm tra, chưa lưu`.
+  - Liên kết tải mẫu `/templates/mau-nhap-cau-hoi.csv`.
+  - Lỗi mức file hiển thị trong vùng `role="alert"` riêng (`Lỗi file`) để mutation proof (b) có mục tiêu rõ; thông điệp chung chuyển sang `status` khi đã có lỗi mức file để tránh alert trùng.
+  - Hiển thị báo cáo import (số dòng nhập, trùng, lỗi, cột bỏ qua, danh sách lỗi có số dòng/cột). Không hiển thị `isCorrect`/đáp án đúng.
+- Tạo file mẫu `public/templates/mau-nhap-cau-hoi.csv` (UTF-8+BOM, CRLF, đúng cột theo spec).
+- Tạo E2E `e2e/csv-import.spec.ts` (serial): kiểm tra tải mẫu (BOM + header), import mẫu, hai câu xuất hiện trong danh sách, tải lại cùng file bị bỏ qua vì trùng, file có một dòng lỗi vẫn lưu dòng tốt và báo đúng số dòng, file dấu chấm phẩy được nhận, file Windows-1258 báo hướng dẫn CSV UTF-8 qua `role="alert"`, câu đã nhập hiện đúng văn bản/đáp án trong trang làm bài học viên và scan K1 không thấy marker đáp án đúng (`isCorrect`/`correctOptionId`/`correctAnswer`/`"correct":`/`"isCorrect":`). Có kiểm tra axe, thao tác bàn phím (Space cho checkbox), màn hình 360px.
+- Không sửa `k1-answer-leak.spec.ts` (giữ ổn định); bằng chứng K1 cho câu import được đặt trong `e2e/csv-import.spec.ts`.
+- Ghi `docs/reviews/2026-12-25-fr24-pr4-mutation-proof.md`.
+
+### Những gì đã tự kiểm chứng
+
+Đã chạy với env test load đúng (`process.loadEnvFile('.env.test')`, DB localhost reachable), capture bằng Node `spawnSync` UTF-8 `NO_COLOR=1`:
+
+- `npm run lint`: EXIT=0.
+- `npm run typecheck`: EXIT=0.
+- `npm test` (full, unit + integration): EXIT=0 (71 files passed, 641 tests passed).
+- `npm run format:check`: EXIT=0.
+- `npm run check:language`: EXIT=0.
+- `npm run build`: EXIT=0 (route `/teacher/questions/import` có trong build output).
+- `npm run test:e2e -- --project=chromium e2e/csv-import.spec.ts`: EXIT=0 (1 passed), sau đó 3 lần liên tiếp EXIT=0 sau fix flake.
+- `npm run test:e2e -- --project=chromium` (full): EXIT=0 (54 passed, 1.9m).
+- Mutation proof (a) đỏ EXIT=1 (axe label), hoàn nguyên xanh EXIT=0.
+- Mutation proof (b) đỏ EXIT=1 (`role="alert"` thiếu), hoàn nguyên xanh EXIT=0.
+
+### AI sai ở đâu
+
+- Lần đầu chạy `npm test`/E2E-oriented checks không load env DB đúng cách cho shell hiện tại: chạy `npm test` trần cho thấy `DATABASE_URL chưa được đặt` (EXIT=1) vì env không được nạp; sau đó nạp `.env.test` thủ công nhưng parse host `base` sai cách dẫn đến `ENOTFOUND base`. Sau khi dùng `process.loadEnvFile('.env.test')` đúng thì DB kết nối được.
+- Có lỗi lint ban đầu trong `e2e/csv-import.spec.ts` (`Page` import không dùng, `passwordHash` không dùng) khiến lint warning; đã sửa và lint lại EXIT=0.
+- E2E lần đầu fail thật (EXIT=1) do selector `getByLabel('File CSV')` bị strict-mode conflict với section `aria-labelledby` "Tải file CSV"; đã sửa thành `getByLabel('File CSV', { exact: true })`.
+- E2E lần sau fail thật (EXIT=1) do giả định câu 1 là "Thủ đô..." trong khi câu "Chọn các số nguyên tố." đứng trước (sắp theo text). Đã sửa bằng điều hướng qua nút `Câu 2`.
+- Case Windows-1258: lần đầu buffer không bị từ chối như kỳ vọng trong E2E (test gửi buffer inline); đã đổi sang temp file path và thêm byte 0xFF không hợp lệ UTF-8 để case non-UTF-8 rõ ràng.
+- Flake full-suite được tái hiện: case Windows-1258 hiện "Đã nhập 1 dòng..." (status cũ của bước semicolon) thay vì alert UTF-8. Root cause: bước semicolon assertion quá yếu (`Đã nhập 1 dòng`) nên nếu submit bị chặn (file input trống do race setInputFiles/re-render, browser chặn vì `required`) thì assertion vẫn pass nhờ status cũ của bước mixed; bước Windows-1258 sau đó cũng bị chặn và thấy status cũ. Bằng chứng: DB sau lần fail không có câu hỏi mới ngoài 4 câu đã import ở các bước trước; temp file trên đĩa đúng là invalid UTF-8. Fix: assertion bước semicolon kiểm tra đầy đủ `Đã nhập 1 dòng. Bỏ qua 0 dòng trùng. 0 dòng lỗi.`; bước Windows-1258 bọc `expect(...).toPass` quanh (set file + click + đợi alert) vì parse-level rejection không có side effect DB.
+
+### Hạn chế / chưa kiểm chứng
+
+- Đã chạy `npm run test:e2e -- --project=chromium e2e/csv-import.spec.ts` sau fix: 3 lần liên tiếp EXIT=0.
+- Đã chạy full `npm run test:e2e -- --project=chromium` sau fix: 54 passed, EXIT=0.
+- Mutation proof (a),(b) đã chạy thực tế đỏ/xanh với rebuild giữa các lần; mutation (a) đỏ ở bước axe label (sớm hơn `getByLabel`), mutation (b) đỏ ở bước `getByRole('alert')` Windows-1258.
+- Không mở rộng `e2e/k1-answer-leak.spec.ts` trực tiếp; đã đặt bằng chứng K1 cho flow import trong `e2e/csv-import.spec.ts`.
+
+---
+
 ## 2026-12-25 - Implement PR 3 config/action/integration cho FR-24 CSV import
 
 ### Prompt nguyen van da dung
