@@ -79,10 +79,6 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 
 Các test bắt buộc trên đã được xác nhận bằng output kiểm chứng trên `exam_test` và chạy trong CI job `test`; kết quả K1-K8 và link test/run nằm trong [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
-## Điều chưa chốt
-
-- (không có)
-
 ## Đã chốt
 
 - Admin có được xem danh sách đề để hỗ trợ vận hành không — **đã chốt: không**. Admin không xem/sửa nội dung đề; nếu sau này cần hỗ trợ vận hành, phải thêm quyền chỉ-đọc riêng và cập nhật tài liệu + test.
