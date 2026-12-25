@@ -1,3 +1,25 @@
+## 2026-12-25 - Review thiết kế FR-24 import CSV
+
+### Prompt nguyên văn đã dùng
+
+> Review tài liệu thiết kế "Import câu hỏi từ CSV (FR-24)" (file `C:\Users\Hello\Desktop\w2`, 107 dòng) đối chiếu AGENTS.md, REQUIREMENTS.md, SPEC.md, PERMISSIONS.md, SECURITY.md và code src/features/questions/.
+
+### Tự kiểm chứng minh
+
+- Đã đọc toàn bộ tài liệu thiết kế (107 dòng) và source thật liên quan: AGENTS.md (K1–K9, quy tắc 14 UTF-8, quy tắc 15 bug-hunt, quy tắc 4/10), REQUIREMENTS.md (FR-24 L70, VR-01–VR-05), SPEC.md (L37 Should, mục 9 K1–K8), PERMISSIONS.md (ma trận, quy tắc 1/4/5), SECURITY.md (T-14 CSV injection), prisma/schema.prisma, src/features/questions/actions.ts + queries.ts, src/features/shared/validation.ts (questionSchema), package.json (chưa có csv-parse/fast-check).
+- Không có code triển khai FR-24 trong repo (grep csv-parse: không kết quả); không có output test, ghi "chưa kiểm chứng" cho phần code.
+
+### AI sai ở đâu
+
+- Chưa có (lần review đầu tiên của tài liệu này).
+
+### Giới hạn
+
+- Chỉ review tài liệu thiết kế, chưa review code triển khai.
+- Tham chiếu dòng trong tài liệu là ước tính.
+
+---
+
 ## 2026-12-25 - C2: Mốc 1 đã được duyệt qua PR #16
 
 ### Prompt nguyên văn đã dùng
