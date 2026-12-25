@@ -148,7 +148,7 @@ Tài khoản demo production (để kiểm tra 3 vai trò, không dùng cho dữ
 | Giáo viên | `demo_teacher01` | Tài khoản demo production |
 | Học viên | `demo_student01` | Tài khoản demo production |
 
-Mật khẩu demo production: `Demo@12345` (cho `demo_teacher01` / `demo_student01`). Mật khẩu admin production do owner quản lý. Khi bàn giao thật, tạo tài khoản thật bằng script quản trị và đổi/xóa tài khoản demo.
+Mật khẩu demo production quản lý bằng secret `PROD_ADMIN_PASSWORD` (environment `production` trên GitHub Actions), không ghi trong repo. Khi bàn giao thật, tạo tài khoản thật bằng script quản trị và đổi/xóa tài khoản demo.
 
 ---
 
@@ -192,9 +192,7 @@ Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy
 
 ### 6.1. Quay video demo D3
 
-Video demo D3 quay lại trên bản production build tại local đã có bản sửa đồng hồ (MP4, 84,84 giây, 412x914, h264; cảnh hai tab có khung tab 2 hình trong hình ở góc dưới bên phải, cảnh hết giờ hiện "Đang chốt bài..."): nhấn vào video để mở hoặc tải xuống.
-
-https://github.com/user-attachments/assets/5e31a1c8-f048-438d-b73c-a9b0e997346c
+Video demo D3 quay lại trên bản production build (`https://test-site-kappa-dusky.vercel.app`) đã có bản sửa đồng hồ, tổng timeline ~159 giây (≤ 3 phút), chứa cảnh hai tab có khung tab 2 hình trong hình và cảnh hết giờ hiện "Đang chốt bài...". File trong repo: [`docs/demo-d3-prod.webm`](demo-d3-prod.webm) (video chính), [`docs/demo-d3-prod-tab2.webm`](demo-d3-prod-tab2.webm) (khung tab 2), [`docs/demo-d3-prod-timeline.json`](demo-d3-prod-timeline.json) (thời gian các cảnh). Máy không có ffmpeg nên commit webm; nếu cần MP4, chạy `ffmpeg -i docs/demo-d3-prod.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart docs/demo-d3-prod.mp4`.
 
 Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Ở cảnh hai tab, script quay thêm tab 2 và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) để người xem thấy cả tab 1 và tab 2. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
 
@@ -293,6 +291,8 @@ npm run test:e2e
 - **Unit:** hàm chấm điểm, xáo trộn, validate, permission, format thời gian.
 - **Integration:** bắt đầu/nộp song song, lưu sau hạn, snapshot, session revocation — dùng PostgreSQL thật.
 - **E2E:** luồng thường, tải lại, mất mạng, hết giờ, quét rò đáp án, bàn phím, axe.
+
+Bằng chứng clone mới (clean-clone): toàn bộ lệnh và `EXIT=` từng bước từ bản sao sạch của `main` nằm ở [`docs/reviews/2026-12-25-clone-fresh-evidence.md`](docs/reviews/2026-12-25-clone-fresh-evidence.md) (67 file / 544 test unit, 104 test E2E, mọi lệnh `EXIT=0`).
 
 TDD bắt buộc cho K2–K7; chi tiết ở [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
 

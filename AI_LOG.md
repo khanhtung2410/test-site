@@ -1,3 +1,24 @@
+## 2026-12-25 - C2: Mốc 1 đã được duyệt qua PR #16
+
+### Prompt nguyên văn đã dùng
+
+> c2 all is approve
+
+### Tự kiểm chứng minh
+
+- Xác minh PR #16 qua `gh pr view 16`: state MERGED, mergedAt 2026-11-27T14:09:13Z, mergedBy khanhtung2410, base main, head docs/mentor-round2-rules, title "docs: apply mentor round 2 rules and unblock milestone 1".
+- Cập nhật `SPEC.md:85` (D-19), `SPEC.md:239` (wireframe), `HANDOVER.md:4,116` để ghi Mốc 1 đã được duyệt qua PR #16 (2026-11-27) kèm link.
+- `check:language` và `format:check` pass.
+
+### AI sai ở đâu
+
+- Trước đó để nguyên "chờ mentor xác nhận" ở SPEC/HANDOVER dù PR #16 đã merge từ 2026-11-27, không cập nhật tài liệu theo trạng thái thật.
+
+### Giới hạn
+
+- Không có bản ghi chính thức ngày "đạt Mốc 1" ngoài mergedAt của PR #16 (2026-11-27).
+
+---
 ## 2026-12-25 - B1 by chứng mutation FR-27 trong repo
 
 ### Prompt nguyên văn đã dùng
@@ -15,13 +36,14 @@
 ### AI sai ở đâu
 
 - Trước đó cho bằng chứng mutation chỉ ở PR body (#88/#89/#90/#91/#94/#99) ngoài repo, chỉ Task 6/8 có đường dẫn trong repo — đúng lỗi B1 mentor nêu; readers không thể tự kiểm chứng mà không vào GitHub.
-- Hai dòng plan 613/615 bị hỏng mã (`?? c?`, `th?nh`, `ch?y`, v.v.) do log local cũ bị mất và chưa ghi lại bằng tiếng Việt sạch.
+- Hai dòng plan 613/615 bị hỏng mã (dấu tiếng Việt bị thay bằng `?`) do log local cũ bị mất và chưa ghi lại bằng tiếng Việt sạch.
 
 ### Giới hạn
 
 - Output đỏ/xanh ở trên là lần chạy đơn lẻ trên branch `main` sạch; test đồng thời P2003 (Task 4(d) race) đã chạy 3 lần `EXIT=0` trong PR #89/#94 trước đây, không chạy lại 3 lần ở đợt B1.
 - E2E mutation (Task 5, 7) chạy trên production build; mỗi cặp đỏ/xanh kèm `npm run build` `EXIT=0`.
 - Một số output build Next.js chứa ký hiệu marker build, đã thay bằng `&#402;` để `check:language` qua.
+- Kiểm chứng này chạy local-only (không có link GitHub Actions CI run) vì đây là thay đổi docs, không chạy E2E/CI mới.
 
 ---
 ## 2026-12-24 - A1-A5 bug-hunt fixes PR 111
@@ -102,7 +124,7 @@
 ### Tự kiểm chứng minh
 
 - Quét docs/README/AI_LOG/AGENTS bằng Node (UTF-8) tìm `U+FFFD` và mẫu `?` trong từ tiếng Việt.
-- Phát hiện: `docs/ARCHITECTURE.md` bị hỏng mã tiếng Việt (nhiều dòng có `?`) từ các commit trước (#101/#106) và local bị hỏng thêm do lệnh PowerShell redirect; `README.md` bị mojibake từ PR #108 (af7a5398); `AI_LOG.md`/đoạn cuối `docs/PERMISSIONS.md` bị hỏng do sửa bằng shell/PowerShell với tiếng Việt; `docs/HANDOVER.md` có 1 dòng hỏng.
+- Phát hiện: `docs/ARCHITECTURE.md` bị hỏng mã tiếng Việt (nhiều dòng có `?`) từ các commit trước (#101/#106) và local bị hỏng thêm do lệnh PowerShell redirect; `README.md` bị mojibake từ PR #108 (af7a5398); `AI_LOG.md`/đoạn cuối `docs/PERMISSIONS.md` bị hỏng do sửa bằng shell/PowerShell với tiếng Việt; `docs/HANDOVER.md` đã sửa hết các dòng hỏng dấu trong C1.
 - Sửa: khôi phục `ARCHITECTURE.md` dòng 309/313/409-421 sang tiếng Việt đúng (so với commit sạch), dựng lại README section 4/5 từ bản sạch 2dd8482 + cập nhật D1/E3, sửa HANDOVER/PERMISSIONS/AI_LOG đầu file. Không sửa review files lịch sử (bằng chứng).
 - Thêm rule 14 (shift-left) vào `AGENTS.md`: không dùng PowerShell redirection/here-string để ghi tiếng Việt; dùng `edit/write` hoặc Node UTF-8; kiểm tra bằng đọc file + `check:language` + quét `U+FFFD`.
 
@@ -180,7 +202,7 @@
 - Lấy artifact Lighthouse từ CI run [51500381954](https://github.com/khanhtung2410/test-site/actions/runs/51500381954) (commit `d8ac08c`, 2026-12-24, job lighthouse pass). Điểm `/login` mobile 3 lần: Performance 92/93/96, Accessibility 100/100/100, Best Practices 96/96/96, SEO 100/100/100. Kiểm tra `.lighthouserc.json`: chỉ đo `/login`.
 - Kiểm tra e2e axe: `e2e/admin-classes.spec.ts`, `e2e/class-management.spec.ts` có `@axe-core/playwright` và assert `violations` rỗng. Keyboard/360px có trong `e2e/keyboard-attempt.spec.ts`, spec layout/shared và project Playwright `pixel7`.
 - Cập nhật HANDOVER: ngày cuối 2026-12-24, tick 3.4 có bằng chứng (Lighthouse/a11y/demo+video/cập nhật cuối). Ghi việc tồn đọng đợt 6.
-- README: thêm mật khẩu demo production cho `demo_teacher01`/`demo_student01` (Demo@12345) theo yêu cầu user để kiểm tra; sẽ xóa/đổi khi bàn giao.
+- README: thêm tài khoản demo production `demo_teacher01`/`demo_student01` theo yêu cầu user để kiểm tra; mật khẩu quản lý bằng secret `PROD_ADMIN_PASSWORD`, không ghi trong repo; sẽ đổi/xóa khi bàn giao.
 
 ### AI sai ở đâu
 

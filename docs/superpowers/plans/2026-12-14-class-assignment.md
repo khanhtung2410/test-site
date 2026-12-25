@@ -254,7 +254,7 @@ git add src/features/exams/lib/exam-visibility.ts src/features/exams/lib/exam-vi
 git commit -m "feat(exams): add student exam visibility where helper"
 ```
 
-- [x] **Step 6: Mutation proof** (PR #88 body: 4 mutation ?? `EXIT=1`, restore xanh `EXIT=0`).
+- [x] **Step 6: Mutation proof** (PR #88 body: 4 mutation đỏ `EXIT=1`, restore xanh `EXIT=0`).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/exams/lib/exam-visibility.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
@@ -317,7 +317,7 @@ git add src/features/attempts/queries.ts src/features/attempts/lib/attempt-servi
 git commit -m "feat(attempts): enforce class membership for new attempts"
 ```
 
-- [x] **Step 8: Mutation proof** (PR #88 body: 4 mutation ??/xanh resume/visibility/list/hidden).
+- [x] **Step 8: Mutation proof** (PR #88 body: 4 mutation đỏ/xanh resume/visibility/list/hidden).
 
 Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/attempts/queries.ts src/features/attempts/lib/attempt-service.ts src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
 
