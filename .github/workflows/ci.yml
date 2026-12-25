@@ -192,9 +192,13 @@ jobs:
           path: .next
       - name: Lighthouse CI
         run: |
-          CHROME_PATH="$(which google-chrome-stable || which google-chrome || which chromium-browser || which chromium || true)"
-          echo "Chrome path: $CHROME_PATH"
-          npx --yes @lhci/cli@0.15.x autorun --config=.lighthouserc.json --collect.chromePath="$CHROME_PATH"
+          CHROME_BIN="$(which google-chrome-stable || which google-chrome || which chromium-browser || which chromium || true)"
+          echo "Chrome path: $CHROME_BIN"
+          export CHROME_PATH="$CHROME_BIN"
+          export PUPPETEER_EXECUTABLE_PATH="$CHROME_BIN"
+          npx --yes @lhci/cli@0.15.x collect --config=.lighthouserc.json --collect.chromePath="$CHROME_BIN"
+          npx --yes @lhci/cli@0.15.x assert --config=.lighthouserc.json
+          npx --yes @lhci/cli@0.15.x upload --config=.lighthouserc.json
       - name: Upload Lighthouse report
         if: always()
         uses: actions/upload-artifact@v7
