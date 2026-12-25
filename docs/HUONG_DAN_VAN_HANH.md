@@ -130,6 +130,22 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 5. Lớp đang được gán đề không xóa được; sửa đề và bỏ chọn lớp trước, rồi mới xóa lớp.
 6. Học viên ngoài lớp không thấy đề và không bắt đầu được; học viên đã bắt đầu trước khi bị xóa khỏi lớp vẫn lưu được đáp án tới khi hết giờ. Admin cũng quản lý lớp và gán/gỡ đề tại **Lớp học** (xem mục 2.5); admin không mở/sửa nội dung đề.
 
+### 3.6. Import câu hỏi từ CSV
+
+1. Vào **Ngân hàng câu hỏi** → bấm **Nhập từ CSV**.
+2. Bấm **Tải file mẫu** để lấy `mau-nhap-cau-hoi.csv` (UTF-8 có BOM, mở được bằng Excel).
+3. Điền câu hỏi theo cột: `noi_dung` (bắt buộc), `dap_an_1` đến `dap_an_6` (tối thiểu 2 đáp án), `dap_an_dung` (số đáp án đúng, cách nhau bằng `|`, ví dụ `1` hoặc `1|3`), `diem` (1-100, để trống = 1), `the` (tối đa 5, cách nhau bằng `|`).
+4. Chọn file, bấm **Nhập CSV**. Dòng hợp lệ được lưu; dòng lỗi được báo kèm số dòng và không lưu. Dòng trùng trong file hoặc trùng câu chưa lưu trữ của chính bạn sẽ bị bỏ qua và báo trong kết quả.
+5. Có thể chọn **Chỉ kiểm tra, chưa lưu** để xem báo cáo trước khi nhập thật.
+
+Lưu ý khi soạn file:
+
+- Lưu file dạng **CSV UTF-8**. Trong Excel: **File → Save As → CSV UTF-8 (Comma delimited)**. Nếu file không phải UTF-8, hệ thống sẽ từ chối và báo hướng dẫn lưu lại.
+- Dấu phân cách có thể là dấu phẩy (`,`) hoặc dấu chấm phẩy (`;`). Giữ đúng một kiểu theo dòng tiêu đề.
+- Không dùng nhãn `A.`, `B)`, `C:` trong ô đáp án; chỉ nhập nội dung đáp án.
+- Không bắt đầu ô bằng `=`, `+`, `-`, `@` (bị từ chối để tránh công thức nguy hiểm khi mở bằng Excel).
+- Nếu có lỗi: sửa đúng các dòng báo lỗi rồi tải lại file. Các dòng đã nhập thành công trước đó sẽ được nhận diện là trùng và bị bỏ qua, nên tải lại an toàn.
+
 ---
 
 ## 4. Dành cho học viên
