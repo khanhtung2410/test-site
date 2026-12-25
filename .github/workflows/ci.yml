@@ -191,7 +191,7 @@ jobs:
           name: next-build
           path: .next
       - name: Lighthouse CI
-        run: npx --yes @lhci/cli@0.15.x autorun --config=.lighthouserc.json
+        run: npx --yes @lhci/cli@0.15.x autorun --config=.lighthouserc.json --collect.chromePath="$(which google-chrome-stable)"
       - name: Upload Lighthouse report
         if: always()
         uses: actions/upload-artifact@v7
