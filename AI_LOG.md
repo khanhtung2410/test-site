@@ -1,3 +1,43 @@
+## 2026-12-25 - Full code review FR-24 sau merge
+
+### Prompt nguyen van da dung
+
+```text
+merge, pull then run full review of code, remember rules
+```
+
+### Công việc đã làm
+
+- Merge PR #121 (CI xanh), pull `main` về `2333c27`.
+- Chạy review theo skill `requesting-code-review` (dispatch 1 subagent reviewer read-only, template `code-reviewer.md`).
+- Phạm vi review: `b57cd59..2333c27` (FR-24 PR 116-119,121 + PR 120 Lighthouse CI).
+- Lưu kết quả review tại `docs/reviews/2026-12-25-requesting-code-review-fr24-code.md`.
+
+### Kiểm chứng đã chạy
+
+- Không chạy lint/typecheck/test/build/e2e trong lượt review này (read-only review).
+- Đã kiểm tra CI PR #121 xanh trước merge (`gh pr view 121 --json ...`).
+
+### Phát hiện và quyết định
+
+- F1 (Important, missing `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md`): **Accepted (follow-up PR FR-24 evidence)** - bổ sung mutation proof PR1 đỏ/xanh + EXIT.
+- F2 (Important, `src/features/questions/lib/csv-import.ts:146-151`): **Accepted (follow-up PR FR-24 parser)** - xử lý CSV rỗng/BOM-only/header-only thành kết quả rỗng + unit test.
+- F3 (Minor, `src/features/questions/components/CsvImportForm.tsx:46`): **Accepted (follow-up PR FR-24 UI)** - bỏ hardcode "100 dòng" / lấy limit từ config.
+- F4 (Minor, `src/features/questions/components/CsvImportForm.tsx:99-110`): **Accepted (follow-up PR FR-24 UI)** - thêm link tới câu hỏi trùng đã có.
+- F5 (Minor, `src/features/questions/lib/csv-import.ts:138-143`): **Accepted (follow-up PR FR-24 parser)** - map lỗi parse chính xác hơn, fallback thông điệp chung.
+
+### AI sai ở đâu
+
+- Chưa có sửa code trong lượt này; review chỉ ghi nhận finding. Rủi ro: PR1 mutation proof bị thiếu nhưng trước đó đã merge/claim pass.
+
+### Hạn chế
+
+- Review read-only, không chạy kiểm chứng lại.
+- Không kiểm chứng runtime CI Lighthouse ngoài diff.
+- Không kiểm chứng PR body đầy đủ output+EXIT trên GitHub.
+
+---
+
 ## 2026-12-25 - PR 5 tài liệu FR-24 CSV import
 
 ### Prompt nguyen van da dung
