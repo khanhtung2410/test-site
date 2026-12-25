@@ -117,7 +117,7 @@ Ghi chú trạng thái:
 
 ### 3.5. Should (sau Must)
 
-- [ ] Import CSV (FR-24).
+- [x] Import CSV (FR-24) — parser + trùng/property + action/integration + UI/E2E + tài liệu (PR 1-5).
 - [ ] Thống kê từng câu (FR-25).
 - [ ] Xem lại bài kèm đáp án (FR-26).
 - [x] Gán lớp (FR-27) — giáo viên quản lý lớp của mình; admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ đề; đề 0 lớp vẫn công khai; sửa đề giữ liên kết lớp do admin gán (xem mục 5).

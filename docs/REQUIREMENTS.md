@@ -67,7 +67,7 @@
 
 | ID | Mô tả | Input | Output | Trước | Sau | Tiêu chí nghiệm thu |
 |---|---|---|---|---|---|---|
-| FR-24 | (Should) Import câu hỏi từ CSV. | Tệp CSV | Câu hỏi được tạo và báo lỗi | Giáo viên đã đăng nhập | Dòng hợp lệ được lưu | Dòng hợp lệ tạo câu hỏi. Dòng lỗi được báo kèm số dòng và không lưu. Định dạng cột: chốt trước khi làm. |
+| FR-24 | (Should) Import câu hỏi từ CSV. | Tệp CSV | Câu hỏi được tạo và báo lỗi | Giáo viên đã đăng nhập | Dòng hợp lệ được lưu | Dòng hợp lệ tạo câu hỏi. Dòng lỗi được báo kèm số dòng và không lưu. Định dạng cột: `noi_dung` (bắt buộc), `dap_an_1`-`dap_an_6` (tối thiểu 2), `dap_an_dung` (số 1-6, cách nhau `|`), `diem` (tùy chọn 1-100, mặc định 1), `the` (tùy chọn, cách nhau `|`). UTF-8, dấu phẩy hoặc chấm phẩy, RFC 4180. Dòng trùng trong file hoặc trùng câu chưa lưu trữ của chính giáo viên bị bỏ qua và báo trong kết quả. |
 | FR-25 | (Should) Thống kê từng câu. | ID đề | Tỉ lệ trả lời đúng; đáp án sai bị chọn nhiều nhất | Giáo viên sở hữu đề; có lượt | Không | Số liệu khớp với các lượt đã chấm, tính từ snapshot. |
 | FR-26 | (Should) Xem lại bài kèm đáp án đúng từ snapshot `AttemptOption.isCorrect`. | ID lượt | Bài làm kèm đáp án đúng | Đề cho phép xem lại, đã đóng và bật `allowReview`; lượt thuộc học viên | Không | Đáp án đúng chỉ hiện sau khi đề đóng và chỉ khi đề bật `allowReview`; không đọc từ câu hỏi hiện tại đã sửa. |
 | FR-27 | (Should) Gán lớp. | ID học viên, lớp, đề | Thành viên lớp; đề giới hạn theo lớp | Admin hoặc giáo viên đã đăng nhập | Được lưu | Admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ mọi đề vào mọi lớp; giáo viên chỉ quản lý lớp và gán đề của mình. Đề giới hạn theo lớp chỉ hiện với thành viên lớp đó; đề không gán lớp nào vẫn công khai. |

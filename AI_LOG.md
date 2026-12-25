@@ -1,3 +1,42 @@
+## 2026-12-25 - PR 5 tài liệu FR-24 CSV import
+
+### Prompt nguyen van da dung
+
+```text
+continue and make ci light house check exam because it is the most important and the most used page, you can check it in vercel using student account
+...
+recheck and merge, continue pr 5 in plan for csv
+```
+
+### Công việc đã làm
+
+- Hoàn thiện phần tài liệu FR-24 (PR 5) trên nhánh `feat/fr24-csv-import-pr5-docs`.
+- Cập nhật `docs/REQUIREMENTS.md` (FR-24: chốt định dạng cột CSV, quy tắc bỏ qua dòng trùng).
+- Cập nhật `docs/SPEC.md` (thêm quyết định D-24 cho import CSV).
+- Cập nhật `docs/PERMISSIONS.md` (thêm hành động "Import câu hỏi từ CSV").
+- Cập nhật `docs/HANDOVER.md` (đánh dấu FR-24 hoàn thành PR 1-5).
+- Cập nhật `docs/HUONG_DAN_VAN_HANH.md` (mục 3.6 hướng dẫn import CSV, UTF-8, dấu chấm phẩy, đọc lỗi, tải lại an toàn).
+- `.env.example` đã có `CSV_IMPORT_MAX_BYTES`/`CSV_IMPORT_MAX_ROWS` từ PR 3 (không đổi thêm).
+
+### Kiểm chứng đã chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm run test` EXIT=0 (71 files, 641 tests)
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run build` EXIT=0
+
+### AI sai ở đâu
+
+- Chưa có. Đây là PR tài liệu, chưa có review riêng.
+
+### Hạn chế
+
+- Kiểm chứng là local docs+full check; không có thay đổi behavior nên không chạy e2e riêng ở lượt này.
+
+---
+
 ## 2026-12-25 - Implement PR 4 giao diện/file mẫu/E2E cho FR-24 CSV import
 
 ### Prompt nguyen van da dung

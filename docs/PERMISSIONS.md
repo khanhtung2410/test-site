@@ -27,6 +27,7 @@ Tài liệu này là nguồn sự thật cho quyền. Mọi thay đổi quyền 
 | Xem danh sách người dùng | Có | Không | Không | Admin only |
 | Xem ngân hàng câu hỏi | Không | Có (của mình) | Không | Giáo viên khác nhận 404 |
 | Tạo câu hỏi | Không | Có | Không | |
+| Import câu hỏi từ CSV | Không | Có (của mình) | Không | Chỉ TEACHER; dry-run không ghi DB; dòng trùng/không hợp lệ bị bỏ qua và báo theo dòng (FR-24, D-24) |
 | Sửa câu hỏi | Không | Có (của mình) | Không | Câu của giáo viên khác nhận 404 |
 | Lưu trữ câu hỏi | Không | Có (của mình) | Không | Không xóa cứng |
 | Xem danh sách đề (giáo viên) | Không | Có (của mình) | Không | |
