@@ -1,3 +1,115 @@
+## 2026-12-25 - Implement PR 3 config/action/integration cho FR-24 CSV import
+
+### Prompt nguyen van da dung
+
+```text
+You are a subagent spawned by another session.
+Bạn là implementer của FR-24 (Import câu hỏi từ CSV), nhánh `feat/fr24-csv-import-pr3` (đã tạo từ `origin/main`, base gồm PR 1+2 đã merge). Nhiệm vụ của bạn CHỈ là PR 3 (Cấu hình, action và integration test), không làm PR 4-5.
+
+## Mục tiêu PR 3
+Thêm biến môi trường `CSV_IMPORT_MAX_BYTES` và `CSV_IMPORT_MAX_ROWS` trong `.env.example` cùng hàm đọc cấu hình dùng chung; Action `importQuestionsFromCsvAction`. Integration test thật (PostgreSQL `exam_test`).
+
+## Đọc trước khi code
+- Spec: `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md` (đặc biệt mục 2,4,5,8,9,12,13,14)
+- Plan: `docs/superpowers/plans/2026-12-25-import-cau-hoi-csv-plan.md` (mục PR 3)
+- PR 1: `src/features/questions/lib/csv-import.ts` (đã có parser + rowErrors)
+- PR 2: `src/features/questions/lib/question-duplicates.ts` (đã có duplicateKey/findDuplicateGroups)
+- Existing patterns: `src/features/questions/actions.ts`, `src/features/questions/actions.integration.test.ts`, `src/features/shared/` (db, action helpers, auth), `src/features/questions/lib/question-schema.ts`
+
+## Files cần tạo/sửa
+- Modify: `.env.example` (thêm `CSV_IMPORT_MAX_BYTES`, `CSV_IMPORT_MAX_ROWS`)
+- Create: `src/features/questions/lib/csv-config.ts` (hàm đọc cấu hình dùng chung)
+- Modify: `src/features/questions/actions.ts` (thêm `importQuestionsFromCsvAction`) hoặc file phù hợp theo pattern repo
+- Create/Modify: `src/features/questions/csv-import-action.integration.test.ts` (hoặc tên phù hợp theo convention repo; integration test dùng DB thật)
+- Modify: `AI_LOG.md` (prepend entry PR 3, giữ nguyên entry cũ)
+- Create: `docs/reviews/2026-12-25-fr24-pr3-mutation-proof.md`
+
+## Quy tắc bắt buộc (AGENTS.md)
+1. **TDD red-green** cho phần có thể. Integration test viết trước/đỏ khi hợp lý.
+2. **Không dùng `vitest -u`, không cập nhật snapshot hiện có.** Snapshot đỏ là blocker.
+3. **Kiểm tra bằng Node `spawnSync` UTF-8 `NO_COLOR=1`** (không dùng PowerShell redirection/here-string cho tiếng Việt). Capture full output with EXIT.
+4. **Vietnamese/English letters only** trong code/comment/commit/doc bạn viết. Chạy `npm run check:language`.
+5. **Integration tests chạy với PostgreSQL thật (`exam_test`)**. Load env từ `.env`/`.env.test` nếu cần (vitest config không tự load .env). Không dùng prisma migrate reset/--force-reset. Không mock DB cho concurrency.
+6. **Mutation proof** (bắt buộc, ghi vào `docs/reviews/2026-12-25-fr24-pr3-mutation-proof.md`): Với từng mutation: áp dụng, chạy test mục tiêu (kỳ vọng `EXIT=1`), hoàn nguyên `git checkout -- <file>`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output.
+   - (a) Bỏ điều kiện `authorId` khi so với ngân hàng (test không lộ giáo viên khác phải đỏ).
+   - (b) Bỏ khóa tư vấn (test đồng thời phải đỏ).
+   - (c) Bỏ việc loại câu trùng ở máy chủ.
+   - (d) Bỏ transaction.
+   - (e) Để cờ chỉ kiểm tra vẫn ghi dữ liệu.
+7. **Full check set trước commit:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build` — full output + EXIT. Nếu integration không chạy được do DB env, phải nêu rõ "chưa kiểm chứng" và không được ghi pass.
+8. **Conventional Commits.** Không tạo PR, không làm PR 4-5.
+
+## Ràng buộc thiết kế quan trọng (phải áp dụng)
+- **T-14 CSV injection (Important #1):** mọi ô có giá trị sau khi trim bắt đầu bằng `=`, `+`, `-`, `@` bị từ chối ở cấp import, báo lỗi theo dòng. (Có thể enforce ở parser hoặc action; phải có test.)
+- **PostgreSQL-safe tag (Important #2):** KHÔNG dùng `createMany.skipDuplicates` (PostgreSQL không hỗ trợ theo spec). Dùng `tag.upsert` hoặc `INSERT ... ON CONFLICT` qua `$queryRaw` rồi đọc lại; dedupe cặp `(questionId, tagId)` trong bộ nhớ trước khi `questionTag.createMany`.
+- **Số dòng thực (Important #3):** đã xử lý ở PR 1 parser; action phải giữ nguyên lineNumber từ parser khi báo lỗi.
+- **Config (mục 9):** `CSV_IMPORT_MAX_BYTES` mặc định 500 KB (512000), `CSV_IMPORT_MAX_ROWS` mặc định 100. Đọc/kiểm tra một lần ở tầng config dùng chung: số nguyên dương, chặn trên hợp lý (byte không vượt 1 MB). Sai thì dùng mặc định và ghi log cấu hình. Parser nhận limits qua tham số.
+- **Quyền (K8):** chỉ TEACHER gọi được; Admin và học viên nhận 404. `authorId` là giáo viên đang đăng nhập.
+- **K1:** không đưa `isCorrect` hay đáp án đúng vào DTO/báo cáo trả về client ngoài ngữ cảnh cho phép; báo cáo không lặp lại nội dung câu hỏi/đáp án nhạy cảm không cần thiết.
+- **Ghi dữ liệu theo lô (mục 12):** `question.createMany` với id tạo sẵn, `questionOption.createMany`, tag upsert rồi đọc lại, `questionTag.createMany`; dedupe `(questionId, tagId)` trong bộ nhớ. Đặt `maxWait` và `timeout` cho transaction tương tác.
+- **Trùng (mục 8):** dùng `duplicateKey`/`findDuplicateGroups` từ PR 2. Phạm vi: trong file + câu chưa lưu trữ của chính giáo viên (kèm liên kết/id câu đã có). Câu đã lưu trữ không tính. Không so với giáo viên khác. Câu trùng chỉ bị bỏ qua. Máy chủ tự kiểm tra trong transaction, không tin cờ client.
+- **Dry-run:** cờ "Chỉ kiểm tra, chưa lưu" chạy cùng đường nhưng không ghi gì và trả cùng báo cáo.
+- **Nguyên tử:** lỗi ghi ở bước sau thì không còn câu nào từ lần nhập đó.
+- **Lỗi mức file:** vượt kích thước/số dòng, không phải UTF-8, không nhận ra dấu phân cách, thiếu cột bắt buộc, tiêu đề trùng, ngoặc kép không đóng -> từ chối cả file (không lưu gì). Lỗi mức dòng chỉ bỏ qua dòng đó.
+- **Báo cáo:** số dòng đã nhập, số dòng bỏ qua vì trùng (kèm dòng đầu hoặc liên kết tới câu đã có), danh sách lỗi (dòng, cột, thông điệp; hiển thị 50 lỗi đầu và ghi "và n lỗi khác"), và các cột bị bỏ qua. Không ghi nội dung file/đáp án vào log.
+
+## Ca integration test (từ plan)
+- Quyền: giáo viên nhập thành công; học viên và Admin nhận 404.
+- Dữ liệu: Question, QuestionOption, QuestionTag đúng: authorId là giáo viên, isCorrect, sortOrder theo thứ tự cột, tag dùng lại Tag sẵn có.
+- Theo dòng: file 5 dòng có 2 dòng lỗi thì 3 câu được lưu và báo cáo có đúng số dòng lỗi; lỗi mức file (sai mã hóa, thiếu cột, vượt giới hạn, ngoặc kép không đóng) thì không ghi gì.
+- Chỉ kiểm tra: không đổi số dòng Question, QuestionOption, Tag, QuestionTag nhưng báo cáo giống hệt lần nhập thật.
+- Tải lại: tải lại đúng file đó thì mọi dòng hợp lệ bị bỏ qua vì trùng; sửa dòng lỗi rồi tải lại thì chỉ các dòng vừa sửa được lưu.
+- Trùng: hai dòng trùng trong file chỉ có một bản; trùng với câu của chính giáo viên bị bỏ qua kèm mã câu đã có; câu giống hệt của giáo viên khác không bị coi là trùng; câu đã lưu trữ không tính; máy chủ tự kiểm tra, không dựa vào cờ do trình duyệt gửi.
+- Nguyên tử: một lỗi ghi ở bước sau thì không còn câu nào từ lần nhập đó.
+- Hiệu năng: file 100 dòng, mỗi dòng 6 đáp án và 5 tag, nhập xong trong thời gian của transaction.
+- Nhập đồng thời, không dùng sleep: một phiên `pg` riêng mở transaction và lấy cùng khóa `pg_advisory_xact_lock(hashtextextended('csv-import:' || authorId, 0))`; chạy action (sẽ chờ khóa), chờ đến khi `pg_stat_activity` cho thấy phiên nhập có `wait_event_type = 'Lock'`; phiên `pg` chèn cùng các câu rồi commit; lần nhập tiếp tục và bỏ qua các câu trùng, nên mỗi câu chỉ có đúng một bản. Chạy 3 lần liên tiếp.
+- Chấm điểm: đáp án đúng vẫn được chấm đúng khi thứ tự bị xáo trộn: bắt đầu lượt với hai hạt giống khác nhau, chọn đáp án theo văn bản đáp án đúng, nộp và nhận đủ điểm ở cả hai lượt. (Nếu test này quá nặng/không phù hợp layer, ghi rõ lý do và dùng bằng chứng tương đương ở unit/integration phù hợp; nhưng ưu tiên làm theo plan.)
+- Inline snapshot cho ActionState báo cáo; DTO lượt làm bài của học viên không đổi và không chứa isCorrect.
+
+## Khi xong
+- Commit trên nhánh `feat/fr24-csv-import-pr3`.
+- Báo lại: commit SHA, danh sách file, kết quả mutation proof (đỏ/xanh), và full output EXIT của check set (bao gồm integration nếu chạy được).
+- Không tạo PR qua `gh`. Không làm PR 4-5.
+Bắt đầu ngay.
+```
+
+### Những gì đã làm
+
+- Đọc spec/plan PR 3, PR 1 parser (`src/features/questions/lib/csv-import.ts`), PR 2 duplicates (`src/features/questions/lib/question-duplicates.ts`), pattern action DB thật (`src/features/classes/actions.integration.test.ts`, `src/features/attempts/actions.integration.test.ts`, `src/test/pg-barrier.ts`) và schema Prisma.
+- Thêm `CSV_IMPORT_MAX_BYTES`/`CSV_IMPORT_MAX_ROWS` vào `.env.example`.
+- Tạo `src/features/questions/lib/csv-config.ts`: đọc env dùng chung, chỉ nhận số nguyên dương, chặn trần byte 1 MB và row 5000, giá trị sai thì fallback mặc định và `console.warn`.
+- Mở rộng `ActionState` (`src/features/shared/action-state.ts`) thêm `importReport?: CsvImportReport` (chỉ số dòng/lỗi/trùng/cột bị bỏ qua, không chứa nội dung câu hỏi/đáp án/`isCorrect`).
+- Thêm `importQuestionsFromCsvAction` trong `src/features/questions/actions.ts`: chỉ TEACHER (`requireRole('TEACHER')`), kiểm tra file `.csv` và size trước khi đọc, parse bằng `parseQuestionCsv` với limits từ config, trả báo cáo lỗi mức file không ghi DB; trong transaction tương tác (`maxWait`/`timeout`) lấy `pg_advisory_xact_lock(hashtextextended('csv-import:' || authorId, 0))`, tự kiểm tra trùng trong file + câu chưa lưu trữ của chính giáo viên (không so giáo viên khác, không tin cờ client), dry-run chạy cùng đường nhưng không ghi, import thật ghi theo lô (`question.createMany` + id tạo sẵn, `questionOption.createMany`, `tag.upsert` rồi đọc lại, dedupe cặp `(questionId, tagId)` trước `questionTag.createMany`).
+- Tạo integration test thật `src/features/questions/csv-import-action.integration.test.ts` (PostgreSQL `exam_test`, load `.env.test`/`.env` trong test). Ca bao phủ: quyền TEACHER/STUDENT/ADMIN (404), dữ liệu Question/QuestionOption/QuestionTag đúng, file 5 dòng có 2 lỗi, lỗi mức file (encoding/thiếu cột/vượt giới hạn/ngoặc kép không đóng), dry-run không đổi DB và báo cáo giống nhập thật, reload cùng file -> trùng, sửa dòng lỗi rồi reload chỉ nhập dòng sửa, trùng trong file/chính giáo viên/không trùng giáo viên khác/câu lưu trữ không tính, CSV injection T-14 bị từ chối theo dòng, nguyên tử khi lỗi bước sau, hiệu năng 100 dòng x 6 đáp án x 5 tag, đồng thời 3 lần bằng `pg_advisory_xact_lock` + `pg_stat_activity` (không sleep), chấm điểm 2 lượt với seed/attempt khác nhau chọn đáp án theo văn bản đáp án đúng và được đủ điểm, inline snapshot ActionState report và assert không chứa `isCorrect`.
+- Tạo `docs/reviews/2026-12-25-fr24-pr3-mutation-proof.md` với 5 mutation (a-e) đều đỏ rồi xanh.
+
+### Tự kiểm chứng đã chạy
+
+- `npm run lint` -> EXIT=0
+- `npm run typecheck` (`next typegen && tsc --noEmit`) -> EXIT=0
+- `npm run format:check` -> EXIT=0 (sau khi chạy `prettier --write` cho 4 file TS/TSX liên quan; `.env.example` không phải parser Prettier)
+- `npm run check:language` -> EXIT=0
+- `npm run test:unit` -> EXIT=0 (`Test Files 49 passed | 1 skipped (50), Tests 404 passed | 2 skipped (406)`)
+- `npm run build` -> EXIT=0
+- Integration target: `vitest --project integration src/features/questions/csv-import-action.integration.test.ts` -> EXIT=0 (17 tests pass)
+- Full integration: `vitest --project integration` với env từ `.env.test` -> EXIT=0 (`Test Files 21 passed (21), Tests 235 passed (235)`)
+- Full `vitest run` (cả unit+integration, env từ `.env.test`) -> EXIT=0 (`Test Files 71 passed (71), Tests 641 passed (641)`)
+
+### AI sai ở đâu
+
+- Dùng tên tag quá dài trong test (`tag_${ctx.suffix}_...`, vượt 30 ký tự) khiến parser trả lỗi mức dòng "Tag tối đa 30 ký tự" và làm 4 case integration fail giả (importedCount 0 / report lệch). Sửa bằng `tagName()` ngắn dựa trên suffix rút gọn.
+- Sau mutation (a) tôi chạy `git checkout -- src/features/questions/actions.ts` để hoàn nguyên như hướng dẫn mutation proof, nhưng vì file đang có thay đổi chưa commit nên lệnh này xóa luôn implementation PR 3 và đưa file về HEAD. Tôi phải khôi phục lại từ nội dung đã viết (script Node tạm) rồi dùng bản backup file cho các mutation (b)-(e). Đây là lỗi quy trình.
+- Test nguyên tử ban đầu chỉ mock `prisma.$transaction` để chèn lỗi vào `tx.questionTag.createMany`; khi mutation (d) bỏ transaction, spy không chạy nên test đỏ vì "resolved instead of rejecting" (không chứng minh nguyên tử). Tôi sửa test để mock cả `$transaction` và `prisma.questionTag.createMany` (direct) rồi chạy lại mutation (d): đỏ đúng vì dữ liệu đã bị ghi một phần (`expected 2 to be +0`).
+- Test đồng thời ban đầu chờ lock với pattern `%pg_advisory_xact_lock%csv-import%`; query thực tế là parameterized (`$1`) nên `pg_stat_activity.query` không chứa literal `csv-import:...`, làm observer không bắt được lock wait. Sửa pattern thành `%pg_advisory_xact_lock%hashtextextended%`.
+
+### Hạn chế
+
+- Không chạy E2E/Playwright (PR 3 không có UI/E2E; E2E thuộc PR 4).
+- Không tạo PR và không làm PR 4-5.
+- Test nguyên tử hiện inject lỗi bằng spy (không phải lỗi DB tự nhiên); mutation (d) cho thấy hành vi rollback bị mất khi bỏ transaction, nhưng đây vẫn là kiểm chứng dựa trên spy trong integration test.
+- Không thêm migration/schema change (đúng spec).
+
+---
 ## 2026-12-25 - Implement PR 2 duplicate check và property test FR-24
 
 ### Prompt nguyên văn đã dùng
