@@ -1,3 +1,24 @@
+## 2026-12-25 - C2: Mốc 1 đã được duyệt qua PR #16
+
+### Prompt nguyên văn đã dùng
+
+> c2 all is approve
+
+### Tự kiểm chứng minh
+
+- Xác minh PR #16 qua `gh pr view 16`: state MERGED, mergedAt 2026-11-27T14:09:13Z, mergedBy khanhtung2410, base main, head docs/mentor-round2-rules, title "docs: apply mentor round 2 rules and unblock milestone 1".
+- Cập nhật `SPEC.md:85` (D-19), `SPEC.md:239` (wireframe), `HANDOVER.md:4,116` để ghi Mốc 1 đã được duyệt qua PR #16 (2026-11-27) kèm link.
+- `check:language` và `format:check` pass.
+
+### AI sai ở đâu
+
+- Trước đó để nguyên "chờ mentor xác nhận" ở SPEC/HANDOVER dù PR #16 đã merge từ 2026-11-27, không cập nhật tài liệu theo trạng thái thật.
+
+### Giới hạn
+
+- Không có bản ghi chính thức ngày "đạt Mốc 1" ngoài mergedAt của PR #16 (2026-11-27).
+
+---
 ## 2026-12-25 - B1 by chứng mutation FR-27 trong repo
 
 ### Prompt nguyên văn đã dùng

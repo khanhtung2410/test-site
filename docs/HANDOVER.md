@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-25 (FR-27: lớp học và gán đề cho lớp; giáo viên quản lý lớp của mình, admin quản lý mọi lớp; sửa đề giữ liên kết lớp do admin gán).
-> **Trạng thái (2026-12-21):** Mốc 1 (spec/wireframe) chưa có bằng chứng mentor duyệt được ghi trong tài liệu; chưa ghi ngày đạt. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md); nghiệm thu chính thức cần link CI xanh của commit/PR tương ứng.
+> **Trạng thái (2026-12-25):** Mốc 1 (spec/wireframe) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -113,7 +113,7 @@ Ghi chú trạng thái:
 - Lighthouse artifact hiện chưa đo `/login`. Nếu cần sẽ cho các trang chính khác (danh sách đề, làm bài, kết quả), bổ sung URL/flow đo về lưu artifact.
 - Video production hiện là webm (máy quay không có ffmpeg). Nếu cần MP4 có overlay tab 2, chạy ffmpeg trên máy có ffmpeg rồi cập nhật link.
 - Dữ liệu demo production (`demo_teacher01`, `demo_student01`, lớp `DEMO D3 CLEANUP`, xóa DEMO D3) cần xóa/đổi mật khẩu trước bàn giao chính thức.
-- Mục 1 vẫn chưa được mentor xác nhận (D-19). Không tự định nghĩa đã duyệt.
+- Mục 1 (D-19) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16.
 
 ### 3.5. Should (sau Must)
 
