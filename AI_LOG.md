@@ -202,7 +202,7 @@
 - Lấy artifact Lighthouse từ CI run [51500381954](https://github.com/khanhtung2410/test-site/actions/runs/51500381954) (commit `d8ac08c`, 2026-12-24, job lighthouse pass). Điểm `/login` mobile 3 lần: Performance 92/93/96, Accessibility 100/100/100, Best Practices 96/96/96, SEO 100/100/100. Kiểm tra `.lighthouserc.json`: chỉ đo `/login`.
 - Kiểm tra e2e axe: `e2e/admin-classes.spec.ts`, `e2e/class-management.spec.ts` có `@axe-core/playwright` và assert `violations` rỗng. Keyboard/360px có trong `e2e/keyboard-attempt.spec.ts`, spec layout/shared và project Playwright `pixel7`.
 - Cập nhật HANDOVER: ngày cuối 2026-12-24, tick 3.4 có bằng chứng (Lighthouse/a11y/demo+video/cập nhật cuối). Ghi việc tồn đọng đợt 6.
-- README: thêm mật khẩu demo production cho `demo_teacher01`/`demo_student01` (Demo@12345) theo yêu cầu user để kiểm tra; sẽ xóa/đổi khi bàn giao.
+- README: thêm tài khoản demo production `demo_teacher01`/`demo_student01` theo yêu cầu user để kiểm tra; mật khẩu quản lý bằng secret `PROD_ADMIN_PASSWORD`, không ghi trong repo; sẽ đổi/xóa khi bàn giao.
 
 ### AI sai ở đâu
 
