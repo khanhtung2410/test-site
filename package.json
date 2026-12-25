@@ -65,6 +65,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
     "fake-indexeddb": "^6.2.9",
+    "fast-check": "5.0.1",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.2",
     "prisma": "7.10.1",
