@@ -67,6 +67,35 @@ describe('parseQuestionCsv (PR 1)', () => {
       }
     });
 
+    it('file rỗng trả về thành công với 0 dòng', () => {
+      const result = run('');
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rows).toEqual([]);
+        expect(result.rowErrors).toEqual([]);
+        expect(result.ignoredColumns).toEqual([]);
+      }
+    });
+
+    it('file chỉ có BOM trả về thành công với 0 dòng', () => {
+      const result = run('\uFEFF');
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rows).toEqual([]);
+        expect(result.rowErrors).toEqual([]);
+        expect(result.ignoredColumns).toEqual([]);
+      }
+    });
+
+    it('file chỉ có tiêu đề không có dòng dữ liệu trả về thành công với 0 dòng', () => {
+      const result = run('noi_dung,dap_an_1,dap_an_2,dap_an_dung\n');
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rows).toEqual([]);
+        expect(result.rowErrors).toEqual([]);
+      }
+    });
+
     it('tiêu đề trùng từ chối cả file', () => {
       const result = run('noi_dung,noi_dung,dap_an_1,dap_an_2,dap_an_dung\nCâu,Câu,A,B,1\n');
       expect(result.ok).toBe(false);

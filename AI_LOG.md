@@ -1,3 +1,77 @@
+## 2026-12-25 - Fix follow-up sau full review FR-24
+
+### Prompt nguyen van da dung
+
+```text
+fix
+```
+
+### Cong viec da lam
+
+- Sua F2: `src/features/questions/lib/csv-import.ts` tra `ok:true` + rows rong khi file CSV rong/BOM-only/header-only; them 3 unit test.
+- Sua F5: map loi parse CSV chi nhan quote/unterminated la "Ngoac kep khong dong."; loi khac tra "File CSV khong hop le.".
+- Sua F3: `CsvImportForm` nhan `maxRows` tu `getCsvImportLimits()` (server page) thay vi hardcode 100.
+- Sua F4: them link `/teacher/questions/{id}` cho dong trung cau hoi da co.
+- Sua F1: bo sung `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md` (8 mutation a-h, moi ca RED EXIT=1 / GREEN EXIT=0 tren `csv-import.unit.test.ts`).
+- Cap nhat quyet dinh F1-F5 trong `docs/reviews/2026-12-25-requesting-code-review-fr24-code.md` thanh fixed tren nhanh follow-up.
+
+### Kiem chung da chay
+
+- `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` (sau khi them 3 test empty/BOM/header-only): EXIT=0 (53 passed).
+- 8 mutation PR1 parser (a-h): moi ca RED EXIT=1, GREEN EXIT=0 (xem `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md`).
+- Full check se chay truoc khi mo PR.
+
+### AI sai o dau
+
+- Script mutation PR1 lan dau viet pattern khong khop code that (gia dinh ten bien/cau truc khac) nen 8 ca bao NOT APPLIED; phai doc lai code that va sua script. Co luc dung PowerShell quoting gay loi parse command.
+
+### Han che
+
+- Chua chay full check luc ghi entry nay; se bo sung output day du trong PR body.
+- Chua chay e2e cho fix nho nay.
+
+---
+
+## 2026-12-25 - Full code review FR-24 sau merge
+
+### Prompt nguyen van da dung
+
+```text
+merge, pull then run full review of code, remember rules
+```
+
+### Công việc đã làm
+
+- Merge PR #121 (CI xanh), pull `main` về `2333c27`.
+- Chạy review theo skill `requesting-code-review` (dispatch 1 subagent reviewer read-only, template `code-reviewer.md`).
+- Phạm vi review: `b57cd59..2333c27` (FR-24 PR 116-119,121 + PR 120 Lighthouse CI).
+- Lưu kết quả review tại `docs/reviews/2026-12-25-requesting-code-review-fr24-code.md`.
+
+### Kiểm chứng đã chạy
+
+- Không chạy lint/typecheck/test/build/e2e trong lượt review này (read-only review).
+- Đã kiểm tra CI PR #121 xanh trước merge (`gh pr view 121 --json ...`).
+
+### Phát hiện và quyết định
+
+- F1 (Important, missing `docs/reviews/2026-12-25-fr24-pr1-mutation-proof.md`): **Accepted (follow-up PR FR-24 evidence)** - bổ sung mutation proof PR1 đỏ/xanh + EXIT.
+- F2 (Important, `src/features/questions/lib/csv-import.ts:146-151`): **Accepted (follow-up PR FR-24 parser)** - xử lý CSV rỗng/BOM-only/header-only thành kết quả rỗng + unit test.
+- F3 (Minor, `src/features/questions/components/CsvImportForm.tsx:46`): **Accepted (follow-up PR FR-24 UI)** - bỏ hardcode "100 dòng" / lấy limit từ config.
+- F4 (Minor, `src/features/questions/components/CsvImportForm.tsx:99-110`): **Accepted (follow-up PR FR-24 UI)** - thêm link tới câu hỏi trùng đã có.
+- F5 (Minor, `src/features/questions/lib/csv-import.ts:138-143`): **Accepted (follow-up PR FR-24 parser)** - map lỗi parse chính xác hơn, fallback thông điệp chung.
+
+### AI sai ở đâu
+
+- Chưa có sửa code trong lượt này; review chỉ ghi nhận finding. Rủi ro: PR1 mutation proof bị thiếu nhưng trước đó đã merge/claim pass.
+
+### Hạn chế
+
+- Review read-only, không chạy kiểm chứng lại.
+- Không kiểm chứng runtime CI Lighthouse ngoài diff.
+- Không kiểm chứng PR body đầy đủ output+EXIT trên GitHub.
+
+---
+
 ## 2026-12-25 - PR 5 tài liệu FR-24 CSV import
 
 ### Prompt nguyen van da dung

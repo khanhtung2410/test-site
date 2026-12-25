@@ -346,7 +346,11 @@ test.describe.serial('FR-24 import CSV', () => {
         await expect(fileAlert).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 20_000 });
       await expect(page.getByRole('alert').filter({ hasText: 'UTF-8' })).toContainText('CSV UTF-8');
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {
+        // Windows có thể giữ handle file tạm sau khi upload; dọn sau là đủ.
+      }
 
       // Câu đã nhập hiện đúng văn bản và đáp án trong trang làm bài của học viên và không lộ đáp án đúng
       importedExam = await createExamForImportedQuestions();
