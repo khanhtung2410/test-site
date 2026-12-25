@@ -6,7 +6,14 @@ import { QUESTION_TYPE_LABEL } from '@/constants/statuses';
 import { archiveQuestionAction } from '@/features/questions/actions';
 import { DataTable } from '@/features/shared/components/DataTable';
 import { StatusBadge } from '@/features/shared/components/StatusBadge';
-import { cell, control, field, link, primaryButton } from '@/features/shared/components/ui';
+import {
+  cell,
+  control,
+  field,
+  link,
+  primaryButton,
+  secondaryButton,
+} from '@/features/shared/components/ui';
 import type { Question } from '@/features/shared/domain/types';
 import {
   collectTags,
@@ -72,9 +79,20 @@ export function QuestionBank({ questions }: { questions: Question[] }) {
       title="Ngân hàng câu hỏi"
       sectionTitle="Bảng câu hỏi"
       actions={
-        <Link href="/teacher/questions/new" className={`${primaryButton} inline-flex items-center`}>
-          Tạo câu hỏi
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/teacher/questions/import"
+            className={`${secondaryButton} inline-flex items-center`}
+          >
+            Nhập từ CSV
+          </Link>
+          <Link
+            href="/teacher/questions/new"
+            className={`${primaryButton} inline-flex items-center`}
+          >
+            Tạo câu hỏi
+          </Link>
+        </div>
       }
       headings={['Câu hỏi', 'Loại', 'Tag', 'Điểm', 'Trạng thái', 'Thao tác']}
       rows={visible}
