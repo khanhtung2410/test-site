@@ -1,3 +1,32 @@
+## 2026-12-25 - Implement PR 1 parser FR-24 import CSV
+
+### Prompt nguyên văn đã dùng
+
+> Triển khai FR-24 (Import câu hỏi từ CSV), nhánh `feat/fr24-csv-import`, base commit `31691d7`, chỉ làm PR 1 (Parser và bảng unit). Thêm `csv-parse` (ghim phiên bản), viết `src/features/questions/lib/csv-import.ts` với `parseQuestionCsv(bytes, limits)` trả về `{ ok: true, rows, ignoredColumns }` hoặc `{ ok: false, errors }`. Chỉ unit test theo bảng, chưa có property test. Tuân theo TDD red-green, mutation proof 8 ca, chụp output bằng Node `spawnSync` UTF-8 `NO_COLOR=1`, commit conventional commit trên nhánh.
+
+### Tự kiểm chứng minh
+
+- Thêm dependency `csv-parse` phiên bản ghim `7.0.3` vào `package.json` (cùng `package-lock.json`).
+- Viết unit test đỏ trước (module chưa tồn tại → `EXIT=1`), sau viết implementation tối thiểu để xanh (50 test, `EXIT=0`).
+- Chạy mutation proof 8 ca: (a) bỏ UTF-8 nghiêm ngặt, (b) bỏ nhận dấu chấm phẩy, (c) bỏ kiểm tra khoảng trống giữa đáp án, (d) bỏ kiểm tra `dap_an_dung` trỏ đáp án trống, (e) đổi điểm mặc định 1→0, (f) bỏ từ chối nhãn chữ cái, (g) bỏ giới hạn số dòng, (h) báo sai số dòng sau ô xuống dòng. Mỗi ca: áp dụng → test mục tiêu đỏ `EXIT=1`, hoàn nguyên → xanh `EXIT=0`. Tất cả 8 ca đỏ rồi xanh, khôi phục đúng.
+- Chạy toàn bộ kiểm tra rule 7 qua Node `spawnSync` UTF-8 `NO_COLOR=1`: `lint` EXIT=0, `typecheck` EXIT=0, `test:unit` EXIT=0 (393 passed), `format:check` EXIT=0, `check:language` EXIT=0, `build` EXIT=0.
+- Xóa file tạm `csv-api-test.js` dùng để khám phá API `csv-parse` (không nằm trong commit).
+
+### AI sai ở đâu
+
+- Lần đầu viết `buf` thành `const` nên gán lại khi xóa BOM bị lỗi "Assignment to constant variable"; đã sửa thành `let`.
+- Test ca "thứ tự cột khác" ban đầu viết sai mong đợi `dap_an_dung` theo vị trí trong mảng options thay vì vị trí cột `dap_an_1` theo spec; đã sửa test.
+- Test ca "dấu phẩy trong ô"/"ngoặc kép viết đôi" ban đầu đặt giá trị thử vào cột `noi_dung` thay vì cột đáp án; đã sửa test.
+- Ca "file 5 dòng" ban đầu để 2 lỗi trên cùng một dòng (dap_an_2 trống gây thêm lỗi "ít nhất hai đáp án"); đã sửa thành 1 lỗi mỗi dòng.
+- Lint báo `correctIndexes` nên dùng `const` và `dungError` chưa dùng; đã gỡ `dungError` và đổi `const`.
+
+### Giới hạn
+
+- Chỉ làm PR 1 (parser + unit test), chưa làm PR 2-5 (trùng, cấu hình/action, giao diện/E2E, tài liệu).
+- Thành công trả thêm trường `rowErrors` so với khung giao diện nêu trong kế hoạch để surf lỗi theo dòng ("thông điệp theo dòng"); `rows` vẫn là `CsvDraftRow[]`.
+- Chưa tạo PR qua `gh` (theo chỉ dẫn chỉ commit PR 1).
+
+---
 ## 2026-12-25 - Review thiết kế FR-24 import CSV
 
 ### Prompt nguyên văn đã dùng
