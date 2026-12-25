@@ -1,3 +1,88 @@
+## 2026-12-25 - Implement PR 2 duplicate check và property test FR-24
+
+### Prompt nguyên văn đã dùng
+
+```text
+Bạn là implementer của FR-24 (Import câu hỏi từ CSV), nhánh `feat/fr24-csv-import-pr2` (đã tạo từ `origin/main`, base gồm commit PR 1 `033bb97`). Nhiệm vụ của bạn CHỈ là PR 2 (Trùng và property test), không làm PR 3-5.
+
+## Mục tiêu PR 2
+Tạo `src/features/questions/lib/question-duplicates.ts` với `duplicateKey(draft)` và `findDuplicateGroups(rows)`. Đưa `fast-check` lần đầu, seed cố định. Unit/property test theo plan.
+
+## Files cần tạo/sửa
+- Create: `src/features/questions/lib/question-duplicates.ts`
+- Create: `src/features/questions/lib/question-duplicates.unit.test.ts` (project `unit`)
+- Modify: `package.json` (thêm `fast-check` devDependency, ghim phiên bản)
+- Modify: `package-lock.json` (sinh lại)
+- Update: `AI_LOG.md` (prepend entry cho PR 2, giữ nguyên các entry cũ; dùng format đã dùng trong repo)
+
+## Quy tắc bắt buộc (AGENTS.md)
+1. **TDD red-green:** Viết test đỏ trước (module chưa tồn tại → fail), rồi viết implementation tối thiểu để xanh.
+2. **Không dùng `vitest -u`, không cập nhật snapshot hiện có.**
+3. **Kiểm tra bằng Node `spawnSync` UTF-8 `NO_COLOR=1`** (không dùng PowerShell redirection/here-string cho tiếng Việt). Capture full output with EXIT.
+4. **Vietnamese/English letters only** trong code/comment/commit/doc bạn viết. Chạy `npm run check:language` khi xong.
+5. **Mutation proof** (bắt buộc, ghi vào file review trong repo cho PR 2): Với từng mutation: áp dụng, chạy test mục tiêu (kỳ vọng `EXIT=1` và đúng test nêu đỏ), hoàn nguyên bằng `git checkout -- <file>`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào file `docs/reviews/2026-12-25-fr24-pr2-mutation-proof.md` (tạo file này) và cũng ghi tóm tắt trong commit message/body context nếu cần.
+   - (a) Bỏ chuẩn hóa Unicode trong `duplicateKey`.
+   - (b) Bỏ sắp xếp đáp án trong khóa.
+   - (c) Bỏ xử lý ngoặc kép viết đôi (property khứ hồi phải đỏ).
+6. **Không bắt đầu PR 3-5.** Chỉ xong PR 2 thì dừng.
+7. Trước khi commit: chạy full check set `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build` từ clean state (đừng xóa .next nếu không cần, nhưng phải chạy đầy đủ). Ghi full output + EXIT.
+8. Commit message theo Conventional Commits.
+
+## Spec/Plan context (đọc trước khi code)
+- Spec: `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md` (đặc biệt mục 8 "Kiểm tra trùng")
+- Plan: `docs/superpowers/plans/2026-12-25-import-cau-hoi-csv-plan.md` (mục PR 2)
+- PR 1 parser đã có: `src/features/questions/lib/csv-import.ts` và test của nó.
+
+## Ca kiểm tra PR 2 (từ plan)
+- Bảng trùng: hoa thường khác nhau, khoảng trắng thừa, chữ có dấu dựng sẵn so với tổ hợp, cùng nội dung nhưng khác một đáp án (không trùng), cùng nội dung và đáp án nhưng khác đáp án đúng (vẫn trùng), cùng đáp án khác thứ tự (trùng).
+- Property test trùng: chuẩn hóa là lũy đẳng; khóa không đổi khi hoán vị đáp án, đổi hoa thường, thêm khoảng trắng hoặc đổi dạng Unicode.
+- Property test parser khứ hồi: sinh ngẫu nhiên các câu hỏi hợp lệ, ghi thành CSV, phân tích lại phải ra đúng các câu ban đầu; mọi dòng hợp lệ qua `questionSchema.safeParse`; mỗi dòng dữ liệu không rỗng cho đúng một kết quả. (Dùng `parseQuestionCsv` từ PR 1; đảm bảo generator tạo dữ liệu hợp lệ theo spec.)
+
+## Interface gợi ý (theo plan/spec)
+- `duplicateKey(draft)` trả khóa chuẩn hóa dùng cho so sánh trùng (nội dung + tập đáp án sau chuẩn hóa: Unicode về một dạng, bỏ khoảng trắng thừa, không phân biệt hoa thường). Thứ tự đáp án và đáp án đúng không tham gia.
+- `findDuplicateGroups(rows)` tìm nhóm trùng trong cùng file (dòng sau trùng dòng trước).
+- Giữ kiểu rõ ràng, không trả Prisma object.
+
+## Ghi chú
+- `fast-check` lần đầu: thêm devDependency, seed cố định trong test.
+- Câu đã lưu trữ không tính (điều này thuộc PR 3/action; PR 2 chỉ làm hàm thuần). Không so với giáo viên khác.
+- Không đụng DB, không migration.
+
+## Khi xong
+- Commit trên nhánh `feat/fr24-csv-import-pr2`.
+- Báo lại: commit SHA, danh sách file, kết quả mutation proof (đỏ/xanh cho từng ca), và full output EXIT của check set.
+- Không tạo PR qua `gh`. Không làm PR 3-5.
+Bắt đầu ngay.
+```
+
+### Tự kiểm chứng minh
+
+- Đọc spec `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md` (mục 8) và plan `docs/superpowers/plans/2026-12-25-import-cau-hoi-csv-plan.md` (PR 2) trước khi code.
+- TDD red-green: viết `src/features/questions/lib/question-duplicates.unit.test.ts` trước, chạy test đỏ vì module `./question-duplicates` chưa tồn tại (EXIT=1). Sau đó viết `src/features/questions/lib/question-duplicates.ts` với `duplicateKey(draft)` và `findDuplicateGroups(rows)` (chuẩn hóa Unicode NFC, bỏ khoảng trắng thừa, không phân biệt hoa thường; sắp xếp đáp án trong khóa; đáp án đúng không tham gia khóa). Test xanh 11/11 (EXIT=0).
+- Thêm `fast-check` 5.0.1 (devDependency, ghim phiên bản exact) và cập nhật `package-lock.json`.
+- Property test trùng (seed 20251225): chuẩn hóa lũy đẳng; khóa không đổi khi hoán vị đáp án, đổi hoa thường, thêm khoảng trắng hoặc đổi dạng Unicode (NFD/NFC). Property test parser khứ hồi (seed 20251225): sinh câu hỏi hợp lệ, build CSV, parse lại bằng `parseQuestionCsv` cho đúng dữ liệu; mọi dòng hợp lệ qua `questionSchema.safeParse`; mỗi dòng dữ liệu không rỗng cho đúng một kết quả.
+- Mutation proof (3 ca, ghi tại `docs/reviews/2026-12-25-fr24-pr2-mutation-proof.md`):
+  - (a) Bỏ chuẩn hóa Unicode trong `duplicateKey` → RED EXIT=1 (property test Unicode nêu đỏ), restore → GREEN EXIT=0.
+  - (b) Bỏ sắp xếp đáp án trong khóa → RED EXIT=1 (test hoán vị đáp án/property nêu đỏ), restore → GREEN EXIT=0.
+  - (c) Bỏ xử lý ngoặc kép viết đôi (builder trong test khứ hồi) → RED EXIT=1 (property khứ hồi nêu đỏ), restore → GREEN EXIT=0.
+- Full check set (Node spawnSync UTF-8 NO_COLOR=1): `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+
+### AI sai ở đâu
+
+- Khi capture output test bằng Node `spawnSync` trong PowerShell, lần đầu dùng lệnh `node -e` nhiều dòng qua shell và bị quoting lỗi (EXIT=null). Sau đó viết script tạm nhưng dùng `.mjs` với `require` gây lỗi ESM; đổi sang `.cjs` nhưng vẫn lỗi `spawnSync npx.cmd EINVAL` trên Node Windows. Đã sửa bằng `spawnSync` với `shell: true`.
+- Khi làm mutation proof, lần đầu dùng `git checkout -- <file>` để hoàn nguyên nhưng file mới chưa được git theo dõi nên checkout thất bại; đã chuyển sang khôi phục bằng bản sao tạm (`Copy-Item`) và ghi rõ trong review.
+- Lần đầu dùng PowerShell `Set-Content`/`Tee-Object` để lưu output tạm, không đúng rule capture UTF-8/không dùng PowerShell redirection; đã chuyển sang ghi file bằng Node `fs.writeFileSync` UTF-8.
+- Generator property test khứ hồi ban đầu chưa có dấu ngoặc kép/dấu phẩy nên mutation (c) "bỏ xử lý ngoặc kép viết đôi" sẽ không đỏ; đã bổ sung ký tự `"` và `,` vào generator và kiểm tra lại xanh trước khi chạy mutation.
+
+### Giới hạn
+
+- Chỉ làm PR 2 (hàm thuần trùng + unit/property test + fast-check). Chưa làm PR 3-5 (action/config/integration, UI/E2E, docs).
+- `findDuplicateGroups` chỉ so trùng trong danh sách đầu vào (trong file); việc so với câu đã lưu của giáo viên và câu đã lưu trữ thuộc PR 3.
+- Mutation (c) được chứng minh bằng cách làm gãy hàm build CSV trong test khứ hồi (bỏ nhân đôi ngoặc kép) để xác nhận property test bắt được lỗi; không có điểm xử lý ngoặc kép thủ công trong `csv-import.ts` vì parser dùng `csv-parse`.
+- Không tạo PR qua `gh`.
+
+---
+
 ## 2026-12-25 - Implement PR 1 parser FR-24 import CSV
 
 ### Prompt nguyên văn đã dùng
