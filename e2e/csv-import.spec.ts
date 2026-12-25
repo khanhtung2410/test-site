@@ -26,6 +26,15 @@ function getClient(): Promise<Client> {
 async function deleteTemplateQuestions(): Promise<void> {
   const client = await getClient();
   await client.query(
+    `DELETE FROM "ExamQuestion"
+     WHERE "questionId" IN (
+       SELECT id FROM "Question"
+       WHERE text = ANY($1::text[])
+         AND "authorId" = (SELECT id FROM "User" WHERE username = 'teacher')
+     )`,
+    [[TEMPLATE_QUESTION_1, TEMPLATE_QUESTION_2]],
+  );
+  await client.query(
     `DELETE FROM "Question"
      WHERE text = ANY($1::text[])
        AND "authorId" = (SELECT id FROM "User" WHERE username = 'teacher')`,
