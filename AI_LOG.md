@@ -1,3 +1,29 @@
+## 2026-12-25 - B1 by chứng mutation FR-27 trong repo
+
+### Prompt nguyên văn đã dùng
+
+> B1 — Bằng chứng mutation đa số vẫn nằm ngoài repo. Plan ghi các mutation đã đóng bằng cách trỏ tới PR body (#88/#89/#90/#91/#94/#99); chỉ Task 6/8 có đường dẫn trong repo. Hai dòng ở plans/2026-12-14-class-assignment.md:613,615 còn hỏng dấu. Dán bảng output đỏ→xanh của từng mutation vào plan (hoặc một file review trong repo) để người đọc tự kiểm chứng được; sửa các dòng hỏng dấu cùng lúc.
+
+### Tự kiểm chứng minh
+
+- Đã chạy lại toàn bộ 24 mutation FR-27 (Task 2: 4, Task 3: 4, Task 4: 6, Task 5: 2 E2E, Task 6: 3, Task 7: 2 E2E, Task 8: 3) trên branch `main` mới nhất (HEAD `daa8099`) qua Node `spawnSync` UTF-8 với `NO_COLOR=1`, `DATABASE_URL` trỏ `exam_test` (integration) hoặc `exam_e2e` (E2E). Mỗi mutation: áp dụng, chạy test mục tiêu (kỳ vọng `EXIT=1` và đúng test nêu đỏ), hoàn nguyên bằng `git checkout -- <file>`, chạy lại (kỳ vọng `EXIT=0`). Tất cả 24 mutation đều đỏ `EXIT=1` rồi xanh `EXIT=0`, khôi phục đúng.
+- Output đầy đủ (lệnh, stdout/stderr, `EXIT=`) đã ghi vào `docs/reviews/2026-12-25-fr27-mutation-proof.md`, kèm bảng tổng hợp 24 mutation. File này là nguồn bằng chứng chính, liên kết từ plan `docs/superpowers/plans/2026-12-14-class-assignment.md` (status block và Task 2, 3, 4, 5, 6, 7, 8).
+- Đã viết lại plan status block (dòng 5-7) cho repo bằng chứng là nguồn chính; các mutation Task 2-8 trỏ tới file bằng chứng.
+- Đã sửa hai dòng hỏng dấu plan 613, 615 sang tiếng Việt đúng kèm link file bằng chứng (Task 7(a)(b) output đã có trong repo).
+- `check:language` qua trên cả hai file mới/sửa (không có ký hiệu marker build, không có `U+FFFD`); ký hiệu marker build Next.js trong log build được thay bằng `&#402;` theo quy ước repo.
+
+### AI sai ở đâu
+
+- Trước đó cho bằng chứng mutation chỉ ở PR body (#88/#89/#90/#91/#94/#99) ngoài repo, chỉ Task 6/8 có đường dẫn trong repo — đúng lỗi B1 mentor nêu; readers không thể tự kiểm chứng mà không vào GitHub.
+- Hai dòng plan 613/615 bị hỏng mã (`?? c?`, `th?nh`, `ch?y`, v.v.) do log local cũ bị mất và chưa ghi lại bằng tiếng Việt sạch.
+
+### Giới hạn
+
+- Output đỏ/xanh ở trên là lần chạy đơn lẻ trên branch `main` sạch; test đồng thời P2003 (Task 4(d) race) đã chạy 3 lần `EXIT=0` trong PR #89/#94 trước đây, không chạy lại 3 lần ở đợt B1.
+- E2E mutation (Task 5, 7) chạy trên production build; mỗi cặp đỏ/xanh kèm `npm run build` `EXIT=0`.
+- Một số output build Next.js chứa ký hiệu marker build, đã thay bằng `&#402;` để `check:language` qua.
+
+---
 ## 2026-12-24 - A1-A5 bug-hunt fixes PR 111
 
 ### Prompt nguyên văn đã dùng
