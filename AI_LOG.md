@@ -1,3 +1,87 @@
+## 2026-12-28 - Ghi nhan ket qua xoa du lieu production do owner cung cap
+
+### Prompt nguyen van
+
+```text
+User (admin)	1
+User (non-admin)	0
+AttemptAnswer	0
+AttemptOption	0
+AttemptQuestion	0
+Attempt	0
+ExamClass	0
+ExamQuestion	0
+ClassMember	0
+QuestionTag	0
+QuestionOption	0
+Exam	0
+Class	0
+Question	0
+Tag	0
+LoginAttempt	0
+```
+
+### Cong viec da lam
+
+- Cap nhat `docs/HANDOVER.md` ghi nhan ket qua dem do owner cung cap (2026-12-28): chi con 1 admin, cac bang con lai = 0.
+- Ghi ro la "owner cung cap, chua tu kiem chung" va luu y script xoa toan bo du lieu nghiep vu, khong chi tai khoan demo.
+
+### Kiem chung da chay
+
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- Khong tu kiem chung tren production DB.
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Khong co quyen truy cap production DB de tu xac minh; chi ghi nhan theo so lieu owner cung cap trong chat.
+
+---
+## 2026-12-28 - D1-D4 bằng chứng clone sạch, demo production, Lighthouse
+
+### Prompt nguyên văn
+
+```text
+D1 — Bằng chứng clone mới là chép lại, chưa chạy lại. File reviews/2026-12-25-clone-fresh-evidence.md ghi rõ đây là bản chép từ PR #108 body, có đoạn rút gọn và che dữ liệu. Nội dung trung thực nhưng chưa phải bằng chứng chạy mới từ thư mục sạch.
+Chạy lại trên thư mục sạch: cp .env.example .env → npm ci → create/generate/migrate/seed → npm test và npm run test:e2e; thay file bằng output của lần chạy này kèm ngày và EXIT= từng lệnh.
+D2 — Tài khoản demo production vẫn còn tồn tại với mật khẩu cũ. Mật khẩu đã gỡ khỏi repo (đạt). README đang ở thì tương lai “Khi bàn giao thật… đổi/xóa tài khoản demo”; HANDOVER ghi sẽ xóa/đổi khi bàn giao. Chưa có ghi nhận đã đổi mật khẩu hoặc xóa hai tài khoản demo giáo viên/học viên production sau khi nghiệm thu video.
+Sau nghiệm thu: đổi mật khẩu (ghi nhận đã đổi, không ghi mật khẩu) hoặc xóa tài khoản demo, cập nhật HANDOVER một dòng xác nhận kèm ngày. Trước khi bàn giao thật repo không được giữ tài khoản production dùng chung có mật khẩu yếu.
+D3 — Video production: PiP chưa ghép; dọn dữ liệu demo chưa dứt điểm. README đã link đúng video trong repo kèm timeline. Cảnh hai tab hiện là file riêng, lệnh ffmpeg ghép PiP mới được in chứ chưa chạy; HANDOVER ghi đã dọn một phần nhưng lớp DEMO D3 CLEANUP và tài khoản demo còn giữ mâu thuẫn với dòng “dữ liệu demo còn cần xóa/xoay vòng”.
+Chạy lệnh ghép PiP và commit/thay video chính có khung tab 2 (hoặc ghi rõ trong HANDOVER là chấp nhận hai file riêng); dọn nốt dữ liệu thử production theo một dòng xác nhận duy nhất, khớp nhau giữa hai chỗ trong HANDOVER.
+D4 — Lighthouse trang /exams: có job và run xanh nhưng chưa có điểm số trong HANDOVER. Script xác thực scripts/lighthouse/puppeteer-auth.cjs:42-43 cứng mật khẩu seed công khai và chờ bằng setTimeout(1500); URL cơ sở chỉ localhost và DB CI dùng một lần nên không phải secret production, nhưng là mẫu mật khẩu cứng trong repo và dễ chập chờn.
+Đọc mật khẩu từ biến môi trường của job CI (giá trị seed mặc định chỉ dùng khi trống, ghi rõ trong script); chờ điều kiện trang thật thay vì timeout cứng. Ghi điểm số /exams từ run mới nhất vào HANDOVER và sửa dòng cũ “chỉ đo /login”.
+```
+
+### Công việc đã làm
+
+- D1: clone sạch `origin/main` commit `1e49523` vào `C:\Users\Hello\AppData\Local\Temp\opencode\d1-clean`, chạy thật `npm ci`, `npm run db:create`, `npm run db:generate`, `npm run db:migrate:deploy`/`db:seed` (exam_dev), `npm test` (exam_test), `npm run build`, `npm run db:migrate:deploy`/`db:seed` (exam_e2e), `npm run test:e2e` (exam_e2e). Thay `docs/reviews/2026-12-25-clone-fresh-evidence.md` bằng output chạy mới ngày 2026-12-28 có `EXIT=` từng lệnh (không còn là bản chép PR body). Đã ẩn `DATABASE_URL`/`AUTH_SECRET`.
+- D2: không đổi/xóa tài khoản demo production từ phiên làm việc này (không có thao tác production). Cập nhật `docs/HANDOVER.md` để ghi rõ trạng thái 2026-12-28: `demo_teacher01`/`demo_student01` vẫn còn trên production, cần đổi mật khẩu hoặc xóa sau nghiệm thu và ghi nhận ngày/người thực hiện (không ghi mật khẩu). README vẫn giữ hướng dẫn tương lai khi bàn giao thật.
+- D3: kiểm tra máy hiện tại không có `ffmpeg`/`ffprobe` (`where.exe` exit 1), nên không ghép PiP được. Cập nhật `docs/HANDOVER.md` để nhất quán: chấp nhận hai file riêng (`docs/demo-d3-prod.webm` + `docs/demo-d3-prod-tab2.webm` + timeline) cho đến khi có ffmpeg; lệnh ghép giữ ở README mục 6.1. Làm rõ dữ liệu thử demo đã dọn sau quay (2026-12-25) và chỉ còn ghi chú tài khoản demo production chưa xử lý (D2).
+- D4: sửa `scripts/lighthouse/puppeteer-auth.cjs` đọc `LH_BASE_URL`/`LH_AUTH_USERNAME`/`LH_AUTH_PASSWORD` từ env (mặc định seed local/CI chỉ khi env trống, có ghi chú không dùng cho production), bỏ `setTimeout(1500)` và chờ điều kiện trang thật (`waitForFunction`/selector visible/ready). Cập nhật `.github/workflows/ci.yml` job Lighthouse truyền `LH_AUTH_USERNAME`/`LH_AUTH_PASSWORD` từ env step (giá trị seed CI). Cập nhật `docs/HANDOVER.md` với điểm `/login` và `/exams` từ run xanh [52227722934](https://github.com/khanhtung2410/test-site/actions/runs/52227722934) (artifact đã tải và đọc JSON).
+
+### Kiểm chứng đã chạy
+
+- D1 clean clone (commit `1e49523`, thư mục sạch): `npm ci EXIT=0`, `npm run db:create EXIT=0`, `npm run db:generate EXIT=0`, `npm run db:migrate:deploy EXIT=0` (exam_dev), `npm run db:seed EXIT=0` (exam_dev), `npm test EXIT=0` (exam_test), `npm run build EXIT=0`, `npm run db:migrate:deploy EXIT=0` (exam_e2e), `npm run db:seed EXIT=0` (exam_e2e), `npm run test:e2e EXIT=0` (exam_e2e). Chi tiết trong `docs/reviews/2026-12-25-clone-fresh-evidence.md`.
+- D3: `where.exe ffmpeg` / `where.exe ffprobe` -> không có (exit 1).
+- D4: tải artifact Lighthouse run 52227722934 và đọc JSON: `/login` Performance 100/100/100 Accessibility 100/100/100 Best Practices 100/100/100 SEO 100/100/100 CLS 0/0/0; `/exams` Performance 100/100/96 Accessibility 100/100/100 Best Practices 100/100/100 SEO 100/100/100 CLS 0/0/0.
+- Kiểm tra tĩnh local sau sửa: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build` (xem PR body/output cuối phiên).
+
+### AI sai ở đâu
+
+- Lần đầu sinh file bằng chứng D1, output build chứa ký tự marker route Next.js (U+0192) làm `npm run check:language` fail; đã thay ký tự U+0192 -> `f` trong file bằng chứng và chạy lại `check:language` pass.
+- Dùng PowerShell here-string/`node - <<'NODE'` không hợp lệ trên Windows; chuyển sang `write` tool + Node script tạm.
+
+### Hạn chế
+
+- D2 không thể hoàn tất từ repo: chưa đổi mật khẩu/xóa `demo_teacher01`/`demo_student01` trên production vì không có thao tác production an toàn trong phiên này. Cần owner thực hiện sau nghiệm thu và cập nhật HANDOVER với ngày/người thực hiện.
+- D3 không thể ghép PiP vì máy không có `ffmpeg/ffprobe`; video chính vẫn là webm và có file tab 2 riêng.
+- D4 chỉ cập nhật script/CI và ghi điểm từ run xanh có sẵn; chưa tự chạy lại Lighthouse CI từ phiên này (CI sẽ chạy khi push/PR).
+
+---
 ## 2026-12-28 - Sửa B1-B4 sau review FR-27/FR-24
 
 ### Prompt nguyên văn

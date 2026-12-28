@@ -193,6 +193,8 @@ jobs:
         run: |
           export AUTH_SECRET="$(openssl rand -hex 32)"
           echo "::add-mask::$AUTH_SECRET"
+          export LH_AUTH_USERNAME="student"
+          export LH_AUTH_PASSWORD="Demo@12345"
           CHROME_BIN="$(which google-chrome-stable || which google-chrome || which chromium-browser || which chromium || true)"
           echo "Chrome path: $CHROME_BIN"
           export CHROME_PATH="$CHROME_BIN"
