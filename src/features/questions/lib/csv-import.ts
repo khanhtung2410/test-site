@@ -1,5 +1,6 @@
 import { parse as parseCsv } from 'csv-parse/sync';
 import { questionSchema } from '@/features/shared/validation';
+import { isCsvFormula } from './csv-safety';
 
 export interface CsvDraftRow {
   lineNumber: number;
@@ -87,11 +88,6 @@ function detectDelimiter(buf: Buffer): CsvDelimiter {
     }
   }
   return selected;
-}
-
-function isCsvInjection(value: string): boolean {
-  const trimmed = value.trim();
-  return trimmed.length > 0 && '=+-@'.includes(trimmed[0]);
 }
 
 function parseCorrectIndex(part: string): number {
@@ -300,7 +296,7 @@ export function parseQuestionCsv(
 
     // CSV injection trên mọi ô
     for (let i = 0; i < headerCells.length; i += 1) {
-      if (isCsvInjection(fields[i] ?? '')) {
+      if (isCsvFormula(fields[i] ?? '')) {
         addError(
           lineError(
             lineNumber,
@@ -345,7 +341,7 @@ export function parseQuestionCsv(
             .map((tag) => tag.trim().toLowerCase())
             .filter((tag) => tag !== '');
     for (const tag of tags) {
-      if (isCsvInjection(tag)) {
+      if (isCsvFormula(tag)) {
         addError(lineError(lineNumber, 'Giá trị ô không được bắt đầu bằng =, +, - hoặc @.', 'the'));
       }
     }
