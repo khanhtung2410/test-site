@@ -94,6 +94,11 @@ function isCsvInjection(value: string): boolean {
   return trimmed.length > 0 && '=+-@'.includes(trimmed[0]);
 }
 
+function parseCorrectIndex(part: string): number {
+  const trimmed = part.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) - 1 : Number.NaN;
+}
+
 function issueColumn(path: PropertyKey[]): string | undefined {
   const [root, index] = path;
   if (root === 'text') return 'noi_dung';
@@ -346,13 +351,12 @@ export function parseQuestionCsv(
     }
 
     // dap_an_dung: số thứ tự 1-based trong file, tách bằng dấu gạch đứng
-    const correctIndexes =
-      dungRaw === '' ? [] : dungRaw.split('|').map((part) => Number(part.trim()) - 1);
+    const correctIndexes = dungRaw === '' ? [] : dungRaw.split('|').map(parseCorrectIndex);
 
     const schemaInput = {
       text: questionText,
       type: correctIndexes.length > 1 ? ('MULTI' as const) : ('SINGLE' as const),
-      points: diemRaw === '' ? DEFAULT_POINTS : Number(diemRaw),
+      points: diemRaw === '' ? DEFAULT_POINTS : diemRaw,
       options: optionTexts,
       correctIndexes,
       tags,

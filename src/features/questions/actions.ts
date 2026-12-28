@@ -3,7 +3,6 @@
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { notFound } from 'next/navigation';
-import { Prisma } from '@/generated/prisma/client';
 import { requireRole } from '@/features/auth/session';
 import { getFieldErrors, questionSchema } from '@/features/shared/validation';
 import type { ActionState, CsvImportReport } from '@/features/shared/action-state';
@@ -135,23 +134,34 @@ export async function archiveQuestionAction(questionId: string): Promise<void> {
 const IMPORT_ERROR_PREVIEW = 50;
 const IMPORT_BUSY_MESSAGE = 'Đang có lần nhập khác chạy, hãy thử lại sau ít giây';
 
+const IMPORT_BUSY_CODES = new Set(['P2028', 'P2034', '40P01', '55P03']);
+
+function hasImportBusyCode(value: unknown, depth = 0): boolean {
+  if (depth > 4 || typeof value !== 'object' || value === null) return false;
+  const candidate = value as {
+    code?: unknown;
+    originalCode?: unknown;
+    meta?: unknown;
+    cause?: unknown;
+    driverAdapterError?: unknown;
+  };
+  if (
+    (typeof candidate.code === 'string' && IMPORT_BUSY_CODES.has(candidate.code)) ||
+    (typeof candidate.originalCode === 'string' && IMPORT_BUSY_CODES.has(candidate.originalCode))
+  ) {
+    return true;
+  }
+  return (
+    hasImportBusyCode(candidate.meta, depth + 1) ||
+    hasImportBusyCode(candidate.driverAdapterError, depth + 1) ||
+    hasImportBusyCode(candidate.cause, depth + 1)
+  );
+}
+
 function isImportBusyError(error: unknown): boolean {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2028' || error.code === 'P2034') return true;
-  }
-  if (error && typeof error === 'object') {
-    const { code, meta } = error as { code?: unknown; meta?: { code?: unknown } };
-    const codes = [code, meta?.code];
-    if (
-      codes.some(
-        (value) => value === 'P2028' || value === 'P2034' || value === '40P01' || value === '55P03',
-      )
-    ) {
-      return true;
-    }
-  }
+  if (hasImportBusyCode(error)) return true;
   if (error instanceof Error) {
-    return /P2028|40P01|55P03|Transaction API error|Unable to start a transaction|transaction.*(?:expired|timeout|closed)|lock timeout/i.test(
+    return /P2028|P2034|40P01|55P03|Transaction API error|Unable to start a transaction|transaction.*(?:expired|timeout|closed)|lock timeout|deadlock/i.test(
       error.message,
     );
   }

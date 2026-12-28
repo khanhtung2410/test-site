@@ -283,6 +283,8 @@ describe('parseQuestionCsv (PR 1)', () => {
       ['7', '7'],
       ['a', 'a'],
       ['1|1', '1|1'],
+      ['0x1', '0x1'],
+      ['1e0', '1e0'],
       ['', ''],
     ])('dap_an_dung %s bị lỗi', (_name, dung) => {
       const result = run(`noi_dung,dap_an_1,dap_an_2,dap_an_dung\nCâu,A,B,${dung}\n`);
@@ -337,6 +339,8 @@ describe('parseQuestionCsv (PR 1)', () => {
       ['điểm 101', '101', null],
       ['điểm abc', 'abc', null],
       ['điểm 2.5', '2.5', null],
+      ['điểm thập lục phân', '0x10', null],
+      ['điểm dạng lũy thừa', '1e2', null],
     ])('điểm %s', (_name, diem, expectedPoints) => {
       const result = run(`noi_dung,dap_an_1,dap_an_2,dap_an_dung,diem\nCâu,A,B,1,${diem}\n`);
       expect(result.ok).toBe(true);

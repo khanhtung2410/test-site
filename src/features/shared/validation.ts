@@ -43,6 +43,12 @@ export const resetPasswordSchema = z.object({
 
 const QUESTION_MAX_OPTIONS = 6;
 
+function parseDecimalInteger(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
+}
+
 export const questionSchema = z
   .object({
     questionId: z.string().optional(),
@@ -52,11 +58,14 @@ export const questionSchema = z
       .min(1, { error: 'Nội dung câu hỏi không được để trống.' })
       .max(2000, { error: 'Nội dung câu hỏi tối đa 2000 ký tự.' }),
     type: z.enum(['SINGLE', 'MULTI']),
-    points: z.coerce
-      .number({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
-      .int({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
-      .min(1, { error: 'Điểm phải là số nguyên từ 1 đến 100.' })
-      .max(100, { error: 'Điểm phải là số nguyên từ 1 đến 100.' }),
+    points: z.preprocess(
+      parseDecimalInteger,
+      z
+        .number({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+        .int({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+        .min(1, { error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+        .max(100, { error: 'Điểm phải là số nguyên từ 1 đến 100.' }),
+    ),
     options: z
       .array(
         z

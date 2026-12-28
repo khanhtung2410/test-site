@@ -41,7 +41,7 @@ describe('parseQuestionCsv dùng chung questionSchema', () => {
     expect(safeParse.mock.calls[0]?.[0]).toMatchObject({
       text: '12345',
       type: 'SINGLE',
-      points: 2,
+      points: '2',
       options: ['A', 'B'],
       correctIndexes: [0],
       tags: ['toan', 'ly'],
