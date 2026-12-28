@@ -1,3 +1,39 @@
+## 2026-12-28 - Ghi lại lý do bỏ sót A1-A5 và bổ sung luật review
+
+### Prompt nguyên văn
+
+```text
+add this finding of why you miss to detect those problem so that you can improve
+```
+
+### Công việc đã làm
+
+- Ghi nguyên nhân bỏ sót từng phát hiện A1-A5 (FR-24) vào mục "AI sai ở đâu" của entry trước và entry này: A1 không đối chiếu parser với `questionSchema` và spec "không viết luật thứ hai"; A2 không phân tích độ phức tạp/thứ tự kiểm tra `maxRows`; A3 chỉ bắt lỗi BOM, không kiểm tra `detectDelimiter` với ngoặc kép viết đôi và không kiểm tra log giá trị env thô; A4 không truy vết nhánh timeout của advisory lock và lock ở dry-run; A5 chỉ kiểm tra đầu ô CSV, không tách từng tag sau `|` và không kiểm tra đường lưu tay.
+- Nguyên nhân chung: dừng ở lỗi đầu tiên, tin vào "đã có guard/test pass", không rà soát chéo các nguồn luật, không xét yếu tố phi chức năng/adversarial, không truy vết mọi bề mặt ghi và nhánh lỗi, và ghi chú debug một lỗi thành file review gây cảm giác đã review đầy đủ.
+- Thêm `AGENTS.md` mục 1 quy tắc 16 "Full-feature review rule (from missed FR-24 findings A1-A5)" làm checklist bắt buộc cho các lượt review sau: đối chiếu spec/SECURITY/PERMISSIONS/REQUIREMENTS, diff luật trùng lặp giữa các tầng, kiểm tra độ phức tạp và input xấu, truy vết mọi bề mặt ghi/nhánh từ chối, không ghi file review nếu chưa đi hết checklist.
+
+### Kiểm chứng đã chạy
+
+- `npx prettier --check AGENTS.md AI_LOG.md`: EXIT=0; `npm run check:language`: EXIT=0.
+- Các thay đổi chỉ là tài liệu/quy trình, không đổi mã chạy nên không chạy lại E2E.
+
+### Phát hiện và quyết định
+
+- Các phát hiện A1-A5 từ review sau khi merge/sửa BOM: **Accepted** cho mục đích cải thiện quy trình (ghi vào `AGENTS.md` quy tắc 16); phần sửa mã A1, A2, A3(2)(3), A4, A5 chưa nằm trong lượt này, cần làm ở PR follow-up.
+- Không có phát hiện nào bị từ chối.
+
+### AI sai ở đâu
+
+- Bỏ sót A1-A5 dù đã đọc các file liên quan: đọc rời từng file để tìm lỗi thay vì đối chiếu chéo nguồn luật và yêu cầu spec. Cụ thể: A1 bỏ qua vì không so danh sách giới hạn của parser với `questionSchema`; A2 bỏ qua vì test số dòng nhỏ không lộ chi phí O(n^2) và không kiểm tra thứ tự kiểm tra `maxRows`; A3(2) bỏ qua vì không thử ngoặc kép viết đôi trong tiêu đề, A3(3) bỏ qua vì coi log cấu hình là vô hại; A4 bỏ qua vì thấy có advisory lock là yên tâm, không trace lỗi timeout; A5 bỏ qua vì chỉ đối chiếu chữ "ô bắt đầu bằng" mà bỏ qua giá trị tag sau dấu `|` và đường lưu tay.
+- Tư duy "tìm được một lỗi là xong" và "có guard/test pass là đủ" là nguyên nhân gốc; đã ghi thành quy tắc 16 để lần sau phải đi hết checklist trước khi kết luận.
+
+### Hạn chế
+
+- Chưa sửa A1, A2, A3(2)(3), A4, A5 trong lượt này; mới ghi nhận và bổ sung quy trình.
+- Chưa kiểm chứng lại bằng review độc lập sau khi thêm quy tắc 16.
+
+---
+
 ## 2026-12-28 - Fix BOM làm mất ký tự đầu dòng tiêu đề CSV
 
 ### Prompt nguyên văn
