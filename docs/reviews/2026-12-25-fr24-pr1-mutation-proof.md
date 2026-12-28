@@ -2,6 +2,7 @@
 
 - Date: 2026-12-25
 - Branch: feat/fr24-csv-import (PR #116, đã merge); proof bổ sung trên nhánh follow-up `docs/review-fr24-code`
+- Commit bằng chứng: 2050d36 (đã merge PR #122). Code-under-test: src/features/questions/lib/csv-import.ts trên main sau PR #116 (fc6762).
 - Scope: `src/features/questions/lib/csv-import.ts` (parser) + `src/features/questions/lib/csv-import.unit.test.ts`
 - Lệnh test mục tiêu: `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` (NO_COLOR=1)
 

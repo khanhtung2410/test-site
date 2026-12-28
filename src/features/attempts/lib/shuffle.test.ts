@@ -45,4 +45,22 @@ describe('shuffle', () => {
       shuffle(['a', 'b', 'c', 'd', 'e'], '0123456789abcdef0123456789abcdef', 'questions'),
     ).toEqual(['c', 'e', 'd', 'b', 'a']);
   });
+
+  it('giữ đúng thứ tự ID đã tính tay cho seed cố định (K6)', () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `Q${index}`);
+    expect(shuffle(ids, '11111111111111111111111111111111', 'questions')).toEqual([
+      'Q4',
+      'Q2',
+      'Q0',
+      'Q5',
+      'Q8',
+      'Q11',
+      'Q9',
+      'Q3',
+      'Q6',
+      'Q10',
+      'Q7',
+      'Q1',
+    ]);
+  });
 });

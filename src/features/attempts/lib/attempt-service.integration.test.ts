@@ -899,15 +899,19 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         });
       }
 
+      const seedA = '11111111111111111111111111111111';
+      const seedB = '22222222222222222222222222222222';
       const startedA = await startAttempt({
         examId: base.examId,
         studentId: studentA,
         clock: () => now,
+        seed: seedA,
       });
       const startedB = await startAttempt({
         examId: base.examId,
         studentId: studentB,
         clock: () => now,
+        seed: seedB,
       });
       const reloadedA = await startAttempt({
         examId: base.examId,
@@ -915,7 +919,8 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         clock: () => now,
       });
 
-      expect(startedA.seed).not.toBe(startedB.seed);
+      expect(startedA.seed).toBe(seedA);
+      expect(startedB.seed).toBe(seedB);
       expect(reloadedA.id).toBe(startedA.id);
 
       const examQuestions = questionIds.map((id) => ({ questionId: id }));
@@ -931,22 +936,25 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
 
       // Independent invariants (do not call production shuffle()):
       // - same elements as source
+      // - exact hand-computed ID order for each fixed seed (K6 determinism)
       // - stable on reload (same attempt/seed)
-      // - exact order recomputed independently from the stored attempt seed
-      // - displayed order differs from source order
-      // - two different seeds produce different question orders (with 12 items)
       // - each order is a permutation (no duplicates/missing)
       const sourceIds = examQuestions.map((item) => item.questionId);
+      const expectedOrderA = [4, 2, 0, 5, 8, 11, 9, 3, 6, 10, 7, 1].map(
+        (index) => questionIds[index],
+      );
+      const expectedOrderB = [7, 3, 5, 0, 10, 6, 9, 8, 2, 4, 11, 1].map(
+        (index) => questionIds[index],
+      );
       expect([...orderA].sort()).toEqual([...sourceIds].sort());
       expect([...orderB].sort()).toEqual([...sourceIds].sort());
       expect(new Set(orderA).size).toBe(orderA.length);
       expect(new Set(orderB).size).toBe(orderB.length);
+      expect(orderA).toEqual(expectedOrderA);
+      expect(orderB).toEqual(expectedOrderB);
+      expect(orderReloadA).toEqual(expectedOrderA);
       expect(orderA).toEqual(independentShuffle(questionIds, startedA.seed, 'questions'));
       expect(orderB).toEqual(independentShuffle(questionIds, startedB.seed, 'questions'));
-      expect(orderA).not.toEqual(sourceIds);
-      expect(orderB).not.toEqual(sourceIds);
-      expect(orderReloadA).toEqual(orderA);
-      expect(orderA).not.toEqual(orderB);
 
       for (const question of startedA.questions) {
         const sourceOptionIds = [
@@ -969,8 +977,6 @@ describe('attempt service start/expire with DB clock (K2,K3,K5,K6)', () => {
         expect(reloadedOptionOrder).toEqual(actualOptionOrder);
       }
 
-      // Sanity: with 12 questions and two random seeds, both orders differ from
-      // source order and from each other (already asserted above).
       expect(orderA.length).toBe(sourceIds.length);
 
       const picked = [...startedA.questions]

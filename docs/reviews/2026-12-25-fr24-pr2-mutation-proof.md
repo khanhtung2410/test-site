@@ -2,7 +2,7 @@
 
 - Date: 2026-12-25
 - Branch: feat/fr24-csv-import-pr2
-- Scope: `src/features/questions/lib/question-duplicates.ts` + property test parser khứ hồi (PR 2)
+- Scope: `src/features/questions/lib/question-duplicates.ts` + mutation config `csv-parse` production (PR 2, mutation (c) thay thế)
 - Lệnh test mục tiêu: `npx vitest run --project unit src/features/questions/lib/question-duplicates.unit.test.ts` (NO_COLOR=1)
 
 ## Mutation (a) - Bỏ chuẩn hóa Unicode trong `duplicateKey`
@@ -224,52 +224,34 @@ RUN  v5.1.2 D:/thuc tap/test-site
 EXIT=0
 ```
 
-## Mutation (c) - Bỏ xử lý ngoặc kép viết đôi (property khứ hồi phải đỏ)
+## Mutation (c) - Cố định delimiter csv-parse thành dấu phẩy (mutation config production)
 
-Thay đổi: trong hàm `toCsvField` của test khứ hồi, bỏ nhân đôi dấu ngoặc kép (`replace(/"/g, '""')`). Property khứ hồi sinh chuỗi có dấu ngoặc kép/dấu phẩy nên phải đỏ.
+Thay đổi (production): trong `src/features/questions/lib/csv-import.ts`, đổi `delimiter,` thành `delimiter: ',',` ở cấu hình `parseCsv` chính (bỏ khả năng dùng dấu phân cách đã phát hiện). Mutation này chạm trực tiếp cấu hình `csv-parse` trong code production.
+
+Lý do thay mutation cũ: mutation cũ sửa helper `toCsvField` trong chính file test (`question-duplicates.unit.test.ts`) nên không chạm code production; production dùng `csv-parse`, không có helper quote riêng để đột biến.
+
+- Commit code-under-test (chạy lại): `53035b6` (branch `fix/fr27-fr24-review-b1-b4`, ngày 2026-12-28)
+- File production bị đột biến: `src/features/questions/lib/csv-import.ts`
+- File test: `src/features/questions/lib/csv-import.unit.test.ts`
+- Lệnh: `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts -t "chấp nhận dấu chấm phẩy"`
 
 ### Red (kỳ vọng EXIT=1)
 
 ```text
-RUN  v5.1.2 D:/thuc tap/test-site
+ RUN  v5.1.2 D:/thuc tap/test-site
 
- ❯ |unit| src/features/questions/lib/question-duplicates.unit.test.ts (11 tests | 2 failed) 85ms
-   ❯ parser khứ hồi (PR 2 property) (2)
-     × ghi CSV rồi phân tích lại ra đúng các câu ban đầu 33ms
-     × mỗi dòng dữ liệu không rỗng cho đúng một kết quả (hợp lệ hoặc lỗi) 8ms
+ ❯ |unit| src/features/questions/lib/csv-import.unit.test.ts (65 tests | 1 failed | 60 skipped) 43ms
+   ❯ parseQuestionCsv (PR 1) (65)
+     ❯ mức file (21)
+       × chấp nhận dấu chấm phẩy 11ms
 
  Test Files  1 failed (1)
-      Tests  2 failed | 9 passed (11)
-   Start at  12:53:12
-   Duration  699ms (setup 45%, import 22%, tests 16%, transform 16%, worker 1%)
+      Tests  1 failed | 4 passed | 60 skipped (65)
 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  |unit| src/features/questions/lib/question-duplicates.unit.test.ts > parser khứ hồi (PR 2 property) > ghi CSV rồi phân tích lại ra đúng các câu ban đầu
-Error: Property failed after 1 tests
-{ seed: 20251225, path: "0:0:0:0:0:0:0:0:0:2:0:2:2", endOnFailure: true }
-Counterexample: [[{"questionText":"a","options":[{"text":"a","isCorrect":true},{"text":"\"a","isCorrect":false}],"points":1,"tags":[]}]]
-Shrunk 12 time(s)
-
-Hint: Increase the verbosity level to see more details about the run
- ❯ throwError node_modules/fast-check/lib/fast-check.js:1055:9
- ❯ reportRunDetails node_modules/fast-check/lib/fast-check.js:1057:44
- ❯ Object.onAllRunsComplete node_modules/fast-check/lib/fast-check.js:1060:53
- ❯ node_modules/fast-check/lib/fast-check.js:1143:115
- ❯ runAllCallbacksAndReturn node_modules/fast-check/lib/fast-check.js:1093:15
- ❯ runPluginCompletionCallbacks node_modules/fast-check/lib/fast-check.js:1143:9
- ❯ runPropertyAndComplete node_modules/fast-check/lib/fast-check.js:1169:56
- ❯ Module.assert node_modules/fast-check/lib/fast-check.js:1178:43
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:234:14
-    232|
-    233|   it('ghi CSV rồi phân tích lại ra đúng các câu ban đầu', async () => {
-    234|     await fc.assert(
-       |              ^
-    235|       fc.property(arbRows, (rows) => {
-    236|         const csv = buildCsv(rows);
-
-Caused by: AssertionError: expected false to be true // Object.is equality
+ FAIL  |unit| src/features/questions/lib/csv-import.unit.test.ts > parseQuestionCsv (PR 1) > mức file > chấp nhận dấu chấm phẩy
+AssertionError: expected false to be true // Object.is equality
 
 - Expected
 + Received
@@ -277,59 +259,7 @@ Caused by: AssertionError: expected false to be true // Object.is equality
 - true
 + false
 
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:238:27
- ❯ PropertyImplem.predicate node_modules/fast-check/lib/fast-check.js:387:118
- ❯ PropertyImplem.run node_modules/fast-check/lib/fast-check.js:356:28
- ❯ run node_modules/fast-check/lib/fast-check.js:1132:46
- ❯ propertyRunner node_modules/fast-check/lib/fast-check.js:488:15
- ❯ runPropertyAndComplete node_modules/fast-check/lib/fast-check.js:1168:28
- ❯ Module.assert node_modules/fast-check/lib/fast-check.js:1178:43
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:234:14
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
-
- FAIL  |unit| src/features/questions/lib/question-duplicates.unit.test.ts > parser khứ hồi (PR 2 property) > mỗi dòng dữ liệu không rỗng cho đúng một kết quả (hợp lệ hoặc lỗi)
-Error: Property failed after 1 tests
-{ seed: 20251225, path: "0:0:0:0:0:0:0:0:0:2:0:2:2", endOnFailure: true }
-Counterexample: [[{"questionText":"a","options":[{"text":"a","isCorrect":true},{"text":"\"a","isCorrect":false}],"points":1,"tags":[]}]]
-Shrunk 12 time(s)
-
-Hint: Increase the verbosity level to see more details about the run
- ❯ throwError node_modules/fast-check/lib/fast-check.js:1055:9
- ❯ reportRunDetails node_modules/fast-check/lib/fast-check.js:1057:44
- ❯ Object.onAllRunsComplete node_modules/fast-check/lib/fast-check.js:1060:53
- ❯ node_modules/fast-check/lib/fast-check.js:1143:115
- ❯ runAllCallbacksAndReturn node_modules/fast-check/lib/fast-check.js:1093:15
- ❯ runPluginCompletionCallbacks node_modules/fast-check/lib/fast-check.js:1143:9
- ❯ runPropertyAndComplete node_modules/fast-check/lib/fast-check.js:1169:56
- ❯ Module.assert node_modules/fast-check/lib/fast-check.js:1178:43
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:274:14
-    272|
-    273|   it('mỗi dòng dữ liệu không rỗng cho đúng một kết quả (hợp lệ hoặc lỗ…
-    274|     await fc.assert(
-       |              ^
-    275|       fc.property(arbRows, (rows) => {
-    276|         const csv = buildCsv(rows);
-
-Caused by: AssertionError: expected false to be true // Object.is equality
-
-- Expected
-+ Received
-
-- true
-+ false
-
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:278:27
- ❯ PropertyImplem.predicate node_modules/fast-check/lib/fast-check.js:387:118
- ❯ PropertyImplem.run node_modules/fast-check/lib/fast-check.js:356:28
- ❯ run node_modules/fast-check/lib/fast-check.js:1132:46
- ❯ propertyRunner node_modules/fast-check/lib/fast-check.js:488:15
- ❯ runPropertyAndComplete node_modules/fast-check/lib/fast-check.js:1168:28
- ❯ Module.assert node_modules/fast-check/lib/fast-check.js:1178:43
- ❯ src/features/questions/lib/question-duplicates.unit.test.ts:274:14
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
-
+ ❯ src/features/questions/lib/csv-import.unit.test.ts:24:25
 
 EXIT=1
 ```
@@ -337,14 +267,10 @@ EXIT=1
 ### Restore + Green (kỳ vọng EXIT=0)
 
 ```text
-RUN  v5.1.2 D:/thuc tap/test-site
-
+ RUN  v5.1.2 D:/thuc tap/test-site
 
  Test Files  1 passed (1)
-      Tests  11 passed (11)
-   Start at  12:53:20
-   Duration  726ms (setup 42%, tests 35%, import 17%, transform 5%, worker 1%)
-
+      Tests  5 passed | 60 skipped (65)
 
 EXIT=0
 ```

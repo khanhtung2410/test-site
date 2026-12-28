@@ -47,7 +47,7 @@ Triển khai FR-24 (Should, `REQUIREMENTS.md` dòng 70): giáo viên import câu
   - `git commit -m "feat(questions): add CSV import parser"`
 
 - [ ] **Step 6: Mutation proof (PR 1)**
-  - Với từng mutation dưới đây: áp dụng, chạy test mục tiêu (kỳ vọng `EXIT=1` và đúng test nêu đỏ), hoàn nguyên bằng `git checkout -- <file>`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
+  - Với từng mutation dưới đây: áp dụng, chạy test mục tiêu (kỳ vọng `EXIT=1` và đúng test nêu đỏ), hoàn nguyên bằng `git checkout -- <file>`, chạy lại (kỳ vọng `EXIT=0`). Ghi output đỏ/xanh vào file review mutation-proof của PR trong repo (commit chứa thay đổi, lệnh, EXIT đỏ/xanh, đường dẫn test).
   - (a) Bỏ giải mã UTF-8 nghiêm ngặt.
   - (b) Bỏ nhận dấu chấm phẩy.
   - (c) Bỏ kiểm tra khoảng trống giữa các đáp án.

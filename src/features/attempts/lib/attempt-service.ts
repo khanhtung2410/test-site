@@ -106,10 +106,13 @@ export async function startAttempt({
   examId,
   studentId,
   clock = () => new Date(),
+  seed: seedOverride,
 }: {
   examId: string;
   studentId: string;
   clock?: Clock;
+  /** Chỉ dùng cho test xác định (K6); production không truyền giá trị này. */
+  seed?: string;
 }) {
   return await runSerializable(() =>
     getPrisma().$transaction(async (transaction) => {
@@ -161,7 +164,7 @@ export async function startAttempt({
       const windowClosesAt = exam.closesAt;
       const durationSeconds = exam.durationMinutes * 60;
       const expiresAt = getAttemptExpiresAt(startedAt, exam.durationMinutes, windowClosesAt);
-      const seed = randomBytes(16).toString('hex');
+      const seed = seedOverride ?? randomBytes(16).toString('hex');
 
       const attempt = await transaction.attempt.create({
         data: {

@@ -256,7 +256,7 @@ git commit -m "feat(exams): add student exam visibility where helper"
 
 - [x] **Step 6: Mutation proof** (PR #88 body: 4 mutation đỏ `EXIT=1`, restore xanh `EXIT=0`).
 
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/exams/lib/exam-visibility.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
+Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/exams/lib/exam-visibility.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Ghi output đỏ/xanh vào docs/reviews/2026-12-25-fr27-mutation-proof.md (commit chứa thay đổi, lệnh, EXIT đỏ/xanh, đường dẫn test).
 
 - (a) bỏ `hiddenFromStudents: false` -> `de an khong hien du cong khai` đỏ.
 - (b) bỏ nhánh `classes: { none: {} }` -> `de trong thi cong khai` đỏ.
@@ -319,7 +319,7 @@ git commit -m "feat(attempts): enforce class membership for new attempts"
 
 - [x] **Step 8: Mutation proof** (PR #88 body: 4 mutation đỏ/xanh resume/visibility/list/hidden).
 
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/attempts/queries.ts src/features/attempts/lib/attempt-service.ts src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
+Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/attempts/class-access.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/attempts/queries.ts src/features/attempts/lib/attempt-service.ts src/features/exams/lib/exam-visibility.ts`, chạy lại (kỳ vọng `EXIT=0`). Ghi output đỏ/xanh vào docs/reviews/2026-12-25-fr27-mutation-proof.md (commit chứa thay đổi, lệnh, EXIT đỏ/xanh, đường dẫn test).
 
 - (a) chuyển kiểm tra helper lên trước nhánh `current` trong `startAttempt` -> `bi xoa khoi lop khi dang lam startAttempt tra luot cu` đỏ.
 - (b) bỏ kiểm tra helper trong `startAttempt` -> `startAttempt ngoai lop nem NOT_FOUND` đỏ.
@@ -426,7 +426,7 @@ git commit -m "feat(classes): add teacher class queries and actions"
 
 - [x] **Step 10: Mutation proof** (PR #89 body: owner scope/P2003/role/requireRole đỏ rồi xanh; race delete-vs-assign 3 lần `EXIT=0`).
 
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/lib/class-service.ts src/features/classes/actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
+Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/lib/class-service.ts src/features/classes/actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Ghi output đỏ/xanh vào docs/reviews/2026-12-25-fr27-mutation-proof.md (commit chứa thay đổi, lệnh, EXIT đỏ/xanh, đường dẫn test).
 
 - (a) bỏ `...scope` ở `renameClass` -> `giao vien khac khong sua duoc lop (404)` đỏ.
 - (b) bỏ `...scope` ở `deleteClass` -> `giao vien khac khong xoa duoc lop (404)` đỏ.
@@ -696,7 +696,7 @@ git commit -m "feat(classes): add admin class management"
 
 - [x] **Step 8: Mutation proof**
 
-Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes/admin.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/admin-actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Dán cả hai output vào PR.
+Chạy sau commit để `git checkout --` hoàn nguyên đúng bản đã commit. Với từng mutation: áp dụng, chạy `npx vitest run --project integration src/features/classes/admin.integration.test.ts` qua runner Node (kỳ vọng `EXIT=1` và đúng test nêu bên dưới đỏ), hoàn nguyên bằng `git checkout -- src/features/classes/admin-actions.ts`, chạy lại (kỳ vọng `EXIT=0`). Ghi output đỏ/xanh vào docs/reviews/2026-12-25-fr27-mutation-proof.md (commit chứa thay đổi, lệnh, EXIT đỏ/xanh, đường dẫn test).
 
 - (a) bỏ `requireRole('ADMIN')` trong `adminCreateClassAction` -> `giao vien goi action admin tra 404` đỏ.
 - (b) bỏ kiểm tra `ownerId` phải là người dùng role `TEACHER` -> `admin tao lop voi ownerId khong phai giao vien tra loi` đỏ.

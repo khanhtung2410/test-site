@@ -79,6 +79,15 @@ function isPermanentClockFailure(status: number): boolean {
   return status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429;
 }
 
+function isNotFoundError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { message?: unknown; digest?: unknown };
+  const markers = [candidate.digest, candidate.message];
+  return markers.some(
+    (marker) => marker === 'NEXT_NOT_FOUND' || marker === 'NEXT_HTTP_ERROR_FALLBACK;404',
+  );
+}
+
 export function AttemptView({ attempt, questions, title }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(() =>
@@ -107,6 +116,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
   const flushingRef = useRef<Promise<FlushOutcome> | null>(null);
   const flushPendingRef = useRef(false);
   const checkClockRef = useRef<() => void>(() => {});
+  const loseAccessRef = useRef<() => void>(() => {});
   const clockInFlightRef = useRef(false);
   const clockPendingRef = useRef(false);
   const expiryHandledRef = useRef(false);
@@ -321,6 +331,8 @@ export function AttemptView({ attempt, questions, title }: Props) {
       router.replace('/exams');
     }
 
+    loseAccessRef.current = loseAccess;
+
     function scheduleExpiryCheck(expiresAt: string, serverNow: string) {
       clearExpiryTimer();
       const untilExpiry = Date.parse(expiresAt) - Date.parse(serverNow);
@@ -398,6 +410,7 @@ export function AttemptView({ attempt, questions, title }: Props) {
       cancelled = true;
       clockPendingRef.current = false;
       checkClockRef.current = () => {};
+      loseAccessRef.current = () => {};
       window.clearInterval(clockInterval);
       clearExpiryTimer();
       window.removeEventListener('focus', onFocus);
@@ -545,8 +558,12 @@ export function AttemptView({ attempt, questions, title }: Props) {
         return;
       }
       setErrorMessage(state.message);
-    } catch {
-      setErrorMessage('Không nộp được bài. Kiểm tra kết nối và thử lại.');
+    } catch (error) {
+      if (isNotFoundError(error)) {
+        loseAccessRef.current();
+      } else {
+        setErrorMessage('Không nộp được bài. Kiểm tra kết nối và thử lại.');
+      }
     } finally {
       setSubmitting(false);
     }
