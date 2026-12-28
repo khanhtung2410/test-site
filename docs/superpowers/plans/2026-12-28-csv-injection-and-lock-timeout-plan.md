@@ -268,6 +268,8 @@ Dùng Node `spawnSync` (không dùng PowerShell redirection), lần lượt:
 
 Ghi toàn bộ stdout/stderr kèm `EXIT=` vào file tạm UTF-8; kiểm tra không có `U+FFFD` và `findDisallowedLetters` rỗng (thay ký tự route U+0192 của Next.js bằng `f` trong bản dán PR, giữ nguyên output gốc trong file tạm).
 
+Khi chạy E2E đầy đủ phát hiện flake ở `e2e/csv-import.spec.ts`: cài `installCapture` trước khi đăng nhập để chặn prefetch RSC của trang đăng nhập/`/exams`, và dùng advisory lock `e2e_csv_import_template` tuần tự hóa hai project chromium/pixel7 trên cùng tài khoản teacher; không nới timeout.
+
 - [ ] **Step 3: Cập nhật `AI_LOG.md`**
 
 Prepend mục mới theo format hiện có: prompt nguyên văn (`yes but no export csv feature` cùng prompt trước `both`), công việc đã làm, kiểm chứng đầy đủ (tóm tắt kết quả và nơi dán output), phát hiện Accepted/Rejected, **AI sai ở đâu**, hạn chế. Giữ `---` và mục `## 2026-12-28 - Sửa các phát hiện FR-24 A1-A5 (PR #123)` ngay dưới.
