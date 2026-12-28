@@ -29,6 +29,23 @@ describe('parseQuestionCsv (PR 1)', () => {
       }
     });
 
+    it('có BOM, dấu chấm phẩy và tiêu đề trong ngoặc kép vẫn nhận đúng dấu phân cách', () => {
+      const text =
+        '\uFEFF"noi_dung";"dap_an_1";"dap_an_2";"dap_an_dung"\r\n' +
+        '"Thủ đô của Việt Nam là gì?";"Hà Nội";"Huế";"1"\r\n';
+      const result = run(text);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rowErrors).toEqual([]);
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].questionText).toBe('Thủ đô của Việt Nam là gì?');
+        expect(result.rows[0].options).toEqual([
+          { text: 'Hà Nội', isCorrect: true },
+          { text: 'Huế', isCorrect: false },
+        ]);
+      }
+    });
+
     it('thứ tự cột khác', () => {
       const result = run('dap_an_dung,noi_dung,dap_an_1,dap_an_2\n1,Câu,A,B\n');
       expect(result.ok).toBe(true);
