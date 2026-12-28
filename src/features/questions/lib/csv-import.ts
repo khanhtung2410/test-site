@@ -45,7 +45,7 @@ const DEFAULT_POINTS = 1;
 const DELIMITERS = [',', ';'] as const;
 type CsvDelimiter = (typeof DELIMITERS)[number];
 const MAX_RECORD_SIZE = 65_536;
-const MAX_COLUMNS = 20;
+const MAX_COLUMNS = 50;
 
 function lineError(lineNumber: number, message: string, column?: string): CsvError {
   return { lineNumber, column, message };

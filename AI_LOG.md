@@ -1,3 +1,57 @@
+## 2026-12-28 - Fix bug CSV import MAX_COLUMNS va K1 capture retry
+
+### Prompt nguyen van
+
+```text
+review code, dont open pr yet
+```
+
+```text
+find bug
+```
+
+```text
+begin fixing
+```
+
+```text
+continue to review, this time throughroly
+```
+
+```text
+continue in fixing in current branch and pr when done
+```
+
+### Cong viec da lam
+
+- Review diff PR #129 (commit `f04410e`) va tim 2 bug:
+  1. `src/features/questions/lib/csv-import.ts`: `MAX_COLUMNS=20` tu choi ca file khi header co cot la vuot nguong, mau thuan spec "cot la bi bo qua va liet ke trong bao cao". Bang chung: CSV 10 cot hop le + 11 cot la (21 cot) bi reject `Số cột vượt giới hạn 20 cột`.
+  2. `e2e/helpers/k1-capture.ts`: khi GET body khong doc duoc do navigation race (request.failure() chua gan), helper bo qua response thay vi retry, lam yeu K1 scan.
+- Fix 1: tang `MAX_COLUMNS` len 50 (van chan abuse) va them test: cot la trong gioi han duoc bo qua + liet ke; header > 50 cot bi reject.
+- Fix 2: voi GET gap loi navigated-away/no-resource/target-closed, thu `page.request.get()` de scan body truoc khi bo qua.
+- Cap nhat spec CSV de lam ro gioi han cot la gioi han chong lam dung, khong chan cot la hop le trong nguong.
+- Fix nho tiep theo (tu review ky): `CsvImportForm.tsx` tranh lap `state.message` trung voi `fileErrors[0]` trong alert box. Da thu doi role thanh alert khi co row error nhung gay regression e2e (`role=status` cho partial success) nen da hoan nguyen role ve `state.ok ? status : alert`.
+
+### Kiem chung da chay
+
+- `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts -t "cột lạ trong giới hạn vẫn bị bỏ qua và được liệt kê" --reporter=verbose` EXIT=1 (RED truoc fix, dung ky vong)
+- `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts --reporter=verbose` EXIT=0 (68 passed)
+- `npx playwright test e2e/csv-import.spec.ts --reporter=line` EXIT=0 (2 passed)
+- `npx playwright test e2e/k1-answer-leak.spec.ts --reporter=line` EXIT=0 (4 passed)
+- Full check set + full e2e: se chay lai sau khi sua them va ghi trong PR body.
+
+### AI sai o dau
+
+- PR #129 (do minh tao) da them `MAX_COLUMNS=20` qua chat va cap nhat spec theo code sai thay vi giu dung hanh vi spec ("cot la bi bo qua va liet ke").
+
+### Han che
+
+- Chua mo PR theo yeu cau user.
+- Fix k1-capture van bo qua GET neu refetch that bai (body that su khong doc duoc sau navigation).
+- CI PR #131 e2e fail: `e2e/shared-layout.spec.ts` ("/admin/users keeps the nav link active") bi strict mode vi co 2 `nav[aria-label=\"Dieu huong quan tri\"]` tren pixel7; fix ban dau dung `:visible` nhung fail tren mobile vi aside dang dong (invisible). Sua thanh `.first()` de on dinh; can theo doi neu duplicate nav la bug render that.
+
+---
+
 ## 2026-12-28 - Fix broken demo video links in README
 
 ### Prompt nguyen van

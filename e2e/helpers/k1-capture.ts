@@ -114,14 +114,29 @@ export function installCapture(page: Page): Capture {
         if (response.request().failure()) return;
         const message = error instanceof Error ? error.message : String(error);
         // Một số response (đặc biệt RSC prefetch) bị điều hướng hủy sau khi route.continue()
-        // nhưng request.failure() chưa được gắn; body không còn đọc được nên bỏ qua surface này
-        // thay vì làm đỏ cả lần quét. DOM hiện tại vẫn được quét riêng ở scan().
+        // nhưng request.failure() chưa được gắn; body không còn đọc được. Thử tải lại GET để vẫn
+        // quét nội dung thật (K1) trước khi bỏ qua surface không thể đọc.
         if (
           response.request().method() === 'GET' &&
           /No resource with given identifier found|Response body is not available|Target closed/i.test(
             message,
           )
         ) {
+          try {
+            const retry = await page.request.get(response.url());
+            if (retry.ok()) {
+              captured.push({
+                url: response.url(),
+                status,
+                contentType,
+                headers,
+                body: await retry.text(),
+              });
+              return;
+            }
+          } catch {
+            // Body thực sự không đọc được sau điều hướng.
+          }
           return;
         }
         // Asset tĩnh `/_next/static/*` là bất biến trong một lần chạy; nếu điều hướng

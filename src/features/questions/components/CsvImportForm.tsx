@@ -67,7 +67,9 @@ export function CsvImportForm({ maxRows }: { maxRows: number }) {
           className="rounded-lg border border-[var(--color-error)] p-3 text-sm text-[var(--color-error)]"
         >
           <p className="font-medium">Lỗi file</p>
-          {state.message && <p className="mt-1">{state.message}</p>}
+          {state.message && state.message !== fileErrors[0] && (
+            <p className="mt-1">{state.message}</p>
+          )}
           <ul className="mt-1 list-disc pl-5">
             {fileErrors.map((error) => (
               <li key={error}>{error}</li>

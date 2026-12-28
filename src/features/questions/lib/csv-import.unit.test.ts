@@ -150,9 +150,34 @@ describe('parseQuestionCsv (PR 1)', () => {
       }
     });
 
+    it('cột lạ trong giới hạn vẫn bị bỏ qua và được liệt kê', () => {
+      const known = [
+        'noi_dung',
+        'dap_an_1',
+        'dap_an_2',
+        'dap_an_3',
+        'dap_an_4',
+        'dap_an_5',
+        'dap_an_6',
+        'dap_an_dung',
+        'diem',
+        'the',
+      ];
+      const extra = Array.from({ length: 11 }, (_, i) => `ghi_chu_${i + 1}`);
+      const cols = [...known, ...extra];
+      const vals = ['Q', 'A', 'B', 'C', '', '', '', '1', '1', '', ...extra.map(() => 'x')];
+      const result = run(`${cols.join(',')}\n${vals.join(',')}\n`);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].questionText).toBe('Q');
+        expect(result.ignoredColumns).toEqual(extra);
+      }
+    });
+
     it('tiêu đề có quá nhiều cột bị từ chối', () => {
-      const cols = Array.from({ length: 25 }, (_, i) => `cot_${i + 1}`);
-      const vals = Array.from({ length: 25 }, (_, i) => `v${i + 1}`);
+      const cols = Array.from({ length: 60 }, (_, i) => `cot_${i + 1}`);
+      const vals = Array.from({ length: 60 }, (_, i) => `v${i + 1}`);
       const result = run(`${cols.join(',')}\n${vals.join(',')}\n`);
       expect(result.ok).toBe(false);
       if (!result.ok) {
