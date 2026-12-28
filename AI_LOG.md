@@ -18,6 +18,7 @@ D4 — Lighthouse trang /exams: có job và run xanh nhưng chưa có điểm s�
 
 - D3: tim thay `ffmpeg` san co tai `C:\Users\Hello\AppData\Local\Temp\opencode\ffmpeg-tools\node_modules\ffmpeg-static\ffmpeg.exe` (may da co ffmpeg-static). Chay lenh ghep PiP theo `docs/demo-d3-prod-timeline.json` tao `docs/demo-d3-prod-pip.mp4` (1,304,838 bytes). Cap nhat README va HANDOVER de tro video chinh sang file PiP.
 - D3: don cau chu HANDOVER thanh mot xac nhan duy nhat, khop nhau (muc 108, muc 114, muc 115) ve trang thai du lieu production (owner cung cap 2026-12-28, chua tu kiem chung: chi con 1 admin, cac bang con lai = 0). Bo mau thuan "DEMO D3 CLEANUP con giu / du lieu demo con can xoa-xoay vong".
+- Theo yeu cau "remove old demo": da xoa `docs/demo-d3-prod.webm` va `docs/demo-d3-prod-tab2.webm` khoi repo (giu `docs/demo-d3-prod-pip.mp4` va `docs/demo-d3-prod-timeline.json`).
 - D4: da co san tren `main` tu PR #126 (script auth doc env, cho dieu kien trang that; HANDOVER da co diem /login + /exams tu run 52227722934). Khong thay doi code D4 them.
 
 ### Kiem chung da chay

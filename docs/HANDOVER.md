@@ -111,7 +111,7 @@ Ghi chú trạng thái:
 ### Việc tên dự án / xuất phiên bản sau (xem mục 6)
 
 - Lighthouse artifact đã đo `/login` và `/exams` (run [52227722934](https://github.com/khanhtung2410/test-site/actions/runs/52227722934)). Nếu cần đo thêm trang làm bài/kết quả, bổ sung URL/flow và cập nhật artifact.
-- Video production đã có bản ghép PiP: `docs/demo-d3-prod-pip.mp4` (ghép 2026-12-28 bằng ffmpeg-static theo `docs/demo-d3-prod-timeline.json`). Các file nguồn giữ lại: `docs/demo-d3-prod.webm`, `docs/demo-d3-prod-tab2.webm`, `docs/demo-d3-prod-timeline.json`.
+- Video production đã có bản ghép PiP: `docs/demo-d3-prod-pip.mp4` (ghép 2026-12-28 bằng ffmpeg-static theo `docs/demo-d3-prod-timeline.json`). File timeline giữ lại: `docs/demo-d3-prod-timeline.json`. Hai file webm nguồn (tab 1/tab 2) đã bỏ khỏi repo sau khi ghép PiP.
 - Dữ liệu production (owner cung cấp 2026-12-28, chưa tự kiểm chứng): sau khi chạy script xóa dữ liệu production (giữ ADMIN), kết quả đếm cho thấy `User (admin)=1`, `User (non-admin)=0`, tất cả bảng dữ liệu khác = 0 (`AttemptAnswer/AttemptOption/AttemptQuestion/Attempt/ExamClass/ExamQuestion/ClassMember/QuestionTag/QuestionOption/Exam/Class/Question/Tag/LoginAttempt`).
 - Mục 1 (D-19) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16.
 
