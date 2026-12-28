@@ -192,7 +192,7 @@ Tóm tắt `EXIT=` nằm trong `AI_LOG.md` mục ngày 2026-11-26; output đầy
 
 ### 6.1. Quay video demo D3
 
-Video demo D3 quay lại trên bản production build (`https://test-site-kappa-dusky.vercel.app`) đã có bản sửa đồng hồ, tổng timeline ~159 giây (≤ 3 phút), chứa cảnh hai tab có khung tab 2 hình trong hình và cảnh hết giờ hiện "Đang chốt bài...". File trong repo: [`docs/demo-d3-prod.webm`](demo-d3-prod.webm) (video chính), [`docs/demo-d3-prod-tab2.webm`](demo-d3-prod-tab2.webm) (khung tab 2), [`docs/demo-d3-prod-timeline.json`](demo-d3-prod-timeline.json) (thời gian các cảnh). Máy không có ffmpeg nên commit webm; nếu cần MP4, chạy `ffmpeg -i docs/demo-d3-prod.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart docs/demo-d3-prod.mp4`.
+Video demo D3 quay lại trên bản production build (`https://test-site-kappa-dusky.vercel.app`) đã có bản sửa đồng hồ, tổng timeline ~159 giây (≤ 3 phút), chứa cảnh hai tab có khung tab 2 hình trong hình và cảnh hết giờ hiện "Đang chốt bài...". File trong repo: [`docs/demo-d3-prod-pip.mp4`](demo-d3-prod-pip.mp4) (video chính, đã ghép PiP) và [`docs/demo-d3-prod-timeline.json`](demo-d3-prod-timeline.json) (thời gian các cảnh dùng khi ghép). Hai file webm nguồn (tab 1/tab 2) đã bỏ khỏi repo sau khi ghép PiP.
 
 Script `scripts/record-demo.mjs` dùng Playwright quay các cảnh trên giao diện điện thoại: đăng nhập, làm bài và tải lại trang, mất mạng rồi có mạng lại, nộp bài, hết giờ ở đề ngắn, nộp bài từ hai tab. Ở cảnh hai tab, script quay thêm tab 2 và in lệnh `ffmpeg` ghép tab 2 thành khung nhỏ (picture-in-picture) để người xem thấy cả tab 1 và tab 2. Video đầu ra nằm trong `demo-videos/` (đã gitignore), không commit file video hay thông tin đăng nhập.
 
