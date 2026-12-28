@@ -1,3 +1,57 @@
+## 2026-12-28 - Test khóa advisory thật và thư viện CSV an toàn (PR #123 follow-up)
+
+### Prompt nguyên văn
+
+```text
+both
+```
+
+Và xác nhận phạm vi:
+
+```text
+yes but no export csv feature
+```
+
+### Công việc đã làm
+
+- Thêm thư viện thuần `src/features/questions/lib/csv-safety.ts`: `isCsvFormula` (nhận diện sau trim bắt đầu bằng `=`, `+`, `-`, `@`), `serializeCsvCell` (thêm tiền tố `'` trước ô nguy hiểm rồi quote theo RFC 4180), `serializeCsvRow`, `serializeCsv` (xuống dòng `\r\n`). Parser import dùng chung `isCsvFormula`, thay hàm `isCsvInjection` cục bộ; hành vi từ chối injection của import giữ nguyên.
+- Thêm unit test `src/features/questions/lib/csv-safety.unit.test.ts`: nhận diện ô công thức/không phải ô công thức, vô hiệu hóa bằng `'`, quote dấu phẩy/ngoặc kép/xuống dòng, serialize nhiều dòng rồi đọc lại bằng `csv-parse`.
+- Không thêm chức năng xuất CSV/Excel: không có route, Server Action, nút giao diện hay file tải xuống; `questionSchema` và form thủ công vẫn nhận nội dung toán hợp lệ như `-1`, `+5`, `= 0`.
+- Thêm integration test khóa advisory thật trong `src/features/questions/csv-import-action.integration.test.ts`: kết nối `pg` khác giữ `pg_advisory_xact_lock(hashtextextended('csv-import:<teacherId>', 0))`, gọi `importQuestionsFromCsvAction`, chờ `waitForLockWait`, xác nhận trả thông báo `Đang có lần nhập khác chạy, hãy thử lại sau ít giây`, `fieldErrors` rỗng, thời gian chờ tối thiểu 14 giây, không ghi câu hỏi; nhả khóa và đóng kết nối trong `finally`; timeout test 30 giây.
+- Phát hiện lỗi thật khi làm test: Prisma không ngắt câu SQL đang chờ `pg_advisory_xact_lock` khi hết `timeout` giao dịch; nó chỉ báo hết hạn ở thao tác kế tiếp sau khi khóa được nhả, còn nếu khóa không nhả thì chờ vô hạn. Sửa `src/features/questions/actions.ts`: gom `IMPORT_TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 15_000 }`, đặt `SELECT set_config('lock_timeout', '<timeout>ms', true)` trước khi lấy advisory lock để PostgreSQL hủy câu chờ khóa với `55P03`; giữ nguyên giá trị `maxWait`/`timeout` và nhánh ánh xạ lỗi bận hiện có.
+- Cập nhật tài liệu đúng trạng thái: `docs/SECURITY.md` T-14, `docs/SPEC.md` D-24, `docs/REQUIREMENTS.md` FR-24, `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md`, spec/plan ngày 2026-12-28.
+- Ổn định `e2e/csv-import.spec.ts` khi bộ E2E đầy đủ phát hiện flake: cài `installCapture` trước khi đăng nhập để chặn prefetch RSC của trang đăng nhập/`/exams` (tránh mất body khi điều hướng), và dùng advisory lock `e2e_csv_import_template` tuần tự hóa hai project chromium/pixel7 đang chạy cùng spec trên cùng tài khoản teacher (tránh một project xóa câu mẫu trong khi project kia vừa nhập).
+
+### Kiểm chứng đã chạy
+
+- Test đỏ thư viện: `npx vitest run --project unit src/features/questions/lib/csv-safety.unit.test.ts` -> thiếu module `./csv-safety`, `EXIT=1`; sau khi thêm thư viện: cùng lệnh với `csv-import.unit.test.ts` -> 77 passed, `EXIT=0`.
+- Test đỏ khóa thật: `npx vitest run --project integration src/features/questions/csv-import-action.integration.test.ts -t "advisory lock that"` -> khi tạm đổi khóa import, `Không thấy phiên chờ khóa khớp mẫu`, `EXIT=1`; khi đúng khóa nhưng chưa có `lock_timeout`, test timeout 30 giây, `EXIT=1`; sau khi thêm `lock_timeout`, 1 passed khoảng 16 giây, `EXIT=0`.
+- Toàn bộ file integration: `npx vitest run --project integration src/features/questions/csv-import-action.integration.test.ts` -> 22 passed, `EXIT=0`.
+- Lần chạy bộ kiểm tra sạch đầu tiên: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build` đều `EXIT=0`; `npm run test:e2e` 107/108 passed, 1 fail `e2e/csv-import.spec.ts` (pixel7) do helper `k1-capture` không đọc được body 3 prefetch RSC sau khi điều hướng. Khi chạy riêng `npx playwright test e2e/csv-import.spec.ts` ở 2 worker còn lộ thêm race hai project cùng xóa/nhập 2 câu mẫu của tài khoản teacher (một project thấy `Đã nhập 0 dòng. Bỏ qua 2 dòng trùng`). Sửa thứ tự cài capture trước khi đăng nhập và thêm advisory lock tuần tự hóa hai project; chạy riêng `npx playwright test e2e/csv-import.spec.ts` -> 2 passed, `EXIT=0`.
+- Chạy lại toàn bộ bộ kiểm tra sạch sau khi sửa test E2E (xóa `.next`, `npm ci`, `npm run db:generate`, chuẩn bị `exam_e2e` bằng migrate deploy và seed, rồi `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run test:e2e`): output đầy đủ kèm `EXIT=` được dán trong PR #123.
+
+### Phát hiện và quyết định
+
+- Phát hiện trong lúc làm test (Critical, `src/features/questions/actions.ts`): chỉ dựa vào `timeout` interactive transaction của Prisma không giới hạn thời gian chờ `pg_advisory_xact_lock`; nếu lần nhập khác giữ khóa mãi, request thứ hai chờ vô hạn thay vì trả thông báo bận sau 15 giây. **Accepted**, sửa trong PR #123 (`fix/csv-import-bom-header-delimiter`) bằng `lock_timeout` cục bộ của PostgreSQL lấy từ cùng hằng số timeout giao dịch.
+- Hạn chế A4 (chưa có test khóa thật) và hạn chế CSV injection form thủ công/xuất CSV (chưa có helper an toàn) trong mục trước: **Accepted**, xử lý trong PR #123 với điều kiện người dùng nêu rõ: không thêm chức năng xuất CSV.
+- Đề xuất chặn tuyệt đối `=`, `+`, `-`, `@` trong `questionSchema` cho form thủ công: **Rejected** vì từ chối nội dung toán hợp lệ như `-1`, `+5`, `= 0`; chọn an toàn hóa lúc xuất bằng `serializeCsvCell` cho tương lai.
+- Flake E2E `e2e/csv-import.spec.ts` phát hiện trong kiểm chứng (Important, test isolation): **Accepted**, sửa trong PR #123 bằng cách cài capture trước đăng nhập và advisory lock tuần tự hóa hai project; không nới timeout và không bỏ qua surface K1.
+
+### AI sai ở đâu
+
+- Bản kế hoạch ban đầu giả định `timeout: 15_000` của Prisma sẽ ngắt luôn câu SQL đang chờ `pg_advisory_xact_lock`, nên test khóa thật đầu tiên bị timeout 30 giây và lộ ra lỗi chờ khóa vô hạn trên production. Nguyên nhân là chưa đọc mã quản lý transaction của Prisma (timeout xếp hàng sau `operationQueue`) trước khi viết test; đã kiểm chứng bằng script thử riêng (khóa giữ quá 3 giây timeout, Prisma chỉ báo P2028 sau khi khóa được nhả) rồi sửa bằng `set_config('lock_timeout', ...)` ở PostgreSQL.
+- Lúc đầu chỉ kiểm tra test khóa thật bằng cách đổi khóa tạm thời; khi hoàn nguyên khóa, test đỏ do timeout chứ không phải do assertion, phải truy vết tiếp mới thấy thiếu giới hạn chờ khóa thật.
+- Chưa thêm test khóa thật cho trường hợp khóa được nhả sau hơn 15 giây; test hiện chứng minh khóa giữ liên tục được PostgreSQL hủy ở ngưỡng chờ khóa.
+
+### Hạn chế
+
+- Chưa có chức năng xuất CSV/Excel nên `serializeCsv`/`serializeCsvCell` mới được chứng minh bằng unit test, chưa nối vào bề mặt người dùng nào.
+- Lần chạy E2E đầy đủ đầu tiên có 1 flake `e2e/csv-import.spec.ts` (pixel7) ngoài phạm vi sửa A4/A5; đã sửa thứ tự capture và khóa tuần tự hóa hai project, chạy lại đầy đủ trước khi cập nhật PR.
+- Form thủ công vẫn lưu nguyên nội dung bắt đầu bằng `=`, `+`, `-`, `@` theo yêu cầu giữ nội dung toán hợp lệ; an toàn hóa chỉ áp dụng khi có bề mặt xuất dùng `serializeCsv*`.
+- Chưa chạy mutation runner tự động (như Stryker); mới chứng minh đỏ/xanh thủ công cho test khóa thật và test thư viện.
+
+---
+
 ## 2026-12-28 - Sửa các phát hiện FR-24 A1-A5 (PR #123)
 
 ### Prompt nguyên văn

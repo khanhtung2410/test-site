@@ -215,10 +215,15 @@ test.describe.serial('FR-24 import CSV', () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await deleteTemplateQuestions();
+    // Hai project chromium va pixel7 chay cung spec nay song song tren cung
+    // tai khoan teacher; khoa advisory tuan tu hoa de mot project xoa/nhap
+    // khong lam project kia thay 2 cau mau la trung.
+    const client = await getClient();
+    await client.query(`SELECT pg_advisory_lock(hashtextextended('e2e_csv_import_template', 0))`);
     let importedExam: ImportedExamFixture | null = null;
 
     try {
+      await deleteTemplateQuestions();
       await loginAsTeacher(page);
       await page.goto('/teacher/questions');
       await expect(page.getByRole('heading', { name: 'Ngân hàng câu hỏi' })).toBeVisible();
@@ -354,10 +359,11 @@ test.describe.serial('FR-24 import CSV', () => {
 
       // Câu đã nhập hiện đúng văn bản và đáp án trong trang làm bài của học viên và không lộ đáp án đúng
       importedExam = await createExamForImportedQuestions();
+      // Cài capture trước khi đăng nhập để chặn các prefetch RSC của trang đăng nhập
+      // và trang /exams; nếu cài sau, điều hướng kế tiếp có thể hủy body đang bay.
+      const capture = installCapture(page);
       await page.context().clearCookies();
       await loginAsUsername(page, importedExam.studentUsername);
-
-      const capture = installCapture(page);
       await capture.settle();
       const beforeOpen = capture.count();
       await page.goto(`/attempts/${importedExam.attemptId}`);
@@ -384,7 +390,6 @@ test.describe.serial('FR-24 import CSV', () => {
     } finally {
       await importedExam?.cleanup().catch(() => undefined);
       // Clean up extra questions created by this test (mixed/semicolon) to avoid polluting teacher bank
-      const client = await getClient();
       await client
         .query(
           `DELETE FROM "Question"
@@ -394,6 +399,9 @@ test.describe.serial('FR-24 import CSV', () => {
         )
         .catch(() => undefined);
       await deleteTemplateQuestions().catch(() => undefined);
+      await client
+        .query(`SELECT pg_advisory_unlock(hashtextextended('e2e_csv_import_template', 0))`)
+        .catch(() => undefined);
     }
   });
 });
