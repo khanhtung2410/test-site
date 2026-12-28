@@ -41,15 +41,52 @@ export const resetPasswordSchema = z.object({
   password: z.string().min(8).max(72),
 });
 
+const QUESTION_MAX_OPTIONS = 6;
+
 export const questionSchema = z
   .object({
     questionId: z.string().optional(),
-    text: z.string().trim().min(1).max(2000),
+    text: z
+      .string()
+      .trim()
+      .min(1, { error: 'Nội dung câu hỏi không được để trống.' })
+      .max(2000, { error: 'Nội dung câu hỏi tối đa 2000 ký tự.' }),
     type: z.enum(['SINGLE', 'MULTI']),
-    points: z.coerce.number().int().min(1).max(100),
-    options: z.array(z.string().trim().min(1).max(500)).min(2).max(6),
-    correctIndexes: z.array(z.coerce.number().int().min(0).max(5)).min(1).max(6),
-    tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(5),
+    points: z.coerce
+      .number({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+      .int({ error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+      .min(1, { error: 'Điểm phải là số nguyên từ 1 đến 100.' })
+      .max(100, { error: 'Điểm phải là số nguyên từ 1 đến 100.' }),
+    options: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, { error: 'Đáp án không được để trống.' })
+          .max(500, { error: 'Đáp án tối đa 500 ký tự.' }),
+      )
+      .min(2, { error: 'Câu hỏi phải có ít nhất hai đáp án.' })
+      .max(QUESTION_MAX_OPTIONS, { error: 'Tối đa 6 đáp án.' }),
+    correctIndexes: z
+      .array(
+        z.coerce
+          .number({ error: 'Đáp án đúng không hợp lệ.' })
+          .int({ error: 'Đáp án đúng không hợp lệ.' })
+          .min(0, { error: 'Đáp án đúng không hợp lệ.' })
+          .max(QUESTION_MAX_OPTIONS - 1, { error: 'Đáp án đúng không hợp lệ.' }),
+      )
+      .min(1, { error: 'Đáp án đúng không được để trống.' })
+      .max(QUESTION_MAX_OPTIONS, { error: 'Đáp án đúng không hợp lệ.' }),
+    tags: z
+      .array(
+        z
+          .string()
+          .trim()
+          .toLowerCase()
+          .min(1, { error: 'Tag không được để trống.' })
+          .max(30, { error: 'Tag tối đa 30 ký tự.' }),
+      )
+      .max(5, { error: 'Tối đa 5 tag.' }),
   })
   .superRefine((value, context) => {
     if (
@@ -71,7 +108,7 @@ export const questionSchema = z
         message: 'Đáp án đúng không hợp lệ.',
       });
     }
-    if (value.type === 'SINGLE' && value.correctIndexes.length !== 1) {
+    if (value.type === 'SINGLE' && value.correctIndexes.length > 1) {
       context.addIssue({
         code: 'custom',
         path: ['correctIndexes'],

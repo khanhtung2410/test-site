@@ -33,14 +33,14 @@ File mẫu tải về: `public/templates/mau-nhap-cau-hoi.csv` (UTF-8+BOM để 
 
 ## Ràng buộc
 
-1. **Dữ liệu lưu vẫn là văn bản theo `questionSchema` hiện có:** nội dung tối đa 2000 ký tự, 2 đến 6 đáp án tối đa 500 ký tự, không trùng đáp án (không phân biệt hoa thường), điểm 1 đến 100, tối đa 5 tag không trùng. Không đổi cơ sở dữ liệu, `AttemptQuestion`, DTO lượt làm bài hay K1; không có migration. Thứ tự đáp án lưu là thứ tự cột.
+1. **Dữ liệu lưu vẫn là văn bản theo `questionSchema` hiện có:** nội dung tối đa 2000 ký tự, 2 đến 6 đáp án tối đa 500 ký tự, không trùng đáp án (không phân biệt hoa thường), điểm 1 đến 100, tối đa 5 tag không trùng. Parser chỉ ánh xạ cột CSV sang đầu vào của `questionSchema` và gọi `questionSchema.safeParse` cho từng dòng; không lặp lại các giới hạn 2000/500 ký tự, 2–6 đáp án, điểm 1–100 hay tag trong parser. Action kiểm tra lại từng dòng nháp bằng `questionSchema` ngay trước khi ghi, cùng nguồn luật với form sửa câu thủ công trên trình duyệt. Không đổi cơ sở dữ liệu, `AttemptQuestion`, DTO lượt làm bài hay K1; không có migration. Thứ tự đáp án lưu là thứ tự cột.
 2. **Quyền:** chỉ vai trò `TEACHER` gọi được; Admin và học viên nhận 404 (K8). Câu tạo ra có `authorId` là giáo viên đang đăng nhập.
-3. **Một action, không có bước xem lại.** `importQuestionsFromCsvAction` đọc file, kiểm tra từng dòng, lưu các dòng hợp lệ và trả báo cáo, đúng FR-24. Hộp chọn “Chỉ kiểm tra, chưa lưu” chạy cùng đường nhưng không ghi gì và trả cùng báo cáo.
+3. **Một action, không có bước xem lại.** `importQuestionsFromCsvAction` đọc file, kiểm tra từng dòng, lưu các dòng hợp lệ và trả báo cáo, đúng FR-24. Hộp chọn “Chỉ kiểm tra, chưa lưu” chạy cùng đường nhưng không ghi gì và trả cùng báo cáo. Dry-run vẫn vào transaction và lấy cùng advisory lock với nhập thật để kết quả kiểm tra trùng được tuần tự hóa, khớp với báo cáo của một lần nhập thật tại cùng thời điểm; dry-run không ghi dữ liệu.
 4. **Lỗi mức file làm từ chối cả file** (không lưu gì): vượt kích thước hoặc số dòng, không phải UTF-8, không nhận ra dấu phân cách, thiếu cột bắt buộc, tiêu đề trùng, ngoặc kép không đóng. **Lỗi mức dòng chỉ làm bỏ qua dòng đó**; các dòng hợp lệ vẫn được lưu.
-5. **CSV injection (T-14 SECURITY.md):** mọi ô có giá trị sau khi trim bắt đầu bằng `=`, `+`, `-`, `@` bị từ chối ở cấp import, báo lỗi theo dòng; không đợi đến khi xuất CSV/Excel sau này.
+5. **CSV injection (T-14 SECURITY.md):** mọi ô có giá trị sau khi trim bắt đầu bằng `=`, `+`, `-`, `@` bị từ chối ở cấp import, báo lỗi theo dòng; với cột `the`, từng tag sau khi tách bằng dấu gạch đứng cũng được kiểm tra cùng các ký tự này. Phạm vi kiểm soát hiện tại là đường import CSV; form tạo/sửa câu thủ công và xuất CSV/Excel (chưa có) được ghi nhận là việc còn lại, không tuyên bố T-14 phủ các bề mặt đó. Không đợi đến khi xuất CSV/Excel sau này.
 6. **Mã hóa và cấu trúc file:**
    - Giải mã UTF-8 nghiêm ngặt (có hoặc không BOM). Byte không hợp lệ thì từ chối kèm hướng dẫn lưu bằng “CSV UTF-8”.
-   - Dấu phân cách là dấu phẩy hoặc dấu chấm phẩy, xác định một lần từ dòng tiêu đề (chấp nhận `.csv` không phân biệt hoa thường).
+   - Dấu phân cách là dấu phẩy hoặc dấu chấm phẩy, xác định một lần bằng cách phân tích dòng tiêu đề với cả hai dấu (dữ liệu đã parse, xử lý ngoặc kép viết đôi và xuống dòng trong ô) rồi chọn dấu khớp nhiều cột đã biết nhất (chấp nhận `.csv` không phân biệt hoa thường).
    - Quy tắc ngoặc kép theo RFC 4180: dấu phẩy, ngoặc kép (viết đôi) và xuống dòng được phép trong ô đặt trong ngoặc kép; CRLF và LF đều được.
    - Dòng trống và dòng mà mọi ô đều rỗng bị bỏ qua, không phải lỗi.
    - Tên cột không phân biệt hoa thường, bỏ khoảng trắng hai đầu; cột lạ bị bỏ qua và được liệt kê trong báo cáo.
@@ -50,18 +50,18 @@ File mẫu tải về: `public/templates/mau-nhap-cau-hoi.csv` (UTF-8+BOM để 
    - `dap_an_dung` gồm các số nguyên từ 1 đến 6, không trùng, mỗi số trỏ tới một đáp án có nội dung; thiếu hoặc sai là lỗi.
    - Điểm để trống là 1; có thì phải là số nguyên từ 1 đến 100.
    - Đáp án bắt đầu bằng nhãn chữ cái như `A.`, `B)`, `C:` bị từ chối kèm lời nhắc bỏ nhãn.
-   - Mọi giới hạn còn lại do `questionSchema` kiểm tra, không viết luật thứ hai.
+   - Mọi giới hạn còn lại do `questionSchema` kiểm tra, không viết luật thứ hai. Mỗi dòng nháp phải qua `questionSchema.safeParse` trước khi ghi.
    - Lỗi báo số dòng thực trong file (dòng tiêu đề là dòng 1; với ô có xuống dòng là dòng đầu của bản ghi), tên cột và thông điệp tiếng Việt.
 8. **Kiểm tra trùng:**
    - Hai câu trùng khi nội dung và tập đáp án giống nhau sau khi chuẩn hóa: đưa Unicode về một dạng, bỏ khoảng trắng thừa, không phân biệt hoa thường. Thứ tự đáp án và đáp án đúng không tham gia so sánh, nên hai câu chỉ khác đáp án đúng vẫn là trùng.
    - Phạm vi: trong cùng file (dòng sau trùng dòng trước thì bị bỏ qua, báo “Trùng với dòng n”) và với các câu hỏi chưa lưu trữ của chính giáo viên (kèm liên kết tới câu đã có). Câu đã lưu trữ không tính. Không bao giờ so với giáo viên khác (K8).
    - Câu trùng chỉ bị bỏ qua, không làm hỏng lần nhập. Máy chủ tự kiểm tra trong transaction nhập, không tin cờ nào do trình duyệt gửi.
-9. **Giới hạn cấu hình qua biến môi trường:** `CSV_IMPORT_MAX_BYTES` (mặc định 500 KB, tức 512000 byte) và `CSV_IMPORT_MAX_ROWS` (mặc định 100 dòng dữ liệu), khai báo trong `.env.example`. Đọc và kiểm tra một lần ở tầng cấu hình dùng chung: số nguyên dương, chặn trên hợp lý (byte không vượt 1 MB, giới hạn body mặc định của Server Action). Sai thì dùng mặc định và ghi log cấu hình. Hàm phân tích nhận giới hạn qua tham số.
+9. **Giới hạn cấu hình qua biến môi trường:** `CSV_IMPORT_MAX_BYTES` (mặc định 500 KB, tức 512000 byte) và `CSV_IMPORT_MAX_ROWS` (mặc định 100 dòng dữ liệu), khai báo trong `.env.example`. Đọc và kiểm tra một lần ở tầng cấu hình dùng chung: số nguyên dương, chặn trên hợp lý (byte không vượt 1 MB, giới hạn body mặc định của Server Action). Sai thì dùng mặc định và ghi log cấu hình chỉ gồm tên biến và giá trị mặc định, không ghi giá trị biến môi trường thô. Hàm phân tích nhận giới hạn qua tham số.
 10. **Thư viện: `csv-parse`** (API đồng bộ `csv-parse/sync`, đúng RFC 4180, JavaScript thuần chạy được trên Vercel serverless). Cấu hình: `bom: true`, `skip_empty_lines: true`, `relax_column_count: true`, `info: true`, `max_record_size`, dấu phân cách đã xác định. Ghim phiên bản chính xác và chạy `npm audit`.
 11. **Thứ tự phòng thủ:** (1) `file.size` trước khi đọc; (2) tên file `.csv`, bỏ qua MIME type; (3) giải mã UTF-8 nghiêm ngặt; (4) xác định dấu phân cách và kiểm tra tiêu đề; (5) phân tích và đếm số dòng so với giới hạn; (6) kiểm tra từng dòng.
-12. **Ghi dữ liệu theo lô:** lưu bằng vài truy vấn gộp (`question.createMany` với id tạo sẵn ở phía ứng dụng, `questionOption.createMany`, tag bằng `tag.upsert` — **không dùng `createMany.skipDuplicates` vì PostgreSQL không hỗ trợ** — rồi đọc lại, `questionTag.createMany`); deduplicate cặp `(questionId, tagId)` trong bộ nhớ trước khi ghi. Đặt rõ `maxWait` và `timeout` cho transaction tương tác (production đã gặp P2028).
+12. **Ghi dữ liệu theo lô:** lưu bằng vài truy vấn gộp (`question.createMany` với id tạo sẵn ở phía ứng dụng, `questionOption.createMany`, tag bằng `tag.upsert` — **không dùng `createMany.skipDuplicates` vì PostgreSQL không hỗ trợ** — rồi đọc lại, `questionTag.createMany`); deduplicate cặp `(questionId, tagId)` trong bộ nhớ trước khi ghi. Đặt rõ `maxWait` và `timeout` cho transaction tương tác (production đã gặp P2028). Khi advisory lock hoặc transaction bị từ chối do chờ quá thời gian, action trả thông báo tiếng Việt `Đang có lần nhập khác chạy, hãy thử lại sau ít giây`; lỗi ghi khác vẫn ném lại để transaction rollback và không che lỗi.
 13. **Báo cáo kết quả** trả về giáo viên: số dòng đã nhập, số dòng bỏ qua vì trùng (kèm dòng đầu hoặc liên kết tới câu đã có), danh sách lỗi (dòng, cột, thông điệp; hiển thị 50 lỗi đầu và ghi “và n lỗi khác”), và các cột bị bỏ qua. Không ghi nội dung file hay đáp án vào log, không đưa vào DTO của học viên (K1); báo cáo không lặp lại nội dung câu hỏi.
-14. **Số dòng thực:** mỗi bản ghi được ánh xạ đến số dòng thực trong file (đếm ký tự newline từ bytes thô cho đến đầu bản ghi), bao gồm dòng trống giữa các bản ghi và ô có xuống dòng.
+14. **Số dòng thực:** mỗi bản ghi được ánh xạ đến số dòng thực trong file (đếm ký tự newline từ bytes thô cho đến đầu bản ghi), bao gồm dòng trống giữa các bản ghi và ô có xuống dòng. Bộ đếm newline quét một lượt tăng dần theo offset, không quét lại từ đầu file cho từng bản ghi; khi số dòng dữ liệu vượt `maxRows` thì dừng ngay và trả lỗi mức file.
 
 ## Kế hoạch (5 PR, theo quy tắc kiểm thử 2A)
 
@@ -81,7 +81,8 @@ Mỗi PR dưới 400 dòng diff và có mutation proof ngay trong PR của modul
 
 ## Giới hạn
 
-- Chưa có code triển khai; kiểm chứng sẽ được ghi lại trong từng PR (PR 1–5) với `EXIT=` theo AGENTS.md quy tắc 7 và 12.
+- Đã triển khai parser, xử lý trùng, action, giao diện và E2E; kiểm chứng được ghi trong từng PR với `EXIT=` theo AGENTS.md quy tắc 7 và 12.
+- Kiểm soát CSV injection hiện áp dụng cho đường import CSV (đầu ô và từng tag). Form tạo/sửa câu thủ công chưa kiểm tra tiền tố `=`, `+`, `-`, `@`; xuất CSV/Excel chưa có. Đây là các hạng mục còn lại nếu T-14 được mở rộng ra ngoài import.
 
 ---
 

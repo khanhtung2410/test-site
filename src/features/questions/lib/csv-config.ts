@@ -31,7 +31,7 @@ export function resolveCsvImportLimits(
     (maxBytes === null || maxBytes > MAX_BYTES_CEILING)
   ) {
     console.warn(
-      `[csv-import] CSV_IMPORT_MAX_BYTES không hợp lệ (${rawBytes}), dùng mặc định ${DEFAULT_MAX_BYTES}.`,
+      `[csv-import] CSV_IMPORT_MAX_BYTES không hợp lệ, dùng mặc định ${DEFAULT_MAX_BYTES}.`,
     );
     maxBytes = null;
   }
@@ -42,7 +42,7 @@ export function resolveCsvImportLimits(
     (maxRows === null || maxRows > MAX_ROWS_CEILING)
   ) {
     console.warn(
-      `[csv-import] CSV_IMPORT_MAX_ROWS không hợp lệ (${rawRows}), dùng mặc định ${DEFAULT_MAX_ROWS}.`,
+      `[csv-import] CSV_IMPORT_MAX_ROWS không hợp lệ, dùng mặc định ${DEFAULT_MAX_ROWS}.`,
     );
     maxRows = null;
   }

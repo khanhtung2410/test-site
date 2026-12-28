@@ -192,7 +192,7 @@ describe('parseQuestionCsv (PR 1)', () => {
     it('tiêu đề có ngoặc kép viết đôi và xuống dòng trong ô vẫn nhận đúng dấu phân cách', () => {
       const text =
         '"ghi ""chữ""\nnghĩa";"noi_dung";"dap_an_1";"dap_an_2";"dap_an_dung"\r\n' +
-        '"Thủ đô";"Hà Nội";"Huế";"1"\r\n';
+        '"ghi";"Thủ đô";"Hà Nội";"Huế";"1"\r\n';
       const result = run(text);
       expect(result.ok).toBe(true);
       if (result.ok) {

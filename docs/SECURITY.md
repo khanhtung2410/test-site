@@ -23,7 +23,7 @@ Tài liệu này mô tả mối đe dọa, kiểm soát và bằng chứng cần
 | T-11 | XSS qua nội dung câu hỏi/đáp án | Chiếm phiên, phá trang | Render dạng text, không `dangerouslySetInnerHTML`, không markdown; React escape mặc định | Test component với chuỗi chứa `<script>` |
 | T-12 | CSRF trên Server Action | Thao tác trái phép | Next.js kiểm tra Origin cho Server Action; cookie `sameSite=lax`; không có GET mutation | Test gọi action từ origin khác (nếu khả thi) |
 | T-13 | SQL injection | Lộ/sửa dữ liệu | Prisma parameterized; không nối chuỗi SQL; không raw query trong MVP | Review code + test input độc hại |
-| T-14 | CSV injection khi import (Should) | Mở file CSV nguy hiểm | Bỏ tiền tố `=`, `+`, `-`, `@`; giới hạn kích thước; báo lỗi theo dòng | Test import với ô bắt đầu bằng `=` |
+| T-14 | CSV injection khi import (Should) | Mở file CSV nguy hiểm | Từ chối ô sau khi trim bắt đầu bằng `=`, `+`, `-`, `@` ở cấp import và từng tag sau khi tách bằng dấu gạch đứng; giới hạn kích thước; báo lỗi theo dòng. Phạm vi hiện tại chỉ là đường import CSV; form tạo/sửa câu thủ công và xuất CSV/Excel (chưa có) là việc còn lại. | Unit test parser với ô và tag bắt đầu bằng `=`, `+`, `-`, `@`; integration test import bị từ chối và không ghi câu |
 | T-15 | Lộ secret trong repo/log | Chiếm hệ thống | `.env*` trong `.gitignore`; chỉ commit `.env.example`; không log token/mật khẩu | `git grep` secret trước merge; review log |
 | T-16 | Dependency có lỗ hổng | Tùy mức độ | Dependabot, `npm audit --omit=dev --audit-level=high`, CodeQL | Output CI; ghi ngoại lệ vào mục 3 |
 | T-17 | Gửi payload lớn / spam lưu đáp án | Tốn tài nguyên | Giới hạn độ dài input bằng Zod; giới hạn số đáp án chọn; rate limit theo phiên (Should) | Test validation; theo dõi log |
