@@ -110,13 +110,12 @@ export function parseQuestionCsv(
     };
   }
 
-  // BOM
-  let hasBom = false;
+  // BOM: TextDecoder đã bỏ BOM khi giải mã (ignoreBOM mặc định là false)
+  // nên chỉ cắt khỏi `text` khi vẫn còn ký tự U+FEFF, tránh làm mất ký tự đầu.
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
-    hasBom = true;
-  }
-  if (hasBom) {
     buf = buf.slice(3);
+  }
+  if (text.charCodeAt(0) === 0xfeff) {
     text = text.slice(1);
   }
 
