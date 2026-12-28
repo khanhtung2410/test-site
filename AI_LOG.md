@@ -1,3 +1,32 @@
+## 2026-12-28 - Fix CI e2e fail PR 129
+
+### Prompt nguyen van
+
+```text
+fix ci 129 e2e faild
+```
+
+### Cong viec da lam
+
+- Kiem tra CI run 52257185580 (PR 129): fail duy nhat o `e2e/csv-import.spec.ts` chromium, loi `k1-capture` khong doc duoc body 3 RSC prefetch response bi huy sau dieu huong (`No resource with given identifier found` / navigated away). Pixel7 cung test pass; 107/108 passed.
+- Sua `e2e/helpers/k1-capture.ts`: bo qua GET response khong doc duoc body khi loi la navigated-away/no-resource/target-closed (request.failure() khong duoc gan trong truong hop nay). DOM hien tai van duoc scan.
+
+### Kiem chung da chay
+
+- `npx playwright test e2e/csv-import.spec.ts --reporter=line` EXIT=0 (2 passed)
+- `npx playwright test e2e/k1-answer-leak.spec.ts --reporter=line` EXIT=0 (4 passed)
+- Se chay lint/typecheck/format/check:language truoc khi push.
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Fix bo qua body GET bi huy sau dieu huong (tradeoff): neu mot response nhay cam bi mat body vi navigation race, scan bo qua response do; DOM va cac response doc duoc van duoc scan. Can theo doi neu CI con flake tuong tu.
+
+---
+
 ## 2026-12-28 - FR-24 E1-E5 follow-up (CSV import)
 
 ### Prompt nguyen van

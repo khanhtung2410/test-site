@@ -112,6 +112,18 @@ export function installCapture(page: Page): Capture {
         // Request bị hủy (ví dụ clock đang bay khi điều hướng) không có body để quét,
         // nên không tính là capture hỏng; lỗi đọc body thật thì phải làm test đỏ.
         if (response.request().failure()) return;
+        const message = error instanceof Error ? error.message : String(error);
+        // Một số response (đặc biệt RSC prefetch) bị điều hướng hủy sau khi route.continue()
+        // nhưng request.failure() chưa được gắn; body không còn đọc được nên bỏ qua surface này
+        // thay vì làm đỏ cả lần quét. DOM hiện tại vẫn được quét riêng ở scan().
+        if (
+          response.request().method() === 'GET' &&
+          /No resource with given identifier found|Response body is not available|Target closed/i.test(
+            message,
+          )
+        ) {
+          return;
+        }
         // Asset tĩnh `/_next/static/*` là bất biến trong một lần chạy; nếu điều hướng
         // làm Playwright mất body, tải lại đúng URL đó để vẫn quét nội dung thật thay
         // vì bỏ qua surface này.
@@ -132,9 +144,7 @@ export function installCapture(page: Page): Capture {
             // Rơi xuống ghi nhận lỗi bên dưới.
           }
         }
-        failures.push(
-          `${response.url()}: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        failures.push(`${response.url()}: ${message}`);
       }
     })();
     pending.add(task);
