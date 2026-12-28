@@ -1,3 +1,48 @@
+## 2026-12-28 - FR-24 E1-E5 follow-up (CSV import)
+
+### Prompt nguyen van
+
+```text
+Lõi hành vi đúng các quyết định đã chốt ở đợt 7 (F5): câu trùng ngân hàng chỉ bị bỏ qua, các câu còn lại nhập nguyên tử; giới hạn cấu hình động qua CSV_IMPORT_MAX_BYTES/ROWS có mặc định và chặn trên; câu đã lưu trữ không tính trùng; nhập đồng thời khóa theo tác giả bên trong transaction. Sửa các mục dưới cho khớp spec và đóng các lỗi ở mục A.
+
+E1 — Quy trình PR không đúng quyết định docs-only và ngân sách dòng. PR #116 mang nhãn tài liệu nhưng chứa parser + 368 dòng unit test + thêm thư viện (1139 additions); spec dòng “Chưa có code triển khai” được merge cùng PR với code. Cả sáu PR do tác giả tự merge, không có phê duyệt độc lập (đúng trạng thái branch protection 0 approval hiện tại). Các PR #116–#119 đều vượt xa cam kết < 400 dòng của chính spec/plan.
+Không sửa hồi tố được các PR đã merge; từ đợt này: PR spec+plan chỉ chứa tài liệu, merge trước PR code đầu tiên; ngân sách dòng tính cả test nhưng trừ lockfile — vượt thì tách PR nhỏ hơn. Ghi nhận ngoại lệ này một dòng trong AI_LOG đợt FR-24.
+E2 — Chưa chứng minh chấm điểm câu MULTI nhập từ CSV khi xáo thứ tự. Test xáo hiện tại chỉ phủ câu một lựa chọn (csv-import-action.integration.test.ts:680-761); E2E không nộp bài MULTI. Luật all-or-nothing ở tầng chấm đã có test riêng từ trước, nhưng thiếu bằng chứng đầu-cuối cho câu nhập từ file nhiều đáp án đúng.
+Thêm một ca: nhập câu MULTI hai đáp án đúng → bắt đầu lượt, chọn đúng theo văn bản đáp án sau khi xáo → nộp đủ điểm; và một ca chọn thiếu một đáp án đúng → 0 điểm.
+E3 — Hợp nhất hai văn bản mâu thuẫn về bước xem lại. Quyết định F5 (đợt 7) ghi UI có danh sách xem lại, câu trùng bị khóa ô chọn kèm link; spec CSV §3 lại ghi “không có bước xem lại”, form hiện tại chỉ có chọn file + chạy thử. Cả hai đều có lý do (CSV cấu trúc chặt hơn SVG đọc bằng mắt), nhưng hiện không văn bản nào ghi văn bản nào thắng.
+Ghi vào spec CSV một dòng “bản này thay thế mô tả xem-lại của plan SVG ở điểm nào, vì sao” và sửa checklist/plan liên quan cho khớp; nếu giữ nguyên không xem lại thì ô chọn bị khóa ở F5 không áp dụng cho CSV.
+E4 — Giới hạn csv-parse chưa khai báo và thông điệp lỗi còn lặp. Spec hứa max_record_size/maxColumns nhưng cấu hình hiện tại (csv-import.ts:132-137) chưa đặt; trần kích thước file 512 KB–1 MB giảm nhẹ rủi ro. Trên giao diện, lỗi tập tin được thông báo hai lần (vùng trạng thái và role="alert", CsvImportForm.tsx:58-79).
+Đặt đúng hai giới hạn trong cấu hình parser và test một file vượt giới hạn record; chỉ giữ một vùng thông báo lỗi cho trình đọc màn hình.
+E5 — Ngân hàng lớn: nạp toàn bộ vào bộ nhớ mỗi lần nhập. Cả lần nhập thật lẫn chạy thử đều tải toàn bộ câu chưa lưu trữ của giáo viên kèm đáp án (actions.ts:220-227); ngân hàng lớn có thể chạm giới hạn thời gian transaction. Nếu ngân hàng có sẵn hai câu trùng (đường nhập tay không kiểm trùng), “bản gốc” được chọn làm mốc là tùy ý thứ tự truy vấn.
+Cân nhắc lọc/chiếu theo khóa trùng đã chuẩn hóa ở tầng truy vấn hoặc ghi rõ giới hạn quy mô trong HUONG_DAN; nếu giữ nạp toàn bộ thì thêm orderBy ổn định khi chọn mốc trùng.
+```
+
+### Cong viec da lam
+
+- E1 (ngoại lệ quy trình, không sửa hồi tố): ghi nhận PR #116-#119 đã merge với lệch quy trình/ngân sách dòng; từ đợt này PR spec+plan chỉ chứa tài liệu và merge trước PR code đầu tiên; ngân sách dòng tính cả test nhưng trừ lockfile.
+- E2: thêm integration test `src/features/questions/csv-import-action.integration.test.ts` ca MULTI 2 đáp án đúng nhập từ CSV: attempt 1 chọn đúng theo văn bản đáp án sau khi xáo -> nộp đủ điểm; attempt 2 chọn thiếu 1 đáp án đúng -> 0 điểm (all-or-nothing).
+- E3: cập nhật `docs/superpowers/specs/2026-12-25-import-cau-hoi-csv.md` làm rõ "không có bước xem lại" cho CSV và thay thế mô tả "danh sách xem lại/ô chọn bị khóa" của phác thảo SVG đợt 7 (F5); CSV có cấu trúc cột chặt, báo lỗi theo số dòng, chế độ chỉ kiểm tra.
+- E4: `src/features/questions/lib/csv-import.ts` thêm `max_record_size` cho csv-parse và giới hạn số cột header; map lỗi vượt kích thước bản ghi sang thông báo tiếng Việt. `src/features/questions/lib/csv-import.unit.test.ts` thêm test bản ghi vượt giới hạn và header quá nhiều cột. `src/features/questions/components/CsvImportForm.tsx` chỉ giữ 1 vùng `role="alert"` khi có lỗi file (không lặp message ở vùng status riêng).
+- E5: `src/features/questions/actions.ts` thêm `orderBy [{createdAt:'asc'},{id:'asc'}]` khi nạp câu chưa lưu trữ để mốc trùng ổn định; `docs/HUONG_DAN_VAN_HANH.md` ghi lưu ý quy mô (nhập file nhỏ khi ngân hàng rất lớn).
+
+### Kiem chung da chay
+
+- `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts src/features/questions/lib/csv-import-schema.unit.test.ts --reporter=verbose` EXIT=0 (68 passed)
+- `npx vitest run --project integration src/features/questions/csv-import-action.integration.test.ts --reporter=verbose` EXIT=0 (23 passed, gồm ca MULTI mới)
+- Full check set + e2e: sẽ chạy trước khi mở PR và dán full output có EXIT vào PR body.
+
+### AI sai o dau
+
+- User yêu cầu "đóng các lỗi ở mục A" nhưng trong prompt không có danh sách mục A; tôi không tự bịa mục A và chỉ xử lý E1-E5 được nêu rõ.
+- Dùng PowerShell Set-Content để tạo temp file AI_LOG có tiếng Việt (vi phạm rule 14). Kết quả AI_LOG không có BOM/FFFD (đã kiểm tra bằng Node), nhưng quy trình cần dùng write/Node cho nội dung tiếng Việt.
+
+### Han che
+
+- E2 mới có bằng chứng integration (service + DB thật + shuffle snapshot) cho MULTI; chưa thêm E2E browser riêng cho ca MULTI CSV (E2E hiện có vẫn chạy trong full suite).
+- E5 chưa lọc/chiếu khóa trùng ở tầng SQL vì chuẩn hóa trùng nằm ở JS (Unicode/whitespace/casefold); đã chọn phương án ổn định hóa mốc trùng + ghi chú quy mô theo hướng dẫn.
+
+---
+
 ## 2026-12-28 - D3 ghep PiP video production va don HANDOVER
 
 ### Prompt nguyen van

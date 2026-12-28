@@ -55,11 +55,8 @@ export function CsvImportForm({ maxRows }: { maxRows: number }) {
         Chỉ kiểm tra, chưa lưu
       </label>
 
-      {state.message && (
-        <p
-          role={state.ok ? 'status' : fileErrors.length > 0 ? 'status' : 'alert'}
-          className="text-sm"
-        >
+      {state.message && fileErrors.length === 0 && (
+        <p role={state.ok ? 'status' : 'alert'} className="text-sm">
           {state.message}
         </p>
       )}
@@ -70,6 +67,7 @@ export function CsvImportForm({ maxRows }: { maxRows: number }) {
           className="rounded-lg border border-[var(--color-error)] p-3 text-sm text-[var(--color-error)]"
         >
           <p className="font-medium">Lỗi file</p>
+          {state.message && <p className="mt-1">{state.message}</p>}
           <ul className="mt-1 list-disc pl-5">
             {fileErrors.map((error) => (
               <li key={error}>{error}</li>

@@ -44,6 +44,8 @@ const LABEL_REGEX = /^[a-z]\s*[.)\:]/i;
 const DEFAULT_POINTS = 1;
 const DELIMITERS = [',', ';'] as const;
 type CsvDelimiter = (typeof DELIMITERS)[number];
+const MAX_RECORD_SIZE = 65_536;
+const MAX_COLUMNS = 20;
 
 function lineError(lineNumber: number, message: string, column?: string): CsvError {
   return { lineNumber, column, message };
@@ -61,6 +63,7 @@ function parseHeaderCells(buf: Buffer, delimiter: CsvDelimiter): string[] | null
       skip_empty_lines: false,
       info: true,
       to: 1,
+      max_record_size: MAX_RECORD_SIZE,
     }) as unknown as { record: unknown[] }[];
     const record = records[0]?.record;
     return record
@@ -177,12 +180,15 @@ export function parseQuestionCsv(
       relax_column_count: true,
       info: true,
       skip_empty_lines: false,
+      max_record_size: MAX_RECORD_SIZE,
     }) as unknown as unknown[];
   } catch (error) {
     const message =
-      error instanceof Error && /quote|unterminated/i.test(error.message)
-        ? 'Ngoặc kép không đóng.'
-        : 'File CSV không hợp lệ.';
+      error instanceof Error && /max_record_size|record exceed/i.test(error.message)
+        ? 'Một dòng dữ liệu vượt giới hạn kích thước cho phép.'
+        : error instanceof Error && /quote|unterminated/i.test(error.message)
+          ? 'Ngoặc kép không đóng.'
+          : 'File CSV không hợp lệ.';
     return {
       ok: false,
       errors: [fileError(message)],
@@ -196,6 +202,13 @@ export function parseQuestionCsv(
 
   const headerCells = records[0].record.map((c) => String(c ?? '').trim());
   const headerLength = headerCells.length;
+
+  if (headerLength > MAX_COLUMNS) {
+    return {
+      ok: false,
+      errors: [fileError(`Số cột vượt giới hạn ${MAX_COLUMNS} cột.`)],
+    };
+  }
 
   // chuẩn hóa tiêu đề
   const normalized = headerCells.map((c) => c.toLowerCase());

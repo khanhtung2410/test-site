@@ -140,6 +140,27 @@ describe('parseQuestionCsv (PR 1)', () => {
       }
     });
 
+    it('một dòng dữ liệu vượt giới hạn kích thước bản ghi bị từ chối', () => {
+      const big = 'A'.repeat(70_000);
+      const result = run(`noi_dung,dap_an_1,dap_an_2,dap_an_dung\n${big},B,C,1\n`);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors[0].lineNumber).toBe(0);
+        expect(result.errors[0].message).toContain('vượt giới hạn kích thước');
+      }
+    });
+
+    it('tiêu đề có quá nhiều cột bị từ chối', () => {
+      const cols = Array.from({ length: 25 }, (_, i) => `cot_${i + 1}`);
+      const vals = Array.from({ length: 25 }, (_, i) => `v${i + 1}`);
+      const result = run(`${cols.join(',')}\n${vals.join(',')}\n`);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors[0].lineNumber).toBe(0);
+        expect(result.errors[0].message).toContain('Số cột vượt giới hạn');
+      }
+    });
+
     it('vượt kích thước với giới hạn nhỏ truyền qua tham số', () => {
       const result = run('noi_dung,dap_an_1,dap_an_2,dap_an_dung\nCâu,A,B,1\n', {
         maxBytes: 10,

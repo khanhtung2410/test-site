@@ -145,6 +145,7 @@ Lưu ý khi soạn file:
 - Không dùng nhãn `A.`, `B)`, `C:` trong ô đáp án; chỉ nhập nội dung đáp án.
 - Không bắt đầu ô hoặc bất kỳ tag nào (sau dấu `|` trong cột `the`) bằng `=`, `+`, `-`, `@` (bị từ chối để tránh công thức nguy hiểm khi mở bằng Excel).
 - Nếu có lỗi: sửa đúng các dòng báo lỗi rồi tải lại file. Các dòng đã nhập thành công trước đó sẽ được nhận diện là trùng và bị bỏ qua, nên tải lại an toàn.
+- Mỗi lần nhập kiểm tra trùng với toàn bộ câu chưa lưu trữ của chính giáo viên trong một giao dịch. Với ngân hàng rất lớn, nên nhập theo nhiều file nhỏ trong giới hạn dòng/kích thước cấu hình.
 
 ---
 
