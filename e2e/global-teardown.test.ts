@@ -51,14 +51,14 @@ describe('cleanupFixtureRecords', () => {
       'BEGIN',
       'COMMIT',
     ]);
-    expect(calls.some((call) => call.includes('q-fail') && call.startsWith('DELETE FROM "Tag"'))).toBe(
-      false,
-    );
-    expect(calls.some((call) => call.includes('q-ok') && call.startsWith('DELETE FROM "Question"'))).toBe(
-      true,
-    );
-    expect(calls.some((call) => call.includes('tag-ok') && call.startsWith('DELETE FROM "Tag"'))).toBe(
-      true,
-    );
+    expect(
+      calls.some((call) => call.includes('q-fail') && call.startsWith('DELETE FROM "Tag"')),
+    ).toBe(false);
+    expect(
+      calls.some((call) => call.includes('q-ok') && call.startsWith('DELETE FROM "Question"')),
+    ).toBe(true);
+    expect(
+      calls.some((call) => call.includes('tag-ok') && call.startsWith('DELETE FROM "Tag"')),
+    ).toBe(true);
   });
 });
