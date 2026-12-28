@@ -1,3 +1,28 @@
+## 2026-12-28 - Dinh dang lai AGENTS.md de de doc
+
+### Prompt nguyen van
+
+```text
+use the format of agent file i give you to make it easier for agent and user to read
+```
+
+### Cong viec da lam
+
+- Dinh dang lai `AGENTS.md` theo bo cuc ro hon (heading theo nhom: Git and editing / Documentation and pull requests / Verification / Language and process / Quality requirements / Code review), giu nguyen noi dung rule va cac muc dac thu du an (K1-K9, testing strategy, tools, review records, docs map, Next.js, evidence, mentor round 2).
+
+### Kiem chung da chay
+
+- Se chay full check set truoc khi push cap nhat PR.
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Thay doi dinh dang lon, can review diff de chac chan khong mat rule.
+
+---
 ## 2026-12-28 - Cap nhat AGENTS theo WORKING_AGREEMENT
 
 ### Prompt nguyen van
