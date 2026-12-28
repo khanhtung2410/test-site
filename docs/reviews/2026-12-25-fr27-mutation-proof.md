@@ -2,7 +2,10 @@
 
 - **Nghiên cứu:** mutation proof cho FR-27 (gán đề cho lớp), finding mentor B1.
 - **Tài nguyên liên kết:** `docs/superpowers/plans/2026-12-14-class-assignment.md` (Task 2, 3, 4, 5, 6, 7, 8).
+- **Commit bằng chứng (file này):** `cefe967` (docs/fr27 mutation proof) trên main; proof gốc chạy trên main HEAD `daa8099` (ghi trong log). Mutation T6a được chạy lại bổ sung ngày 2026-12-28 trên commit `53035b6` (branch `fix/fr27-fr24-review-b1-b4`) vì section chi tiết bị thiếu.
+- **Code-under-test (commit chứa thay đổi/guard):** `src/features/exams/lib/exam-visibility.ts`=`8e6c0d0`; `src/features/attempts/lib/attempt-service.ts`=`8e6c0d0`/`e1d096a`; `src/features/attempts/queries.ts`=`8e6c0d0`; `src/features/classes/lib/class-service.ts`=`03771c8`/`6cc9f34`; `src/features/classes/actions.ts`=`03771c8`; `src/features/classes/components/ClassDetail.tsx`=`c4d658d`; `src/features/teacher/components/ExamCreateForm.tsx`=`92dbb2f`; `src/features/exams/actions.ts`=`2dc8927`/`3c2af47`/`570eea6`; `src/features/classes/admin-actions.ts`=`03771c8`/`1c3380a`.
 - **Cách sinh:** mỗi mutation áp dụng một dòng sửa trên file nguồn (không đổi test), chạy test mục tiêu qua Node `spawnSync` UTF-8 với `NO_COLOR=1` và `DATABASE_URL` trỏ `exam_test` (integration) hoặc `exam_e2e` (E2E), hoàn nguyên bằng `git checkout -- <file>`, rồi chạy lại. Mỗi mutation có cặp đỏ (`EXIT=1`) và xanh (`EXIT=0`) dưới đây.
+- **Mỗi mutation ghi:** commit/code-under-test ở header + file test + lệnh + EXIT đỏ/xanh + đường dẫn test.
 - **Quy ước:** ký hiệu marker build Next.js (ký tự có dấu móc, mã U+0192) trong log build được thay bằng `&#402;` để `npm run check:language` qua (xem convention đã dùng ở `docs/reviews/2026-12-24-requesting-code-review.md`).
 
 ## Tổng hợp 24 mutation
@@ -2040,6 +2043,72 @@ EXIT=0
 
 ### Task 6: gán lớp khi tạo/sửa đề
 
+### T6a — Bo loc ownerId khi dong bo ExamClass trong saveExamAction
+
+- File bị đột biến: `src/features/exams/actions.ts`
+- File test: `src/features/exams/class-assignment.integration.test.ts`
+- Lệnh: `npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts -t "giao vien sua de khong xoa lien ket lop cua nguoi khac"`
+- Ký vọng đỏ: đúng test `giao vien sua de khong xoa lien ket lop cua nguoi khac` thất bại (EXIT=1); hoàn nguyên lại xanh (EXIT=0).
+- Commit code-under-test (chạy lại): `53035b6` (branch `fix/fr27-fr24-review-b1-b4`, ngày 2026-12-28)
+
+#### Lần đỏ (giấu guard)
+
+```text
+$ npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts -t "giao vien sua de khong xoa lien ket lop cua nguoi khac"
+
+ RUN  v5.1.2 D:/thuc tap/test-site
+
+ ❯ |integration| src/features/exams/class-assignment.integration.test.ts (10 tests | 1 failed | 8 skipped) 685ms
+   ❯ exam class assignment (10)
+     × giao vien sua de khong xoa lien ket lop cua nguoi khac 107ms
+
+ Test Files  1 failed | 1 skipped (2)
+      Tests  1 failed | 1 passed | 16 skipped (18)
+   Start at  12:13:22
+   Duration  4.04s (setup 37%, import 29%, tests 20%, transform 13%, worker 1%)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| src/features/exams/class-assignment.integration.test.ts > exam class assignment > giao vien sua de khong xoa lien ket lop cua nguoi khac
+AssertionError: expected [ { …(2) } ] to deeply equal [ { …(2) }, { …(2) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "classId": "class_examcls_1798434805815_b",
+      "examId": "cmy6tne1a00017owm1zynuw4j",
+    },
+-   {
+-     "classId": "class_examcls_1798434805815_other",
+-     "examId": "cmy6tne1a00017owm1zynuw4j",
+-   },
+  ]
+
+ ❯ src/features/exams/class-assignment.integration.test.ts:209:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+EXIT=1
+```
+
+#### Lần xanh (sau khi hoàn nguyên)
+
+```text
+$ npx vitest run --project integration src/features/exams/class-assignment.integration.test.ts -t "giao vien sua de khong xoa lien ket lop cua nguoi khac"
+
+ RUN  v5.1.2 D:/thuc tap/test-site
+
+ Test Files  1 passed | 1 skipped (2)
+      Tests  2 passed | 16 skipped (18)
+   Start at  12:13:37
+   Duration  2.66s (setup 36%, import 30%, tests 25%, transform 7%, worker 1%)
+
+EXIT=0
+```
+
+---
 ### T6b — Bo ownerId: session.id o class.findMany trong saveExamAction
 
 - File bị đột biến: `src/features/exams/actions.ts`
