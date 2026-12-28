@@ -273,6 +273,7 @@ export async function importQuestionsFromCsvAction(
 
       const existing = await tx.question.findMany({
         where: { authorId: session.id, archivedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           text: true,
