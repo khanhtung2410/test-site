@@ -48,6 +48,7 @@ continue in fixing in current branch and pr when done
 
 - Chua mo PR theo yeu cau user.
 - Fix k1-capture van bo qua GET neu refetch that bai (body that su khong doc duoc sau navigation).
+- CI PR #131 e2e fail: `e2e/shared-layout.spec.ts` ("/admin/users keeps the nav link active") bi strict mode vi co 2 `nav[aria-label=\"Dieu huong quan tri\"]` tren pixel7; fix ban dau dung `:visible` nhung fail tren mobile vi aside dang dong (invisible). Sua thanh `.first()` de on dinh; can theo doi neu duplicate nav la bug render that.
 
 ---
 

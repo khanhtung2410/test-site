@@ -94,7 +94,7 @@ test('/admin/users shows the users table or empty state from real data', async (
 test('/admin/users keeps the nav link active', async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto('/admin/users');
-  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]').first();
   await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
   await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
 });
