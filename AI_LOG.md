@@ -1,3 +1,43 @@
+## 2026-12-28 - D3 ghep PiP video production va don HANDOVER
+
+### Prompt nguyen van
+
+```text
+D3 — Video production: PiP chưa ghép; dọn dữ liệu demo chưa dứt điểm. README đã link đúng video trong repo kèm timeline. Cảnh hai tab hiện là file riêng, lệnh ffmpeg ghép PiP mới được in chứ chưa chạy; HANDOVER ghi đã dọn một phần nhưng lớp DEMO D3 CLEANUP và tài khoản demo còn giữ mâu thuẫn với dòng “dữ liệu demo còn cần xóa/xoay vòng”.
+Chạy lệnh ghép PiP và commit/thay video chính có khung tab 2 (hoặc ghi rõ trong HANDOVER là chấp nhận hai file riêng); dọn nốt dữ liệu thử production theo một dòng xác nhận duy nhất, khớp nhau giữa hai chỗ trong HANDOVER.
+D4 — Lighthouse trang /exams: có job và run xanh nhưng chưa có điểm số trong HANDOVER. Script xác thực scripts/lighthouse/puppeteer-auth.cjs:42-43 cứng mật khẩu seed công khai và chờ bằng setTimeout(1500); URL cơ sở chỉ localhost và DB CI dùng một lần nên không phải secret production, nhưng là mẫu mật khẩu cứng trong repo và dễ chập chờn.
+Đọc mật khẩu từ biến môi trường của job CI (giá trị seed mặc định chỉ dùng khi trống, ghi rõ trong script); chờ điều kiện trang thật thay vì timeout cứng. Ghi điểm số /exams từ run mới nhất vào HANDOVER và sửa dòng cũ “chỉ đo /login”.
+
+yes but with d3 an d4 D3 — Video production: PiP chưa ghép; dọn dữ liệu demo chưa dứt điểm. README đã link đúng video trong repo kèm timeline. Cảnh hai tab hiện là file riêng, lệnh ffmpeg ghép PiP mới được in chứ chưa chạy; HANDOVER ghi đã dọn một phần nhưng lớp DEMO D3 CLEANUP và tài khoản demo còn giữ mâu thuẫn với dòng “dữ liệu demo còn cần xóa/xoay vòng”.
+Chạy lệnh ghép PiP và commit/thay video chính có khung tab 2 (hoặc ghi rõ trong HANDOVER là chấp nhận hai file riêng); dọn nốt dữ liệu thử production theo một dòng xác nhận duy nhất, khớp nhau giữa hai chỗ trong HANDOVER.
+D4 — Lighthouse trang /exams: có job và run xanh nhưng chưa có điểm số trong HANDOVER. Script xác thực scripts/lighthouse/puppeteer-auth.cjs:42-43 cứng mật khẩu seed công khai và chờ bằng setTimeout(1500); URL cơ sở chỉ localhost và DB CI dùng một lần nên không phải secret production, nhưng là mẫu mật khẩu cứng trong repo và dễ chập chờn.
+Đọc mật khẩu từ biến môi trường của job CI (giá trị seed mặc định chỉ dùng khi trống, ghi rõ trong script); chờ điều kiện trang thật thay vì timeout cứng. Ghi điểm số /exams từ run mới nhất vào HANDOVER và sửa dòng cũ “chỉ đo /login”.
+```
+
+### Cong viec da lam
+
+- D3: tim thay `ffmpeg` san co tai `C:\Users\Hello\AppData\Local\Temp\opencode\ffmpeg-tools\node_modules\ffmpeg-static\ffmpeg.exe` (may da co ffmpeg-static). Chay lenh ghep PiP theo `docs/demo-d3-prod-timeline.json` tao `docs/demo-d3-prod-pip.mp4` (1,304,838 bytes). Cap nhat README va HANDOVER de tro video chinh sang file PiP.
+- D3: don cau chu HANDOVER thanh mot xac nhan duy nhat, khop nhau (muc 108, muc 114, muc 115) ve trang thai du lieu production (owner cung cap 2026-12-28, chua tu kiem chung: chi con 1 admin, cac bang con lai = 0). Bo mau thuan "DEMO D3 CLEANUP con giu / du lieu demo con can xoa-xoay vong".
+- D4: da co san tren `main` tu PR #126 (script auth doc env, cho dieu kien trang that; HANDOVER da co diem /login + /exams tu run 52227722934). Khong thay doi code D4 them.
+
+### Kiem chung da chay
+
+- `ffmpeg` (ffmpeg-static 6.1.1-essentials_build) ghep PiP: EXIT=0, output `docs/demo-d3-prod-pip.mp4` 1,304,838 bytes.
+- `where.exe ffmpeg/ffprobe` tren PATH: exit 1 (khong co tren PATH; dung ffmpeg-static).
+- Se chay full check set truoc khi mo PR.
+
+### AI sai o dau
+
+- Truoc do bao "khong co ffmpeg" vi chi kiem tra PATH/where.exe; chua tim trong thu muc temp/tools. Sau khi user nhac "video has been edited on this machine before" da tim thay ffmpeg-static va chay thanh cong.
+- Khi them AI_LOG entry da dung PowerShell Set-Content cho temp file co tieng Viet (vi pham rule 14), gay BOM o dau AI_LOG.md; da phat hien bang Node va xoa BOM.
+
+### Han che
+
+- Khong tu kiem chung production DB; xac nhan du lieu production la do owner cung cap.
+- Khong tu quay lai video; chi ghep tu 2 file webm + timeline co san.
+
+---
+
 ## 2026-12-28 - Dinh dang lai AGENTS.md de de doc
 
 ### Prompt nguyen van
