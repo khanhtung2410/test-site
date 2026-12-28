@@ -1,3 +1,31 @@
+## 2026-12-28 - Cap nhat AGENTS theo WORKING_AGREEMENT
+
+### Prompt nguyen van
+
+```text
+1
+```
+
+(Kem file `C:\Users\Hello\Desktop\WORKING_AGREEMENT.md` va yeu cau "alter agent and delete db"; phan duoc xac nhan la cap nhat AGENTS.)
+
+### Cong viec da lam
+
+- Doc `WORKING_AGREEMENT.md` va so sanh voi `AGENTS.md`.
+- Cap nhat `AGENTS.md` muc 1: them buoc `git status` + `git fetch origin` va quy tac STOP khi co thay doi chua commit/chua push; them huong dan xu ly tran gioi han PR body (giu day du `EXIT=`, tiep tuc o comment neu qua 65536 ky tu); cap nhat tham chieu so rule lien quan.
+
+### Kiem chung da chay
+
+- Se chay full check set truoc PR (lint/typecheck/test/format:check/check:language/build).
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Khong thay the toan bo `AGENTS.md` bang `WORKING_AGREEMENT.md` vi `AGENTS.md` con cac rule dac thu du an (K1-K8, testing strategy, docs map, Next.js, mentor review). Chi merge cac diem huong dan chung phu hop.
+
+---
 ## 2026-12-28 - Sửa B1-B4 sau review FR-27/FR-24
 
 ### Prompt nguyên văn
