@@ -918,6 +918,93 @@ describe('importQuestionsFromCsvAction', () => {
     expect(scores).toEqual([2, 2]);
   });
 
+  it('cham diem MULTI nhap tu CSV: chon dung theo noi dung sau khi xao du diem, thieu 1 dap an dung thi 0 diem', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const marker = `score_multi_${ctx.suffix}`;
+    const data = csv([
+      header(),
+      row(`Score Multi ${marker}`, '3', 'Dung 1', 'Sai 1', 'Dung 2', 'Sai 2', '1|3', ''),
+    ]);
+    const imported = await importQuestionsFromCsvAction(
+      initialActionState,
+      formDataFromFile(data, 'score-multi.csv'),
+    );
+    expect(imported.ok).toBe(true);
+    expect(imported.importReport?.importedCount).toBe(1);
+
+    const question = await prisma.question.findFirstOrThrow({
+      where: { authorId: teacherId, text: `Score Multi ${marker}` },
+      include: { options: { orderBy: { sortOrder: 'asc' } } },
+    });
+    const correctTexts = new Set(question.options.filter((o) => o.isCorrect).map((o) => o.text));
+    expect([...correctTexts].sort()).toEqual(['Dung 1', 'Dung 2']);
+
+    const exam = await prisma.exam.create({
+      data: {
+        id: `exam_${ctx.suffix}_score_multi`,
+        authorId: teacherId,
+        title: `Exam score multi ${ctx.suffix}`,
+        durationMinutes: 30,
+        maxAttempts: 2,
+        opensAt: new Date('2026-01-01T00:00:00.000Z'),
+        closesAt: new Date('2027-01-01T00:00:00.000Z'),
+        questions: {
+          create: [{ questionId: question.id, sortOrder: 0 }],
+        },
+      },
+      select: { id: true },
+    });
+
+    const cases: { selectedTexts: string[]; expectedScore: number }[] = [
+      { selectedTexts: ['Dung 1', 'Dung 2'], expectedScore: 3 },
+      { selectedTexts: ['Dung 1'], expectedScore: 0 },
+    ];
+
+    for (let index = 0; index < cases.length; index += 1) {
+      const testCase = cases[index];
+      const started = await startAttempt({
+        examId: exam.id,
+        studentId,
+        clock: () => new Date('2026-06-01T00:00:00.000Z'),
+      });
+      expect(started.attemptNumber).toBe(index + 1);
+
+      const snapshot = await prisma.attemptQuestion.findFirstOrThrow({
+        where: { attemptId: started.id },
+        include: { options: { orderBy: { sortOrder: 'asc' } } },
+      });
+
+      const selected = snapshot.options
+        .filter((o) => testCase.selectedTexts.includes(o.text))
+        .map((o) => o.id);
+      expect(selected).toHaveLength(testCase.selectedTexts.length);
+
+      await saveAnswer({
+        attemptId: started.id,
+        studentId,
+        questionId: snapshot.id,
+        optionIds: selected,
+        clientSeq: 1,
+        clientId: `test-client-${index}`,
+        clock: () => new Date('2026-06-01T00:01:00.000Z'),
+      });
+
+      await submitAttempt({
+        attemptId: started.id,
+        studentId,
+        clock: () => new Date('2026-06-01T00:02:00.000Z'),
+      });
+
+      const submitted = await prisma.attempt.findUniqueOrThrow({
+        where: { id: started.id },
+        select: { score: true, maxScore: true, status: true },
+      });
+      expect(submitted.status).toBe('SUBMITTED');
+      expect(submitted.maxScore).toBe(3);
+      expect(submitted.score).toBe(testCase.expectedScore);
+    }
+  });
+
   it('bao cao ActionState co snapshot on dinh va khong chua isCorrect', async () => {
     ctx.current = { id: teacherId, role: 'TEACHER' };
     const marker = `snapshot_${ctx.suffix}`;
