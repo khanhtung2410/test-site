@@ -11,13 +11,14 @@ pull main and find bug
 - Đã pull `origin/main` (đang ở `2050d36`) và rà soát code để tìm lỗi chưa được test.
 - Tìm thấy lỗi tại `src/features/questions/lib/csv-import.ts:113-121`: `TextDecoder('utf-8', { fatal: true })` mặc định đã bỏ BOM, nhưng code vẫn `text = text.slice(1)`, làm mất ký tự đầu của dòng tiêu đề dùng cho `detectDelimiter`.
 - Hậu quả: file UTF-8 có BOM, dấu phân cách `;` và dòng tiêu đề có ngoặc kép bị nhận nhầm dấu `,`, dẫn tới lỗi `Invalid Closing Quote` và bị từ chối cả file dù spec FR-24 cho phép BOM, `;` và ngoặc kép.
-- Viết test đỏ trước tại `src/features/questions/lib/csv-import.unit.test.ts` (commit `960ca8e`), sửa tối thiểu (commit `7a7a177`), lưu review tại `docs/reviews/2026-12-28-systematic-debugging.md`.
+- Viết test đỏ trước tại `src/features/questions/lib/csv-import.unit.test.ts` (commit `960ca8e`), sửa tối thiểu (commit `7a7a177`).
+- File review `docs/reviews/2026-12-28-systematic-debugging.md` da duoc go khoi nhanh theo yeu cau nguoi dung.
 
 ### Kiểm chứng đã chạy
 
 - Test đỏ trước khi sửa: `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` → 1 failed, 53 passed, `EXIT=1`.
 - Test xanh sau khi sửa: cùng lệnh → 54 passed, `EXIT=0`.
-- Bộ kiểm tra đầy đủ trên trạng thái sạch (`Remove-Item .next`, `npm ci`, `npm run db:generate`) ghi trong `docs/reviews/2026-12-28-systematic-debugging.md` và PR: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run test:e2e` (108 passed), tất cả `EXIT=0`.
+- Bộ kiểm tra đầy đủ trên trạng thái sạch (`Remove-Item .next`, `npm ci`, `npm run db:generate`) ghi trong PR body: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run test:e2e` (108 passed), tất cả `EXIT=0`.
 
 ### Phát hiện và quyết định
 
@@ -26,12 +27,12 @@ pull main and find bug
 
 ### AI sai ở đâu
 
-- Chưa có lỗi làm sai kết quả trong lượt này. Điểm yếu: script kiểm tra dùng `spawnSync('npm.cmd')` trên Windows không chạy (trả `signal:null`), phải chuyển sang `spawnSync('npm', ..., { shell: true })`; đồng thời đặt cả `NO_COLOR` và `FORCE_COLOR` sinh cảnh báo thừa trong output E2E.
+- Chưa có lỗi làm sai kết quả của fix BOM. Điểm yếu lớn: review chi thay mot loi BOM, bo sot A1-A5 cua review sau do (trung luat schema, dem dong bac hai, BOM lan hai/quote/delimiter, advisory lock timeout, CSV injection theo tung tag). Script kiểm tra ban đầu dùng `spawnSync('npm.cmd')` trên Windows không chạy (trả `signal:null`), phải chuyển sang `spawnSync('npm', ..., { shell: true })`; đồng thời đặt cả `NO_COLOR` và `FORCE_COLOR` sinh cảnh báo thừa trong output E2E.
 
 ### Hạn chế
 
 - Không kiểm chứng thủ công trên trình duyệt ngoài bộ E2E Playwright.
-- Chưa chạy lại toàn bộ bộ kiểm tra sau khi thêm tài liệu review và entry này; chỉ chạy lại `format:check` và `check:language` cho phần tài liệu.
+- Chưa chạy lại toàn bộ bộ kiểm tra sau khi gỡ file review và sửa entry này; chỉ chạy lại `format:check` và `check:language` cho phần tài liệu.
 
 ---
 
