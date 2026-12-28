@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Client } from 'pg';
 import {
@@ -6,6 +6,16 @@ import {
   FIXTURE_CLEANUP_PREFIX,
   type FixtureCleanupRecord,
 } from './helpers/fixture-cleanup';
+
+export interface FixtureCleanupFailure {
+  record: FixtureCleanupRecord;
+  error: Error;
+}
+
+export interface FixtureCleanupResult {
+  cleaned: number;
+  failed: FixtureCleanupFailure[];
+}
 
 async function deleteRecord(client: Client, record: FixtureCleanupRecord): Promise<void> {
   if (record.kind === 'attempt') {
@@ -49,6 +59,27 @@ async function deleteRecord(client: Client, record: FixtureCleanupRecord): Promi
   await client.query('DELETE FROM "User" WHERE id = ANY($1)', [record.userIds]);
 }
 
+export async function cleanupFixtureRecords(
+  client: Client,
+  records: FixtureCleanupRecord[],
+  logError: (message: string, error: unknown) => void = console.error,
+): Promise<FixtureCleanupResult> {
+  const failed: FixtureCleanupFailure[] = [];
+  for (const record of records) {
+    try {
+      await client.query('BEGIN');
+      await deleteRecord(client, record);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      const failure = error instanceof Error ? error : new Error(String(error));
+      failed.push({ record, error: failure });
+      logError(`Không dọn được nhóm fixture E2E: ${JSON.stringify(record)}`, failure);
+    }
+  }
+  return { cleaned: records.length - failed.length, failed };
+}
+
 export default async function globalTeardown(): Promise<void> {
   let files: string[];
   try {
@@ -60,35 +91,40 @@ export default async function globalTeardown(): Promise<void> {
   }
   if (files.length === 0) return;
 
-  const records: FixtureCleanupRecord[] = [];
-  for (const file of files) {
-    const filePath = path.join(FIXTURE_CLEANUP_DIR, file);
-    for (const line of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      records.push(JSON.parse(line) as FixtureCleanupRecord);
-    }
-  }
-
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL chưa được đặt để dọn fixture E2E');
   }
   const client = new Client({ connectionString });
   await client.connect();
+  const failures: FixtureCleanupFailure[] = [];
   try {
-    await client.query('BEGIN');
-    for (const record of records) {
-      await deleteRecord(client, record);
+    for (const file of files) {
+      const filePath = path.join(FIXTURE_CLEANUP_DIR, file);
+      const records: FixtureCleanupRecord[] = [];
+      for (const line of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        records.push(JSON.parse(line) as FixtureCleanupRecord);
+      }
+      const result = await cleanupFixtureRecords(client, records);
+      failures.push(...result.failed);
+      if (result.failed.length === 0) {
+        rmSync(filePath, { force: true });
+      } else {
+        writeFileSync(
+          filePath,
+          `${result.failed.map(({ record }) => JSON.stringify(record)).join('\n')}\n`,
+          'utf8',
+        );
+      }
     }
-    await client.query('COMMIT');
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw error;
   } finally {
     await client.end();
   }
 
-  for (const file of files) {
-    rmSync(path.join(FIXTURE_CLEANUP_DIR, file), { force: true });
+  if (failures.length > 0) {
+    throw new Error(
+      `Không dọn được ${failures.length} nhóm fixture E2E; xem log và file ${FIXTURE_CLEANUP_PREFIX}*.jsonl còn lại.`,
+    );
   }
 }
