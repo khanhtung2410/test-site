@@ -17,6 +17,7 @@ module.exports = {
             'src/**/*.test.tsx',
             'prisma/**/*.test.ts',
             'scripts/**/*.test.ts',
+            'e2e/**/*.test.ts',
           ],
           exclude: ['**/*.integration.test.ts'],
         },
