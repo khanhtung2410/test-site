@@ -1,3 +1,61 @@
+## 2026-12-28 - Sửa B1-B4 sau review FR-27/FR-24
+
+### Prompt nguyên văn
+
+```text
+B1 — Độ tin cậy của bằng chứng mutation còn yếu. File FR-27 gồm 2386 dòng log dán cục bộ (có cả output build đầy đủ mỗi mutation E2E), không có SHA/run link để đối chiếu; plan FR-27 vẫn trỏ “PR body” ở vài Task. Ở FR-24, mutation PR2(c) sửa helper trong chính file test chứ không phải code production — production dùng csv-parse nên không tồn tại đoạn cần sửa đó; bằng chứng PR1 đến muộn ở #122 sau khi đã merge.
+Mỗi mutation ghi: commit chứa thay đổi, lệnh chạy, EXIT= đỏ→xanh và đường dẫn test. Bỏ mutation không chạm được code production, thay bằng mutation thật trên thư viện đang dùng (ví dụ đổi cấu hình csv-parse) hoặc waive kèm lý do ngay tại bước đó.
+B2 — Thứ tự xáo: seed vẫn lấy từ lượt ngẫu nhiên. Test dùng bản cài đặt độc lập để tính lại thứ tự theo seed đã lưu — tốt hơn trước — nhưng chưa cố định nguồn ngẫu nhiên và chưa có thứ tự mong đợi viết tay; orderA ≠ orderB ≠ thứ tự gốc vẫn có xác suất chập chờn lý thuyết ~1/40320.
+Tiêm nguồn ngẫu nhiên cố định vào hàm xáo trong test và ghi thứ tự ID mong đợi tính tay cho seed đó.
+B3 — Nộp tay trên đề bị ẩn: kẹt tối đa 30 giây mới rời trang. Submit bị server trả 404 chung chung; người dùng chỉ rời trang ở lần clock kế tiếp (≤30 giây). Không có vòng lặp nhưng trải nghiệm hụt hẫng.
+Bắt riêng lỗi quyền truy cập khi nộp để chuyển ngay sang thông báo access-notice như đường clock; test component cho ca này.
+B4 — E2E dọn dẹp cuối phiên (global teardown) còn rủi ro. Dọn trong một transaction duy nhất: một bản ghi lỗi thứ tự khóa ngoại sẽ hủy toàn bộ lần dọn và làm hỏng run dù test đã pass; nghiệm vụ chạy song song đặt toàn bộ fixture cùng tồn tại suốt phiên, chỉ một số selector đã được vá. Trên CI có DB tươi mỗi run nên tác động nhỏ; chạy local lặp lại dễ bẩn.
+Dọn theo từng nhóm độc lập (mỗi nhóm một transaction, lỗi một nhóm không hủy các nhóm khác) và ghi log nhóm nào chưa dọn được; giữ nguyên việc CI dùng DB tươi.
+```
+
+### Công việc đã làm
+
+- Tạo nhánh `fix/fr27-fr24-review-b1-b4` từ `origin/main` (`53035b6`).
+- B2 (TDD): thêm test đỏ K6 yêu cầu seed cố định và thứ tự ID tính tay; thêm tham số `seed` chỉ dùng cho test vào `startAttempt` (production vẫn dùng `randomBytes`); test xanh với thứ tự kỳ vọng cố định cho 2 seed và reload giữ nguyên; bỏ assert bất đẳng thức xác suất.
+- B3 (TDD): thêm test đỏ cho submit thủ công trả `NEXT_NOT_FOUND` và `NEXT_HTTP_ERROR_FALLBACK;404`; sửa `AttemptView.tsx` nhận diện lỗi not-found và gọi ngay đường `loseAccess()` hiện có (lưu `ATTEMPT_UNAVAILABLE_NOTICE`, dọn timer, `router.replace('/exams')`) thay vì hiện lỗi mạng chung; giữ nguyên lỗi mạng tạm thời.
+- B4 (TDD): thêm unit test cho `cleanupFixtureRecords`; đổi `e2e/global-teardown.ts` thành dọn từng nhóm fixture trong transaction riêng, rollback/log nhóm lỗi, tiếp tục nhóm khác, ghi lại record lỗi vào jsonl; giới hạn Playwright `testMatch` xuống `*.spec.ts` để không chạy file test Vitest trong `e2e/`.
+- B1: cập nhật provenance FR-27 proof (commit bằng chứng `cefe967`, HEAD gốc `daa8099`, mapping commit code-under-test) và bổ sung section T6a thiếu bằng mutation thật trên `src/features/exams/actions.ts` (đỏ `EXIT=1`, xanh `EXIT=0`, chạy ngày 2026-12-28 trên `53035b6`); thay mutation FR-24 PR2(c) (đột biến helper test) bằng mutation config `csv-parse` thật trong `src/features/questions/lib/csv-import.ts` có đỏ/xanh `EXIT`; thêm commit bằng chứng cho PR1/PR3/PR4; sửa plan FR-27/FR-24 để trỏ proof trong repo thay vì PR body.
+- Tạo review record `docs/reviews/2026-12-28-superpowers.md`.
+
+### Kiểm chứng đã chạy
+
+- Đỏ B2: `npx vitest run --project integration src/features/attempts/lib/attempt-service.integration.test.ts -t K6` -> `EXIT=1` (seed chưa được inject).
+- Xanh B2: cùng lệnh trên -> `EXIT=0`; `npx vitest run --project unit src/features/attempts/lib/shuffle.test.ts` -> `EXIT=0`.
+- Đỏ B3: `npx vitest run --project unit src/features/attempts/components/AttemptView.test.tsx` -> `EXIT=1` (2 test submit 404 mới fail).
+- Xanh B3: cùng lệnh -> `EXIT=0` (34 passed).
+- Đỏ B4: `npx vitest run --project unit e2e/global-teardown.test.ts` -> `EXIT=1` (`cleanupFixtureRecords is not a function`).
+- Xanh B4: cùng lệnh -> `EXIT=0`.
+- B1 mutation chạy lại: T6a đỏ/xanh `EXIT=1/0` trên `class-assignment.integration.test.ts`; FR-24 PR2(c) replacement đỏ/xanh `EXIT=1/0` trên `csv-import.unit.test.ts -t "chấp nhận dấu chấm phẩy"`.
+- Full clean checks (sau `Remove-Item .next`, `npm ci`): `npm ci EXIT=0`, `npm run db:generate EXIT=0`, `npm run lint EXIT=0`, `npm run typecheck EXIT=0`, `npm test EXIT=0`, `npm run format:check EXIT=1` (2 file test chưa format) rồi `prettier --write` + `npm run format:check EXIT=0`, `npm run check:language EXIT=0`, `npm run build EXIT=0`.
+- E2E clean (exam_e2e migrate deploy + seed): `npm run test:e2e EXIT=0` (108 passed, 2 projects). Output đầy đủ có `EXIT=` được lưu ở `C:\Users\Hello\AppData\Local\Temp\opencode\full-checks.txt` và `C:\Users\Hello\AppData\Local\Temp\opencode\e2e-check2.txt` và dán vào PR body.
+
+### Phát hiện và quyết định
+
+- B1 (Important): **Accepted**. Bổ sung provenance commit/code-under-test và T6a thật; thay mutation PR2(c) không chạm production bằng mutation cấu hình `csv-parse` thật; cập nhật plan trỏ repo proof.
+- B2 (Important): **Accepted**. Seed cố định cho test K6 và assert thứ tự ID tính tay.
+- B3 (Important): **Accepted**. Submit 404 chuyển ngay sang access-notice/redirect như clock.
+- B4 (Important): **Accepted**. Dọn fixture E2E theo từng nhóm transaction, log lỗi, không hủy nhóm khác.
+- Không có finding bị từ chối.
+
+### AI sai ở đâu
+
+- Lần đầu thêm `e2e/global-teardown.test.ts`, Playwright mặc định match `*.test.ts` nên `npm run test:e2e` fail ngay (`EXIT=1`) vì Vitest import bị Playwright load; đã sửa bằng `testMatch: '**/*.spec.ts'` trong `playwright.config.ts` và chạy lại E2E xanh.
+- Khi chạy mutation nhanh bằng shell một dòng có ký tự ngoặc kép lồng nhau trên PowerShell, lệnh bị parse lỗi; chuyển sang script Node tạm trong `C:\Users\Hello\AppData\Local\Temp\opencode` để chạy được và giữ output.
+- Chưa rerun toàn bộ 24 mutation FR-27 cũ (chỉ rerun T6a thiếu). Đây là giới hạn bằng chứng được ghi rõ trong review/proof.
+
+### Hạn chế
+
+- Không chạy Stryker/mutation runner tự động.
+- Không rerun 23 mutation FR-27 cũ; provenance được bổ sung từ commit bằng chứng/file lịch sử, còn output đỏ/xanh gốc được giữ nguyên.
+- B3 chỉ được chứng minh bằng component test; chưa có E2E tay cho kịch bản ẩn đề đúng lúc nộp.
+
+---
+
 ## 2026-12-28 - Test khóa advisory thật và thư viện CSV an toàn (PR #123 follow-up)
 
 ### Prompt nguyên văn
