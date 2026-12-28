@@ -1,3 +1,72 @@
+## 2026-12-28 - Dinh dang lai AGENTS.md de de doc
+
+### Prompt nguyen van
+
+```text
+use the format of agent file i give you to make it easier for agent and user to read
+```
+
+### Cong viec da lam
+
+- Dinh dang lai `AGENTS.md` theo bo cuc ro hon (heading theo nhom: Git and editing / Documentation and pull requests / Verification / Language and process / Quality requirements / Code review), giu nguyen noi dung rule va cac muc dac thu du an (K1-K9, testing strategy, tools, review records, docs map, Next.js, evidence, mentor round 2).
+
+### Kiem chung da chay
+
+- `npm ci` EXIT=0
+- `npm run db:generate` EXIT=0
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm test` EXIT=0
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run build` EXIT=0
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Thay doi dinh dang lon, can review diff de chac chan khong mat rule.
+
+---
+
+## 2026-12-28 - Cap nhat AGENTS theo WORKING_AGREEMENT
+
+### Prompt nguyen van
+
+```text
+1
+```
+
+(Kem file `C:\Users\Hello\Desktop\WORKING_AGREEMENT.md` va yeu cau "alter agent and delete db"; phan duoc xac nhan la cap nhat AGENTS.)
+
+### Cong viec da lam
+
+- Doc `WORKING_AGREEMENT.md` va so sanh voi `AGENTS.md`.
+- Cap nhat `AGENTS.md` muc 1: them buoc `git status` + `git fetch origin` va quy tac STOP khi co thay doi chua commit/chua push; them huong dan xu ly tran gioi han PR body (giu day du `EXIT=`, tiep tuc o comment neu qua 65536 ky tu); cap nhat tham chieu so rule lien quan.
+
+### Kiem chung da chay
+
+- `npm ci` EXIT=0
+- `npm run db:generate` EXIT=0
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm test` EXIT=0
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run build` EXIT=0
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Khong thay the toan bo `AGENTS.md` bang `WORKING_AGREEMENT.md` vi `AGENTS.md` con cac rule dac thu du an (K1-K8, testing strategy, docs map, Next.js, mentor review). Chi merge cac diem huong dan chung phu hop.
+
+---
+
 ## 2026-12-28 - Ghi nhan ket qua xoa du lieu production do owner cung cap
 
 ### Prompt nguyen van
@@ -41,6 +110,7 @@ LoginAttempt	0
 - Khong co quyen truy cap production DB de tu xac minh; chi ghi nhan theo so lieu owner cung cap trong chat.
 
 ---
+
 ## 2026-12-28 - D1-D4 bằng chứng clone sạch, demo production, Lighthouse
 
 ### Prompt nguyên văn
@@ -78,10 +148,11 @@ D4 — Lighthouse trang /exams: có job và run xanh nhưng chưa có điểm s�
 ### Hạn chế
 
 - D2 không thể hoàn tất từ repo: chưa đổi mật khẩu/xóa `demo_teacher01`/`demo_student01` trên production vì không có thao tác production an toàn trong phiên này. Cần owner thực hiện sau nghiệm thu và cập nhật HANDOVER với ngày/người thực hiện.
-- D3 không thể ghép PiP vì máy không có `ffmpeg/ffprobe`; video chính vẫn là webm và có file tab 2 riêng.
+- D3 không thể ghép PiP vì máy không có `ffmpeg`/`ffprobe`; video chính vẫn là webm và có file tab 2 riêng.
 - D4 chỉ cập nhật script/CI và ghi điểm từ run xanh có sẵn; chưa tự chạy lại Lighthouse CI từ phiên này (CI sẽ chạy khi push/PR).
 
 ---
+
 ## 2026-12-28 - Sửa B1-B4 sau review FR-27/FR-24
 
 ### Prompt nguyên văn
