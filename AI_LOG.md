@@ -1,3 +1,46 @@
+## 2026-12-28 - Ghi nhan ket qua xoa du lieu production do owner cung cap
+
+### Prompt nguyen van
+
+```text
+User (admin)	1
+User (non-admin)	0
+AttemptAnswer	0
+AttemptOption	0
+AttemptQuestion	0
+Attempt	0
+ExamClass	0
+ExamQuestion	0
+ClassMember	0
+QuestionTag	0
+QuestionOption	0
+Exam	0
+Class	0
+Question	0
+Tag	0
+LoginAttempt	0
+```
+
+### Cong viec da lam
+
+- Cap nhat `docs/HANDOVER.md` ghi nhan ket qua dem do owner cung cap (2026-12-28): chi con 1 admin, cac bang con lai = 0.
+- Ghi ro la "owner cung cap, chua tu kiem chung" va luu y script xoa toan bo du lieu nghiep vu, khong chi tai khoan demo.
+
+### Kiem chung da chay
+
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- Khong tu kiem chung tren production DB.
+
+### AI sai o dau
+
+- Chua co.
+
+### Han che
+
+- Khong co quyen truy cap production DB de tu xac minh; chi ghi nhan theo so lieu owner cung cap trong chat.
+
+---
 ## 2026-12-28 - D1-D4 bằng chứng clone sạch, demo production, Lighthouse
 
 ### Prompt nguyên văn
