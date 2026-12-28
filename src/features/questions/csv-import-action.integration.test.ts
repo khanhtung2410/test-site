@@ -37,6 +37,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 
 import { importQuestionsFromCsvAction } from '@/features/questions/actions';
+import { Prisma } from '@/generated/prisma/client';
 import { getPrisma } from '@/features/shared/db';
 import { initialActionState } from '@/features/shared/action-state';
 import type { ActionState } from '@/features/shared/action-state';
@@ -518,6 +519,51 @@ describe('importQuestionsFromCsvAction', () => {
       ),
     ).toBe(true);
     expect(await questionCount()).toBe(before);
+  });
+
+  it('CSV injection trong tag sau dau | bi tu choi (T-14)', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const before = await questionCount();
+    const data = csv([
+      header(),
+      row(`Tag inject ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', 'toan|=CMD()'),
+    ]);
+    const result = await importQuestionsFromCsvAction(
+      initialActionState,
+      formDataFromFile(data, 'tag-inject.csv'),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.importReport?.importedCount).toBe(0);
+    expect(result.importReport?.errorCount).toBe(1);
+    expect(result.importReport?.errors[0]?.column).toBe('the');
+    expect(result.importReport?.errors[0]?.message).toContain(
+      'không được bắt đầu bằng =, +, - hoặc @',
+    );
+    expect(await questionCount()).toBe(before);
+  });
+
+  it('transaction bi tu choi vi cho khoa qua thoi gian tra ve thong bao tieng Viet', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const data = csv([header(), row(`Lock timeout ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', '')]);
+    const txSpy = vi
+      .spyOn(prisma, '$transaction')
+      .mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError(
+          'Transaction API error: Unable to start a transaction in the given time.',
+          { code: 'P2028', clientVersion: 'test' },
+        ),
+      );
+    try {
+      const result = await importQuestionsFromCsvAction(
+        initialActionState,
+        formDataFromFile(data, 'timeout.csv'),
+      );
+      expect(result.ok).toBe(false);
+      expect(result.message).toBe('Đang có lần nhập khác chạy, hãy thử lại sau ít giây');
+      expect(result.fieldErrors).toEqual({});
+    } finally {
+      txSpy.mockRestore();
+    }
   });
 
   it('nguyen tu: loi ghi o buoc sau thi khong con cau nao tu lan nhap do', async () => {
