@@ -568,6 +568,46 @@ describe('importQuestionsFromCsvAction', () => {
     }
   });
 
+  it('advisory lock that lam transaction het han 15 giay tra thong bao ban', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error('DATABASE_URL missing');
+    const marker = `real_lock_${ctx.suffix}`;
+    const data = csv([header(), row(`Real lock ${marker}`, '1', 'A', 'B', '', '', '1', '')]);
+    const before = await questionCount();
+    const blocker = new pg.Client({ connectionString });
+    const observer = new pg.Client({ connectionString });
+    await blocker.connect();
+    await observer.connect();
+    let actionPromise: Promise<ActionState> | undefined;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `csv-import:${teacherId}`,
+      ]);
+      const started = Date.now();
+      actionPromise = importQuestionsFromCsvAction(
+        initialActionState,
+        formDataFromFile(data, 'real-lock.csv'),
+      );
+      await waitForLockWait(observer, '%pg_advisory_xact_lock%hashtextextended%');
+      const result = await actionPromise;
+      const elapsed = Date.now() - started;
+
+      expect(result.ok).toBe(false);
+      expect(result.message).toBe('Đang có lần nhập khác chạy, hãy thử lại sau ít giây');
+      expect(result.fieldErrors).toEqual({});
+      expect(elapsed).toBeGreaterThanOrEqual(14_000);
+      expect(await questionCount()).toBe(before);
+      expect(await prisma.question.count({ where: { text: { contains: marker } } })).toBe(0);
+    } finally {
+      await blocker.query('ROLLBACK').catch(() => {});
+      await blocker.end().catch(() => {});
+      await observer.end().catch(() => {});
+      await actionPromise?.catch(() => {});
+    }
+  }, 30_000);
+
   it('transaction bi deadlock hoac driver adapter bao loi khoa tra ve thong bao tieng Viet', async () => {
     ctx.current = { id: teacherId, role: 'TEACHER' };
     const data = csv([header(), row(`Deadlock ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', '')]);
