@@ -299,6 +299,72 @@ describe('AttemptView', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/attempts/a1/result'));
   });
 
+  it.each([
+    ['Next 16 fallback 404', Object.assign(new Error('NEXT_HTTP_ERROR_FALLBACK;404'), {
+      digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+    })],
+    ['legacy NEXT_NOT_FOUND', new Error('NEXT_NOT_FOUND')],
+  ])('nộp bài thủ công gặp lỗi mất quyền %s thì rời trang ngay kèm thông báo', async (_label, error) => {
+    submitAttemptAction.mockRejectedValue(error);
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      if (String(input).includes('/clock')) {
+        return Response.json({
+          serverNow: '2099-01-01T00:00:00.000Z',
+          expiresAt: '2099-01-01T00:30:00.000Z',
+          status: 'IN_PROGRESS',
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Nộp bài' })[0]);
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Nộp bài' }));
+
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/exams'));
+      expect(router.replace).toHaveBeenCalledTimes(1);
+      expect(screen.queryByLabelText('Đáp án A')).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(ATTEMPT_UNAVAILABLE_NOTICE);
+      expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBe(ATTEMPT_UNAVAILABLE_NOTICE);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('nộp bài thủ công gặp lỗi mạng tạm thời thì giữ câu hỏi và báo lỗi chung', async () => {
+    submitAttemptAction.mockRejectedValue(new Error('network down'));
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      if (String(input).includes('/clock')) {
+        return Response.json({
+          serverNow: '2099-01-01T00:00:00.000Z',
+          expiresAt: '2099-01-01T00:30:00.000Z',
+          status: 'IN_PROGRESS',
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(<AttemptView attempt={attempt} questions={questions} title={defaultTitle} />);
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Nộp bài' })[0]);
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Nộp bài' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Không nộp được bài. Kiểm tra kết nối và thử lại.',
+      );
+      expect(screen.getByLabelText('Đáp án A')).toBeInTheDocument();
+      expect(router.replace).not.toHaveBeenCalledWith('/exams');
+      expect(sessionStorage.getItem(ATTEMPT_ACCESS_NOTICE_KEY)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('hiện trạng thái đang chốt bài ngay khi đồng hồ về 0', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn(() => new Promise<Response>(() => undefined));
