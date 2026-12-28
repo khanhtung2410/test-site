@@ -1,3 +1,30 @@
+## 2026-12-28 - Fix broken demo video links in README
+
+### Prompt nguyen van
+
+```text
+the link in Video demo D3 quay lại trên bản production build (https://test-site-kappa-dusky.vercel.app) đã có bản sửa đồng hồ, tổng timeline ~159 giây (≤ 3 phút), chứa cảnh hai tab có khung tab 2 hình trong hình và cảnh hết giờ hiện "Đang chốt bài...". File trong repo: docs/demo-d3-prod-pip.mp4 (video chính, đã ghép PiP) và docs/demo-d3-prod-timeline.json (thời gian các cảnh dùng khi ghép). Hai file webm nguồn (tab 1/tab 2) đã bỏ khỏi repo sau khi ghép PiP. is 404
+```
+
+### Cong viec da lam
+
+- Sua link relative trong `README.md` tu `demo-d3-prod-pip.mp4` / `demo-d3-prod-timeline.json` thanh `docs/demo-d3-prod-pip.mp4` / `docs/demo-d3-prod-timeline.json` (file nam trong `docs/`).
+
+### Kiem chung da chay
+
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+
+### AI sai o dau
+
+- PR #128 da dat link relative sai (thieu prefix `docs/`) khi README nam o root.
+
+### Han che
+
+- Khong chay full check set/e2e vi chi sua link markdown.
+
+---
+
 ## 2026-12-28 - Fix CI e2e fail PR 129
 
 ### Prompt nguyen van
