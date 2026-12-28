@@ -11,6 +11,7 @@ for (const file of ['.env.test', '.env']) {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { z } from 'zod';
 
 const ctx = vi.hoisted(() => ({
   suffix: 'csvimp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
@@ -37,6 +38,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 
 import { importQuestionsFromCsvAction } from '@/features/questions/actions';
+import { Prisma } from '@/generated/prisma/client';
+import { questionSchema } from '@/features/shared/validation';
 import { getPrisma } from '@/features/shared/db';
 import { initialActionState } from '@/features/shared/action-state';
 import type { ActionState } from '@/features/shared/action-state';
@@ -518,6 +521,121 @@ describe('importQuestionsFromCsvAction', () => {
       ),
     ).toBe(true);
     expect(await questionCount()).toBe(before);
+  });
+
+  it('CSV injection trong tag sau dau | bi tu choi (T-14)', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const before = await questionCount();
+    const data = csv([
+      header(),
+      row(`Tag inject ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', 'toan|=CMD()'),
+    ]);
+    const result = await importQuestionsFromCsvAction(
+      initialActionState,
+      formDataFromFile(data, 'tag-inject.csv'),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.importReport?.importedCount).toBe(0);
+    expect(result.importReport?.errorCount).toBe(1);
+    expect(result.importReport?.errors[0]?.column).toBe('the');
+    expect(result.importReport?.errors[0]?.message).toContain(
+      'không được bắt đầu bằng =, +, - hoặc @',
+    );
+    expect(await questionCount()).toBe(before);
+  });
+
+  it('transaction bi tu choi vi cho khoa qua thoi gian tra ve thong bao tieng Viet', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const data = csv([header(), row(`Lock timeout ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', '')]);
+    const txSpy = vi
+      .spyOn(prisma, '$transaction')
+      .mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError(
+          'Transaction API error: Unable to start a transaction in the given time.',
+          { code: 'P2028', clientVersion: 'test' },
+        ),
+      );
+    try {
+      const result = await importQuestionsFromCsvAction(
+        initialActionState,
+        formDataFromFile(data, 'timeout.csv'),
+      );
+      expect(result.ok).toBe(false);
+      expect(result.message).toBe('Đang có lần nhập khác chạy, hãy thử lại sau ít giây');
+      expect(result.fieldErrors).toEqual({});
+    } finally {
+      txSpy.mockRestore();
+    }
+  });
+
+  it('transaction bi deadlock hoac driver adapter bao loi khoa tra ve thong bao tieng Viet', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const data = csv([header(), row(`Deadlock ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', '')]);
+    const errors = [
+      new Prisma.PrismaClientKnownRequestError('deadlock detected', {
+        code: 'P2010',
+        clientVersion: 'test',
+        meta: { driverAdapterError: { cause: { originalCode: '40P01' } } },
+      }),
+      new Prisma.PrismaClientKnownRequestError('canceling statement due to lock timeout', {
+        code: 'P2010',
+        clientVersion: 'test',
+        meta: { driverAdapterError: { cause: { originalCode: '55P03' } } },
+      }),
+    ];
+    const txSpy = vi.spyOn(prisma, '$transaction');
+    try {
+      for (const error of errors) {
+        txSpy.mockRejectedValueOnce(error);
+        const result = await importQuestionsFromCsvAction(
+          initialActionState,
+          formDataFromFile(data, 'deadlock.csv'),
+        );
+        expect(result.ok).toBe(false);
+        expect(result.message).toBe('Đang có lần nhập khác chạy, hãy thử lại sau ít giây');
+        expect(result.fieldErrors).toEqual({});
+      }
+    } finally {
+      txSpy.mockRestore();
+    }
+  });
+
+  it('action kiểm tra lại dòng nháp bằng questionSchema ngay trước khi ghi', async () => {
+    ctx.current = { id: teacherId, role: 'TEACHER' };
+    const before = await questionCount();
+    const data = csv([
+      header(),
+      row(`Revalidate schema ${ctx.suffix}`, '1', 'A', 'B', '', '', '1', ''),
+    ]);
+    const mutated = questionSchema.safeExtend({
+      text: z.string().trim().min(1, { error: 'Nội dung câu hỏi không được để trống.' }).max(5, {
+        error: 'Nội dung câu hỏi tối đa 5 ký tự.',
+      }),
+    });
+    const original = questionSchema.safeParse.bind(questionSchema);
+    let calls = 0;
+    const spy = vi.spyOn(questionSchema, 'safeParse').mockImplementation((input) => {
+      calls += 1;
+      return calls === 1 ? original(input) : mutated.safeParse(input);
+    });
+    try {
+      const result = await importQuestionsFromCsvAction(
+        initialActionState,
+        formDataFromFile(data, 'revalidate.csv'),
+      );
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(result.ok).toBe(true);
+      expect(result.importReport?.importedCount).toBe(0);
+      expect(result.importReport?.errorCount).toBe(1);
+      expect(result.importReport?.errors[0]).toEqual({
+        lineNumber: 2,
+        column: 'noi_dung',
+        message: 'Nội dung câu hỏi tối đa 5 ký tự.',
+      });
+      expect(await questionCount()).toBe(before);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('nguyen tu: loi ghi o buoc sau thi khong con cau nao tu lan nhap do', async () => {

@@ -1,4 +1,5 @@
 import { parse as parseCsv } from 'csv-parse/sync';
+import { questionSchema } from '@/features/shared/validation';
 
 export interface CsvDraftRow {
   lineNumber: number;
@@ -39,15 +40,9 @@ const OPTION_COLUMNS = [
 ] as const;
 const KNOWN_COLUMNS = new Set([...REQUIRED_COLUMNS, ...OPTION_COLUMNS, 'diem', 'the']);
 const LABEL_REGEX = /^[a-z]\s*[.)\:]/i;
-const INT_REGEX = /^\d+$/;
-
-const MAX_CONTENT = 2000;
-const MAX_OPTION = 500;
-const MAX_TAG = 30;
-const MAX_TAGS = 5;
 const DEFAULT_POINTS = 1;
-const MIN_POINTS = 1;
-const MAX_POINTS = 100;
+const DELIMITERS = [',', ';'] as const;
+type CsvDelimiter = (typeof DELIMITERS)[number];
 
 function lineError(lineNumber: number, message: string, column?: string): CsvError {
   return { lineNumber, column, message };
@@ -57,32 +52,88 @@ function fileError(message: string): CsvError {
   return { lineNumber: 0, message };
 }
 
-function countNewlines(buf: Buffer, end: number): number {
-  let n = 0;
-  for (let i = 0; i < end; i += 1) {
-    if (buf[i] === 0x0a) n += 1;
+function parseHeaderCells(buf: Buffer, delimiter: CsvDelimiter): string[] | null {
+  try {
+    const records = parseCsv(buf, {
+      delimiter,
+      relax_column_count: true,
+      skip_empty_lines: false,
+      info: true,
+      to: 1,
+    }) as unknown as { record: unknown[] }[];
+    const record = records[0]?.record;
+    return record
+      ? record.map((cell) =>
+          String(cell ?? '')
+            .trim()
+            .toLowerCase(),
+        )
+      : null;
+  } catch {
+    return null;
   }
-  return n;
 }
 
-function detectDelimiter(headerLine: string): ',' | ';' {
-  let commas = 0;
-  let semicolons = 0;
-  let inQuotes = false;
-  for (let i = 0; i < headerLine.length; i += 1) {
-    const ch = headerLine[i];
-    if (ch === '"') inQuotes = !inQuotes;
-    else if (!inQuotes) {
-      if (ch === ',') commas += 1;
-      else if (ch === ';') semicolons += 1;
+function detectDelimiter(buf: Buffer): CsvDelimiter {
+  let selected: CsvDelimiter = ',';
+  let bestScore = -1;
+  for (const delimiter of DELIMITERS) {
+    const header = parseHeaderCells(buf, delimiter);
+    if (!header) continue;
+    const score = header.reduce((total, name) => total + (KNOWN_COLUMNS.has(name) ? 1 : 0), 0);
+    if (score > bestScore) {
+      bestScore = score;
+      selected = delimiter;
     }
   }
-  return semicolons > commas ? ';' : ',';
+  return selected;
 }
 
 function isCsvInjection(value: string): boolean {
   const trimmed = value.trim();
   return trimmed.length > 0 && '=+-@'.includes(trimmed[0]);
+}
+
+function parseCorrectIndex(part: string): number {
+  const trimmed = part.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) - 1 : Number.NaN;
+}
+
+function issueColumn(path: PropertyKey[]): string | undefined {
+  const [root, index] = path;
+  if (root === 'text') return 'noi_dung';
+  if (root === 'points') return 'diem';
+  if (root === 'options') {
+    return typeof index === 'number' ? `dap_an_${index + 1}` : 'options';
+  }
+  if (root === 'correctIndexes' || root === 'type') return 'dap_an_dung';
+  if (root === 'tags') return 'the';
+  return undefined;
+}
+
+function mapQuestionIssue(
+  issue: { path: PropertyKey[]; message: string },
+  lineNumber: number,
+): CsvError {
+  return lineError(lineNumber, issue.message, issueColumn(issue.path));
+}
+
+export function draftRowToQuestionInput(row: CsvDraftRow) {
+  const correctIndexes = row.options.flatMap((option, index) => (option.isCorrect ? [index] : []));
+  return {
+    text: row.questionText,
+    type: correctIndexes.length > 1 ? ('MULTI' as const) : ('SINGLE' as const),
+    points: row.points,
+    options: row.options.map((option) => option.text),
+    correctIndexes,
+    tags: row.tags,
+  };
+}
+
+export function validateCsvDraftRow(row: CsvDraftRow): CsvError[] {
+  const parsed = questionSchema.safeParse(draftRowToQuestionInput(row));
+  if (parsed.success) return [];
+  return parsed.error.issues.map((issue) => mapQuestionIssue(issue, row.lineNumber));
 }
 
 export function parseQuestionCsv(
@@ -110,21 +161,17 @@ export function parseQuestionCsv(
     };
   }
 
-  // BOM
-  let hasBom = false;
+  // BOM: TextDecoder đã bỏ BOM khi giải mã (ignoreBOM mặc định là false)
+  // nên chỉ cắt khỏi `text` khi vẫn còn ký tự U+FEFF, tránh làm mất ký tự đầu.
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
-    hasBom = true;
-  }
-  if (hasBom) {
     buf = buf.slice(3);
+  }
+  if (text.charCodeAt(0) === 0xfeff) {
     text = text.slice(1);
   }
 
-  // dòng tiêu đề
-  const firstNewline = text.indexOf('\n');
-  const headerLine =
-    firstNewline === -1 ? text.replace(/\r$/, '') : text.slice(0, firstNewline).replace(/\r$/, '');
-  const delimiter = detectDelimiter(headerLine);
+  // dòng tiêu đề: nhận dấu phân cách bằng dữ liệu tiêu đề đã phân tích
+  const delimiter = detectDelimiter(buf);
 
   // 5. phân tích (không bỏ dòng trống để giữ đúng số dòng thực)
   let parsed: unknown[];
@@ -194,21 +241,25 @@ export function parseQuestionCsv(
 
   // dòng dữ liệu (bỏ qua dòng trống và dòng toàn ô rỗng, giữ số dòng thực)
   const dataRows: { fields: string[]; lineNumber: number }[] = [];
+  let scanOffset = 0;
+  let newlinesSeen = 0;
   for (let i = 1; i < records.length; i += 1) {
-    const fields = records[i].record.map((c) => String(c ?? ''));
     const startOffset = i === 1 ? records[0].info.bytes : records[i - 1].info.bytes;
-    const lineNumber = countNewlines(buf, startOffset) + 1;
+    while (scanOffset < startOffset) {
+      if (buf[scanOffset] === 0x0a) newlinesSeen += 1;
+      scanOffset += 1;
+    }
+    const lineNumber = newlinesSeen + 1;
+    const fields = records[i].record.map((c) => String(c ?? ''));
     if (fields.length === 0) continue;
     if (fields.every((f) => f === '')) continue;
     dataRows.push({ fields, lineNumber });
-  }
-
-  // 5. giới hạn số dòng
-  if (dataRows.length > limits.maxRows) {
-    return {
-      ok: false,
-      errors: [fileError(`Số dòng dữ liệu vượt giới hạn ${limits.maxRows} dòng.`)],
-    };
+    if (dataRows.length > limits.maxRows) {
+      return {
+        ok: false,
+        errors: [fileError(`Số dòng dữ liệu vượt giới hạn ${limits.maxRows} dòng.`)],
+      };
+    }
   }
 
   // 6. kiểm tra từng dòng
@@ -217,9 +268,21 @@ export function parseQuestionCsv(
 
   for (const { fields, lineNumber } of dataRows) {
     const errors: CsvError[] = [];
+    const addError = (error: CsvError) => {
+      if (
+        !errors.some(
+          (existing) =>
+            existing.lineNumber === error.lineNumber &&
+            existing.column === error.column &&
+            existing.message === error.message,
+        )
+      ) {
+        errors.push(error);
+      }
+    };
 
     if (fields.length !== headerLength) {
-      errors.push(lineError(lineNumber, 'Số ô không bằng số cột tiêu đề.'));
+      addError(lineError(lineNumber, 'Số ô không bằng số cột tiêu đề.'));
       rowErrors.push(...errors);
       continue;
     }
@@ -238,7 +301,7 @@ export function parseQuestionCsv(
     // CSV injection trên mọi ô
     for (let i = 0; i < headerCells.length; i += 1) {
       if (isCsvInjection(fields[i] ?? '')) {
-        errors.push(
+        addError(
           lineError(
             lineNumber,
             'Giá trị ô không được bắt đầu bằng =, +, - hoặc @.',
@@ -248,29 +311,20 @@ export function parseQuestionCsv(
       }
     }
 
-    // nội dung
-    if (questionText === '') {
-      errors.push(lineError(lineNumber, 'Nội dung câu hỏi không được để trống.', 'noi_dung'));
-    } else if (questionText.length > MAX_CONTENT) {
-      errors.push(lineError(lineNumber, 'Nội dung câu hỏi tối đa 2000 ký tự.', 'noi_dung'));
-    }
-
-    // đáp án: liên tiếp, không nhãn, độ dài, không trùng
-    const optionValues: { text: string }[] = [];
+    // đáp án: liên tiếp, không nhãn
+    const optionTexts: string[] = [];
     let seenEmpty = false;
-    let gapError = false;
     for (const col of OPTION_COLUMNS) {
       const value = get(col);
       if (value === '') {
         seenEmpty = true;
       } else if (seenEmpty) {
-        errors.push(
+        addError(
           lineError(lineNumber, 'Đáp án phải điền liên tiếp, không được bỏ trống ở giữa.', col),
         );
-        gapError = true;
       } else {
         if (LABEL_REGEX.test(value)) {
-          errors.push(
+          addError(
             lineError(
               lineNumber,
               'Đáp án không được bắt đầu bằng nhãn chữ cái (ví dụ A., B), C:). Vui lòng bỏ nhãn.',
@@ -278,105 +332,54 @@ export function parseQuestionCsv(
             ),
           );
         }
-        if (value.length > MAX_OPTION) {
-          errors.push(lineError(lineNumber, `Đáp án tối đa ${MAX_OPTION} ký tự.`, col));
-        }
-        optionValues.push({ text: value });
+        optionTexts.push(value);
       }
     }
 
-    if (!gapError) {
-      if (optionValues.length < 2) {
-        errors.push(lineError(lineNumber, 'Câu hỏi phải có ít nhất hai đáp án.'));
-      } else {
-        const lowerTexts = optionValues.map((o) => o.text.toLowerCase());
-        if (new Set(lowerTexts).size !== lowerTexts.length) {
-          errors.push(lineError(lineNumber, 'Đáp án không được trùng.', 'options'));
-        }
+    // tag được tách bằng dấu gạch đứng; kiểm tra injection trên từng tag
+    const tags =
+      theRaw === ''
+        ? []
+        : theRaw
+            .split('|')
+            .map((tag) => tag.trim().toLowerCase())
+            .filter((tag) => tag !== '');
+    for (const tag of tags) {
+      if (isCsvInjection(tag)) {
+        addError(lineError(lineNumber, 'Giá trị ô không được bắt đầu bằng =, +, - hoặc @.', 'the'));
       }
     }
 
-    // đáp án đúng
-    const correctIndexes: number[] = [];
-    if (dungRaw === '') {
-      errors.push(lineError(lineNumber, 'Đáp án đúng không được để trống.', 'dap_an_dung'));
-    } else {
-      const parts = dungRaw.split('|').map((p) => p.trim());
-      const seen = new Set<number>();
-      for (const part of parts) {
-        if (!INT_REGEX.test(part)) {
-          errors.push(lineError(lineNumber, 'Đáp án đúng không hợp lệ.', 'dap_an_dung'));
-          break;
-        }
-        const v = Number(part);
-        if (v < 1 || v > optionValues.length) {
-          errors.push(lineError(lineNumber, 'Đáp án đúng không hợp lệ.', 'dap_an_dung'));
-          break;
-        }
-        if (seen.has(v)) {
-          errors.push(lineError(lineNumber, 'Đáp án đúng không được chọn trùng.', 'dap_an_dung'));
-          break;
-        }
-        seen.add(v);
-        correctIndexes.push(v - 1);
-      }
-    }
+    // dap_an_dung: số thứ tự 1-based trong file, tách bằng dấu gạch đứng
+    const correctIndexes = dungRaw === '' ? [] : dungRaw.split('|').map(parseCorrectIndex);
 
-    // điểm
-    let points = DEFAULT_POINTS;
-    if (diemRaw !== '') {
-      if (!INT_REGEX.test(diemRaw)) {
-        errors.push(lineError(lineNumber, 'Điểm phải là số nguyên từ 1 đến 100.', 'diem'));
-      } else {
-        const p = Number(diemRaw);
-        if (p < MIN_POINTS || p > MAX_POINTS) {
-          errors.push(lineError(lineNumber, 'Điểm phải là số nguyên từ 1 đến 100.', 'diem'));
-        } else {
-          points = p;
-        }
+    const schemaInput = {
+      text: questionText,
+      type: correctIndexes.length > 1 ? ('MULTI' as const) : ('SINGLE' as const),
+      points: diemRaw === '' ? DEFAULT_POINTS : diemRaw,
+      options: optionTexts,
+      correctIndexes,
+      tags,
+    };
+    const parsedRow = questionSchema.safeParse(schemaInput);
+    if (!parsedRow.success) {
+      for (const issue of parsedRow.error.issues) {
+        addError(mapQuestionIssue(issue, lineNumber));
       }
-    }
-
-    // tag
-    let tags: string[] = [];
-    if (theRaw !== '') {
-      const rawTags = theRaw
-        .split('|')
-        .map((t) => t.trim().toLowerCase())
-        .filter((t) => t !== '');
-      for (const tag of rawTags) {
-        if (tag.length > MAX_TAG) {
-          errors.push(lineError(lineNumber, `Tag tối đa ${MAX_TAG} ký tự.`, 'the'));
-        }
-      }
-      if (rawTags.length > MAX_TAGS) {
-        errors.push(lineError(lineNumber, `Tối đa ${MAX_TAGS} tag.`, 'the'));
-      }
-      const tagSet = new Set<string>();
-      let tagDup = false;
-      for (const tag of rawTags) {
-        if (tagSet.has(tag)) {
-          errors.push(lineError(lineNumber, 'Tag không được trùng.', 'the'));
-          tagDup = true;
-          break;
-        }
-        tagSet.add(tag);
-      }
-      if (!tagDup) tags = rawTags;
     }
 
     if (errors.length > 0) {
       rowErrors.push(...errors);
-    } else {
+    } else if (parsedRow.success) {
       rows.push({
         lineNumber,
-        questionText,
-        options: optionValues.map((o, index) => ({
-          text: o.text,
-          isCorrect: correctIndexes.includes(index),
+        questionText: parsedRow.data.text,
+        options: parsedRow.data.options.map((optionText, index) => ({
+          text: optionText,
+          isCorrect: parsedRow.data.correctIndexes.includes(index),
         })),
-        points,
-        tags,
+        points: parsedRow.data.points,
+        tags: parsedRow.data.tags,
       });
     }
   }

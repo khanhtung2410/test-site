@@ -8,7 +8,12 @@ import { getFieldErrors, questionSchema } from '@/features/shared/validation';
 import type { ActionState, CsvImportReport } from '@/features/shared/action-state';
 import { getPrisma } from '@/features/shared/db';
 import { getCsvImportLimits } from '@/features/questions/lib/csv-config';
-import { parseQuestionCsv } from '@/features/questions/lib/csv-import';
+import {
+  draftRowToQuestionInput,
+  parseQuestionCsv,
+  validateCsvDraftRow,
+} from '@/features/questions/lib/csv-import';
+import type { CsvDraftRow } from '@/features/questions/lib/csv-import';
 import { duplicateKey } from '@/features/questions/lib/question-duplicates';
 
 function questionInput(formData: FormData) {
@@ -127,6 +132,41 @@ export async function archiveQuestionAction(questionId: string): Promise<void> {
 }
 
 const IMPORT_ERROR_PREVIEW = 50;
+const IMPORT_BUSY_MESSAGE = 'Đang có lần nhập khác chạy, hãy thử lại sau ít giây';
+
+const IMPORT_BUSY_CODES = new Set(['P2028', 'P2034', '40P01', '55P03']);
+
+function hasImportBusyCode(value: unknown, depth = 0): boolean {
+  if (depth > 4 || typeof value !== 'object' || value === null) return false;
+  const candidate = value as {
+    code?: unknown;
+    originalCode?: unknown;
+    meta?: unknown;
+    cause?: unknown;
+    driverAdapterError?: unknown;
+  };
+  if (
+    (typeof candidate.code === 'string' && IMPORT_BUSY_CODES.has(candidate.code)) ||
+    (typeof candidate.originalCode === 'string' && IMPORT_BUSY_CODES.has(candidate.originalCode))
+  ) {
+    return true;
+  }
+  return (
+    hasImportBusyCode(candidate.meta, depth + 1) ||
+    hasImportBusyCode(candidate.driverAdapterError, depth + 1) ||
+    hasImportBusyCode(candidate.cause, depth + 1)
+  );
+}
+
+function isImportBusyError(error: unknown): boolean {
+  if (hasImportBusyCode(error)) return true;
+  if (error instanceof Error) {
+    return /P2028|P2034|40P01|55P03|Transaction API error|Unable to start a transaction|transaction.*(?:expired|timeout|closed)|lock timeout|deadlock/i.test(
+      error.message,
+    );
+  }
+  return false;
+}
 
 function buildImportMessage(report: CsvImportReport): string {
   if (report.dryRun) {
@@ -209,126 +249,142 @@ export async function importQuestionsFromCsvAction(
     };
   }
 
-  const rowErrors = parsed.rowErrors;
-  const validRows = parsed.rows;
+  const rowErrors = [...parsed.rowErrors];
+  const validRows: CsvDraftRow[] = [];
+  for (const row of parsed.rows) {
+    const errors = validateCsvDraftRow(row);
+    if (errors.length > 0) {
+      rowErrors.push(...errors);
+      continue;
+    }
+    validRows.push(row);
+  }
 
   const prisma = getPrisma();
-  const result = await prisma.$transaction(
-    async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`csv-import:${session.id}`}, 0))`;
+  let result: {
+    importedCount: number;
+    skippedDuplicates: CsvImportReport['skippedDuplicates'];
+  };
+  try {
+    result = await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`csv-import:${session.id}`}, 0))`;
 
-      const existing = await tx.question.findMany({
-        where: { authorId: session.id, archivedAt: null },
-        select: {
-          id: true,
-          text: true,
-          options: { select: { text: true } },
-        },
-      });
+        const existing = await tx.question.findMany({
+          where: { authorId: session.id, archivedAt: null },
+          select: {
+            id: true,
+            text: true,
+            options: { select: { text: true } },
+          },
+        });
 
-      const existingKeyToId = new Map<string, string>();
-      for (const question of existing) {
-        const key = duplicateKey({ questionText: question.text, options: question.options });
-        if (!existingKeyToId.has(key)) {
-          existingKeyToId.set(key, question.id);
-        }
-      }
-
-      const seenInFile = new Map<string, number>();
-      const skippedDuplicates: CsvImportReport['skippedDuplicates'] = [];
-      const rowsToImport: typeof validRows = [];
-
-      for (const row of validRows) {
-        const key = duplicateKey(row);
-        const duplicateLine = seenInFile.get(key);
-        if (duplicateLine !== undefined) {
-          skippedDuplicates.push({ lineNumber: row.lineNumber, duplicateOfLine: duplicateLine });
-          continue;
-        }
-        const existingQuestionId = existingKeyToId.get(key);
-        if (existingQuestionId) {
-          skippedDuplicates.push({ lineNumber: row.lineNumber, existingQuestionId });
-          continue;
-        }
-        seenInFile.set(key, row.lineNumber);
-        rowsToImport.push(row);
-      }
-
-      if (!dryRun && rowsToImport.length > 0) {
-        const questionRows = rowsToImport.map((row) => ({
-          id: randomUUID(),
-          authorId: session.id,
-          text: row.questionText,
-          type: row.options.filter((option) => option.isCorrect).length > 1 ? 'MULTI' : 'SINGLE',
-          points: row.points,
-        })) as {
-          id: string;
-          authorId: string;
-          text: string;
-          type: 'SINGLE' | 'MULTI';
-          points: number;
-        }[];
-
-        const optionRows: {
-          questionId: string;
-          text: string;
-          sortOrder: number;
-          isCorrect: boolean;
-        }[] = [];
-        for (let index = 0; index < rowsToImport.length; index += 1) {
-          const row = rowsToImport[index];
-          const questionId = questionRows[index].id;
-          row.options.forEach((option, sortOrder) => {
-            optionRows.push({
-              questionId,
-              text: option.text,
-              sortOrder,
-              isCorrect: option.isCorrect,
-            });
-          });
-        }
-
-        await tx.question.createMany({ data: questionRows });
-        await tx.questionOption.createMany({ data: optionRows });
-
-        const uniqueTagNames = [...new Set(rowsToImport.flatMap((row) => row.tags))];
-        const tagIdByName = new Map<string, string>();
-        for (const name of uniqueTagNames) {
-          const tag = await tx.tag.upsert({
-            where: { name },
-            update: {},
-            create: { name },
-            select: { id: true, name: true },
-          });
-          tagIdByName.set(tag.name, tag.id);
-        }
-
-        const questionTagPairs = new Map<string, { questionId: string; tagId: string }>();
-        for (let index = 0; index < rowsToImport.length; index += 1) {
-          const questionId = questionRows[index].id;
-          for (const tagName of rowsToImport[index].tags) {
-            const tagId = tagIdByName.get(tagName);
-            if (!tagId) continue;
-            const pairKey = `${questionId}:${tagId}`;
-            if (!questionTagPairs.has(pairKey)) {
-              questionTagPairs.set(pairKey, { questionId, tagId });
-            }
+        const existingKeyToId = new Map<string, string>();
+        for (const question of existing) {
+          const key = duplicateKey({ questionText: question.text, options: question.options });
+          if (!existingKeyToId.has(key)) {
+            existingKeyToId.set(key, question.id);
           }
         }
 
-        const questionTagRows = [...questionTagPairs.values()];
-        if (questionTagRows.length > 0) {
-          await tx.questionTag.createMany({ data: questionTagRows });
-        }
-      }
+        const seenInFile = new Map<string, number>();
+        const skippedDuplicates: CsvImportReport['skippedDuplicates'] = [];
+        const rowsToImport: typeof validRows = [];
 
-      return {
-        importedCount: rowsToImport.length,
-        skippedDuplicates,
-      };
-    },
-    { maxWait: 10_000, timeout: 15_000 },
-  );
+        for (const row of validRows) {
+          const key = duplicateKey(row);
+          const duplicateLine = seenInFile.get(key);
+          if (duplicateLine !== undefined) {
+            skippedDuplicates.push({ lineNumber: row.lineNumber, duplicateOfLine: duplicateLine });
+            continue;
+          }
+          const existingQuestionId = existingKeyToId.get(key);
+          if (existingQuestionId) {
+            skippedDuplicates.push({ lineNumber: row.lineNumber, existingQuestionId });
+            continue;
+          }
+          seenInFile.set(key, row.lineNumber);
+          rowsToImport.push(row);
+        }
+
+        if (!dryRun && rowsToImport.length > 0) {
+          const questionRows = rowsToImport.map((row) => {
+            const input = draftRowToQuestionInput(row);
+            return {
+              id: randomUUID(),
+              authorId: session.id,
+              text: input.text,
+              type: input.type,
+              points: input.points,
+            };
+          });
+
+          const optionRows: {
+            questionId: string;
+            text: string;
+            sortOrder: number;
+            isCorrect: boolean;
+          }[] = [];
+          for (let index = 0; index < rowsToImport.length; index += 1) {
+            const row = rowsToImport[index];
+            const questionId = questionRows[index].id;
+            row.options.forEach((option, sortOrder) => {
+              optionRows.push({
+                questionId,
+                text: option.text,
+                sortOrder,
+                isCorrect: option.isCorrect,
+              });
+            });
+          }
+
+          await tx.question.createMany({ data: questionRows });
+          await tx.questionOption.createMany({ data: optionRows });
+
+          const uniqueTagNames = [...new Set(rowsToImport.flatMap((row) => row.tags))];
+          const tagIdByName = new Map<string, string>();
+          for (const name of uniqueTagNames) {
+            const tag = await tx.tag.upsert({
+              where: { name },
+              update: {},
+              create: { name },
+              select: { id: true, name: true },
+            });
+            tagIdByName.set(tag.name, tag.id);
+          }
+
+          const questionTagPairs = new Map<string, { questionId: string; tagId: string }>();
+          for (let index = 0; index < rowsToImport.length; index += 1) {
+            const questionId = questionRows[index].id;
+            for (const tagName of rowsToImport[index].tags) {
+              const tagId = tagIdByName.get(tagName);
+              if (!tagId) continue;
+              const pairKey = `${questionId}:${tagId}`;
+              if (!questionTagPairs.has(pairKey)) {
+                questionTagPairs.set(pairKey, { questionId, tagId });
+              }
+            }
+          }
+
+          const questionTagRows = [...questionTagPairs.values()];
+          if (questionTagRows.length > 0) {
+            await tx.questionTag.createMany({ data: questionTagRows });
+          }
+        }
+
+        return {
+          importedCount: rowsToImport.length,
+          skippedDuplicates,
+        };
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
+  } catch (error) {
+    if (isImportBusyError(error)) {
+      return { ok: false, message: IMPORT_BUSY_MESSAGE, fieldErrors: {} };
+    }
+    throw error;
+  }
 
   const report: CsvImportReport = {
     importedCount: result.importedCount,

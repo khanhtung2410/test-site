@@ -143,7 +143,7 @@ Lưu ý khi soạn file:
 - Lưu file dạng **CSV UTF-8**. Trong Excel: **File → Save As → CSV UTF-8 (Comma delimited)**. Nếu file không phải UTF-8, hệ thống sẽ từ chối và báo hướng dẫn lưu lại.
 - Dấu phân cách có thể là dấu phẩy (`,`) hoặc dấu chấm phẩy (`;`). Giữ đúng một kiểu theo dòng tiêu đề.
 - Không dùng nhãn `A.`, `B)`, `C:` trong ô đáp án; chỉ nhập nội dung đáp án.
-- Không bắt đầu ô bằng `=`, `+`, `-`, `@` (bị từ chối để tránh công thức nguy hiểm khi mở bằng Excel).
+- Không bắt đầu ô hoặc bất kỳ tag nào (sau dấu `|` trong cột `the`) bằng `=`, `+`, `-`, `@` (bị từ chối để tránh công thức nguy hiểm khi mở bằng Excel).
 - Nếu có lỗi: sửa đúng các dòng báo lỗi rồi tải lại file. Các dòng đã nhập thành công trước đó sẽ được nhận diện là trùng và bị bỏ qua, nên tải lại an toàn.
 
 ---

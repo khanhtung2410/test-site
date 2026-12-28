@@ -1,3 +1,139 @@
+## 2026-12-28 - Sửa các phát hiện FR-24 A1-A5 (PR #123)
+
+### Prompt nguyên văn
+
+```text
+ok, continue on pr 123, begin to fix issue from the review i post in here
+```
+
+Prompt review trước đó (A1-A5):
+
+```text
+good job on noticing the bom error
+take down the systematic-debugging file and look at the review and tell me why you cant detect these
+A1 — Import CSV không kiểm lại bằng questionSchema: luật đang viết hai nơi. Parser tự cài lại các giới hạn của schema (csv-import.ts:44-50,251-366 trùng validation.ts:44-84) trong khi spec FR-24 ghi rõ “không viết luật thứ hai”. Hiện chưa tìm thấy dòng nào lọt qua vi phạm schema thật, nhưng hai bản luật sẽ lệch nhau khi schema đổi — đúng kiểu lỗi “một nguồn luật” đã gặp ở F2 đợt 4.
+Mỗi câu nháp trước khi lưu phải đi qua questionSchema.safeParse (kể cả câu sửa tay ở trình duyệt): câu nào vi phạm thì báo lỗi kèm số dòng và không lưu câu đó. Parser chỉ chịu trách nhiệm ánh xạ cột → dữ liệu đầu vào của schema, không tự đặt lại các giới hạn 2000/500 ký tự, 2–6 đáp án, điểm 1–100. Thêm test: sửa schema giả lập bằng một câu ở đúng biên giới hạn và chứng minh import tôn trọng schema.
+A2 — Parser đếm số dòng kiểu bậc hai trước khi kiểm tra giới hạn. countNewlines quét lại từ đầu file cho mỗi record (csv-import.ts:199-200) rồi mới kiểm maxRows (:207). File 512 KB gồm hàng chục nghìn dòng ngắn sẽ bị từ chối vì vượt 100 dòng — nhưng phải trả chi phí CPU bậc hai đồng bộ trước đó; giáo viên đã đăng nhập có thể làm chậm hàm serverless dùng chung.
+Đếm số dòng tăng dần trong cùng một lần duyệt, hoặc kiểm tra số record trước khi gắn số dòng; đạt giới hạn thì dừng sớm. Thêm test hiệu năng/biên: file có số dòng vượt trần nhưng vẫn hoàn thành phân tích trong thời gian ngắn và trả lỗi đúng.
+A3 — Ba lỗi nhỏ nhưng thật trong parser/config CSV. (1) BOM bị bỏ hai lần: TextDecoder đã bỏ BOM, code lại slice(1) (csv-import.ts:104-121) làm mất ký tự đầu của header trong đường phát hiện dấu phân cách. (2) detectDelimiter đóng/mở dấu ngoặc kép ngây thơ, không xử lý "" trong ô đã trích dẫn (:68-81). (3) console.warn ghi nguyên giá trị biến môi trường sai ra log (csv-config.ts:33-35).
+Bỏ lần cắt BOM thứ hai (để test BOM hiện có làm chứng); phát hiện dấu phân cách dựa trên dòng tiêu đề đã phân tích chứ không đếm dấu ngoặc thô; log cấu hình chỉ ghi tên biến và việc đã dùng mặc định, không ghi giá trị thô.
+A4 — Chờ khóa nhập vượt thời gian chờ thì trang lỗi 500 chung chung. Advisory lock dùng maxWait 10 giây; quá thời gian đó transaction ném lỗi và importQuestionsAction không có try/catch (actions.ts:216-331) nên giáo viên chỉ thấy 500. Dry-run cũng chiếm khóa như lần nhập thật.
+Bắt lỗi chờ khóa hết hạn và trả thông báo tiếng Việt “Đang có lần nhập khác chạy, hãy thử lại sau ít giây”; cân nhắc dry-run không cần khóa ghi (chỉ cần snapshot ngân hàng nhất quán để báo trùng) — nếu giữ khóa thì ghi rõ lý do trong spec.
+A5 — Chặn công thức bảng tính mới ở tầng nhập và mới ở đầu ô. Quy tắc T-14 chỉ chặn ký tự = + - @ ở ký tự đầu của cả ô khi nhập CSV (csv-import.ts:239-249); thẻ (tag) nằm sau dấu | như ok|=cmd vẫn lọt qua (:343-346). Đường nhập tay saveQuestionAction/questionSchema không chặn đầu ký tự này ở đâu cả. Repo hiện chưa có xuất CSV nên chưa có điểm khai thác — nhưng ghi “đã chặn” là chưa đúng toàn hệ thống.
+Áp kiểm tra đầu ký tự cho từng tag (và mọi trường văn bản lưu vào DB ở tầng schema dùng chung nếu muốn đóng toàn hệ thống), hoặc hạ tuyên bố trong SECURITY T-14 xuống đúng phạm vi hiện tại “chỉ tầng nhập CSV, đầu ô” và ghi việc còn lại.
+```
+
+### Công việc đã làm
+
+- A1: parser CSV chỉ ánh xạ cột sang đầu vào `questionSchema`, xóa các giới hạn trùng (2000, 500, 30, 5, 6, điểm 1-100); mỗi dòng gọi `questionSchema.safeParse`, action kiểm tra lại bằng `validateCsvDraftRow` ngay trước khi ghi; `questionSchema` dùng chung cho lưu tay. `points` chỉ nhận chuỗi số nguyên thập phân (`parseDecimalInteger`), `dap_an_dung` chỉ nhận số nguyên dương thập phân (`^\d+$`), chặn `0x10`, `1e2`, `0x1`, `1e0`.
+- A2: bộ đếm newline quét tăng dần một lượt theo `info.bytes`; dừng ngay khi số dòng dữ liệu vượt `maxRows`; test 40 nghìn dòng ngắn với `maxRows=100` trả đúng lỗi trong dưới 1 giây.
+- A3: giữ test BOM, chỉ cắt U+FEFF còn sót sau `TextDecoder` và cắt 3 byte BOM khỏi buffer trước khi parse; `detectDelimiter` parse thử dòng tiêu đề bằng `csv-parse` với cả `,` và `;` rồi chọn theo số cột khớp tên chuẩn (xử lý `""` và ô có xuống dòng); cảnh báo `csv-config` chỉ nêu tên biến và giá trị mặc định.
+- A4: thêm `isImportBusyError` bắt `P2028`, `P2034`, `40P01`, `55P03` (duyệt cả `meta.driverAdapterError` lồng nhau) và thông điệp timeout/deadlock, trả đúng `Đang có lần nhập khác chạy, hãy thử lại sau ít giây`; lỗi khác vẫn ném lại. Giữ advisory lock cho dry-run và ghi rõ lý do trong spec (tuần tự hóa báo cáo trùng khớp với nhập thật).
+- A5: kiểm tra injection theo từng tag sau khi tách bằng `|`; thu hẹp `SECURITY.md` T-14 đúng phạm vi đường import CSV, ghi form thủ công và xuất CSV/Excel là việc còn lại; cập nhật `SPEC.md`, `REQUIREMENTS.md`, `HUONG_DAN_VAN_HANH.md`, spec và plan FR-24.
+- Test đỏ commit `45dfade`; sửa commit `9482100`; siết parse số và báo lỗi khóa commit `6a35ee2` (test deadlock/55P03 đỏ trước khi sửa: 1 failed, 20 skipped, `EXIT=1`; sau sửa 21 passed, `EXIT=0`).
+
+### Kiểm chứng đã chạy
+
+- Unit tập trung (5 file gồm `csv-import.unit.test.ts`, `csv-import-schema.unit.test.ts`, `csv-config.unit.test.ts`, `validation.test.ts`, `question-duplicates.unit.test.ts`): 85 passed, `EXIT=0`.
+- Integration `src/features/questions/csv-import-action.integration.test.ts`: 21 passed, `EXIT=0`.
+- Bộ kiểm tra đầy đủ trên trạng thái sạch (xóa `.next`, `npm ci`, `npm run db:generate`, chuẩn bị `exam_e2e` bằng migrate deploy và seed, rồi `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run test:e2e`): output đầy đủ kèm `EXIT=` được dán trong PR #123.
+
+### Phát hiện và quyết định
+
+- A1, A2, A3(1)(2)(3), A4, A5 (Important, review FR-24): **Accepted**, sửa trong PR #123 (`fix/csv-import-bom-header-delimiter`).
+- A4 dry-run: **Accepted** giữ advisory lock, lý do đã ghi trong spec.
+- A5 phạm vi: **Accepted** thu hẹp tuyên bố T-14 theo đúng đường import CSV, ghi việc còn lại; không mở rộng chặn injection cho form thủ công/xuất file trong PR này.
+- Không có phát hiện nào bị từ chối.
+
+### AI sai ở đâu
+
+- Trong lượt sửa, bản đầu vẫn dùng `Number(diemRaw)` và `Number(part) - 1` nên vô tình chấp nhận `0x10`, `1e2`, `0x1`, `1e0`, trái với `INT_REGEX` cũ; phát hiện khi so lại parser cũ, sửa bằng `parseDecimalInteger` trong schema và `parseCorrectIndex` chỉ nhận `^\d+$`, thêm test hồi quy.
+- Bản đầu của `isImportBusyError` chỉ đọc `error.code`/`meta.code`, bỏ sót mã lỗi lồng trong `meta.driverAdapterError` (ví dụ P2010 bọc 40P01/55P03); test deadlock mới làm đỏ và phải bổ sung duyệt đệ quy.
+- Test `csv-import-schema.unit.test.ts` từng bị sửa kỳ vọng từ `points: '2'` thành `points: 2` để chiều implementation thay vì giữ kỳ vọng đầu vào thô; đã trả lại `'2'` khi chuyển việc parse số về schema.
+
+### Hạn chế
+
+- A4 chưa có test thật giữ advisory lock quá timeout 15 giây; test hiện mock `$transaction` với P2028 và P2010 bọc 40P01/55P03, nên hành vi timeout thật trên PostgreSQL chưa kiểm chứng trực tiếp.
+- Chưa chặn CSV injection ở form tạo/sửa câu thủ công và chưa có xuất CSV/Excel; đã ghi là việc còn lại trong `SECURITY.md` T-14 và `SPEC.md` D-24.
+- `parseQuestionCsv` vẫn để `csv-parse` đọc toàn bộ file trước khi vòng duyệt dừng ở `maxRows`; chi phí tuyến tính và test 40 nghìn dòng đạt dưới 1 giây, chưa dừng parser giữa luồng.
+- Chưa có vòng review độc lập mới sau khi sửa A1-A5.
+
+---
+
+## 2026-12-28 - Ghi lại lý do bỏ sót A1-A5 và bổ sung luật review
+
+### Prompt nguyên văn
+
+```text
+add this finding of why you miss to detect those problem so that you can improve
+```
+
+### Công việc đã làm
+
+- Ghi nguyên nhân bỏ sót từng phát hiện A1-A5 (FR-24) vào mục "AI sai ở đâu" của entry trước và entry này: A1 không đối chiếu parser với `questionSchema` và spec "không viết luật thứ hai"; A2 không phân tích độ phức tạp/thứ tự kiểm tra `maxRows`; A3 chỉ bắt lỗi BOM, không kiểm tra `detectDelimiter` với ngoặc kép viết đôi và không kiểm tra log giá trị env thô; A4 không truy vết nhánh timeout của advisory lock và lock ở dry-run; A5 chỉ kiểm tra đầu ô CSV, không tách từng tag sau `|` và không kiểm tra đường lưu tay.
+- Nguyên nhân chung: dừng ở lỗi đầu tiên, tin vào "đã có guard/test pass", không rà soát chéo các nguồn luật, không xét yếu tố phi chức năng/adversarial, không truy vết mọi bề mặt ghi và nhánh lỗi, và ghi chú debug một lỗi thành file review gây cảm giác đã review đầy đủ.
+- Thêm `AGENTS.md` mục 1 quy tắc 16 "Full-feature review rule (from missed FR-24 findings A1-A5)" làm checklist bắt buộc cho các lượt review sau: đối chiếu spec/SECURITY/PERMISSIONS/REQUIREMENTS, diff luật trùng lặp giữa các tầng, kiểm tra độ phức tạp và input xấu, truy vết mọi bề mặt ghi/nhánh từ chối, không ghi file review nếu chưa đi hết checklist.
+
+### Kiểm chứng đã chạy
+
+- `npx prettier --check AGENTS.md AI_LOG.md`: EXIT=0; `npm run check:language`: EXIT=0.
+- Các thay đổi chỉ là tài liệu/quy trình, không đổi mã chạy nên không chạy lại E2E.
+
+### Phát hiện và quyết định
+
+- Các phát hiện A1-A5 từ review sau khi merge/sửa BOM: **Accepted** cho mục đích cải thiện quy trình (ghi vào `AGENTS.md` quy tắc 16); phần sửa mã A1, A2, A3(2)(3), A4, A5 chưa nằm trong lượt này, cần làm ở PR follow-up.
+- Không có phát hiện nào bị từ chối.
+
+### AI sai ở đâu
+
+- Bỏ sót A1-A5 dù đã đọc các file liên quan: đọc rời từng file để tìm lỗi thay vì đối chiếu chéo nguồn luật và yêu cầu spec. Cụ thể: A1 bỏ qua vì không so danh sách giới hạn của parser với `questionSchema`; A2 bỏ qua vì test số dòng nhỏ không lộ chi phí O(n^2) và không kiểm tra thứ tự kiểm tra `maxRows`; A3(2) bỏ qua vì không thử ngoặc kép viết đôi trong tiêu đề, A3(3) bỏ qua vì coi log cấu hình là vô hại; A4 bỏ qua vì thấy có advisory lock là yên tâm, không trace lỗi timeout; A5 bỏ qua vì chỉ đối chiếu chữ "ô bắt đầu bằng" mà bỏ qua giá trị tag sau dấu `|` và đường lưu tay.
+- Tư duy "tìm được một lỗi là xong" và "có guard/test pass là đủ" là nguyên nhân gốc; đã ghi thành quy tắc 16 để lần sau phải đi hết checklist trước khi kết luận.
+
+### Hạn chế
+
+- Chưa sửa A1, A2, A3(2)(3), A4, A5 trong lượt này; mới ghi nhận và bổ sung quy trình.
+- Chưa kiểm chứng lại bằng review độc lập sau khi thêm quy tắc 16.
+
+---
+
+## 2026-12-28 - Fix BOM làm mất ký tự đầu dòng tiêu đề CSV
+
+### Prompt nguyên văn
+
+```text
+pull main and find bug
+```
+
+### Công việc đã làm
+
+- Đã pull `origin/main` (đang ở `2050d36`) và rà soát code để tìm lỗi chưa được test.
+- Tìm thấy lỗi tại `src/features/questions/lib/csv-import.ts:113-121`: `TextDecoder('utf-8', { fatal: true })` mặc định đã bỏ BOM, nhưng code vẫn `text = text.slice(1)`, làm mất ký tự đầu của dòng tiêu đề dùng cho `detectDelimiter`.
+- Hậu quả: file UTF-8 có BOM, dấu phân cách `;` và dòng tiêu đề có ngoặc kép bị nhận nhầm dấu `,`, dẫn tới lỗi `Invalid Closing Quote` và bị từ chối cả file dù spec FR-24 cho phép BOM, `;` và ngoặc kép.
+- Viết test đỏ trước tại `src/features/questions/lib/csv-import.unit.test.ts` (commit `960ca8e`), sửa tối thiểu (commit `7a7a177`).
+- File review `docs/reviews/2026-12-28-systematic-debugging.md` da duoc go khoi nhanh theo yeu cau nguoi dung.
+
+### Kiểm chứng đã chạy
+
+- Test đỏ trước khi sửa: `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` → 1 failed, 53 passed, `EXIT=1`.
+- Test xanh sau khi sửa: cùng lệnh → 54 passed, `EXIT=0`.
+- Bộ kiểm tra đầy đủ trên trạng thái sạch (`Remove-Item .next`, `npm ci`, `npm run db:generate`) ghi trong PR body: `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`, `npm run check:language`, `npm run build`, `npm run test:e2e` (108 passed), tất cả `EXIT=0`.
+
+### Phát hiện và quyết định
+
+- F1 (Important, `src/features/questions/lib/csv-import.ts:113-121`): **Accepted (sửa trong nhánh `fix/csv-import-bom-header-delimiter`)** — bỏ việc cắt ký tự đầu khi `TextDecoder` đã bỏ BOM, chỉ cắt nếu U+FEFF còn sót.
+- Không có phát hiện nào bị từ chối.
+
+### AI sai ở đâu
+
+- Chưa có lỗi làm sai kết quả của fix BOM. Điểm yếu lớn: review chi thay mot loi BOM, bo sot A1-A5 cua review sau do (trung luat schema, dem dong bac hai, BOM lan hai/quote/delimiter, advisory lock timeout, CSV injection theo tung tag). Script kiểm tra ban đầu dùng `spawnSync('npm.cmd')` trên Windows không chạy (trả `signal:null`), phải chuyển sang `spawnSync('npm', ..., { shell: true })`; đồng thời đặt cả `NO_COLOR` và `FORCE_COLOR` sinh cảnh báo thừa trong output E2E.
+
+### Hạn chế
+
+- Không kiểm chứng thủ công trên trình duyệt ngoài bộ E2E Playwright.
+- Chưa chạy lại toàn bộ bộ kiểm tra sau khi gỡ file review và sửa entry này; chỉ chạy lại `format:check` và `check:language` cho phần tài liệu.
+
+---
+
 ## 2026-12-25 - Fix follow-up sau full review FR-24
 
 ### Prompt nguyen van da dung

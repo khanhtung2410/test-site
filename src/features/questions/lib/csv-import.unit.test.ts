@@ -29,6 +29,23 @@ describe('parseQuestionCsv (PR 1)', () => {
       }
     });
 
+    it('có BOM, dấu chấm phẩy và tiêu đề trong ngoặc kép vẫn nhận đúng dấu phân cách', () => {
+      const text =
+        '\uFEFF"noi_dung";"dap_an_1";"dap_an_2";"dap_an_dung"\r\n' +
+        '"Thủ đô của Việt Nam là gì?";"Hà Nội";"Huế";"1"\r\n';
+      const result = run(text);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rowErrors).toEqual([]);
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].questionText).toBe('Thủ đô của Việt Nam là gì?');
+        expect(result.rows[0].options).toEqual([
+          { text: 'Hà Nội', isCorrect: true },
+          { text: 'Huế', isCorrect: false },
+        ]);
+      }
+    });
+
     it('thứ tự cột khác', () => {
       const result = run('dap_an_dung,noi_dung,dap_an_1,dap_an_2\n1,Câu,A,B\n');
       expect(result.ok).toBe(true);
@@ -144,6 +161,48 @@ describe('parseQuestionCsv (PR 1)', () => {
         expect(result.errors[0].message).toContain('dòng');
       }
     });
+
+    it('đúng bằng giới hạn số dòng vẫn hợp lệ', () => {
+      const text = 'noi_dung,dap_an_1,dap_an_2,dap_an_dung\n' + 'A,B,C,1\nD,E,F,1\n';
+      const result = run(text, { maxBytes: 1_000_000, maxRows: 2 });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.rows).toHaveLength(2);
+    });
+
+    it('vượt số dòng với file nhiều dòng ngắn dừng nhanh và báo đúng lỗi', () => {
+      const lines = ['noi_dung,dap_an_1,dap_an_2,dap_an_dung'];
+      for (let i = 0; i < 40_000; i += 1) {
+        lines.push('A,B,C,1');
+      }
+      const started = performance.now();
+      const result = parseQuestionCsv(Buffer.from(lines.join('\n'), 'utf8'), {
+        maxBytes: 1_000_000,
+        maxRows: 100,
+      });
+      const elapsed = performance.now() - started;
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors[0]?.lineNumber).toBe(0);
+        expect(result.errors[0]?.message).toContain('Số dòng dữ liệu vượt giới hạn 100 dòng.');
+      }
+      expect(elapsed).toBeLessThan(1_000);
+    }, 15_000);
+
+    it('tiêu đề có ngoặc kép viết đôi và xuống dòng trong ô vẫn nhận đúng dấu phân cách', () => {
+      const text =
+        '"ghi ""chữ""\nnghĩa";"noi_dung";"dap_an_1";"dap_an_2";"dap_an_dung"\r\n' +
+        '"ghi";"Thủ đô";"Hà Nội";"Huế";"1"\r\n';
+      const result = run(text);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.rowErrors).toEqual([]);
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].lineNumber).toBe(3);
+        expect(result.rows[0].questionText).toBe('Thủ đô');
+        expect(result.ignoredColumns).toEqual(['ghi "chữ"\nnghĩa']);
+      }
+    });
   });
 
   describe('ngoặc kép và cấu trúc ô', () => {
@@ -224,6 +283,8 @@ describe('parseQuestionCsv (PR 1)', () => {
       ['7', '7'],
       ['a', 'a'],
       ['1|1', '1|1'],
+      ['0x1', '0x1'],
+      ['1e0', '1e0'],
       ['', ''],
     ])('dap_an_dung %s bị lỗi', (_name, dung) => {
       const result = run(`noi_dung,dap_an_1,dap_an_2,dap_an_dung\nCâu,A,B,${dung}\n`);
@@ -278,6 +339,8 @@ describe('parseQuestionCsv (PR 1)', () => {
       ['điểm 101', '101', null],
       ['điểm abc', 'abc', null],
       ['điểm 2.5', '2.5', null],
+      ['điểm thập lục phân', '0x10', null],
+      ['điểm dạng lũy thừa', '1e2', null],
     ])('điểm %s', (_name, diem, expectedPoints) => {
       const result = run(`noi_dung,dap_an_1,dap_an_2,dap_an_dung,diem\nCâu,A,B,1,${diem}\n`);
       expect(result.ok).toBe(true);
@@ -352,6 +415,25 @@ describe('parseQuestionCsv (PR 1)', () => {
       expect(result.ok).toBe(true);
       if (result.ok) expect(result.rows[0].tags).toEqual(['toan', 'so-hoc']);
     });
+
+    it.each(['=CMD()', '+SUM(1)', '-1+1', '@evil'])(
+      'tag sau dấu gạch đứng bắt đầu bằng %s bị từ chối',
+      (payload) => {
+        const result = run(
+          `noi_dung,dap_an_1,dap_an_2,dap_an_dung,the\nCâu,A,B,1,toan|${payload}\n`,
+        );
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+          expect(result.rows).toHaveLength(0);
+          expect(result.rowErrors.some((e) => e.column === 'the')).toBe(true);
+          expect(
+            result.rowErrors.some((e) =>
+              e.message.includes('không được bắt đầu bằng =, +, - hoặc @'),
+            ),
+          ).toBe(true);
+        }
+      },
+    );
 
     it('hai đáp án trùng bị lỗi', () => {
       const result = run('noi_dung,dap_an_1,dap_an_2,dap_an_dung\nCâu,A,A,1\n');

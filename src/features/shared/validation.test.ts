@@ -31,6 +31,21 @@ describe('shared validation', () => {
     expect(result.success).toBe(false);
   });
 
+  it('accepts decimal integer strings for points and rejects non-decimal forms', () => {
+    const base = {
+      text: 'Question',
+      type: 'SINGLE',
+      options: ['First', 'Second'],
+      correctIndexes: [0],
+      tags: [],
+    };
+
+    expect(questionSchema.safeParse({ ...base, points: '2' }).success).toBe(true);
+    for (const points of ['0x10', '1e2', '2.5', '']) {
+      expect(questionSchema.safeParse({ ...base, points }).success).toBe(false);
+    }
+  });
+
   it('rejects duplicate option text regardless of case', () => {
     const result = questionSchema.safeParse({
       text: 'Question',

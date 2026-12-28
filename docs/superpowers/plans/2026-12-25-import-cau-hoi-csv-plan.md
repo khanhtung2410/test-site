@@ -36,7 +36,7 @@ Triển khai FR-24 (Should, `REQUIREMENTS.md` dòng 70): giáo viên import câu
   - `npx vitest run --project unit src/features/questions/lib/csv-import.unit.test.ts` → EXPECT FAIL vì module chưa tồn tại.
 
 - [ ] **Step 3: Viết parser tối thiểu**
-  - `parseQuestionCsv(bytes, limits)`: kiểm tra `file.size` (bước 1), tên file `.csv` (bước 2), giải mã UTF-8 nghiêm ngặt (bước 3), xác định dấu phân cách và kiểm tra tiêu đề (bước 4), phân tích bằng `csv-parse/sync` với `bom: true`, `skip_empty_lines: true`, `relax_column_count: true`, `info: true` (bước 5), đếm số dòng so với giới hạn (bước 5), kiểm tra từng dòng (bước 6), ánh xạ số dòng thực từ bytes thô (fix Important #3: đếm ký tự newline từ đầu đến đầu bản ghi).
+  - `parseQuestionCsv(bytes, limits)`: kiểm tra `file.size` (bước 1), tên file `.csv` (bước 2), giải mã UTF-8 nghiêm ngặt (bước 3), xác định dấu phân cách và kiểm tra tiêu đề (bước 4), phân tích bằng `csv-parse/sync` với `delimiter` đã xác định, `skip_empty_lines: false`, `relax_column_count: true`, `info: true` (bước 5), bỏ BOM UTF-8 tường minh trước khi parse, đếm số dòng tăng dần một lượt và dừng sớm khi vượt giới hạn (bước 5), kiểm tra từng dòng qua `questionSchema` (bước 6).
   - Trả về `{ ok: true, rows, ignoredColumns }` hoặc `{ ok: false, errors }`.
 
 - [ ] **Step 4: Chạy test để thấy xanh**
