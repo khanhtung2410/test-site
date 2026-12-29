@@ -76,12 +76,12 @@ async function setSession(userId: string) {
   sessionCookieJar.setToken(token);
 }
 
-async function seedExam(name: string, durationMinutes = 60) {
+async function seedExam(name: string, durationMinutes = 60, authorId = ownerId) {
   const examId = 'exam_' + suffix + '_' + name;
   await prisma.exam.create({
     data: {
       id: examId,
-      authorId: ownerId,
+      authorId,
       title: 'Đề ' + name,
       durationMinutes,
       maxAttempts: 20,
@@ -236,15 +236,19 @@ afterAll(async () => {
 describe('getTeacherExamQuestionStats quyền truy cập và trạng thái rỗng', () => {
   it('chuyển đăng nhập khi thiếu phiên và trả cùng một lỗi 404 cho mọi trường hợp không có quyền', async () => {
     const examId = await seedExam('quyen');
+    const adminOwnedExam = await seedExam('quyen-admin', 60, adminId);
+    const studentOwnedExam = await seedExam('quyen-student', 60, student1Id);
 
     sessionCookieJar.clear();
     await expect(getTeacherExamQuestionStats(examId)).rejects.toBe(nav.redirectError);
 
     await setSession(student1Id);
     await expect(getTeacherExamQuestionStats(examId)).rejects.toBe(nav.notFoundError);
+    await expect(getTeacherExamQuestionStats(studentOwnedExam)).rejects.toBe(nav.notFoundError);
 
     await setSession(adminId);
     await expect(getTeacherExamQuestionStats(examId)).rejects.toBe(nav.notFoundError);
+    await expect(getTeacherExamQuestionStats(adminOwnedExam)).rejects.toBe(nav.notFoundError);
 
     await setSession(otherTeacherId);
     await expect(getTeacherExamQuestionStats(examId)).rejects.toBe(nav.notFoundError);
@@ -694,6 +698,98 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     expect(after.questions.find((item) => item.text === 'Câu ba sẽ bỏ')).toStrictEqual(q3Before);
   });
 
+  it('đọc summary, câu và phương án trong một giao dịch RepeatableRead', async () => {
+    const examId = await seedExam('snapshot-doc');
+    await setSession(ownerId);
+
+    const originalTransaction = prisma.$transaction.bind(prisma) as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    let observedBatchSize = 0;
+    let observedOptions: { isolationLevel?: unknown } | undefined;
+    const transactionSpy = vi.spyOn(prisma, '$transaction').mockImplementation(((
+      ...args: unknown[]
+    ) => {
+      observedBatchSize = Array.isArray(args[0]) ? args[0].length : 0;
+      observedOptions = args[1] as { isolationLevel?: unknown } | undefined;
+      return originalTransaction(...args);
+    }) as unknown as typeof prisma.$transaction);
+
+    let result: Awaited<ReturnType<typeof getTeacherExamQuestionStats>>;
+    try {
+      result = await getTeacherExamQuestionStats(examId);
+    } finally {
+      transactionSpy.mockRestore();
+    }
+
+    expect(result).toStrictEqual({
+      summary: { terminal: 0, submitted: 0, expired: 0, students: 0 },
+      questions: [],
+    });
+    expect(observedBatchSize).toBe(2);
+    expect(observedOptions?.isolationLevel).toBe(Prisma.TransactionIsolationLevel.RepeatableRead);
+  });
+
+  it('sắp phiên bản theo startedAt lớn nhất của từng phiên bản', async () => {
+    const examId = await seedExam('latest-at-max');
+    const question = await seedQuestion(examId, 'latest-max-q', {
+      text: 'Câu theo startedAt',
+      order: 0,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+
+    for (const [seed, studentId, time] of [
+      ['seed-v1-som', student1Id, '2026-12-05T10:00:00.000Z'],
+      ['seed-v1-muon', student2Id, '2026-12-05T10:30:00.000Z'],
+    ] as const) {
+      const startedMs = new Date(time).getTime();
+      const attempt = await startAttempt({
+        examId,
+        studentId,
+        seed,
+        clock: () => new Date(startedMs),
+      });
+      await answer(
+        attempt.id,
+        studentId,
+        await loadSnapshot(attempt.id, question.id),
+        ['A'],
+        new Date(startedMs + 60_000),
+      );
+      await submit(attempt.id, new Date(startedMs + 120_000));
+    }
+
+    await prisma.question.update({ where: { id: question.id }, data: { points: 3 } });
+    const middle = await startAttempt({
+      examId,
+      studentId: student3Id,
+      seed: 'seed-v2-giua',
+      clock: () => new Date('2026-12-05T10:15:00.000Z'),
+    });
+    await answer(
+      middle.id,
+      student3Id,
+      await loadSnapshot(middle.id, question.id),
+      ['A'],
+      new Date('2026-12-05T10:16:00.000Z'),
+    );
+    await submit(middle.id, new Date('2026-12-05T10:17:00.000Z'));
+
+    await setSession(ownerId);
+    const result = await getTeacherExamQuestionStats(examId);
+
+    expect(result.questions.map((item) => [item.points, item.attempts, item.versionIndex])).toEqual(
+      [
+        [2, 2, 1],
+        [3, 1, 2],
+      ],
+    );
+  });
+
   it('tự chốt lượt hết hạn và chỉ tính đáp án lưu trước expiresAt', async () => {
     const examId = await seedExam('het-han', 60);
     const qAfter = await seedQuestion(examId, 'late-after', {
@@ -1026,6 +1122,149 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
       ],
       topWrong: null,
     });
+  });
+
+  it('tách phiên bản khi đổi riêng từng trường nội dung của câu hoặc phương án', async () => {
+    const examId = await seedExam('fingerprint-fields');
+    const pointsQuestion = await seedQuestion(examId, 'fp-points', {
+      text: 'Đổi điểm',
+      order: 0,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+    const typeQuestion = await seedQuestion(examId, 'fp-type', {
+      text: 'Đổi loại',
+      type: 'SINGLE',
+      order: 1,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+    const optionTextQuestion = await seedQuestion(examId, 'fp-option-text', {
+      text: 'Đổi chữ phương án',
+      order: 2,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+    const addOptionQuestion = await seedQuestion(examId, 'fp-add-option', {
+      text: 'Thêm phương án',
+      order: 3,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+    const removeOptionQuestion = await seedQuestion(examId, 'fp-remove-option', {
+      text: 'Bỏ phương án',
+      order: 4,
+      points: 2,
+      options: [
+        { text: 'A', isCorrect: true },
+        { text: 'B', isCorrect: false },
+      ],
+    });
+    const questions = [
+      pointsQuestion,
+      typeQuestion,
+      optionTextQuestion,
+      addOptionQuestion,
+      removeOptionQuestion,
+    ];
+
+    const first = await startAttempt({
+      examId,
+      studentId: student1Id,
+      seed: 'seed-fp-v1',
+      clock: () => new Date('2026-12-06T08:00:00.000Z'),
+    });
+    for (const question of questions) {
+      await answer(
+        first.id,
+        student1Id,
+        await loadSnapshot(first.id, question.id),
+        ['A'],
+        new Date('2026-12-06T08:05:00.000Z'),
+      );
+    }
+    await submit(first.id, new Date('2026-12-06T08:10:00.000Z'));
+
+    await prisma.question.update({
+      where: { id: pointsQuestion.id },
+      data: { points: 3 },
+    });
+    await prisma.question.update({
+      where: { id: typeQuestion.id },
+      data: { type: 'MULTI' },
+    });
+    await prisma.questionOption.updateMany({
+      where: { questionId: optionTextQuestion.id, text: 'B' },
+      data: { text: 'B đổi' },
+    });
+    await prisma.questionOption.create({
+      data: {
+        questionId: addOptionQuestion.id,
+        text: 'C',
+        isCorrect: false,
+        sortOrder: 2,
+      },
+    });
+    await prisma.questionOption.deleteMany({
+      where: { questionId: removeOptionQuestion.id, text: 'B' },
+    });
+
+    const second = await startAttempt({
+      examId,
+      studentId: student2Id,
+      seed: 'seed-fp-v2',
+      clock: () => new Date('2026-12-06T09:00:00.000Z'),
+    });
+    for (const question of questions) {
+      await answer(
+        second.id,
+        student2Id,
+        await loadSnapshot(second.id, question.id),
+        ['A'],
+        new Date('2026-12-06T09:05:00.000Z'),
+      );
+    }
+    await submit(second.id, new Date('2026-12-06T09:10:00.000Z'));
+
+    await setSession(ownerId);
+    const result = await getTeacherExamQuestionStats(examId);
+
+    expect(result.questions).toHaveLength(10);
+    const versionsOf = (questionId: string) =>
+      result.questions.filter((item) => item.key.startsWith(`question:${questionId}:`));
+    for (const question of questions) {
+      const versions = versionsOf(question.id);
+      expect(versions).toHaveLength(2);
+      expect(versions.map((item) => item.versionIndex)).toEqual([1, 2]);
+      expect(versions.map((item) => item.versionCount)).toEqual([2, 2]);
+      expect(versions.map((item) => item.attempts)).toEqual([1, 1]);
+    }
+
+    const [pointsNew, pointsOld] = versionsOf(pointsQuestion.id);
+    expect([pointsNew.points, pointsOld.points]).toEqual([3, 2]);
+    const [typeNew, typeOld] = versionsOf(typeQuestion.id);
+    expect([typeNew.type, typeOld.type]).toEqual(['MULTI', 'SINGLE']);
+    const [optionTextNew, optionTextOld] = versionsOf(optionTextQuestion.id);
+    expect(optionTextNew.options.map((item) => item.text)).toEqual(['A', 'B đổi']);
+    expect(optionTextOld.options.map((item) => item.text)).toEqual(['A', 'B']);
+    const [addNew, addOld] = versionsOf(addOptionQuestion.id);
+    expect(addNew.options.map((item) => item.text)).toEqual(['A', 'B', 'C']);
+    expect(addOld.options.map((item) => item.text)).toEqual(['A', 'B']);
+    const [removeNew, removeOld] = versionsOf(removeOptionQuestion.id);
+    expect(removeNew.options.map((item) => item.text)).toEqual(['A']);
+    expect(removeOld.options.map((item) => item.text)).toEqual(['A', 'B']);
   });
 
   it('DTO không chứa mã/tên học viên hay mã lượt và có hình dạng ổn định', async () => {

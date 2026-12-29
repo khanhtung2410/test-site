@@ -180,7 +180,10 @@ export async function getTeacherExamQuestionStats(examId: string): Promise<ExamQ
 
   await expireDueAttemptsForExam(examId);
 
-  const rows = await getPrisma().$queryRaw<QuestionStatsQueryRow[]>`
+  const prisma = getPrisma();
+  const [rows, optionRows] = await prisma.$transaction(
+    [
+      prisma.$queryRaw<QuestionStatsQueryRow[]>`
     WITH terminal AS (
       SELECT
         a.id,
@@ -258,9 +261,8 @@ export async function getTeacherExamQuestionStats(examId: string): Promise<ExamQ
     FROM summary
     LEFT JOIN grouped ON true
     ORDER BY grouped."examOrder" NULLS LAST, grouped.text NULLS LAST, grouped.fingerprint NULLS LAST
-  `;
-
-  const optionRows = await getPrisma().$queryRaw<OptionStatsQueryRow[]>`
+  `,
+      prisma.$queryRaw<OptionStatsQueryRow[]>`
     WITH terminal AS (
       SELECT a.id, a."expiresAt"
       FROM "Attempt" a
@@ -297,7 +299,10 @@ export async function getTeacherExamQuestionStats(examId: string): Promise<ExamQ
       o.text,
       o."isCorrect"
     ORDER BY s.fingerprint, o.text, o."isCorrect"
-  `;
+  `,
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 
   const first = rows[0];
   const summary: AttemptSummary = {
