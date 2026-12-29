@@ -1,3 +1,35 @@
+## 2026-12-29 - FR-26: xem lại bài kèm đáp án đúng (E2E test)
+
+### Prompt nguyên văn
+
+```text
+do it
+```
+
+### Công việc đã làm
+
+- Viết E2E test `e2e/xem-lai-bai.spec.ts` chứng minh học viên xem lại bài kèm đáp án đúng khi đề đã đóng + `allowReview=true` (2 test: có allowReview và không có allowReview, chạy trên Chromium + Pixel 7).
+- Cập nhật `docs/HANDOVER.md`: đánh dấu FR-26 đã làm trong mục 3.5 (Should).
+- Viết plan tại `docs/superpowers/plans/2026-12-29-xem-lai-bai-plan.md`.
+- Logic lõi FR-26 đã có sẵn trong code (`getStudentResult`, `canReviewAttempt`, `ResultTable`, `LockedResultScreen`, `allowReview` trong form tạo đề), không sửa code sản xuất.
+
+### Kiểm chứng đã chạy
+
+- `e2e/xem-lai-bai.spec.ts`: 4 passed (2 test × 2 trình duyệt), `EXIT=0`.
+- `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm run format:check` EXIT=0, `npm run check:language` EXIT=0, `npm run build` EXIT=0.
+
+### AI sai ở đâu
+
+- Lần đầu đặt `closesAt` ở quá khứ nhưng `expiresAt` (tính từ `now + expiresInSeconds`) ở tương lai, vi phạm ràng buộc `expiresAt <= windowClosesAt`. Phát hiện qua lỗi DB check constraint, đã sửa bằng cách đặt `expiresAt` rõ ràng trước `closesAt`.
+- Lần đầu dùng `getByText('Đáp án 1-A')` gây strict mode violation (xuất hiện 2 lần: cột chọn và cột đáp án đúng). Đã sửa bằng `.first()`.
+
+### Hạn chế
+
+- Chỉ kiểm thử trường hợp `allowReview=true` và `allowReview=false` với 1 câu đã trả lời. Không kiểm thử trường hợp đề chưa closesAt (chưa đóng) vì `revealAt` sẽ ở tương lai.
+- Không chạy full `npm test` vì tíchhợp tests cần `DATABASE_URL`/`AUTH_SECRET` env vars.
+
+---
+
 ## 2026-12-29 - FR-25 Task 4: tài liệu vận hành và bàn giao
 
 ### Prompt nguyên văn
