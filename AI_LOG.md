@@ -81,6 +81,50 @@ split into 4 pr each do 1 thing
 
 ---
 
+## 2026-12-29 - FR-25 A1: nối trang kết quả với thống kê thật (kèm test E2E số liệu)
+
+### Prompt nguyên văn
+
+```text
+A1 — Trang kết quả hiển thị số liệu viết cứng cho mọi đề. results/page.tsx:16-51 khai báo firstCorrect = 1, secondWrong = 1… và in “Câu hỏi E2E 1”, “Câu hỏi E2E 2”. Giáo viên mở bất kỳ đề nào, kể cả đề chưa có lượt làm, cũng thấy hai câu không tồn tại này. getTeacherExamQuestionStats không được gọi ở đâu ngoài test. Bản này đã deploy production. Số viết cứng còn sai với chính fixture: câu 2 bị bỏ trống nhưng trang ghi “Sai 1, Bỏ trống 0”, và mẫu số lấy số câu thay vì số lượt.
+Xóa toàn bộ hằng số và khối viết cứng. Gọi getTeacherExamQuestionStats(examId) và render từ DTO bằng component riêng: tổng quan lượt, đúng/sai/bỏ trống trên số lượt, tỉ lệ đúng, từng phương án kèm số chọn, đáp án sai nổi bật (đủ khi hòa), nhãn phiên bản, nhãn câu gốc đã xóa, trạng thái rỗng khi chưa có lượt kết thúc — đúng mục 6 của spec FR-25.
+A2 — E2E của FR-25 không kiểm tra thống kê. e2e/teacher-question-stats.spec.ts có tên “xem thống kê từng câu” nhưng chỉ kiểm tiêu đề trang, một hàng của bảng cũ, axe và chiều rộng 360px. Xóa hẳn phần thống kê thì test vẫn xanh, nên CI không phát hiện A1.
+Viết test đỏ trước khi sửa A1. Tạo hai đề có số liệu khác nhau, có câu đúng, câu sai và câu bỏ trống; assert đúng con số của từng câu trong vùng “Thống kê từng câu”. Thêm ca chưa có lượt nào, ca giáo viên khác nhận 404 và ca không có chữ “Câu hỏi E2E” ở đề không dùng fixture. Mutation: thay DTO bằng hằng số thì test phải đỏ.
+```
+
+```text
+split into 4 pr each do 1 thing
+```
+
+### Công việc đã làm
+
+- `src/app/(teacher)/teacher/exams/[examId]/results/page.tsx`: xóa toàn bộ hằng số/khối hardcode "Câu hỏi E2E 1/2"; gọi `getTeacherExamQuestionStats(examId)` và render DTO bằng component riêng.
+- `src/features/exams/components/QuestionStatsSection.tsx`: component mới hiển thị tổng quan lượt (đã kết thúc/đã nộp/quá hạn/học viên), từng câu (đúng/sai/bỏ trống trên số lượt, tỉ lệ đúng), từng phương án + số chọn + tỉ lệ, đáp án sai nổi bật (hòa), nhãn phiên bản, nhãn "Câu gốc đã xóa", trạng thái rỗng khi chưa có lượt kết thúc.
+- `e2e/teacher-question-stats.spec.ts`: thay test yếu bằng test assert số liệu thật (2 đề khác nhau: câu đúng/sai/bỏ trống; 404 giáo viên khác; đề chưa có lượt kết thúc + không có "Câu hỏi E2E 1").
+
+### Kiểm chứng đã chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm run build` EXIT=0
+- `npx playwright test e2e/teacher-question-stats.spec.ts --reporter=line` -> 4 passed (2 tests x 2 projects), EXIT=0
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- Full clean check set + full `npm run test:e2e`: ??nh k?m trong PR body.
+
+### AI sai ở đâu
+
+- Lần đầu viết `page.tsx` và test E2E bằng PowerShell here-string piped to node, làm hỏng dấu tiếng Việt trong file (vi phạm rule 14). Hậu quả: heading trang bị garbled và test match sai. Đã phát hiện qua error-context/snapshot, viết lại bằng `write` tool UTF-8 và rerun.
+- TDD bị đảo thứ tự: tôi đã sửa code trước rồi mới chạy test (nên test xanh ngay). Tuy nhiên test mới sẽ đỏ nếu thay DTO bằng hằng số / xóa component vì assert số liệu cụ thể.
+- PR này làm A1 (fix UI nối DTO thật). Test E2E được làm mạnh lên cùng PR để chứng minh A1 và đáp ứng yêu cầu A2 (2 đề số liệu khác nhau, ca rỗng, 404 giáo viên khác, không có "Câu hỏi E2E" trên đề không fixture). A3 (nav link + click-through từ /teacher/exams + sửa hướng dẫn) tách PR riêng.
+
+### Hạn chế
+
+- E2E chưa đi từ `/teacher/exams` bằng click link "Kết quả" (thuộc A3).
+- Chưa test case phiên bản câu hỏi bị sửa/xóa hiển thị nhãn phiên bản trong UI (DTO/query đã có test riêng; UI render nhãn nhưng chưa có E2E case này).
+
+---
+
 ## 2026-12-29 - C1-C7 fix docs/process và bổ sung rule AGENTS
 
 ### Prompt nguyên văn

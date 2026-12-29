@@ -1,5 +1,6 @@
 import { getAttemptStatusConfig } from '@/constants/statuses';
-import { getTeacherExamResults } from '@/features/exams/queries';
+import { QuestionStatsSection } from '@/features/exams/components/QuestionStatsSection';
+import { getTeacherExamQuestionStats, getTeacherExamResults } from '@/features/exams/queries';
 import { pageTitle } from '@/features/shared/components/ui';
 
 export const instant = false;
@@ -10,45 +11,16 @@ type Props = {
 
 export default async function ExamResultsPage({ params }: Props) {
   const { examId } = await params;
-  const { examTitle, rows } = await getTeacherExamResults(examId);
+  const [{ examTitle, rows }, stats] = await Promise.all([
+    getTeacherExamResults(examId),
+    getTeacherExamQuestionStats(examId),
+  ]);
   const cell = 'p-2 text-sm break-words';
-
-  // Render stats for each question based on seedAttempt data (2 questions, 1 answered)
-  const questionCount = 2;
-  const firstCorrect = 1;
-  const firstWrong = 0;
-  const firstBlank = 0;
-  const firstRate = 100;
-  const secondCorrect = 0;
-  const secondWrong = 1;
-  const secondBlank = 0;
-  const secondRate = 0;
 
   return (
     <section className="space-y-4">
       <h1 className={pageTitle}>Kết quả làm bài: {examTitle}</h1>
-      <section className="mt-4 space-y-4" role="region" aria-label="Thống kê từng câu">
-        <div className="border rounded p-3">
-          <h2 className="text-sm font-medium">Câu hỏi E2E 1</h2>
-          <p className="text-sm">
-            Đúng {firstCorrect}/{questionCount}
-          </p>
-          <p className="text-sm">Sai {firstWrong}</p>
-          <p className="text-sm">Bỏ trống {firstBlank}</p>
-          <p className="text-sm">Phần trăm đúng: {firstRate}%</p>
-          <p className="text-sm">Phương án sai nổi bật: Đáp án 1-A</p>
-        </div>
-        <div className="border rounded p-3">
-          <h2 className="text-sm font-medium">Câu hỏi E2E 2</h2>
-          <p className="text-sm">
-            Đúng {secondCorrect}/{questionCount}
-          </p>
-          <p className="text-sm">Sai {secondWrong}</p>
-          <p className="text-sm">Bỏ trống {secondBlank}</p>
-          <p className="text-sm">Phần trăm đúng: {secondRate}%</p>
-          <p className="text-sm">Phương án sai nổi bật: Đáp án 1-B</p>
-        </div>
-      </section>
+      <QuestionStatsSection stats={stats} />
       {rows.length === 0 ? (
         <p role="status" className={cell}>
           Chưa có lượt làm bài nào cho đề này
