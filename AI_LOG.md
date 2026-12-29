@@ -1,3 +1,41 @@
+## 2026-12-29 - Fix B1 k1-capture bỏ qua phản hồi không đọc được
+
+### Prompt nguyên văn
+
+```text
+B1 — Bộ quét K1 bỏ qua phản hồi không đọc được mà không báo lỗi. e2e/helpers/k1-capture.ts:112-141: khi mất body, helper tải lại GET; nếu tải lại thất bại thì return im lỗi. Lần tải lại cũng không gửi header RSC nên nhận HTML thay vì đúng payload RSC cần quét. Test K1 có thể xanh dù chưa quét phản hồi đó. Tải lại với header của request gốc (RSC, Next-Router-*); không đọc được thì ghi vào failures. Nếu có loại prefetch buộc phải bỏ qua thì giới hạn theo URL cụ thể và in ra số lượng đã bỏ qua.
+```
+
+### Công việc đã làm
+
+- `e2e/helpers/k1-capture.ts`: trong block catch khi body read thất bại, tải lại bằng `page.request.get(url, { headers: await originalRequestHeaders(request) })` để lần tải lại dùng đúng header của request gốc (RSC, Next-Router-*).
+- Giới hạn retry tới các danh mục cụ thể: GET + (message khớp navigation race) + (request.failure()) + (asset tĩnh `/_next/static/*`). Surface ngoài danh mục này hoặc retry thất bại thì ghi vào `failures` (không còn silent `return`).
+- Bỏ điều kiện `if (response.request().failure()) return;` âm; các surface mất body giờ được thử tải lại rồi ghi `failures` nếu không đọc được.
+- Track prefetch bị bỏ qua: khi response của URL đã nằm trong `bufferedRscUrls` (đã được route bắt trước), thêm URL vào `skippedPrefetchUrls`; `Capture` trả `skippedPrefetchUrls(): string[]`.
+- Thêm unit test `e2e/helpers/k1-capture.test.ts`: retry dùng header request gốc; retry thất bại ghi vào failures; surface GET không thuộc danh mục tải lại ghi vào failures; prefetch bị bỏ qua được báo qua `skippedPrefetchUrls`.
+
+### Kiểm chứng đã chạy
+
+- RED: `npx vitest run e2e/helpers/k1-capture.test.ts` -> 1 file failed (3 failed | 1 passed của 4 test), EXIT=1 (code gốc).
+- GREEN: `npx vitest run e2e/helpers/k1-capture.test.ts` -> 4 passed, EXIT=0.
+- `npx vitest run --project unit` -> 468 passed | 2 skipped (470), EXIT=0.
+- `npm run lint` EXIT=0; `npm run typecheck` EXIT=0; `npm run format:check` EXIT=0; `npm run check:language` EXIT=0.
+- `npm run build` EXIT=0.
+- E2E (k1-answer-leak, csv-import) chưa chạy xong trong lượt này (bị ngắt).
+
+### AI sai ở đâu
+
+- Code gốc dùng `page.request.get(response.url())` không truyền header, nên lần tải lại nhận HTML (document) thay vì payload RSC; assertion trên `options.headers` đã đỏ với code gốc.
+- Code gốc silent `return` khi retry thất bại hoặc request.failure() -> `scan()` vẫn xanh dù surface chưa được quét; test "nếu tải lại thất bại..." và "surface GET không thuộc danh mục tải lại..." đỏ với code gốc.
+- Viết entry AI_LOG bằng shell/PowerShell gây lỗi encoding trước; đã dựng lại bằng Node UTF-8.
+
+### Hạn chế
+
+- Unit test dùng fake Playwright (không mock DB); hành vi race thật trong trình duyệt chưa được e2e verify trong lượt này.
+- Không chạy full `npm test` (integration cần DATABASE_URL) và full `npm run test:e2e` trong lượt này.
+
+---
+
 ## 2026-12-29 - FR-25 A3: th?m link K?t qu? v? s?a h??ng d?n
 
 ### Prompt nguy?n v?n
