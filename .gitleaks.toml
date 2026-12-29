@@ -1,0 +1,9 @@
+title = "gitleaks config"
+
+[allowlist]
+description = "Known test-only fixtures (not production secrets)"
+regexes = [
+  '''phase1-test-secret-with-at-least-32-bytes''',
+  '''StrongPass123''',
+  '''NewStrongPass123''',
+]
