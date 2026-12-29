@@ -32,7 +32,7 @@ Bộ tổng hợp thuần `buildQuestionStats` nhận các hàng đã gom từ S
 - tỉ lệ đúng = `correct / attempts`; tỉ lệ chọn một phương án = `picks / attempts`; tỉ lệ đáp án sai nhiều nhất = `picks` lớn nhất của phương án sai chia `attempts`.
 - Phương án được khóa theo cặp `text + isCorrect` (không theo `sourceOptionId`) vì khi sửa câu hỏi các option ID có thể bị tạo lại; xáo trộn K6 cũng không làm đổi nội dung. Phương án không ai chọn vẫn xuất hiện với `picks = 0`.
 - `topWrong`: lấy các phương án sai có `picks` lớn nhất; nếu giá trị lớn nhất bằng `0` thì `null`; nếu hòa thì liệt kê đủ mọi phương án sai cùng `picks`, sắp theo văn bản.
-- Phương án mồ côi không có hàng câu tương ứng bị bỏ qua để hai truy vấn đọc độc lập chịu được lệch trạng thái nhỏ khi một lượt vừa chốt.
+- Hai truy vấn đọc trong cùng một batch transaction `RepeatableRead` (xem mục 5) nên dùng chung một snapshot và không lệch nhau khi một lượt vừa chốt; bộ tổng hợp vẫn bỏ phương án mồ côi không có hàng câu tương ứng như lớp phòng thủ.
 - Thứ tự: câu đang có trong đề theo `examOrder` tăng dần; câu đã bỏ khỏi đề hoặc câu gốc đã xóa xếp cuối theo văn bản. Các phiên bản của cùng câu đứng cạnh nhau, mới nhất trước theo `latestAt` giảm dần; nếu `latestAt` hòa thì xếp theo `fingerprint` tăng dần (quy tắc ổn định, không khẳng định bản nào mới hơn). Khi cùng `examOrder` hoặc cùng `null`, xếp theo văn bản, sau đó khóa duy nhất.
 - Thứ tự phương án trong một câu xếp theo văn bản tăng dần. Không có thứ tự gốc ổn định vì `AttemptOption.sortOrder` bị xáo theo từng lượt; sắp theo văn bản giữ bất biến với thứ tự dòng đầu vào.
 
@@ -42,7 +42,7 @@ Bộ tổng hợp thuần `buildQuestionStats` nhận các hàng đã gom từ S
 
 ## 5. Truy vấn và quyền (PR 2)
 
-`getTeacherExamQuestionStats(examId)` gọi `requireRole('TEACHER')`, kiểm tra đề thuộc giáo viên và trả 404 nếu không thấy trước khi đọc thống kê; gọi `expireDueAttemptsForExam(examId)`; sau đó chạy hai truy vấn đọc SQL tham số hóa bằng `$queryRaw` (không dùng interactive transaction): một truy vấn cho `summary` + hàng câu, một truy vấn cho hàng phương án. Mọi giá trị `examId` được truyền qua tham số, không nối chuỗi. Kết quả trả DTO tường minh, không trả đối tượng Prisma.
+`getTeacherExamQuestionStats(examId)` gọi `requireRole('TEACHER')`, kiểm tra đề thuộc giáo viên và trả 404 nếu không thấy trước khi đọc thống kê; gọi `expireDueAttemptsForExam(examId)`; sau đó chạy hai truy vấn đọc SQL tham số hóa bằng `$queryRaw` trong một batch transaction `RepeatableRead` (không dùng interactive transaction): một truy vấn cho `summary` + hàng câu, một truy vấn cho hàng phương án. Hai truy vấn dùng chung một snapshot nên `picks` không thể vượt `attempts` khi một lượt kết thúc giữa hai lần đọc. Mọi giá trị `examId` được truyền qua tham số, không nối chuỗi. Kết quả trả DTO tường minh, không trả đối tượng Prisma.
 
 ## 6. Giao diện (PR 3)
 
@@ -51,7 +51,7 @@ Trang `/teacher/exams/[examId]/results` hiển thị thống kê từng câu t�
 ## 7. Kiểm chứng
 
 - PR 1: unit + property test cho bộ tổng hợp, mutation proof các nhánh đếm/thứ tự/topWrong/chia 0.
-- PR 2: integration test PostgreSQL thật cho quyền/404, loại `IN_PROGRESS`, gồm `SUBMITTED`/`EXPIRED` (kể cả lượt hết hạn tự chốt), nhiều lượt/nhiều học viên, đổi đề giữa kỳ, tách phiên bản, bất biến xáo trộn, khớp điểm, hiệu năng 100 lượt x 50 câu, snapshot DTO.
+- PR 2: integration test PostgreSQL thật cho quyền/404 (kể cả đề thuộc tài khoản không phải giáo viên), loại `IN_PROGRESS`, gồm `SUBMITTED`/`EXPIRED` (kể cả lượt hết hạn tự chốt), nhiều lượt/nhiều học viên, đổi đề giữa kỳ, tách phiên bản theo từng trường nội dung, `latestAt = max(startedAt)`, bất biến xáo trộn, khớp điểm, đáp án lưu trước `expiresAt`, batch transaction `RepeatableRead`, hiệu năng 100 lượt x 50 câu trong giới hạn sanity, snapshot DTO.
 - PR 3: E2E luồng giáo viên xem thống kê, trạng thái rỗng, quyền 404, responsive/a11y.
 - PR 4: cập nhật `HUONG_DAN_VAN_HANH.md`, `HANDOVER.md`, `REQUIREMENTS.md`/`SPEC.md` khi cần.
 
