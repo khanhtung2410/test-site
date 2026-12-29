@@ -27,6 +27,7 @@ export async function closeAttemptFixtureClient(): Promise<void> {
 type SeedOptions = {
   questionCount?: number;
   answeredCount?: number;
+  answerOptionIndexes?: number[];
   expiresInSeconds?: number;
   durationMinutes?: number;
   allowReview?: boolean;
@@ -47,6 +48,7 @@ type SeedOptions = {
 
 export type AttemptFixture = {
   studentUsername: string;
+  teacherUsername: string;
   examId: string;
   examTitle: string;
   attemptId: string | null;
@@ -172,6 +174,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
   const teacherId = options.tag ? `${tagPrefix}teacher` : `e2e_teacher_${id}`;
   const studentId = options.tag ? `${tagPrefix}student` : `e2e_student_${id}`;
   const studentUsername = options.tag ? `${tagPrefix}student` : `student_${id}`;
+  const teacherUsername = options.tag ? `${tagPrefix}teacher` : `teacher_${id}`;
   const examId = options.tag ? `${tagPrefix}exam` : `e2e_exam_${id}`;
   const examTitle = options.title ?? (options.tag ? `Đề smoke ${id}` : `Đề E2E ${id}`);
   const attemptId =
@@ -190,7 +193,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
     'INSERT INTO "User" (id, username, name, "passwordHash", role, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$5,$6,$7), ($8,$9,$10,$11,$12,$6,$7)',
     [
       teacherId,
-      options.tag ? `${tagPrefix}teacher` : `teacher_${id}`,
+      teacherUsername,
       'Giáo viên E2E',
       passwordHash,
       'TEACHER',
@@ -308,6 +311,8 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
       );
       attemptOptionIdsByQuestion.push(attemptOptionIds);
       const answered = questionIndex < answeredCount;
+      const answerOptionIndex = options.answerOptionIndexes?.[questionIndex] ?? 0;
+      const selectedCorrect = answered && answerOptionIndex === 0;
       await client.query(
         'INSERT INTO "AttemptQuestion" (id, "attemptId", "sourceQuestionId", text, type, points, "sortOrder", "awardedPoints", "isCorrect") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
         [
@@ -318,8 +323,8 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
           'SINGLE',
           points,
           questionIndex,
-          status === 'IN_PROGRESS' ? null : answered ? points : 0,
-          status === 'IN_PROGRESS' ? null : answered,
+          status === 'IN_PROGRESS' ? null : selectedCorrect ? points : 0,
+          status === 'IN_PROGRESS' ? null : selectedCorrect,
         ],
       );
       for (const [optionIndex, optionId] of question.optionIds.entries()) {
@@ -342,7 +347,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
             options.tag ? `${tagPrefix}ans_${questionIndex}` : `e2e_ans_${id}_${questionIndex}`,
             attemptId,
             attemptQuestionId,
-            [attemptOptionIds[0]!],
+            [attemptOptionIds[answerOptionIndex] ?? attemptOptionIds[0]!],
             timestamp,
             questionIndex + 1,
           ],
@@ -353,6 +358,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
 
   return {
     studentUsername,
+    teacherUsername,
     examId,
     examTitle,
     attemptId,
