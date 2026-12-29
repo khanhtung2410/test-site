@@ -424,11 +424,11 @@ Không hiển thị chi tiết kỹ thuật cho người dùng. Log server có t
 
 ## 13. Chưa có / chưa làm
 
-- Chưa có deploy production đã kiểm chứng; chưa có URL production.
+- Production đã có URL và workflow deploy (`.github/workflows/deploy.yml`). Lần deploy xanh gần nhất cần đối chiếu [`DEPLOY.md`](DEPLOY.md) mục 10 (run theo SHA merge, không ghi tay).
 - K1-K8 có bằng chứng test/E2E và chạy trong CI jobs `test`/`e2e`; nghiệm thu chính thức cần link CI xanh của commit/PR (xem [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md)).
-- Chưa có import CSV, thống kê câu, lớp học (Should).
-- Xem lại bài kèm đáp án đúng đã có ở mức DTO/trang kết quả khi `allowReview` và đề đã đóng; chưa có màn hình xem lại đầy đủ.
+- Should đã có trên `main`: import CSV (FR-24), thống kê từng câu (FR-25), xem lại bài kèm đáp án đúng (FR-26), gán lớp (FR-27). FR-25 còn thiếu nối dữ liệu thật vào giao diện trang kết quả giáo viên (xem HANDOVER/AI_LOG review 2026-12-29).
 - Chưa có cron; nếu chủ dự án muốn quét hết hạn nền, thêm Route Handler + Vercel Cron ở phiên bản sau.
+- Chưa có `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.
 
 ---
 

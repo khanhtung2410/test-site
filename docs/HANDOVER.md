@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
 > **Cập nhật lần cuối:** 2026-12-29 (FR-25: thống kê từng câu — truy vấn SQL, DTO, giao diện, E2E và tài liệu đã merge PR #132/#133/#134; tài liệu tạo PR kế tiếp).
-> **Trạng thái (2026-12-29):** Mốc 1 (spec/wireframe) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md). FR-25 (Should) đã làm xong: PR #132 (bộ tổng hợp thuần), PR #133 (truy vấn SQL + DTO), PR #134 (giao diện + E2E), tài liệu đang tạo PR kế tiếp.
+> **Trạng thái (2026-12-29):** Mốc 1 (spec/wireframe) chưa có bằng chứng duyệt trong repo; PR #16 (2026-11-27, https://github.com/khanhtung2410/test-site/pull/16) có nội dung liên quan nhưng thân PR ghi "Mentor duyệt Mốc 1: chưa kiểm chứng". `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md). FR-25 (Should) đã có PR #132/#133/#134/#135 merge nhưng giao diện chưa nối dữ liệu thật (xem C1-C4 review 2026-12-29).
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -10,7 +10,7 @@ Tài liệu này dành cho mentor và người tiếp nhận dự án: biết c�
 
 ## 1. Tóm tắt
 
-Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` hiện tại gồm luồng học viên thật và các màn teacher/admin đọc/ghi PostgreSQL thật; các trang Should vẫn chưa làm. Bằng chứng K1-K8 được gom tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
+Repo có bộ tài liệu thiết kế, scaffold Next.js 16.4.6, test Vitest/Playwright, CI/deploy workflow và Prisma 7 + PostgreSQL. `main` hiện tại gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL thật, và các tính năng Should đã merge: import CSV (FR-24), thống kê từng câu (FR-25), xem lại bài kèm đáp án (FR-26), gán lớp (FR-27). FR-25 còn lỗi giao diện hardcode/chưa nối dữ liệu thật (A1-A4 review 2026-12-29, chưa sửa trên `main`). Bằng chứng K1-K8 được gom tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
 
 Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem [`MOCKUPS.md`](MOCKUPS.md) mục `Trạng thái triển khai và khác biệt với web hiện tại`.
 
@@ -43,14 +43,14 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | README | [`../README.md`](../README.md) | Tổng quan, chạy local, scripts, cấu trúc |
 | Nhật ký AI | [`../AI_LOG.md`](../AI_LOG.md) | Các entry theo yêu cầu, có prompt nguyên văn và bằng chứng |
 | Luồng học viên | `src/app/(student)/exams`, `src/app/(student)/attempts`, `src/features/attempts/` | Danh sách đề, làm bài, lưu đáp án, hàng đợi offline, nộp/hết hạn và kết quả đọc PostgreSQL; E2E phủ cả hai project |
-| UI giáo viên/admin | `src/app/(teacher)`, `src/app/(admin)` | Đọc/ghi PostgreSQL qua query/action thật: đề, câu hỏi, kết quả theo đề và lớp học; các trang Should khác chưa làm |
+| UI giáo viên/admin | `src/app/(teacher)`, `src/app/(admin)` | Đọc/ghi PostgreSQL qua query/action thật: đề, câu hỏi, import CSV, lớp học, kết quả theo đề; trang thống kê từng câu FR-25 còn hardcode/chưa nối dữ liệu thật (A1-A4) |
 | Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 15 model, 3 enum; migration init/review snapshot/HARD_CLOSE/class assignment; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
 | Thống kê từng câu (FR-25) | `src/features/exams/queries.ts` (`getTeacherExamQuestionStats`), `src/features/exams/lib/question-stats.ts` (`buildQuestionStats`), `e2e/teacher-question-stats.spec.ts` | Truy vấn SQL tham số hóa trong batch `RepeatableRead`, DTO không có mã/tên học viên, `latestAt = max(startedAt)`, fingerprint bất biến với xáo trộn/`sourceOptionId`; E2E axe + 360px |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`, `lighthouse`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
-| Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chạy trên Vercel project, database production, secret và mật khẩu ADMIN production (`scripts/seed-prod-admin.ts`). Run xanh mới nhất: CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605) và Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099) của `2dd8482` (2026-12-22). Lịch sử fail có (47883175549/47992705680, 49738249028/49745338317) và nguyên nhân chưa ghi vào mục 3.4; xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
+| Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chạy trên Vercel project, database production, secret và mật khẩu ADMIN production (`scripts/seed-prod-admin.ts`). Run xanh mới nhất (theo `main` SHA `2ba8e1e`): CI [52465036782](https://github.com/khanhtung2410/test-site/actions/runs/52465036782) và Deploy [52465657796](https://github.com/khanhtung2410/test-site/actions/runs/52465657796). Lịch sử fail cũ và nguyên nhân: xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
 | Kiểm chứng full check | [`reviews/2026-12-04-executing-plans.md`](reviews/2026-12-04-executing-plans.md) | Output đầy đủ kèm `EXIT=` cho vòng clean-state của nhánh; skill `executing-plans` và `verification-before-completion` |
 
 ### Trạng thái kiểm chứng 2026-12-04
@@ -114,7 +114,7 @@ Ghi chú trạng thái:
 - Lighthouse artifact đã đo `/login` và `/exams` (run [52227722934](https://github.com/khanhtung2410/test-site/actions/runs/52227722934)). Nếu cần đo thêm trang làm bài/kết quả, bổ sung URL/flow và cập nhật artifact.
 - Video production đã có bản ghép PiP: `docs/demo-d3-prod-pip.mp4` (ghép 2026-12-28 bằng ffmpeg-static theo `docs/demo-d3-prod-timeline.json`). File timeline giữ lại: `docs/demo-d3-prod-timeline.json`. Hai file webm nguồn (tab 1/tab 2) đã bỏ khỏi repo sau khi ghép PiP.
 - Dữ liệu production (owner cung cấp 2026-12-28, chưa tự kiểm chứng): sau khi chạy script xóa dữ liệu production (giữ ADMIN), kết quả đếm cho thấy `User (admin)=1`, `User (non-admin)=0`, tất cả bảng dữ liệu khác = 0 (`AttemptAnswer/AttemptOption/AttemptQuestion/Attempt/ExamClass/ExamQuestion/ClassMember/QuestionTag/QuestionOption/Exam/Class/Question/Tag/LoginAttempt`).
-- Mục 1 (D-19) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16.
+- Mục 1 (D-19): chưa có bằng chứng duyệt trong repo (PR #16 https://github.com/khanhtung2410/test-site/pull/16, thân PR ghi "Mentor duyệt Mốc 1: chưa kiểm chứng").
 
 ### 3.5. Should (sau Must)
 
@@ -182,7 +182,7 @@ Ngoài ra:
 8. Đăng nhập giáo viên, xem kết quả theo đề.
 9. (Nếu có) để hết giờ ở một lượt khác → trạng thái `EXPIRED`, điểm theo đáp án đã lưu.
 
-Script quay tự động: `scripts/record-demo.mjs`, cấu hình và cách chuyển MP4/upload ghi ở [`../README.md`](../README.md) mục 6.1; video demo D3 đã quay lại trên bản production build tại local chứa bản sửa đồng hồ (MP4 dài 84,84 giây, 412x914, cảnh hai tab có khung tab 2 hình trong hình, cảnh hết giờ hiện "Đang chốt bài...") và đính kèm link tại [`../README.md`](../README.md) mục 6.1. Dữ liệu tạm của lần quay production trước đã được dọn, lượt đang làm của `demo_student01` không bị đụng tới; dữ liệu đề/câu hỏi tạm của lần quay local được dọn bằng `smoke:cleanup` sau khi quay. Cập nhật 2026-12-25 (D3): đã quay lại trên production công khai (`https://test-site-kappa-dusky.vercel.app`) bằng `scripts/record-demo.mjs` với tài khoản demo `demo_student01` (không phải tài khoản cá nhân). Tạo tạm lớp DEMO D3 để quay, sau đó: gỡ gán đề, xóa lớp DEMO D3, gán 2 đề DEMO D3 vào lớp `DEMO D3 CLEANUP` (không có học viên) để không công khai; không cần dữ liệu thử công khai cho học viên. Dữ liệu thử đã dọn sau khi quay. Máy không có ffmpeg nên commit webm (`docs/demo-d3-prod.webm`, `docs/demo-d3-prod-tab2.webm`, `docs/demo-d3-prod-timeline.json`).
+Script quay tự động: `scripts/record-demo.mjs` (cấu hình/cách chuyển MP4/upload: [`../README.md`](../README.md) mục 6.1). Bản demo hiện có trong repo: `docs/demo-d3-prod-pip.mp4` + `docs/demo-d3-prod-timeline.json` (ghép 2026-12-28); hai webm nguồn đã bỏ khỏi repo sau khi ghép (xem mục 3.4). Dữ liệu thử dùng khi quay trên production đã được dọn sau khi quay (xem mục 3.4).
 
 Khi demo trên production, dọn toàn bộ dữ liệu thử sau khi quay video.
 

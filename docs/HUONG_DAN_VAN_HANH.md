@@ -147,7 +147,7 @@ Lưu ý:
 5. Lớp đang được gán đề không xóa được; sửa đề và bỏ chọn lớp trước, rồi mới xóa lớp.
 6. Học viên ngoài lớp không thấy đề và không bắt đầu được; học viên đã bắt đầu trước khi bị xóa khỏi lớp vẫn lưu được đáp án tới khi hết giờ. Admin cũng quản lý lớp và gán/gỡ đề tại **Lớp học** (xem mục 2.5); admin không mở/sửa nội dung đề.
 
-### 3.6. Import câu hỏi từ CSV
+### 3.8. Import câu hỏi từ CSV
 
 1. Vào **Ngân hàng câu hỏi** → bấm **Nhập từ CSV**.
 2. Bấm **Tải file mẫu** để lấy `mau-nhap-cau-hoi.csv` (UTF-8 có BOM, mở được bằng Excel).
