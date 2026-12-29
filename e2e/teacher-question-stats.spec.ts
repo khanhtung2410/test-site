@@ -30,7 +30,11 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
   });
   try {
     await loginAsTeacherUsername(page, fixtureA.teacherUsername);
-    await page.goto(`/teacher/exams/${fixtureA.examId}/results`);
+    await page.goto('/teacher/exams');
+    await page
+      .locator(`a[href="/teacher/exams/${fixtureA.examId}/results"]:visible`)
+      .first()
+      .click();
 
     const stats = page.getByRole('region', { name: 'Thống kê từng câu' });
     await expect(

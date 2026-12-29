@@ -31,7 +31,7 @@ export function ExamTable({ exams }: { exams: ExamDetail[] }) {
           Tạo đề thi
         </Link>
       }
-      headings={['Đề thi', 'Số câu', 'Điểm', 'Thời lượng', 'Trạng thái']}
+      headings={['Đề thi', 'Số câu', 'Điểm', 'Thời lượng', 'Trạng thái', 'Hành động']}
       rows={exams}
       rowKey={(exam) => exam.id}
       renderCells={(exam) => [
@@ -40,6 +40,9 @@ export function ExamTable({ exams }: { exams: ExamDetail[] }) {
         exam.maxScore,
         `${exam.durationMinutes} phút`,
         status(exam),
+        <Link key="results" href={`/teacher/exams/${exam.id}/results`} className={link}>
+          Kết quả
+        </Link>,
       ]}
       renderCard={(exam) => (
         <>
@@ -48,6 +51,9 @@ export function ExamTable({ exams }: { exams: ExamDetail[] }) {
             {exam.questionIds.length} câu · {exam.maxScore} điểm · {exam.durationMinutes} phút
           </p>
           {status(exam)}
+          <Link href={`/teacher/exams/${exam.id}/results`} className={link}>
+            Kết quả
+          </Link>
         </>
       )}
       view={view}
