@@ -1,3 +1,43 @@
+## 2026-12-29 - FR-25 PR 1: bộ tổng hợp thống kê từng câu
+
+### Prompt nguyên văn
+
+```text
+use this to begin add feature
+```
+
+### Công việc đã làm
+
+- Triển khai Task 1 / PR 1 của FR-25: hàm thuần `buildQuestionStats` trong `src/features/exams/lib/question-stats.ts` gộp hàng SQL snapshot thành thống kê từng câu (tỉ lệ đúng, đúng/sai/bỏ trống, phương án, đáp án sai bị chọn nhiều nhất, tách phiên bản, câu đã bỏ khỏi đề/câu gốc đã xóa).
+- Viết test trước (đỏ `EXIT=1` vì chưa có module), rồi code tối thiểu cho xanh; thêm property test fast-check và unit test các ca biên.
+- Ghi nhận deviation `QuestionGroupRow.latestAt = max(Attempt.startedAt)` (ISO-8601 UTC, không dùng `submittedAt`) vào comment, spec và plan vì yêu cầu sắp phiên bản mới nhất trước + bất biến thứ tự dòng cần mốc thời gian.
+- Chạy `requesting-code-review` bằng subagent độc lập; lưu kết quả tại `docs/reviews/2026-12-29-requesting-code-review.md` và mutation proof tại `docs/reviews/2026-12-29-fr25-pr1-mutation-proof.md`.
+- Thêm spec `docs/superpowers/specs/2026-12-29-thong-ke-tung-cau-design.md` và plan `docs/superpowers/plans/2026-12-29-thong-ke-tung-cau-plan.md`.
+
+### Kiểm chứng đã chạy
+
+- Test đỏ ban đầu: `npx vitest run --project unit src/features/exams/lib/question-stats.test.ts` -> `EXIT=1` (không tìm thấy module).
+- Test xanh sau sửa review: 22 passed -> `EXIT=0`.
+- Mutation (a)-(f) trong proof file: mỗi mutation đỏ `EXIT=1`, hoàn nguyên xanh `EXIT=0`.
+- Bộ kiểm tra sạch đầy đủ (lint, typecheck, test, format:check, check:language, build) và output đầy đủ kèm `EXIT=` ghi trong PR body.
+
+### AI sai ở đâu
+
+- Thêm `latestAt` ngoài interface Task 1 ban đầu nhưng chưa ghi chú/tài liệu hợp đồng; `mergeQuestionRow` so sánh chuỗi thô còn `compareVersions` dùng `Date.parse`, và giá trị lỗi bị coi là mốc 0. Review I3 chỉ ra; đã sửa bằng một hàm `parseTimestamp` dùng chung, từ chối giá trị lỗi, ghi spec/plan/comment, thêm test offset/hòa/lỗi.
+- Test thứ tự ban đầu có văn bản trùng chiều với `examOrder`, nên mutation bỏ `examOrder` vẫn xanh (review I1). Đã thêm test xung đột `examOrder`/văn bản và mutation (f) đỏ `EXIT=1`.
+- Property test ban đầu dùng `<=` cho tổng chọn SINGLE, chỉ kiểm tra biên tỉ lệ và `wrong` tautology (review I2). Đã thay bằng so sánh chính xác với giá trị tính lại từ input, `sum(picks) == attempts - blank`, tỉ lệ chính xác và ca `attempts = 0`.
+- Thiếu test cho `sourceOptionId` đổi, phương án mồ côi, hàng trùng khóa, hòa `latestAt`, cùng fingerprint khác `sourceQuestionId`, nhiều bản câu đã xóa (review M2-M6). Đã bổ sung test/ghi chú.
+- Khi sửa review lần đầu, test `latestAt` lỗi vẫn xanh vì code chỉ parse lúc so sánh hai phiên bản; phát hiện khi chạy test đỏ và sửa bằng validate ngay khi nạp từng hàng.
+
+### Hạn chế
+
+- PR 1 chỉ gồm bộ tổng hợp thuần và tài liệu; query SQL, DTO, giao diện, E2E và tài liệu vận hành thuộc Task 2-4 (các PR sau).
+- Không nối được nhiều phiên bản của cùng câu đã bị xóa cứng vì `sourceQuestionId` thành `null`; mỗi fingerprint là một mục.
+- Hòa `latestAt` xếp theo fingerprint chỉ ổn định, không khẳng định bản mới hơn.
+- Chưa chạy Stryker; mutation thủ công có mục tiêu (a)-(f).
+
+---
+
 ## 2026-12-28 - Fix bug CSV import MAX_COLUMNS va K1 capture retry
 
 ### Prompt nguyen van
