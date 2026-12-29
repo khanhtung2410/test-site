@@ -1,3 +1,41 @@
+## 2026-12-29 - FR-25 PR 2: truy vấn SQL và DTO thống kê từng câu
+
+### Prompt nguyên văn
+
+```text
+use this to begin add feature
+```
+
+### Công việc đã làm
+
+- Triển khai Task 2 / PR 2 của FR-25 trên nhánh `feat/fr25-question-stats-query` từ `main` (`682757d`): `getTeacherExamQuestionStats(examId)` trong `src/features/exams/queries.ts` kiểm tra `requireRole('TEACHER')`, chủ sở hữu đề với 404 giống mã không tồn tại, gọi `expireDueAttemptsForExam(examId)`, đọc snapshot bằng hai truy vấn SQL tham số hóa trong một batch transaction `RepeatableRead`, rồi trả DTO tường minh qua `buildQuestionStats` của PR 1.
+- Viết integration test PostgreSQL thật `src/features/exams/queries.question-stats.integration.test.ts` trước (đỏ `EXIT=1` vì hàm chưa được export), sau đó triển khai tối thiểu cho xanh; phủ quyền/404, trạng thái kết thúc, tự chốt hết hạn, đúng/sai/bỏ trống, MULTI, đổi đề giữa kỳ, tách phiên bản, xáo trộn, khớp điểm, `savedAt` so với `expiresAt`, DTO không có PII, hiệu năng 100 lượt x 50 câu.
+- Chạy `requesting-code-review` bằng subagent độc lập; lưu kết quả tại `docs/reviews/2026-12-29-requesting-code-review-fr25-pr2.md` và mutation proof tại `docs/reviews/2026-12-29-fr25-pr2-mutation-proof.md`.
+- Sửa toàn bộ finding Accepted trong commit `6a73514`: gói hai truy vấn vào batch `RepeatableRead` (I1), thêm đề thuộc admin/học viên để khóa guard vai trò (I2), thêm test `max(startedAt)` (M1), test bảng từng trường fingerprint (M2), sửa plan mô tả đúng sanity bound thay vì ngưỡng `PERFORMANCE.md` (M3); cập nhật spec/plan. Không có finding nào bị Rejected.
+
+### Kiểm chứng đã chạy
+
+- Integration test đỏ ban đầu: `EXIT=1` (hàm chưa được export); xanh sau sửa review: 12 passed -> `EXIT=0` trên PostgreSQL thật `exam_test`.
+- Mutation (a)-(i) trong proof file: mỗi mutation đỏ `EXIT=1`, hoàn nguyên xanh 12 passed `EXIT=0` (gồm bỏ lọc trạng thái, bỏ chủ sở hữu, nới role, `submittedAt`, `min(startedAt)`, bỏ `points` khỏi fingerprint, đổi `RepeatableRead` sang `ReadCommitted`, đổi `<` thành `<=` ở cả hai truy vấn).
+- Bộ kiểm tra sạch đầy đủ (lint, typecheck, test, format:check, check:language, build, test:e2e) và output đầy đủ kèm `EXIT=` ghi trong PR body.
+
+### AI sai ở đâu
+
+- Hai `$queryRaw` đọc ở hai snapshot riêng nên khi một lượt chốt giữa hai lần đọc, DTO có thể có `picks > attempts` (review I1); đã gói vào batch transaction `RepeatableRead` và thêm test/mutation (i).
+- Test sai vai trò ban đầu chỉ dùng đề của owner nên không phân biệt guard `requireRole('TEACHER')`; review I2 chỉ ra; đã thêm đề thuộc admin/học viên và mutation (f) nới role.
+- Chưa test `max` so với `min` của `startedAt`, chưa test từng trường fingerprint, và ghi plan là ngưỡng `docs/PERFORMANCE.md` dù chưa có ngưỡng riêng (review M1-M3); đã bổ sung test/mutation và sửa lời plan.
+- Test gộp `sourceOptionId` lần đầu đỏ vì hai snapshot có cùng thứ tự trưng bày (`AB`/`AB`); đã cập nhật `sortOrder` trong DB để chứng minh `AB`/`BA` trước khi kiểm tra gộp phiên bản.
+- Khi chạy mutation (g), dùng `git checkout --` đã xóa tạm thời thay đổi chưa commit (batch transaction) làm test snapshot đỏ ngoài dự kiến; phát hiện, khôi phục từ backup và chạy lại mutation (g) sạch.
+
+### Hạn chế
+
+- PR 2 chỉ gồm truy vấn SQL, DTO và integration test; giao diện, E2E, tài liệu vận hành thuộc Task 3-4.
+- Test `RepeatableRead` xác nhận lời gọi batch 2 truy vấn với isolation level đúng; không dựng race thật giữa hai câu lệnh vì PostgreSQL đảm bảo snapshot chung.
+- Chưa có ngưỡng hiệu năng production riêng cho FR-25 trong `docs/PERFORMANCE.md`; test 100x50 chỉ là sanity bound.
+- Chưa chạy Stryker; mutation thủ công có mục tiêu (a)-(i).
+
+---
+
 ## 2026-12-29 - FR-25 PR 1: bộ tổng hợp thống kê từng câu
 
 ### Prompt nguyên văn
