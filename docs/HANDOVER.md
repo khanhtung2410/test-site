@@ -120,7 +120,7 @@ Ghi chú trạng thái:
 
 - [x] Import CSV (FR-24) — parser + trùng/property + action/integration + UI/E2E + tài liệu (PR 1-5).
 - [x] Thống kê từng câu (FR-25) — `getTeacherExamQuestionStats` + DTO + giao diện + E2E, kiểm chứng `docs/reviews/2026-12-29-fr25-pr2-mutation-proof.md`.
-- [ ] Xem lại bài kèm đáp án (FR-26).
+- [x] Xem lại bài kèm đáp án (FR-26) — `getStudentResult` trả `correctAnswers` từ snapshot khi `allowReview=true` và đề đã đóng; E2E tại `e2e/xem-lai-bai.spec.ts`.
 - [x] Gán lớp (FR-27) — giáo viên quản lý lớp của mình; admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ đề; đề 0 lớp vẫn công khai; sửa đề giữ liên kết lớp do admin gán (xem mục 5).
 - [ ] `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.
 - [ ] Cron quét hết hạn nền.
