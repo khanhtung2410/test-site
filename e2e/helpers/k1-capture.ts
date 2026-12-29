@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { type Page, type Request } from '@playwright/test';
 
 type CapturedResponse = {
   url: string;
@@ -21,6 +21,7 @@ export type Capture = {
   scan(page: Page, label: string, forbidden: string[], options?: ScanOptions): Promise<void>;
   settle(): Promise<void>;
   count(): number;
+  skippedPrefetchUrls(): string[];
   expectCaptured(label: string, pattern: RegExp, since?: number): Promise<void>;
   expectCapturedBody(label: string, text: string, since?: number): Promise<void>;
 };
@@ -44,6 +45,18 @@ function isImmutableStaticAsset(url: string, method: string): boolean {
 }
 
 /**
+ * Header của request gốc (RSC, Next-Router-*) để tải lại đúng loại phản hồi
+ * (payload RSC text/x-component) thay vì HTML của document.
+ */
+async function originalRequestHeaders(request: Request): Promise<Record<string, string>> {
+  try {
+    return await request.allHeaders();
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Ghi lại mọi phản hồi mạng của trang (kể cả luồng RSC text/x-component) để quét rò rỉ đáp án (K1).
  * Trả về handle riêng cho từng trang để không lẫn trạng thái giữa các test.
  */
@@ -52,6 +65,7 @@ export function installCapture(page: Page): Capture {
   const pending = new Set<Promise<void>>();
   const failures: string[] = [];
   const bufferedRscUrls = new Set<string>();
+  const skippedPrefetchUrls = new Set<string>();
 
   // Prefetch RSC (`?_rsc=`) thường xuyên bị điều hướng kế tiếp hủy trước khi
   // Playwright kịp đọc body. Chặn riêng các request GET này, đọc body ngay trong
@@ -80,7 +94,11 @@ export function installCapture(page: Page): Capture {
   });
 
   page.on('response', (response) => {
-    if (bufferedRscUrls.has(response.url())) return;
+    if (bufferedRscUrls.has(response.url())) {
+      // Prefetch RSC đã được route bắt trước; bỏ qua để không ghi trùng.
+      skippedPrefetchUrls.add(response.url());
+      return;
+    }
     const task = (async () => {
       const status = response.status();
       const headers = response.headers();
@@ -109,57 +127,46 @@ export function installCapture(page: Page): Capture {
           body: await response.text(),
         });
       } catch (error) {
-        // Request bị hủy (ví dụ clock đang bay khi điều hướng) không có body để quét,
-        // nên không tính là capture hỏng; lỗi đọc body thật thì phải làm test đỏ.
-        if (response.request().failure()) return;
         const message = error instanceof Error ? error.message : String(error);
-        // Một số response (đặc biệt RSC prefetch) bị điều hướng hủy sau khi route.continue()
-        // nhưng request.failure() chưa được gắn; body không còn đọc được. Thử tải lại GET để vẫn
-        // quét nội dung thật (K1) trước khi bỏ qua surface không thể đọc.
-        if (
-          response.request().method() === 'GET' &&
-          /No resource with given identifier found|Response body is not available|Target closed/i.test(
+        const request = response.request();
+        // Chỉ GET có thể tải lại bằng request gốc (cần header RSC / Next-Router-*),
+        // và chỉ với các danh mục bị mất body do navigation race, request bị hủy,
+        // hoặc asset tĩnh `/_next/static/*`. Surface ngoài các danh mục này bắt buộc
+        // phải được quét, nên ghi vào failures thay vì bỏ qua.
+        const canRetry =
+          request.method() === 'GET' &&
+          (/No resource with given identifier found|Response body is not available|Target closed/i.test(
             message,
-          )
-        ) {
-          try {
-            const retry = await page.request.get(response.url());
-            if (retry.ok()) {
-              captured.push({
-                url: response.url(),
-                status,
-                contentType,
-                headers,
-                body: await retry.text(),
-              });
-              return;
-            }
-          } catch {
-            // Body thực sự không đọc được sau điều hướng.
-          }
+          ) ||
+            Boolean(request.failure()) ||
+            isImmutableStaticAsset(response.url(), request.method()));
+        if (!canRetry) {
+          failures.push(`${response.url()}: ${message}`);
           return;
         }
-        // Asset tĩnh `/_next/static/*` là bất biến trong một lần chạy; nếu điều hướng
-        // làm Playwright mất body, tải lại đúng URL đó để vẫn quét nội dung thật thay
-        // vì bỏ qua surface này.
-        if (isImmutableStaticAsset(response.url(), response.request().method())) {
-          try {
-            const retry = await page.request.get(response.url());
-            if (retry.ok()) {
-              captured.push({
-                url: response.url(),
-                status,
-                contentType,
-                headers,
-                body: await retry.text(),
-              });
-              return;
-            }
-          } catch {
-            // Rơi xuống ghi nhận lỗi bên dưới.
+        try {
+          // Tải lại bằng header của request gốc (RSC, Next-Router-*) để nhận đúng
+          // loại payload (RSC text/x-component) thay vì HTML của document.
+          const retry = await page.request.get(response.url(), {
+            headers: await originalRequestHeaders(request),
+          });
+          if (!retry.ok()) {
+            throw new Error(`retry failed with status ${retry.status()}`);
           }
+          const body = await retry.text();
+          captured.push({
+            url: response.url(),
+            status,
+            contentType,
+            headers,
+            body,
+          });
+          return;
+        } catch {
+          // Không đọc được body sau khi tải lại bằng request gốc: phải ghi vào
+          // failures để scan() làm test đỏ, không bỏ qua surface.
+          failures.push(`${response.url()}: ${message}`);
         }
-        failures.push(`${response.url()}: ${message}`);
       }
     })();
     pending.add(task);
@@ -247,6 +254,7 @@ export function installCapture(page: Page): Capture {
     scan,
     settle,
     count: () => captured.length,
+    skippedPrefetchUrls: () => [...skippedPrefetchUrls].sort(),
     expectCaptured,
     expectCapturedBody,
   };
