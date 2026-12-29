@@ -1,4 +1,4 @@
-export type QuestionType = 'SINGLE' | 'MULTI';
+import type { QuestionType } from '@/constants/statuses';
 
 export interface QuestionGroupRow {
   sourceQuestionId: string | null;
@@ -10,6 +10,11 @@ export interface QuestionGroupRow {
   attempts: number;
   correct: number;
   blank: number;
+  /**
+   * Thời điểm bắt đầu lượt làm bài gần nhất dùng snapshot này (`Attempt.startedAt`),
+   * dạng ISO-8601 UTC. Không dùng `Attempt.submittedAt` vì lượt bắt đầu trên bản cũ
+   * có thể nộp sau lượt bắt đầu trên bản mới.
+   */
   latestAt: string;
 }
 
@@ -99,10 +104,16 @@ function versionKey(sourceQuestionId: string | null, fingerprint: string): strin
     : `question:${sourceQuestionId}:${fingerprint}`;
 }
 
+function parseTimestamp(value: string): number {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) {
+    throw new RangeError(`latestAt không hợp lệ: ${value}`);
+  }
+  return timestamp;
+}
+
 function compareVersions(a: VersionAccumulator, b: VersionAccumulator): number {
-  const aTime = Date.parse(a.row.latestAt);
-  const bTime = Date.parse(b.row.latestAt);
-  const timeDiff = (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime);
+  const timeDiff = parseTimestamp(b.row.latestAt) - parseTimestamp(a.row.latestAt);
   if (timeDiff !== 0) return timeDiff;
 
   const fingerprintDiff = compareText(a.row.fingerprint, b.row.fingerprint);
@@ -120,6 +131,10 @@ function mergeQuestionRow(
       : incoming.examOrder === null
         ? existing.examOrder
         : Math.min(existing.examOrder, incoming.examOrder);
+  const latestAt =
+    parseTimestamp(incoming.latestAt) > parseTimestamp(existing.latestAt)
+      ? incoming.latestAt
+      : existing.latestAt;
 
   return {
     ...existing,
@@ -127,7 +142,7 @@ function mergeQuestionRow(
     attempts: existing.attempts + incoming.attempts,
     correct: existing.correct + incoming.correct,
     blank: existing.blank + incoming.blank,
-    latestAt: incoming.latestAt > existing.latestAt ? incoming.latestAt : existing.latestAt,
+    latestAt,
   };
 }
 
@@ -135,9 +150,11 @@ export function buildQuestionStats(input: QuestionStatsInput): ExamQuestionStats
   const versions = new Map<string, VersionAccumulator>();
 
   for (const row of input.questions) {
+    parseTimestamp(row.latestAt);
     const key = versionKey(row.sourceQuestionId, row.fingerprint);
     const existing = versions.get(key);
     if (existing) {
+      // Cùng khóa (sourceQuestionId, fingerprint) đến từ nhiều hàng thì cộng dồn số đếm.
       existing.row = mergeQuestionRow(existing.row, row);
     } else {
       versions.set(key, { row: { ...row }, options: new Map() });
@@ -146,7 +163,9 @@ export function buildQuestionStats(input: QuestionStatsInput): ExamQuestionStats
 
   for (const option of input.options) {
     const version = versions.get(versionKey(option.sourceQuestionId, option.fingerprint));
+    // Hai truy vấn đọc độc lập có thể lệch nhau khi một lượt vừa chốt; bỏ phương án mồ côi.
     if (!version) continue;
+    // Khóa theo nội dung + đúng/sai vì sourceOptionId bị đổi mỗi lần sửa câu hỏi.
     const optionKey = `${option.text}\u0000${option.isCorrect ? '1' : '0'}`;
     const existing = version.options.get(optionKey);
     if (existing) {
