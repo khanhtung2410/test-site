@@ -61,12 +61,20 @@ export default async function ExamDetailPage({ params, searchParams }: Props) {
               </li>
             ))}
           </ol>
-          <Link
-            href={`/teacher/exams/${exam.id}?mode=edit`}
-            className={`${primaryButton} inline-flex items-center`}
-          >
-            Sửa đề
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/teacher/exams/${exam.id}/results`}
+              className={`${primaryButton} inline-flex items-center`}
+            >
+              Kết quả
+            </Link>
+            <Link
+              href={`/teacher/exams/${exam.id}?mode=edit`}
+              className={`${primaryButton} inline-flex items-center`}
+            >
+              Sửa đề
+            </Link>
+          </div>
         </div>
       </SectionCard>
     </div>

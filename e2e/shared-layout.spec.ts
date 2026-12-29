@@ -69,7 +69,7 @@ test('/teacher/exams shows matching desktop and mobile rows', async ({ page }) =
   await loginAsTeacher(page);
   await page.goto('/teacher/exams');
 
-  await expect(page.locator('thead th')).toHaveCount(5);
+  await expect(page.locator('thead th')).toHaveCount(6);
 
   const desktopRows = await page.locator('tbody tr').count();
   expect(desktopRows).toBeGreaterThan(0);

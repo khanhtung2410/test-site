@@ -123,7 +123,7 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 
 ### 3.6. Xem thống kê từng câu
 
-1. Vào **Đề thi**, mở đề, chọn **Thống kê từng câu**.
+1. Vào **Đề thi**, mở đề, chọn **Kết quả** (trang kết quả hiển thị cả bảng lượt làm và mục thống kê từng câu).
 2. Xem tổng quan: số lượt đã chốt (`Đã nộp` / `Quá hạn`), số học viên đã làm.
 3. Xem từng câu: nội dung câu, loại (một/nhiều đáp án), điểm, tỉ lệ trả lời đúng, số đúng/sai/bỏ trống.
 4. Xem mỗi đáp án: nội dung, có phải đáp án đúng không, số lượt chọn, tỉ lệ chọn.

@@ -13,7 +13,11 @@ test('giáo viên xem thống kê từng câu sau khi học viên nộp bài', a
   });
   try {
     await loginAsTeacherUsername(page, fixture.teacherUsername);
-    await page.goto(`/teacher/exams/${fixture.examId}/results`);
+    await page.goto('/teacher/exams');
+    await page
+      .locator(`a[href="/teacher/exams/${fixture.examId}/results"]:visible`)
+      .first()
+      .click();
 
     await expect(
       page.getByRole('heading', { name: 'Kết quả làm bài: ' + fixture.examTitle }),
