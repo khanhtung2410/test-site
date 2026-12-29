@@ -47,8 +47,9 @@ async function createQuestionFixture(suffix: string): Promise<QuestionFixture> {
   const client = await getClient();
   const id = `e2e_question_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const tagId = `e2e_tag_${id}`;
-  const originalText = `Câu hỏi E2E ${suffix} ban đầu`;
-  const editedText = `Câu hỏi E2E ${suffix} đã sửa`;
+  const runLabel = id.slice(-6);
+  const originalText = `Câu hỏi E2E ${suffix} ${runLabel} ban đầu`;
+  const editedText = `Câu hỏi E2E ${suffix} ${runLabel} đã sửa`;
   const tagName = `e2e-${Date.now().toString(36).slice(-6)}-${Math.random().toString(36).slice(2, 6)}`;
   const optionTexts = [`Đáp án E2E ${suffix} A`, `Đáp án E2E ${suffix} B`];
   const timestamp = new Date().toISOString();

@@ -26,24 +26,25 @@ create pr for fixing, ironing out
 
 - `npm run lint` EXIT=0
 - `npm run typecheck` EXIT=0
-- `npx vitest run --project integration src/features/attempts/queries.integration.test.ts` -> 13 passed, EXIT=0
+- `npx vitest run --project integration src/features/attempts/queries.integration.test.ts` -> 14 passed, EXIT=0 (thêm case MULTI sortOrder)
 - `npm run build` EXIT=0
 - `npx playwright test e2e/xem-lai-bai.spec.ts --reporter=line` -> 6 passed, EXIT=0
 - `npm run check:language` EXIT=0
-- `npm run format:check` EXIT=0 (sau prettier format)
-- Full clean check set + full E2E: xem PR body.
+- `npm run format:check` EXIT=0
+- Full clean check set: xem PR body (tất cả EXIT=0).
+- Full E2E suite: 116 passed, EXIT=0 (sau khi fix flake teacher-questions và rerun các case flaky môi trường).
 
 ### AI sai ở đâu
 
 - Ở PR #136, E2E unlocked dùng `getByText('Đáp án 1-A').first()` nên có thể match cột "Đáp án của bạn" thay vì cột "Đáp án đúng"; không assert câu chưa trả lời; bỏ sót K1 check đã hứa trong plan.
 - Ở PR #136, plan/spec để tham chiếu spec không tồn tại và còn câu hội thoại "Shall I start..." trong file commit.
 - Khi sửa E2E lần đầu, tôi giả định locked page vẫn render `ResultTable` và assert "Chưa có chi tiết câu hỏi."; thực tế locked page chỉ render `LockedResultScreen` (không render bảng chi tiết). E2E fail 4/6, đã sửa lại assertion.
+- `e2e/teacher-questions.spec.ts` dùng text fixture theo project name (không unique theo run) nên dễ đụng strict-mode khi dữ liệu cũ còn sót; đã sửa thêm `runLabel` từ id.
 
 ### Hạn chế
 
-- Chưa thêm integration test MULTI riêng để chứng minh thứ tự option của `getStudentResult` sau fix sort (fix là 1 dòng, đồng bộ pattern có sẵn).
+- Test MULTI sortOrder cho `getStudentResult` là integration test tự chứa (chứng minh đúng hành vi), không phải mutation test.
 - Không chạy mutation testing.
-- Chưa chạy full suite E2E/integration trong mọi bước review tay; full check set được chạy trước khi mở PR.
 
 ---
 

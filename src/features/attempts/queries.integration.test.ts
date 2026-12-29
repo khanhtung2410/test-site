@@ -628,6 +628,108 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     expect(exam?.closesAt.toISOString()).toBe('2099-01-02T17:00:00.000Z');
   });
 
+  it('tr? chosen/correctAnswers theo sortOrder cho c?u MULTI', async () => {
+    const multiExamId = 'exam_' + suffix + '_multi_order';
+    const multiAttemptId = 'attempt_' + suffix + '_multi_order';
+    const multiQId = 'q_' + suffix + '_multi_order';
+    const multiAqId = 'aq_' + suffix + '_multi_order';
+    const now = new Date('2026-11-02T00:00:00.000Z');
+    await prisma.exam.create({
+      data: {
+        id: multiExamId,
+        authorId: teacherId,
+        title: '?? multi order',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date('2026-11-01T00:00:00.000Z'),
+        closesAt: new Date('2026-11-01T01:00:00.000Z'),
+        allowReview: true,
+      },
+    });
+    await prisma.question.create({
+      data: {
+        id: multiQId,
+        authorId: teacherId,
+        text: 'Ch?n c?c ??p ?n ??ng',
+        type: 'MULTI',
+        points: 2,
+        options: {
+          create: [
+            { id: multiQId + '_o_c', text: 'C', isCorrect: true, sortOrder: 2 },
+            { id: multiQId + '_o_a', text: 'A', isCorrect: true, sortOrder: 0 },
+            { id: multiQId + '_o_b', text: 'B', isCorrect: false, sortOrder: 1 },
+          ],
+        },
+      },
+    });
+    await prisma.examQuestion.create({
+      data: { examId: multiExamId, questionId: multiQId, sortOrder: 0 },
+    });
+    await prisma.attempt.create({
+      data: {
+        id: multiAttemptId,
+        examId: multiExamId,
+        studentId: ctx.studentId,
+        attemptNumber: 1,
+        seed: 'seed-multi',
+        allowReview: true,
+        status: 'SUBMITTED',
+        startedAt: new Date('2026-11-01T00:00:00.000Z'),
+        expiresAt: new Date('2026-11-01T00:30:00.000Z'),
+        submittedAt: new Date('2026-11-01T00:10:00.000Z'),
+        score: 2,
+        maxScore: 2,
+        durationSeconds: 1800,
+        extraSeconds: 0,
+        windowClosesAt: new Date('2026-11-01T01:00:00.000Z'),
+        questions: {
+          create: [
+            {
+              id: multiAqId,
+              text: 'Ch?n c?c ??p ?n ??ng',
+              type: 'MULTI',
+              points: 2,
+              sortOrder: 0,
+              awardedPoints: 2,
+              isCorrect: true,
+              options: {
+                // Intentionally insert out of sortOrder to prove query sorts.
+                create: [
+                  { id: multiAqId + '_o_c', text: 'C', isCorrect: true, sortOrder: 2 },
+                  { id: multiAqId + '_o_a', text: 'A', isCorrect: true, sortOrder: 0 },
+                  { id: multiAqId + '_o_b', text: 'B', isCorrect: false, sortOrder: 1 },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    });
+    await prisma.attemptAnswer.create({
+      data: {
+        id: 'ans_' + multiAttemptId,
+        attemptId: multiAttemptId,
+        attemptQuestionId: multiAqId,
+        // Selected in non-display order; UI/result should still follow sortOrder.
+        selectedOptionIds: [multiAqId + '_o_c', multiAqId + '_o_a'],
+        savedAt: now,
+        clientSeq: 1,
+      },
+    });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T02:00:00.000Z'));
+    const result = await getStudentResult(multiAttemptId);
+    expect(result.canReviewAnswers).toBe(true);
+    expect(result.breakdown).toHaveLength(1);
+    expect(result.breakdown[0]).toMatchObject({
+      chosen: ['A', 'C'],
+      correctAnswers: ['A', 'C'],
+      correct: true,
+      awarded: 2,
+    });
+  });
+
   it('vẫn cho gia hạn khi còn lượt IN_PROGRESS ghi được sau mốc closesAt', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T08:50:00.000Z'));
