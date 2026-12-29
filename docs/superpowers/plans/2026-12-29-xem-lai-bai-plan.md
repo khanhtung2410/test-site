@@ -114,8 +114,3 @@ git commit -m "feat(exams): add E2E test for FR-26 review answers"
 
 ---
 
-**Plan complete and saved to `docs/superpowers/plans/2026-12-29-xem-lai-bai-plan.md`.**
-
-Please review the plan. Does it capture what you want?
-
-**Execution approach:** Since you said "do it", I'll proceed with **Native execution** (I implement every task myself, then one fresh reviewer checks the whole branch at the end). Shall I start implementing Task 1 now?

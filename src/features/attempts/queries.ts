@@ -177,18 +177,21 @@ export async function getStudentResult(attemptId: string): Promise<Result> {
   );
   const canReviewAnswers = canReviewAttempt(attempt.allowReview, revealAt, now);
   const breakdown = canReviewAnswers
-    ? attempt.questions.map((question) => ({
-        questionId: question.id,
-        prompt: question.text,
-        chosen: question.options
-          .filter((option) => question.answer?.selectedOptionIds.includes(option.id))
-          .map((option) => option.text),
-        correctAnswers: question.options
-          .filter((option) => option.isCorrect)
-          .map((option) => option.text),
-        correct: question.isCorrect ?? false,
-        awarded: question.awardedPoints ?? 0,
-      }))
+    ? attempt.questions.map((question) => {
+        const options = [...question.options].sort(
+          (left, right) => left.sortOrder - right.sortOrder,
+        );
+        return {
+          questionId: question.id,
+          prompt: question.text,
+          chosen: options
+            .filter((option) => question.answer?.selectedOptionIds.includes(option.id))
+            .map((option) => option.text),
+          correctAnswers: options.filter((option) => option.isCorrect).map((option) => option.text),
+          correct: question.isCorrect ?? false,
+          awarded: question.awardedPoints ?? 0,
+        };
+      })
     : [];
   const correctCount = canReviewAnswers
     ? attempt.questions.filter((question) => question.isCorrect).length

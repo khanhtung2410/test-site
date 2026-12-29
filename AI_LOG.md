@@ -1,3 +1,53 @@
+## 2026-12-29 - FR-26 review và hardening follow-up
+
+### Prompt nguyên văn
+
+```text
+run a full review and report here ater pull
+```
+
+```text
+focus on bug hunt
+```
+
+```text
+create pr for fixing, ironing out
+```
+
+### Công việc đã làm
+
+- Review đầy đủ PR #136 (`5bab86b`, đã merge): đọc diff + source thật (`getStudentResult`, `canReviewAttempt`, `ResultTable`, `result/page.tsx`, fixture) và đối chiếu K1/K5/K8/K9/D-11.
+- Sửa E2E `e2e/xem-lai-bai.spec.ts`: assert đúng cột/hàng (câu 1 chọn=A, đúng=A; câu 2 chưa trả lời, đúng=A), thêm check K1 `isCorrect` không xuất hiện trong HTML case unlocked, thêm case `allowReview=true` nhưng đề chưa đóng => vẫn locked.
+- Sửa bug pre-existing `src/features/attempts/queries.ts`: sắp xếp `question.options` theo `sortOrder` trước khi map `chosen/correctAnswers` trong `getStudentResult` (đồng bộ với `getStudentAttempt`).
+- Sửa tài liệu: tạo `docs/superpowers/specs/2026-12-29-xem-lai-bai-design.md`, dọn plan FR-26 (bỏ tham chiếu spec gãy, bỏ câu hội thoại cuối file), sửa typo "tích hợp" trong entry FR-26.
+- Lưu review record `docs/reviews/2026-12-29-requesting-code-review-fr26.md`.
+
+### Kiểm chứng đã chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npx vitest run --project integration src/features/attempts/queries.integration.test.ts` -> 14 passed, EXIT=0 (thêm case MULTI sortOrder)
+- `npm run build` EXIT=0
+- `npx playwright test e2e/xem-lai-bai.spec.ts --reporter=line` -> 6 passed, EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run format:check` EXIT=0
+- Full clean check set: xem PR body (tất cả EXIT=0).
+- Full E2E suite: 116 passed, EXIT=0 (sau khi fix flake teacher-questions và rerun các case flaky môi trường).
+
+### AI sai ở đâu
+
+- Ở PR #136, E2E unlocked dùng `getByText('Đáp án 1-A').first()` nên có thể match cột "Đáp án của bạn" thay vì cột "Đáp án đúng"; không assert câu chưa trả lời; bỏ sót K1 check đã hứa trong plan.
+- Ở PR #136, plan/spec để tham chiếu spec không tồn tại và còn câu hội thoại "Shall I start..." trong file commit.
+- Khi sửa E2E lần đầu, tôi giả định locked page vẫn render `ResultTable` và assert "Chưa có chi tiết câu hỏi."; thực tế locked page chỉ render `LockedResultScreen` (không render bảng chi tiết). E2E fail 4/6, đã sửa lại assertion.
+- `e2e/teacher-questions.spec.ts` dùng text fixture theo project name (không unique theo run) nên dễ đụng strict-mode khi dữ liệu cũ còn sót; đã sửa thêm `runLabel` từ id.
+
+### Hạn chế
+
+- Test MULTI sortOrder cho `getStudentResult` là integration test tự chứa (chứng minh đúng hành vi), không phải mutation test.
+- Không chạy mutation testing.
+
+---
+
 ## 2026-12-29 - FR-26: xem lại bài kèm đáp án đúng (E2E test)
 
 ### Prompt nguyên văn
@@ -26,7 +76,7 @@ do it
 ### Hạn chế
 
 - Chỉ kiểm thử trường hợp `allowReview=true` và `allowReview=false` với 1 câu đã trả lời. Không kiểm thử trường hợp đề chưa closesAt (chưa đóng) vì `revealAt` sẽ ở tương lai.
-- Không chạy full `npm test` vì tíchhợp tests cần `DATABASE_URL`/`AUTH_SECRET` env vars.
+- Không chạy full `npm test` vì tích hợp tests cần `DATABASE_URL`/`AUTH_SECRET` env vars.
 
 ---
 
