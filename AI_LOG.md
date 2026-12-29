@@ -51,7 +51,7 @@ push and noted that local pass have been change by me
 - `npm run format:check` EXIT=0
 - `npx playwright test --reporter=line` (env runner, UTF-8) -> 116 passed (4.6m), EXIT=0. Output: C:\Users\Hello\AppData\Local\Temp\opencode\docs-fix-e2e-rerun.txt
 - Full clean check set: đang chạy (sẽ dán output đầy đủ trong PR body).
-- Người dùng ghi chú: local pass đã được thay đổi bởi người dùng.
+- Người dùng ghi chú: local pass đã được thay đổi bởi người dùng; mật khẩu PostgreSQL local đã được người dùng đổi.
 
 ### AI sai ở đâu
 
