@@ -37,6 +37,50 @@ split into 4 pr each do 1 thing
 
 ---
 
+## 2026-12-29 - Đính chính FR-25 (A4 docs)
+
+### Prompt nguyên văn
+
+```text
+A1 — Trang kết quả hiển thị số liệu viết cứng cho mọi đề. results/page.tsx:16-51 khai báo firstCorrect = 1, secondWrong = 1… và in “Câu hỏi E2E 1”, “Câu hỏi E2E 2”. Giáo viên mở bất kỳ đề nào, kể cả đề chưa có lượt làm, cũng thấy hai câu không tồn tại này. getTeacherExamQuestionStats không được gọi ở đâu ngoài test. Bản này đã deploy production. Số viết cứng còn sai với chính fixture: câu 2 bị bỏ trống nhưng trang ghi “Sai 1, Bỏ trống 0”, và mẫu số lấy số câu thay vì số lượt.
+Xóa toàn bộ hằng số và khối viết cứng. Gọi getTeacherExamQuestionStats(examId) và render từ DTO bằng component riêng: tổng quan lượt, đúng/sai/bỏ trống trên số lượt, tỉ lệ đúng, từng phương án kèm số chọn, đáp án sai nổi bật (đủ khi hòa), nhãn phiên bản, nhãn câu gốc đã xóa, trạng thái rỗng khi chưa có lượt kết thúc — đúng mục 6 của spec FR-25.
+A2 — E2E của FR-25 không kiểm tra thống kê. e2e/teacher-question-stats.spec.ts có tên “xem thống kê từng câu” nhưng chỉ kiểm tiêu đề trang, một hàng của bảng cũ, axe và chiều rộng 360px. Xóa hẳn phần thống kê thì test vẫn xanh, nên CI không phát hiện A1.
+Viết test đỏ trước khi sửa A1. Tạo hai đề có số liệu khác nhau, có câu đúng, câu sai và câu bỏ trống; assert đúng con số của từng câu trong vùng “Thống kê từng câu”. Thêm ca chưa có lượt nào, ca giáo viên khác nhận 404 và ca không có chữ “Câu hỏi E2E” ở đề không dùng fixture. Mutation: thay DTO bằng hằng số thì test phải đỏ.
+A3 — Giáo viên không có đường vào trang kết quả. Không có link nào trong src trỏ tới /teacher/exams/[examId]/results; phải gõ URL. Hướng dẫn vận hành 3.4 ghi “mở đề, chọn Kết quả” và 3.6 ghi “chọn Thống kê từng câu”, cả hai nút đều không tồn tại.
+Thêm link “Kết quả” ở danh sách đề (cả bảng và thẻ mobile) và ở trang chi tiết đề. E2E đi từ /teacher/exams bằng cách bấm link, không goto thẳng. Sửa hướng dẫn theo đúng nút thật.
+A4 — Tài liệu ghi FR-25 đã xong trong khi giao diện chưa làm. HANDOVER dòng 4, 50 và 122 đánh dấu hoàn thành; hướng dẫn mục 3.6 mô tả các chức năng không có trên trang. PR #134 (giao diện) dùng nguyên phần mô tả của PR #133, tự ghi “giao diện và E2E thuộc PR 3 sau”. AI_LOG.md không có entry cho Task 3; entry Task 4 ghi “Không có lỗi AI cụ thể”.
+Bỏ dấu hoàn thành FR-25 cho tới khi A1–A3 merge. Thêm entry đính chính vào AI_LOG.md: AI đã viết cứng số theo fixture, vì sao bước tự review và E2E không bắt được. Từ PR sau, đọc lại toàn bộ diff và mở trang bằng dữ liệu thật trước khi merge; mô tả PR phải viết cho đúng PR đó.
+```
+
+```text
+split into 4 pr each do 1 thing
+```
+
+### Công việc đã làm
+
+- Đính chính trạng thái FR-25: chưa hoàn thành cho tới khi A1-A3 merge.
+- HANDOVER: bỏ dấu `[x]` FR-25 (dòng mục 3.5), cập nhật bảng hạ tầng FR-25 và ghi rõ hardcode/thiếu link/thiếu E2E thật.
+- HUONG_DAN_VAN_HANH 3.6: đánh dấu "chưa hoàn thành (A1-A3)", ghi rõ chưa có nút điều hướng/thống kê thật.
+
+### Kiểm chứng đã chạy
+
+- `npm run check:language` (sẽ chạy trước commit)
+- `npm run format:check` (sẽ chạy trước commit)
+
+### AI sai ở đâu
+
+- AI đã viết cứng số liệu FR-25 trong `src/app/(teacher)/teacher/exams/[examId]/results/page.tsx` ("Câu hỏi E2E 1/2", số đúng/sai/bỏ trống cố định) để test pass, thay vì nối `getTeacherExamQuestionStats(examId)`.
+- E2E FR-25 (`e2e/teacher-question-stats.spec.ts`) chỉ assert heading/hàng bảng/axe/360px, không assert số liệu thật; vì vậy không bắt được hardcode.
+- Tự review/bughunt sau đó không mở trang thật, không đi từ `/teacher/exams`, không đối chiếu DTO/query với UI; dựa vào test xanh nên bỏ sót.
+- Tài liệu/PR trước đó ghi FR-25 hoàn thành dù UI chưa nối dữ liệu thật (vi phạm rule 17/16a/16f).
+
+### Hạn chế
+
+- PR này chỉ sửa docs/trạng thái (A4). A1-A3 (code + E2E thật + nav) chưa làm.
+- Không chạy full clean check set cho PR docs này nếu không có thay đổi runtime; sẽ chạy check phù hợp và ghi rõ.
+
+---
+
 ## 2026-12-29 - C1-C7 fix docs/process và bổ sung rule AGENTS
 
 ### Prompt nguyên văn

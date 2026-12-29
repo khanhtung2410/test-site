@@ -47,7 +47,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 15 model, 3 enum; migration init/review snapshot/HARD_CLOSE/class assignment; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
-| Thống kê từng câu (FR-25) | `src/features/exams/queries.ts` (`getTeacherExamQuestionStats`), `src/features/exams/lib/question-stats.ts` (`buildQuestionStats`), `e2e/teacher-question-stats.spec.ts` | Truy vấn SQL tham số hóa trong batch `RepeatableRead`, DTO không có mã/tên học viên, `latestAt = max(startedAt)`, fingerprint bất biến với xáo trộn/`sourceOptionId`; E2E axe + 360px |
+| Thống kê từng câu (FR-25) | `src/features/exams/queries.ts` (`getTeacherExamQuestionStats`), `src/features/exams/lib/question-stats.ts` (`buildQuestionStats`), `e2e/teacher-question-stats.spec.ts` | **Chưa hoàn thành (A1-A3):** truy vấn/DTO có trên main, nhưng trang `/teacher/exams/[examId]/results` đang render số liệu hardcode và không gọi query; E2E chưa assert số liệu thật; chưa có link điều hướng từ trang đề. |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`, `lighthouse`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chạy trên Vercel project, database production, secret và mật khẩu ADMIN production (`scripts/seed-prod-admin.ts`). Run xanh mới nhất (theo `main` SHA `2ba8e1e`): CI [52465036782](https://github.com/khanhtung2410/test-site/actions/runs/52465036782) và Deploy [52465657796](https://github.com/khanhtung2410/test-site/actions/runs/52465657796). Lịch sử fail cũ và nguyên nhân: xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
@@ -119,7 +119,7 @@ Ghi chú trạng thái:
 ### 3.5. Should (sau Must)
 
 - [x] Import CSV (FR-24) — parser + trùng/property + action/integration + UI/E2E + tài liệu (PR 1-5).
-- [x] Thống kê từng câu (FR-25) — `getTeacherExamQuestionStats` + DTO + giao diện + E2E, kiểm chứng `docs/reviews/2026-12-29-fr25-pr2-mutation-proof.md`.
+- [ ] Thống kê từng câu (FR-25) — **chưa hoàn thành (A1-A3 chưa merge).** Đã có query/DTO (`getTeacherExamQuestionStats`, `buildQuestionStats`) và E2E/kiểm chứng một phần; nhưng trang kết quả còn hardcode số liệu, E2E chưa chứng minh số liệu thật, chưa có link điều hướng từ danh sách/chi tiết đề. Xem AI_LOG mục đính chính FR-25.
 - [x] Xem lại bài kèm đáp án (FR-26) — `getStudentResult` trả `correctAnswers` từ snapshot khi `allowReview=true` và đề đã đóng; E2E tại `e2e/xem-lai-bai.spec.ts`.
 - [x] Gán lớp (FR-27) — giáo viên quản lý lớp của mình; admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ đề; đề 0 lớp vẫn công khai; sửa đề giữ liên kết lớp do admin gán (xem mục 5).
 - [ ] `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.
