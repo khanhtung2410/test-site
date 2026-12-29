@@ -121,9 +121,11 @@ Lưu ý:
 
 Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho các đề sau; điểm đã nộp giữ nguyên. Muốn xử lý ngoại lệ, ghi nhận thủ công theo quy trình của trung tâm.
 
-### 3.6. Xem thống kê từng câu
+### 3.6. Xem thống kê từng câu (FR-25 — chưa hoàn thành)
 
-1. Vào **Đề thi**, mở đề, chọn **Thống kê từng câu**.
+> **Trạng thái:** tính năng chưa hoàn thành trên `main` (A1-A3). Trang kết quả hiện chưa hiển thị số liệu thống kê thật và chưa có nút điều hướng "Kết quả"/"Thống kê từng câu" trong UI. Mục này mô tả hành vi dự kiến sau khi A1-A3 merge.
+
+1. (Dự kiến) Vào **Đề thi**, mở đề, chọn **Kết quả**.
 2. Xem tổng quan: số lượt đã chốt (`Đã nộp` / `Quá hạn`), số học viên đã làm.
 3. Xem từng câu: nội dung câu, loại (một/nhiều đáp án), điểm, tỉ lệ trả lời đúng, số đúng/sai/bỏ trống.
 4. Xem mỗi đáp án: nội dung, có phải đáp án đúng không, số lượt chọn, tỉ lệ chọn.
