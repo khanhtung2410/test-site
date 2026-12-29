@@ -1,3 +1,39 @@
+## 2026-12-29 - FR-25 Task 4: tài liệu vận hành và bàn giao
+
+### Prompt nguyên văn
+
+```text
+use this to begin add feature
+```
+
+### Công việc đã làm
+
+- Nhánh `feat/fr25-question-stats-docs` từ `main` (`6e5df84`, sau khi PR #132/#133/#134 merge).
+- Cập nhật `docs/HANDOVER.md`: đổi ngày cập nhật thành 2026-12-29, đánh dấu FR-25 đã làm trong mục 3.5 (Should), thêm dòng thống kê từng câu vào bảng mục 2, bổ sung liên kết review/mutation proof.
+- Cập nhật `docs/HUONG_DAN_VAN_HANH.md`: thêm mục 3.6 "Xem thống kê từng câu" dành cho giáo viên (tổng quan lượt đã chốt, từng câu, từng đáp án, đáp án sai nhiều nhất, tách phiên bản, câu đã xóa, lưu ý K5/K8/K1).
+- Không đổi `docs/REQUIREMENTS.md`/`docs/SPEC.md`: FR-25 đã được liệt kê là Should, trạng thái yêu cầu không thay đổi.
+- Không thêm số liệu vào `docs/PERFORMANCE.md`: FR-25 chỉ có sanity bound 100 lượt x 50 câu trong integration test, không có ngưỡng production riêng.
+- Kiểm chứng sạch: `lint` (0 errors), `typecheck`, `format:check`, `check:language`, `build` đều `EXIT=0`.
+
+### Kiểm chứng đã chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run build` EXIT=0
+
+### AI sai ở đâu
+
+- Không có lỗi AI cụ thể trong Task 4 (chỉ cập nhật tài liệu).
+
+### Hạn chế
+
+- Chưa chạy full `npm test` vì integration tests cần `DATABASE_URL`/`AUTH_SECRET` env vars từ `.env.test` (đã từng chạy xanh với env đầy đủ).
+- Chưa chạy `test:e2e` vì không có thay đổi E2E mới trong Task 4 (E2E đã pass trong PR #134).
+
+---
+
 ## 2026-12-29 - FR-25 PR 2: truy vấn SQL và DTO thống kê từng câu
 
 ### Prompt nguyên văn

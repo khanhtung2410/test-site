@@ -1,7 +1,7 @@
 # BÀN GIAO DỰ ÁN
 
-> **Cập nhật lần cuối:** 2026-12-25 (FR-27: lớp học và gán đề cho lớp; giáo viên quản lý lớp của mình, admin quản lý mọi lớp; sửa đề giữ liên kết lớp do admin gán).
-> **Trạng thái (2026-12-25):** Mốc 1 (spec/wireframe) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md).
+> **Cập nhật lần cuối:** 2026-12-29 (FR-25: thống kê từng câu — truy vấn SQL, DTO, giao diện, E2E và tài liệu đã merge PR #132/#133/#134; tài liệu tạo PR kế tiếp).
+> **Trạng thái (2026-12-29):** Mốc 1 (spec/wireframe) đã được mentor duyệt qua PR #16 (2026-11-27): https://github.com/khanhtung2410/test-site/pull/16. `main` gồm luồng học viên thật, các màn teacher/admin đọc/ghi PostgreSQL, test Vitest/Playwright và CI. K1-K8 có bằng chứng test/E2E và mapping tại [`reviews/2026-12-09-acceptance-k1-k8.md`](reviews/2026-12-09-acceptance-k1-k8.md). FR-25 (Should) đã làm xong: PR #132 (bộ tổng hợp thuần), PR #133 (truy vấn SQL + DTO), PR #134 (giao diện + E2E), tài liệu đang tạo PR kế tiếp.
 > **Người thực hiện:** chủ dự án (thực tập) + AI hỗ trợ.
 
 Tài liệu này dành cho mentor và người tiếp nhận dự án: biết cái gì đã xong, cái gì còn, chỗ nào cần quyết định và cách kiểm chứng.
@@ -47,6 +47,7 @@ Trạng thái triển khai so với mockup và lý do web còn khác Figma: xem 
 | Constants | `src/constants/roles.ts`, `src/constants/statuses.ts` | Nhãn vai trò/trạng thái dùng chung; UI đọc từ đây thay vì hard-code |
 | Nền tảng dữ liệu | `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `scripts/create-databases.mjs`, `scripts/migrate-extra-databases.mjs` | 15 model, 3 enum; migration init/review snapshot/HARD_CLOSE/class assignment; seed demo idempotent; ba database local |
 | Kết nối Prisma | `src/features/shared/db.ts`, `src/app/api/health/route.ts` | Client singleton + driver adapter; health check `db: up/down` |
+| Thống kê từng câu (FR-25) | `src/features/exams/queries.ts` (`getTeacherExamQuestionStats`), `src/features/exams/lib/question-stats.ts` (`buildQuestionStats`), `e2e/teacher-question-stats.spec.ts` | Truy vấn SQL tham số hóa trong batch `RepeatableRead`, DTO không có mã/tên học viên, `latestAt = max(startedAt)`, fingerprint bất biến với xáo trộn/`sourceOptionId`; E2E axe + 360px |
 | Test | `src/**/*.test.ts`, `src/**/*.test.tsx`, `scripts/**/*.test.ts`, `prisma/**/*.test.ts`, `e2e/*.spec.ts` | Vitest phủ unit/component/integration PostgreSQL; Playwright phủ route smoke và luồng làm bài thật |
 | CI | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Job `static`, `test`, `build`, `e2e`, `lighthouse`; job `test` có service `postgres:16` / `exam_test`, migrate trước `npm test`. PR #35 có CI xanh trước merge. |
 | Deploy | [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | Trigger sau CI xanh; chạy trên Vercel project, database production, secret và mật khẩu ADMIN production (`scripts/seed-prod-admin.ts`). Run xanh mới nhất: CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605) và Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099) của `2dd8482` (2026-12-22). Lịch sử fail có (47883175549/47992705680, 49738249028/49745338317) và nguyên nhân chưa ghi vào mục 3.4; xem [`DEPLOY.md`](DEPLOY.md) mục 10. |
@@ -118,7 +119,7 @@ Ghi chú trạng thái:
 ### 3.5. Should (sau Must)
 
 - [x] Import CSV (FR-24) — parser + trùng/property + action/integration + UI/E2E + tài liệu (PR 1-5).
-- [ ] Thống kê từng câu (FR-25).
+- [x] Thống kê từng câu (FR-25) — `getTeacherExamQuestionStats` + DTO + giao diện + E2E, kiểm chứng `docs/reviews/2026-12-29-fr25-pr2-mutation-proof.md`.
 - [ ] Xem lại bài kèm đáp án (FR-26).
 - [x] Gán lớp (FR-27) — giáo viên quản lý lớp của mình; admin quản lý mọi lớp, tạo lớp chọn giáo viên phụ trách, gán/gỡ đề; đề 0 lớp vẫn công khai; sửa đề giữ liên kết lớp do admin gán (xem mục 5).
 - [ ] `mustChangePassword` bắt buộc đổi mật khẩu lần đầu.

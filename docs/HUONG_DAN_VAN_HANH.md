@@ -121,7 +121,24 @@ Lưu ý:
 
 Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho các đề sau; điểm đã nộp giữ nguyên. Muốn xử lý ngoại lệ, ghi nhận thủ công theo quy trình của trung tâm.
 
-### 3.5. Quản lý lớp và gán đề
+### 3.6. Xem thống kê từng câu
+
+1. Vào **Đề thi**, mở đề, chọn **Thống kê từng câu**.
+2. Xem tổng quan: số lượt đã chốt (`Đã nộp` / `Quá hạn`), số học viên đã làm.
+3. Xem từng câu: nội dung câu, loại (một/nhiều đáp án), điểm, tỉ lệ trả lời đúng, số đúng/sai/bỏ trống.
+4. Xem mỗi đáp án: nội dung, có phải đáp án đúng không, số lượt chọn, tỉ lệ chọn.
+5. Đáp án sai bị chọn nhiều nhất được hiển thị rõ (nếu có ít nhất một lượt chọn).
+6. Khi câu hỏi bị sửa sau khi có lượt làm, hệ thống tách phiên bản: mỗi phiên bản hiển thị nội dung của câu tại thời điểm chụp, với nhãn phiên bản (mới nhất trước) và số lượt.
+7. Khi câu bị bỏ khỏi đề hoặc câu gốc bị xóa, thống kê vẫn giữ nguyên và gắn nhãn "câu đã xóa".
+
+Lưu ý:
+
+- Thống kê tính từ bản chụp câu hỏi tại thời điểm bắt đầu từng lượt (K5). Sửa câu hỏi sau đó không làm đổi thống kê của các lượt đã nộp.
+- Chỉ tính lượt ở trạng thái đã kết thúc (`Đã nộp` hoặc `Quá hạn`); lượt đang làm không được tính.
+- Không hiện mã hay tên học viên trong thống kê; không hiện đáp án đúng của lượt đang làm.
+- Tỉ lệ được làm tròn đến hàng phần trăm (ví dụ 100%, 0%, 50%).
+
+### 3.7. Quản lý lớp và gán đề
 
 1. Vào **Lớp học**, nhập **Tên lớp**, bấm **Tạo lớp**.
 2. Mở lớp vừa tạo, nhập **Tên đăng nhập học viên**, bấm **Thêm học viên**. Học viên phải có tài khoản vai trò học viên.
