@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { seedAttempt } from './helpers/attempt-fixture';
 import { loginAsTeacherUsername } from './helpers/auth';
 
