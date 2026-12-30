@@ -120,5 +120,8 @@ export async function submitAttemptAction(attemptId: string): Promise<ActionStat
   const result = await submitAttempt({ attemptId, studentId: session.id });
   if (result.status === 'not-found') notFound();
   revalidatePath(`/attempts/${attemptId}/result`);
+  if (result.status === 'EXPIRED') {
+    return { ok: false, terminal: true, message: 'Bài làm đã hết giờ.', fieldErrors: {} };
+  }
   return { ok: true, terminal: true, message: 'Bài làm đã được nộp.', fieldErrors: {} };
 }
