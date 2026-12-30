@@ -83,6 +83,9 @@ export const REQUIRED_SMOKE_TABLES = [
   'Question',
   'Attempt',
   'LoginAttempt',
+  'Class',
+  'ClassMember',
+  'ExamClass',
 ] as const;
 
 export function missingSmokeTables(presentTables: readonly string[]): string[] {
@@ -114,6 +117,8 @@ export type SmokeManifest = {
   studentUsername: string;
   examId: string;
   attemptId: string;
+  /** Lớp riêng của smoke; để cleanup xóa lớp trước khi xóa giáo viên (khóa ngoại Restrict). */
+  classId?: string;
   questionIds: string[];
 };
 
@@ -158,6 +163,10 @@ export async function deleteSmokeRows(
       manifest.attemptId,
     ]);
     await client.query('DELETE FROM "Exam" WHERE id = $1', [manifest.examId]);
+    if (manifest.classId) {
+      // Sau khi xóa đề, ExamClass đã bị xóa theo; ClassMember tự xóa theo lớp.
+      await client.query('DELETE FROM "Class" WHERE id = $1', [manifest.classId]);
+    }
     if (manifest.questionIds.length > 0) {
       await client.query('DELETE FROM "Question" WHERE id = ANY($1::text[])', [
         manifest.questionIds,

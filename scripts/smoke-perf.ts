@@ -124,7 +124,7 @@ async function main(): Promise<void> {
       tag: smokeTag,
       password,
       hashRounds: 12,
-      hiddenFromStudents: true,
+      classOnly: true,
     });
     if (!fixture.attemptId) throw new Error('Fixture không tạo attempt');
 
@@ -133,6 +133,7 @@ async function main(): Promise<void> {
       studentUsername: fixture.studentUsername,
       examId: fixture.examId,
       attemptId: fixture.attemptId,
+      classId: fixture.classId ?? undefined,
       questionIds: fixture.questionIds,
     };
     writeManifest(manifest);
