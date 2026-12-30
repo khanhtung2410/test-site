@@ -26,7 +26,7 @@ vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 
 import { getPrisma } from '@/features/shared/db';
 import { initialActionState } from '@/features/shared/action-state';
-import { startAttemptAction } from './actions';
+import { startAttemptAction, submitAttemptAction } from './actions';
 
 const prisma = getPrisma();
 const teacherId = 'user_' + ctx.suffix + '_teacher';
@@ -35,6 +35,7 @@ const questionId = 'question_' + ctx.suffix;
 
 async function cleanup() {
   const pattern = examId + '%';
+  const questionPattern = questionId + '%';
   await prisma.$executeRawUnsafe(
     'DELETE FROM "AttemptAnswer" WHERE "attemptId" IN (SELECT id FROM "Attempt" WHERE "examId" LIKE $1)',
     pattern,
@@ -46,10 +47,10 @@ async function cleanup() {
   await prisma.$executeRawUnsafe('DELETE FROM "Attempt" WHERE "examId" LIKE $1', pattern);
   await prisma.$executeRawUnsafe('DELETE FROM "ExamQuestion" WHERE "examId" LIKE $1', pattern);
   await prisma.$executeRawUnsafe(
-    'DELETE FROM "QuestionOption" WHERE "questionId" = $1',
-    questionId,
+    'DELETE FROM "QuestionOption" WHERE "questionId" LIKE $1',
+    questionPattern,
   );
-  await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id = $1', questionId);
+  await prisma.$executeRawUnsafe('DELETE FROM "Question" WHERE id LIKE $1', questionPattern);
   await prisma.$executeRawUnsafe('DELETE FROM "Exam" WHERE id LIKE $1', pattern);
   await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE id = ANY($1)', [
     teacherId,
@@ -150,5 +151,68 @@ describe('startAttemptAction hard close (C2)', () => {
     expect(state).toMatchObject({ ok: false, code: 'CLOSED' });
     expect(state.message).toBe('Đề đã đóng, không thể bắt đầu làm bài.');
     expect(await prisma.attempt.count({ where: { examId: closedExamId } })).toBe(0);
+  });
+
+  it('trả thông báo hết giờ khi submit lượt đã quá hạn', async () => {
+    const expiredExamId = examId + '_expired_submit';
+    const attemptId = expiredExamId + '_attempt';
+    const now = new Date();
+    const startedAt = new Date(now.getTime() - 60 * 60_000);
+
+    await prisma.exam.create({
+      data: {
+        id: expiredExamId,
+        authorId: teacherId,
+        title: 'Đề hết giờ',
+        durationMinutes: 30,
+        maxAttempts: 1,
+        opensAt: new Date(now.getTime() - 2 * 60 * 60_000),
+        closesAt: new Date(now.getTime() + 60 * 60_000),
+        questions: {
+          create: {
+            sortOrder: 0,
+            question: {
+              create: {
+                id: questionId + '_expired',
+                authorId: teacherId,
+                text: 'Câu hỏi hết giờ',
+                type: 'SINGLE',
+                points: 5,
+                options: {
+                  create: [{ text: 'Đúng', isCorrect: true, sortOrder: 0 }],
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    await prisma.attempt.create({
+      data: {
+        id: attemptId,
+        examId: expiredExamId,
+        studentId: ctx.studentId,
+        attemptNumber: 1,
+        status: 'IN_PROGRESS',
+        seed: 'seed-expired-submit',
+        startedAt,
+        expiresAt: new Date(now.getTime() - 1_000),
+        windowClosesAt: new Date(now.getTime() + 60 * 60_000),
+        durationSeconds: 1800,
+        maxScore: 5,
+      },
+    });
+
+    const state = await submitAttemptAction(attemptId);
+
+    expect(state).toMatchObject({
+      ok: false,
+      terminal: true,
+      message: 'Bài làm đã hết giờ.',
+    });
+
+    const attempt = await prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } });
+    expect(attempt.status).toBe('EXPIRED');
   });
 });
