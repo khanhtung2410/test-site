@@ -198,7 +198,7 @@ docs(spec): record the all-or-nothing scoring rule
 - Dùng thể mệnh lệnh tiếng Anh: `add`, không `added`.
 - Body giải thích **tại sao**, không phải **cái gì**.
 - Mỗi commit là một thay đổi logic hoàn chỉnh, build được, test pass.
-- Chỉ dùng chữ cái tiếng Việt hoặc tiếng Anh trong file văn bản; chữ Hán, Hangul, Cyrillic hoặc mojibake là lỗi. Kiểm tra bằng `npm run check:language` khi script có.
+- Chỉ dùng chữ cái tiếng Việt hoặc tiếng Anh trong file văn bản; chữ Hán, Hangul, Cyrillic hoặc mojibake là lỗi. `npm run check:language` cũng bắt dấu `?` thay chữ cái trong từ (mojibake), bỏ qua URL/query string, code (ternary, optional chaining, khối code markdown) và dấu `?` cuối câu.
 - Breaking change: thêm `!` sau type và ghi rõ trong footer.
 
 ---

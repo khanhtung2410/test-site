@@ -628,7 +628,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     expect(exam?.closesAt.toISOString()).toBe('2099-01-02T17:00:00.000Z');
   });
 
-  it('tr? chosen/correctAnswers theo sortOrder cho c?u MULTI', async () => {
+  it('chosen/correctAnswers theo sortOrder cho câu MULTI', async () => {
     const multiExamId = 'exam_' + suffix + '_multi_order';
     const multiAttemptId = 'attempt_' + suffix + '_multi_order';
     const multiQId = 'q_' + suffix + '_multi_order';
@@ -638,7 +638,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
       data: {
         id: multiExamId,
         authorId: teacherId,
-        title: '?? multi order',
+        title: 'Đề multi order',
         durationMinutes: 30,
         maxAttempts: 1,
         opensAt: new Date('2026-11-01T00:00:00.000Z'),
@@ -650,7 +650,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
       data: {
         id: multiQId,
         authorId: teacherId,
-        text: 'Ch?n c?c ??p ?n ??ng',
+        text: 'Chọn các đáp án đúng',
         type: 'MULTI',
         points: 2,
         options: {
@@ -686,7 +686,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
           create: [
             {
               id: multiAqId,
-              text: 'Ch?n c?c ??p ?n ??ng',
+              text: 'Chọn các đáp án đúng',
               type: 'MULTI',
               points: 2,
               sortOrder: 0,

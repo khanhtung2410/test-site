@@ -1,39 +1,39 @@
-# Code review ? A3 timer expiry overlay (2026-12-23)
+# Code review — A3 timer expiry overlay (2026-12-23)
 
 - **Skill:** requesting-code-review
-- **Ph?m vi:** S?a A3 sau PR #101: d?ng `expiresAt` m?i nh?t t? `/clock` cho c? header v? sidebar, gi? overlay "?ang ch?t b?i..." ??n khi server x?c nh?n terminal, th?m th? l?i ngay khi flush/m?ng c?n d?, ??t `inert` cho n?n khi overlay hi?n.
+- **Phạm vi:** Sửa A3 sau PR #101: dùng `expiresAt` mới nhất từ `/clock` cho cả header và sidebar, giữ overlay "Đang chốt bài..." đến khi server xác nhận terminal, thêm thử lại ngay khi flush/mạng còn dở, đặt `inert` cho nền khi overlay hiện.
 - **Base:** 582fb0d2acfa04410c3e989f06da386307afecf0 | **Head:** 51020481abcb8c1a30c1a8dd8e5d95c7a11e7d4b
-- **Prompt nguy?n v?n:** xem `AI_LOG.md` m?c `2026-12-23 - A3 timer expiry overlay retry inert`.
+- **Prompt nguyên văn:** xem `AI_LOG.md` mục `2026-12-23 - A3 timer expiry overlay retry inert`.
 
-## Ph??ng ph?p
+## Phương pháp
 
-Self-review (requesting-code-review). ??c l?i source th?t: `src/features/attempts/components/AttemptView.tsx`, `AttemptHeader.tsx`, `Timer.tsx`, `AttemptView.test.tsx`, `src/app/api/attempts/[attemptId]/clock/route.ts`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`. Ch?y unit test ??/xanh c? m?c ti?u, mutation proof tay m?t guard, r?i ch?y full check set t? tr?ng th?i s?ch.
+Self-review (requesting-code-review). Đọc lại source thật: `src/features/attempts/components/AttemptView.tsx`, `AttemptHeader.tsx`, `Timer.tsx`, `AttemptView.test.tsx`, `src/app/api/attempts/[attemptId]/clock/route.ts`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`. Chạy unit test đỏ/xanh có mục tiêu, mutation proof tay một guard, rồi chạy full check set từ trạng thái sạch.
 
-## Ph?t hi?n v? quy?t ??nh
+## Phát hiện và quyết định
 
-| # | M?c ?? ? file:line | C?ch t?i hi?n / ?nh h??ng | Quy?t ??nh |
+| # | Mức độ ở file:line | Cách tái hiện / ảnh hưởng | Quyết định |
 |---|---|---|---|
-| 1 | Important ? `src/features/attempts/components/AttemptView.tsx:303-357` | Tr??c s?a, khi `/clock` tr? l?i ho?c flush c?n d? sau khi h?t gi?, code ??t `finishing=false` v? b? overlay; ng??i d?ng c? th? t??ng ch?a h?t gi? v? kh?ng c? ???ng th? l?i ngay. | **Accepted (s?a trong nh?nh n?y):** gi? `finishing=true` khi ch?a terminal, retry m?i 1 gi?y v? n?t "Th? l?i ngay" g?i `resyncClock`. |
-| 2 | Important ? `src/features/attempts/components/AttemptHeader.tsx:74-81` | Header d?ng `attempt.expiresAt` g?c n?n c? th? l?ch v?i sidebar khi `/clock` tr? `expiresAt` m?i; hai timer kh?ng c?ng ngu?n. | **Accepted (s?a trong nh?nh n?y):** truy?n `clientExpiresAt` v?o `AttemptHeader` v? d?ng cho `Timer`. |
-| 3 | Minor (a11y) ? `src/features/attempts/components/AttemptView.tsx:689-733` | Overlay ch?t b?i tr??c ?? kh?ng ??t `inert` l?n n?n; focus b?n ph?m c? th? ch?m ph?n l?m b?i ph?a sau. | **Accepted (s?a trong nh?nh n?y):** b?c n?n trong `<div inert={backgroundInert}>`, overlay l? sibling kh?ng inert. |
-| 4 | Minor ? `src/features/attempts/components/AttemptView.tsx:306-365` | Khi `/clock` ?ang bay v? timer local ch?m 0, `handleTimeUp` c? th? b? b? l? n?u kh?ng c? h?ng ??i. | **Accepted (s?a trong nh?nh n?y):** `clockPendingRef` + ch?y l?i `resyncClock` ? `finally`; `expiryHandledRef` tr?nh b?n l?p. |
+| 1 | Important ở `src/features/attempts/components/AttemptView.tsx:303-357` | Trước sửa, khi `/clock` trả lỗi hoặc flush còn dở sau khi hết giờ, code đặt `finishing=false` và bỏ overlay; người dùng có thể tưởng chưa hết giờ và không có đường thử lại ngay. | **Accepted (sửa trong nhánh này):** giữ `finishing=true` khi chưa terminal, retry mỗi 1 giây và nút "Thử lại ngay" gọi `resyncClock`. |
+| 2 | Important ở `src/features/attempts/components/AttemptHeader.tsx:74-81` | Header dùng `attempt.expiresAt` gốc nên có thể lệch với sidebar khi `/clock` trả `expiresAt` mới; hai timer không cùng nguồn. | **Accepted (sửa trong nhánh này):** truyền `clientExpiresAt` vào `AttemptHeader` và dùng cho `Timer`. |
+| 3 | Minor (a11y) ở `src/features/attempts/components/AttemptView.tsx:689-733` | Overlay chốt bài trước đó không đặt `inert` lên nền; focus bàn phím có thể chạm phần làm bài phía sau. | **Accepted (sửa trong nhánh này):** bọc nền trong `<div inert={backgroundInert}>`, overlay là sibling không inert. |
+| 4 | Minor ở `src/features/attempts/components/AttemptView.tsx:306-365` | Khi `/clock` đang bay về timer local chạm 0, `handleTimeUp` có thể bị bỏ lỡ nếu không có hàng đợi. | **Accepted (sửa trong nhánh này):** `clockPendingRef` + chạy lại `resyncClock` ở `finally`; `expiryHandledRef` tránh bắn lặp. |
 
-## Kh?ng ??nh gi?
+## Không đánh giá
 
-- Kh?ng ??i schema DB, API contract, scoring, hay quy?n truy c?p server-side.
-- Kh?ng ??nh gi? UX copy ngo?i overlay hi?n c?.
+- Không đổi schema DB, API contract, scoring, hay quyền truy cập server-side.
+- Không đánh giá UX copy ngoài overlay hiện có.
 
-## ??i chi?u checklist v?i b?ng ch?ng
+## Đối chiếu checklist với bằng chứng
 
-| Tuy?n b? | Test ho?c output | K?t qu? |
+| Tuyên bố | Test hoặc output | Kết quả |
 |---|---|---|
-| M?t ngu?n `expiresAt` m?i nh?t cho header + sidebar + l?ch ch?t | `AttemptView.test.tsx` "d?ng expiresAt m?i nh?t..." | ??t |
-| Gi? overlay ??n khi server x?c nh?n terminal | `AttemptView.test.tsx` "gi? tr?ng th?i ch?t b?i t?i khi m?y ch? b?o tr?ng th?i k?t th?c" | ??t |
-| Retry ngay khi flush d? / clock l?i | `AttemptView.test.tsx` "gi? overlay v? cho th? l?i ngay khi flush ch?t b?i c?n d?", "gi? tr?ng th?i ch?t b?i v? cho th? l?i khi kh?ng g?i ???c m?y ch?" | ??t |
-| N?n inert khi overlay hi?n | `AttemptView.test.tsx` "??t inert cho ph?n n?n..." | ??t |
-| Mutation proof (guard clear finishing khi flush ch?a xong) | Log mutation b?n d??i | ??t (test ?? EXIT=1) |
+| Một nguồn `expiresAt` mới nhất cho header + sidebar + lịch chốt | `AttemptView.test.tsx` "dùng expiresAt mới nhất..." | Đạt |
+| Giữ overlay đến khi server xác nhận terminal | `AttemptView.test.tsx` "giữ trạng thái chốt bài tới khi máy chủ báo trạng thái kết thúc" | Đạt |
+| Retry ngay khi flush dở / clock lỗi | `AttemptView.test.tsx` "giữ overlay và cho thử lại ngay khi flush chốt bài còn dở", "giữ trạng thái chốt bài và cho thử lại khi không gọi được máy chủ" | Đạt |
+| Nền inert khi overlay hiện | `AttemptView.test.tsx` "đặt inert cho phần nền..." | Đạt |
+| Mutation proof (guard clear finishing khi flush chưa xong) | Log mutation bên dưới | Đạt (test đỏ EXIT=1) |
 
-## Output ki?m ch?ng
+## Output kiểm chứng
 
 ### Mutation proof
 

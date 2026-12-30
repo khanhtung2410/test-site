@@ -18,6 +18,31 @@ export function findDisallowedLetters(text) {
   return [...found];
 }
 
+/**
+ * Returns each question mark that replaces a letter inside a word
+ * (mojibake where a diacritic was dropped), ignoring question marks inside
+ * URL/query tokens, code tokens and fenced code blocks (URLs contain '/',
+ * ternaries contain ':', query strings look like key=value, and fenced blocks
+ * keep quoted prompts/code verbatim).
+ * Sentence-ending question marks are not followed by a letter, and spaced
+ * nullish/optional-chaining operators are not part of a word.
+ */
+export function findDisallowedQuestionMarks(text) {
+  const withoutFences = text.replace(/```[\s\S]*?```/g, ' ').replace(/~~~[\s\S]*?~~~/g, ' ');
+  const found = [];
+  for (const match of withoutFences.matchAll(/\S+/g)) {
+    const token = match[0];
+    if (token.includes('/') || token.includes(':') || /\?[\w-]+=/.test(token)) continue;
+    for (let i = 0; i < token.length; i++) {
+      if (token[i] !== '?') continue;
+      let j = i + 1;
+      while (j < token.length && token[j] === '?') j++;
+      if (j < token.length && /[\p{L}]/u.test(token[j])) found.push('?');
+    }
+  }
+  return found;
+}
+
 const SKIP_DIRS = new Set([
   '.git',
   '.next',
@@ -26,6 +51,7 @@ const SKIP_DIRS = new Set([
   'playwright-report',
   'test-results',
   '.superpowers',
+  '.smoke',
   // Local-only Figma plugin, ignored by git and not part of the repo.
   'figma-plugin',
 ]);
@@ -47,9 +73,14 @@ if (invokedDirectly) {
   const root = process.cwd();
   const failures = [];
   for (const file of walk(root)) {
-    const disallowed = findDisallowedLetters(readFileSync(file, 'utf8'));
+    const content = readFileSync(file, 'utf8');
+    const disallowed = findDisallowedLetters(content);
     if (disallowed.length > 0) {
       failures.push(`${path.relative(root, file)}: ${disallowed.join(' ')}`);
+    }
+    const questionMarks = findDisallowedQuestionMarks(content);
+    if (questionMarks.length > 0) {
+      failures.push(`${path.relative(root, file)}: ${questionMarks.length} '?' between letters`);
     }
   }
   if (failures.length > 0) {
