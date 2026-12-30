@@ -41,6 +41,12 @@ type SeedOptions = {
   title?: string;
   withAttempt?: boolean;
   hiddenFromStudents?: boolean;
+  /**
+   * Chỉ cho smoke (cần `tag`): gán đề cho một lớp chỉ có học viên smoke, để người dùng
+   * thật không thấy đề. Không dùng `hiddenFromStudents` vì đề bị ẩn làm trang
+   * `/attempts/<id>` trả 404 (A1).
+   */
+  classOnly?: boolean;
   tag?: string;
   password?: string;
   hashRounds?: number;
@@ -52,6 +58,7 @@ export type AttemptFixture = {
   examId: string;
   examTitle: string;
   attemptId: string | null;
+  classId: string | null;
   questionIds: string[];
   optionIdsByQuestion: string[][];
   attemptOptionIdsByQuestion: string[][];
@@ -183,6 +190,15 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
       : options.tag
         ? `${tagPrefix}attempt`
         : `e2e_attempt_${id}`;
+  if (options.classOnly && !options.tag) {
+    throw new Error('classOnly chỉ dùng cho smoke có tag, vì cleanup theo manifest hoặc prefix.');
+  }
+  if (options.classOnly && options.hiddenFromStudents) {
+    throw new Error(
+      'classOnly và hiddenFromStudents không dùng chung: đề ẩn làm trang làm bài trả 404.',
+    );
+  }
+  const classId = options.classOnly ? `${tagPrefix}class` : null;
   const questionIds: string[] = [];
   const optionIdsByQuestion: string[][] = [];
   const attemptQuestionIds: string[] = [];
@@ -241,6 +257,21 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
       timestamp,
     ],
   );
+
+  if (classId) {
+    await client.query(
+      'INSERT INTO "Class" (id, "ownerId", name, "createdAt", "updatedAt") VALUES ($1,$2,$3,$4,$4)',
+      [classId, teacherId, `Lớp smoke ${id}`, timestamp],
+    );
+    await client.query('INSERT INTO "ClassMember" ("classId", "studentId") VALUES ($1,$2)', [
+      classId,
+      studentId,
+    ]);
+    await client.query('INSERT INTO "ExamClass" ("examId", "classId") VALUES ($1,$2)', [
+      examId,
+      classId,
+    ]);
+  }
 
   for (const [questionIndex, question] of questions.entries()) {
     await client.query(
@@ -362,6 +393,7 @@ export async function seedAttempt(options: SeedOptions = {}): Promise<AttemptFix
     examId,
     examTitle,
     attemptId,
+    classId,
     questionIds,
     optionIdsByQuestion,
     attemptOptionIdsByQuestion,

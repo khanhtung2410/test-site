@@ -47,6 +47,20 @@ export async function deleteSmokeRowsByTag(connectionString: string, tag: string
         throw new Error(`User không khớp prefix: ${r.id}`);
       }
     }
+    const classRows = await client.query<{ id: string }>(
+      'SELECT id FROM "Class" WHERE id LIKE $1',
+      [`${prefix}%`],
+    );
+    for (const r of classRows.rows) {
+      if (!r.id.startsWith(prefix)) {
+        await client.query('ROLLBACK');
+        throw new Error(`Class id không khớp prefix: ${r.id}`);
+      }
+    }
+    if (classRows.rows.length > 10) {
+      await client.query('ROLLBACK');
+      throw new Error('Số lớp smoke vượt ngưỡng an toàn; abort.');
+    }
     if (examRows.rows.length > 10 || userRows.rows.length > 10) {
       await client.query('ROLLBACK');
       throw new Error('Số lượng hàng smoke vượt ngưỡng an toàn; abort.');
@@ -71,6 +85,12 @@ export async function deleteSmokeRowsByTag(connectionString: string, tag: string
       'DELETE FROM "ExamQuestion" WHERE "examId" IN (SELECT id FROM "Exam" WHERE id LIKE $1)',
       [`${prefix}%`],
     );
+    await client.query(
+      'DELETE FROM "ExamClass" WHERE "examId" IN (SELECT id FROM "Exam" WHERE id LIKE $1)',
+      [`${prefix}%`],
+    );
+    await client.query('DELETE FROM "ClassMember" WHERE "classId" LIKE $1', [`${prefix}%`]);
+    await client.query('DELETE FROM "Class" WHERE id LIKE $1', [`${prefix}%`]);
     await client.query(
       'DELETE FROM "QuestionOption" WHERE "questionId" IN (SELECT id FROM "Question" WHERE id LIKE $1)',
       [`${prefix}%`],

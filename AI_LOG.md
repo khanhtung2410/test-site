@@ -1,3 +1,50 @@
+## 2026-12-30 - Sửa smoke perf 404 khi attempt bị ẩn (A1/K9)
+
+### Prompt nguyên văn
+
+```text
+Run npx tsx scripts/smoke-perf.ts
+(node:2811) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+...
+Failure diagnostics: {"url":"***attempts/smoke-52713978742-1-attempt","alerts":[""],"consoleErrors":["Failed to load resource: the server responded with a status of 404 ()"],"bodyExcerpt":"Không tìm thấy trang Về danh sách đề"}
+locator.waitFor: Timeout 20000ms exceeded.
+Call log:
+  - waiting for getByText('Đề smoke smoke-52713978742-1').first() to be visible
+Error: Process completed with exit code 1.
+```
+
+```text
+try this
+```
+
+(đính kèm `fix-smoke-class-only-fixture.patch`)
+
+```text
+viet lai va pr
+```
+
+### Công việc đã làm
+
+- Điều tra root cause: `scripts/smoke-perf.ts` seed fixture với `hiddenFromStudents: true`; `getStudentAttempt` trả 404 cho attempt in-progress khi exam bị ẩn (K9, `src/features/attempts/queries.ts`), nên smoke không mở được trang attempt.
+- Áp patch class-only fixture: thêm `classOnly` cho smoke fixture (gán exam vào lớp chỉ có học viên smoke), chặn dùng chung `classOnly + hiddenFromStudents`, cleanup xóa `ExamClass/ClassMember/Class`, cập nhật smoke manifest/lib/perf.
+- Viết lại các comment/string tiếng Việt bị mojibake trong patch trước khi commit.
+- Chạy test mục tiêu và full check.
+
+### Kiểm chứng đã tự chạy
+
+- `npx vitest run scripts/smoke-db.integration.test.ts scripts/smoke-fixture.integration.test.ts` (DATABASE_URL local test): `Test Files 2 passed (2)`, `Tests 7 passed (7)` EXIT=0.
+- Full check (worktree sạch từ `origin/main`): `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0, `npm run format:check` EXIT=0, `npm run build` EXIT=0, `npm run check:language` EXIT=0.
+
+### AI sai ở đâu
+
+- Lần đầu đề xuất fix tối thiểu `hiddenFromStudents: false`; cách này sửa được 404 nhưng làm lộ đề smoke cho học viên thật trong cửa sổ smoke. Patch class-only của người dùng đúng hơn vì giữ exam không bị ẩn toàn cục nhưng chỉ gán cho học viên smoke.
+
+### Hạn chế
+
+- Không chạy được `scripts/smoke-perf.ts` end-to-end trên production trong phiên này (không có env deploy/smoke production). Đã xác nhận root cause theo code và regression test integration.
+
+--- 
+
 ## 2026-12-30 - D1 D2 clean proof and production cleanup verification
 
 ### Prompt nguyên văn
