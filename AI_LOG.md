@@ -1,3 +1,91 @@
+## 2026-12-30 - D3 kiểm chứng FR-25 trên production
+
+### Prompt nguyên văn
+
+```text
+D3 — Kiểm tra FR-25 trên production sau khi sửa. Bản đang chạy vẫn hiển thị số viết cứng.
+Sau khi deploy bản sửa A1–A3, tạo một đề thử, làm một lượt, đối chiếu số liệu trên trang với bài đã nộp, chụp màn hình rồi dọn dữ liệu thử.
+```
+
+Prompt tiếp theo của người dùng trong cùng phiên:
+
+```text
+1
+```
+
+```text
+create demo accounr in script too
+```
+
+```text
+yes
+```
+
+```text
+admin [REDACTED_PASSWORD]
+```
+
+```text
+give me sql to delete account except admin, i run and paste result
+```
+
+```text
+delete all test daata
+```
+
+```text
+cannot insert multiple commands into a prepared statement
+```
+
+```text
+id,username,role  id,title  id,text this iss the 3 sql outout of 3, take evidence and create pr
+```
+
+```text
+script have leek info?
+```
+
+```text
+you can dd screen shot because all daa is delete, 1, remember to merge dd2 too
+```
+
+```text
+merge in 1pr
+```
+
+```text
+d3 first and then d1 d2
+```
+
+### Công việc đã làm
+
+- Kiểm tra production `https://test-site-kappa-dusky.vercel.app` bằng Playwright headless.
+- Đăng nhập admin, tạo 2 tài khoản tạm (teacher/student, tag `d3-20261230-072947`), tạo câu hỏi + đề tạm, cho student làm 1 lượt và nộp bài, mở trang `/teacher/exams/cmy9tf504000b08jpj5lq5gxc/results` để đối chiếu số liệu.
+- Chụp screenshot full page: `docs/screenshots/fr25-prod-d3-2026-12-30.png`.
+- Khóa tài khoản tạm qua UI admin (UI không có nút xóa user). Sau đó cung cấp SQL dọn dữ liệu D3 (scope `username LIKE 'd3_%'`) cho owner chạy; owner cung cấp kết quả post-check 3 câu lệnh trả về header rỗng (không còn dòng).
+- Tạo file bằng chứng `docs/reviews/2026-12-30-fr25-production-verification.md`.
+
+### Kiểm chứng đã tự chạy
+
+- Production UI (Playwright, dữ liệu thật vừa tạo): trang thống kê hiển thị `1 lượt đã kết thúc (1 đã nộp, 0 quá hạn) · 1 học viên`, câu hỏi đúng với câu vừa tạo, `Đúng 1/1`, `Sai 0`, `Bỏ trống 0`, `Tỉ lệ đúng 100%`, `Hà Nội (Đáp án đúng) 1 lượt chọn (100%)`, `Đà Nẵng 0 lượt chọn (0%)`, `Phương án sai nổi bật: Không có`. Assertion script: `ASSERTION=PASS (real stats match submitted attempt)`.
+- Cleanup evidence (owner chạy SQL, post-check): `id,username,role` rỗng; `id,title` rỗng; `id,text` rỗng cho phạm vi D3.
+
+### AI sai ở đâu
+
+- Script Playwright tạm lần đầu dùng selector sai: `getByLabel('Nội dung câu hỏi')` match cả section và textbox (strict mode violation). Cách sửa: đổi sang `getByRole('textbox', { name: 'Nội dung câu hỏi' })`.
+- Script tạm giả định lưu câu hỏi/đề sẽ redirect, nhưng UI hiện tại ở lại trang và hiện status `Đã lưu câu hỏi` / `Đã lưu đề thi`; dùng `waitForURL(/\/teacher\/questions/)` match ngay URL hiện tại (`/teacher/questions/new`) nên timeout sai. Cách sửa: đợi status hoặc URL rời khỏi trang `/new`/`?mode=create`.
+- Đã tạo tài khoản tạm trên production trong các lần chạy lỗi (`d3_teacher_d3-20261230-072001`, `d3_student_d3-20261230-072001`, `d3_teacher_d3-20261230-072240`, `d3_student_d3-20261230-072240`, `d3_teacher_d3-20261230-072505`) và phải khóa lại; một số câu hỏi debug/orphan có thể đã được tạo dưới tài khoản tạm đã khóa trước khi SQL cleanup chạy. Đây là sai sót vận hành khi script chưa đủ robust.
+- SQL dọn dữ liệu đầu tiên tôi đưa gồm nhiều câu lệnh trong một lần chạy; tool của owner báo `cannot insert multiple commands into a prepared statement`. Cách sửa: chuyển sang một câu lệnh `DO $$ ... $$`.
+
+### Hạn chế
+
+- Không tự chạy SQL production; owner chạy SQL và cung cấp output post-check.
+- Không xóa được user/exam/question qua UI (không có nút xóa phù hợp trong luồng đã thử); đã khóa user tạm và dựa vào SQL cleanup do owner chạy.
+- Không đính kèm script Playwright tạm vào PR (script nằm ngoài repo, đã sửa lặp trong phiên). File `scripts/verify-fr25-production.mjs` đang có local ở worktree khác bị mojibake và không được đưa vào PR này.
+- Không cập nhật các con số trạng thái production trong `docs/HANDOVER.md` vì chưa tự kiểm chứng các số đó trong phiên này.
+
+--- 
+
 ## 2026-12-30 - B4 E2E nộp bài khi đề vừa bị ẩn
 
 ### Prompt nguyên văn
