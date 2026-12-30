@@ -628,7 +628,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     expect(exam?.closesAt.toISOString()).toBe('2099-01-02T17:00:00.000Z');
   });
 
-  it('chosen/correctAnswers theo sortOrder cho câu MULTI', async () => {
+  it('Trả chosen/correctAnswers theo sortOrder cho câu MULTI', async () => {
     const multiExamId = 'exam_' + suffix + '_multi_order';
     const multiAttemptId = 'attempt_' + suffix + '_multi_order';
     const multiQId = 'q_' + suffix + '_multi_order';

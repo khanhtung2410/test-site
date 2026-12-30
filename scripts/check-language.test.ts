@@ -35,9 +35,17 @@ describe('findDisallowedQuestionMarks', () => {
     const original = 'Ch' + q + 'n c' + q + 'c ' + q + q + 'p ' + q + 'n ' + q + q + 'ng';
     expect(findDisallowedQuestionMarks(original)).toHaveLength(7);
   });
+  it('bắt mojibake dính dấu câu hoặc dấu gạch chéo trong văn xuôi', () => {
+    const q = '?';
+    expect(findDisallowedQuestionMarks('t' + q + 'o/' + q + q + 'i')).toHaveLength(3);
+    expect(findDisallowedQuestionMarks('c' + q + 'nh:')).toEqual([q]);
+    expect(findDisallowedQuestionMarks('**L' + q + 'i:**')).toEqual([q]);
+  });
   it('bỏ qua ? ở cuối câu, trước dấu cách, trong code', () => {
+    const q = '?';
     expect(findDisallowedQuestionMarks('khỏe?')).toEqual([]);
     expect(findDisallowedQuestionMarks('"khỏe?"')).toEqual([]);
+    expect(findDisallowedQuestionMarks('khỏe?' + 'Tôi')).toEqual([]);
     expect(findDisallowedQuestionMarks('tr? chosen')).toEqual([]);
     expect(findDisallowedQuestionMarks('a ? b : c')).toEqual([]);
     expect(findDisallowedQuestionMarks('a' + '?' + 'b:c')).toEqual([]);
@@ -48,6 +56,7 @@ describe('findDisallowedQuestionMarks', () => {
     const q = '?';
     expect(findDisallowedQuestionMarks('postgresql://host/db' + q + 'schema=public')).toEqual([]);
     expect(findDisallowedQuestionMarks('/teacher/exams' + q + 'mode=create')).toEqual([]);
+    expect(findDisallowedQuestionMarks('docs/guide' + q + 'mode=create')).toEqual([]);
     expect(findDisallowedQuestionMarks(q + 'state=empty|error')).toEqual([]);
     expect(findDisallowedQuestionMarks('`' + q + 'state=offline`')).toEqual([]);
     expect(
@@ -59,6 +68,9 @@ describe('findDisallowedQuestionMarks', () => {
     const fence = '```';
     const block = fence + 'text\nCh' + q + 'n\n' + fence;
     expect(findDisallowedQuestionMarks(block)).toEqual([]);
-    expect(findDisallowedQuestionMarks(block + ' c' + q + 'u')).toEqual([q]);
+    expect(findDisallowedQuestionMarks(block + '\n c' + q + 'u')).toEqual([q]);
+    const nested = '````md\n```text\nCh' + q + 'n\n```\n````';
+    expect(findDisallowedQuestionMarks(nested)).toEqual([]);
+    expect(findDisallowedQuestionMarks('```text\nCh' + q + 'n')).toEqual([q]);
   });
 });

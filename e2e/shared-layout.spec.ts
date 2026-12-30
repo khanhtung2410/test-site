@@ -98,8 +98,8 @@ test('/admin/users keeps the nav link active', async ({ page }) => {
   // Trong HTML stream, nav fallback của Suspense nằm trong aside còn nav đã
   // resolve nằm trong <div hidden> chờ thay thế. Chờ swap xong rồi mới assert
   // để chắc chắn trang ổn định chỉ còn đúng một nav, không che render trùng.
+  await expect(navs.locator('a[href="/admin/users"][aria-current="page"]')).toHaveCount(1);
   await expect(navs).toHaveCount(1);
-  await expect(navs.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
   await expect(navs.locator('a[aria-current="page"]')).toHaveCount(1);
 });
 

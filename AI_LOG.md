@@ -1,3 +1,56 @@
+## 2026-12-30 - B2 kiểm tra dấu hỏi mojibake và B3 nav quản trị chờ stream ổn định
+
+### Prompt nguyên văn
+
+```text
+pull and do B2 — Chuỗi tiếng Việt hỏng dấu trong file test mới. src/features/attempts/queries.integration.test.ts:631-689 (PR #137) có tr? chosen/correctAnswers, Ch?n c?c ??p ?n ??ng. check:language vẫn xanh vì dấu ? là ký tự hợp lệ.
+Viết lại đúng dấu. Bổ sung vào scripts/check-language.mjs luật bắt dấu ? nằm giữa chữ cái, loại trừ URL và code, kèm test cho luật này.
+B3 — .first() che việc thanh điều hướng quản trị xuất hiện hai lần. CI của main tại 04612f8 (run 52220756257) đỏ vì có hai nav cùng nhãn, một cái không có aria-current. PR #131 thêm .first() vào test; AI_LOG.md ghi “cần theo dõi”.
+Mở trace của run đó, xác định hai nav cùng tồn tại do fallback lúc stream hay do sidebar và drawer. Nếu là trạng thái tạm thì chờ trang ổn định rồi assert đúng một nav; nếu là render trùng thì sửa component.
+```
+
+Khi được hỏi chính sách xử lý mojibake lịch sử trong `AI_LOG.md`, người dùng chọn: "Fix AI_LOG (viết lại toàn bộ mojibake lịch sử)". Theo lựa chọn đó, mọi chỗ mojibake lịch sử mà luật mới bắt được đều được viết lại thay vì thêm skip-list, gồm `AI_LOG.md`, `docs/HUONG_DAN_VAN_HANH.md` và hai review record lịch sử. Các prompt lịch sử được phục hồi từ mojibake, không phải bản gốc chép nguyên văn. Hai lượt tiếp theo của người dùng là "continue".
+
+### Công việc đã làm
+
+- B2: viết lại các chuỗi tiếng Việt hỏng dấu trong `src/features/attempts/queries.integration.test.ts:631-689`; tiêu đề test được viết lại thành `Trả chosen/correctAnswers theo sortOrder cho câu MULTI` (chữ `Trả` suy ra từ ngữ cảnh, không có trong git history).
+- Thêm `findDisallowedQuestionMarks` vào `scripts/check-language.mjs`: bắt dấu `?` thay chữ cái trong từ (kể cả đầu từ và cụm `??`), bỏ qua URL/đường dẫn, query string dạng `?key=value`, inline code, khối code markdown, ternary `? :`, optional chaining `?.` và dấu `?` kết thúc câu; báo cả dòng và token; nối vào `npm run check:language`; thêm test trong `scripts/check-language.test.ts`.
+- Theo quyết định người dùng, viết lại mojibake lịch sử trong `AI_LOG.md`, `docs/HUONG_DAN_VAN_HANH.md`, `docs/reviews/2026-12-23-requesting-code-review-a3.md`; sửa thêm một dòng lịch sử được luật mở rộng bắt trong `docs/reviews/2026-12-02-requesting-code-review.md`. Cập nhật `docs/CONTRIBUTING.md` mô tả luật mới.
+- B3: đối chiếu log lỗi Playwright của CI run 52220756257 (artifact trace không có trong run) và dựng lại HTML server thật tại `/admin/users`: HTML stream có nav fallback của `<Suspense>` trong `aside` (không `aria-current`) và nav đã resolve trong `<div hidden id="S:0">` (có `aria-current="page"`), sau đó `$RC("B:0","S:0")` thay thế; sau hydrate chỉ còn một nav. Đây là trạng thái tạm của SSR stream, không phải sidebar/drawer hay render trùng thường trực.
+- Sửa `e2e/shared-layout.spec.ts` bỏ `.first()`: chờ link active trong nav đã resolve, chờ `nav` đếm đúng 1 rồi assert đúng một `aria-current="page"`, để test đỏ nếu render trùng thường trực.
+
+### Review
+
+- Review độc lập bằng skill `requesting-code-review` cho commit `c6ecb9d` (base `b9f3777`); kết quả đầy đủ ở `docs/reviews/2026-12-30-requesting-code-review.md`.
+- Accepted: thu hẹp loại trừ để vẫn bắt mojibake dính `/`, `:` trong văn xuôi; che inline code, xử lý fence đúng cặp kể cả fence bốn backtick và không che fence chưa đóng; bỏ qua `?` trước chữ hoa mở câu; báo số dòng và token; chờ link active trong nav đã resolve trước khi đếm đúng một nav; sửa `thuần tu` thành `chỉ dựa trên`, khôi phục dẫn chứng `D?n output` trong inline code; thêm AI_LOG, review record và output kiểm chứng vào PR; thêm comment cho `.smoke`; chỉnh wording `docs/CONTRIBUTING.md`; khôi phục tiêu đề `Trả ...`.
+- Rejected: bắt `?` cuối từ (`tr?`) và token chỉ gồm `'??` vì người dùng yêu cầu luật bắt `?` nằm giữa chữ cái; `a??b` không phân biệt được với mojibake kiểu `l??t`; `?foo` không phân biệt được với mojibake kiểu `?n`. Các giới hạn này ghi trong review record.
+
+### Kiểm chứng đã chạy
+
+- Luật cũ để `check:language` xanh dù `queries.integration.test.ts` còn mojibake; test luật mới chứng minh bắt đủ 7 dấu `?` của chuỗi lỗi gốc.
+- `npx vitest run scripts/check-language.test.ts`: 9 passed, EXIT=0.
+- `npx vitest run --project integration src/features/attempts/queries.integration.test.ts -t "sortOrder cho c"`: 1 passed, EXIT=0.
+- `npx playwright test e2e/shared-layout.spec.ts -g "keeps the nav link active"`: 2 passed (chromium + pixel7), EXIT=0.
+- `node scripts/check-language.mjs`: sạch, EXIT=0.
+- Full clean-state check set + e2e: output đầy đủ trong PR body.
+
+### AI sai ở đâu
+
+- Luật đầu tiên tôi viết chỉ bắt `?` có chữ ở cả hai bên nên bỏ sót các từ bắt đầu bằng `??` hoặc `?` đứng trước chữ cái trong chính chuỗi lỗi gốc; đã mở rộng và test chứng minh bắt đủ 7 vị trí.
+- Bản đầu loại trừ cả token chứa `/` hoặc `:`, nên bỏ sót mojibake dính dấu câu hoặc đường dẫn văn xuôi; review độc lập bắt được và đã thu hẹp về URL/đường dẫn, query string, ternary thật, kèm test.
+- Bản đầu loại trừ URL bằng cách bỏ qua cả dòng có `/` trước `?`, làm mojibake trên cùng dòng với URL/path bị bỏ sót; đã chuyển sang xét theo token và test dòng có cả URL lẫn mojibake.
+- Tôi từng thêm danh sách skip cho các file lịch sử thay vì xử lý; sau khi người dùng chọn viết lại AI_LOG, đã bỏ skip và viết lại bằng Node UTF-8.
+- PR #131 trước đó thêm `.first()` với lý do "desktop/mobile nav nodes" không đúng nguyên nhân: đó là fallback stream cộng nav resolve ẩn; `.first()` che mất việc kiểm tra số lượng nav.
+
+### Hạn chế
+
+- Chữ `Trả` trong tiêu đề test được suy ra từ ngữ cảnh, không xác nhận được từ git history/branch/comment.
+- Artifact trace của run 52220756257 không có để tải (run chỉ upload lighthouse-report); kết luận dựa trên log lỗi Playwright của run và HTML stream dựng lại từ production build local.
+- Không sửa component `AppShell` vì không có render trùng thường trực; test chờ trạng thái ổn định.
+- Không chạy mutation proof riêng cho B2/B3.
+
+---
+
 ## 2026-12-29 - Fix B1 k1-capture bỏ qua phản hồi không đọc được
 
 ### Prompt nguyên văn
@@ -3255,7 +3308,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - Luc dau chay `npm run lint` qua runner spawnSync npm.cmd bi `EINVAL` tren Windows nen log chi co `EXIT=null`; phai chay lai bang shell runner + ghi log file.
 - Lan dau chay `npm test` trong full-check khong co `DATABASE_URL` (shell env) => 11 integration suites fail `DATABASE_URL chua duoc dat`; da rerun full checks voi `DATABASE_URL` tu `.env.test`.
 - Sua `docs/DEPLOY.md` lam vao ky tu mojibake co san khien `npm run check:language` fail; da restore file docs ve HEAD (khong sua docs) va rerun check:language PASS.
-- Chua tao duoc fixture "failed migration" that tu Prisma migrate status tren DB tam (chua tim duoc cach tao trang thai failed thuần tu migration history local an toan); test bao phu failed/drift-mismatch bang pattern thuc te + case fail-closed, va classify van fail-closed.
+- Chua tao duoc fixture "failed migration" that tu Prisma migrate status tren DB tam (chua tim duoc cach tao trang thai failed chỉ dựa trên migration history local an toan); test bao phu failed/drift-mismatch bang pattern thuc te + case fail-closed, va classify van fail-closed.
 
 ### Gioi han
 
@@ -4509,7 +4562,7 @@ Ba lựa chọn của người dùng trong cùng phiên: nâng smoke lên Lighth
 
 ### Đã tự kiểm chứng
 
-- Cập nhật body PR #23 từ file UTF-8, đọc lại nội dung trên GitHub bằng `gh pr view`; chuỗi tiếng Việt mong đợi có trong body, không có replacement character hoặc chuỗi mojibake cũ của câu "Dán output...".
+- Cập nhật body PR #23 từ file UTF-8, đọc lại nội dung trên GitHub bằng `gh pr view`; chuỗi tiếng Việt mong đợi có trong body, không có replacement character hoặc chuỗi `D?n output`.
 - Regex kiểm tra ban đầu báo lỗi giả vì dấu `?` trong route query của test E2E khớp pattern mojibake. Đổi sang kiểm tra chuỗi tiếng Việt cụ thể và U+FFFD.
 - PR #23 vẫn mở tại head `a439505a56899acf6b390ab24806ed7d50da52b1`; các check GitHub `static`, `test`, `build`, `e2e` đều thành công: https://github.com/khanhtung2410/test-site/actions/runs/46609162234.
 - Tự review merge conflict-resolution; không có finding mới ngoài checklist. Full clean-check output đã được đính kèm trong body PR #23.
