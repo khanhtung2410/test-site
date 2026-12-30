@@ -92,6 +92,50 @@ test('đề bị ẩn giữa lượt: đồng bộ /clock nhận 404, rời sang
   }
 });
 
+test('đề bị ẩn giữa lượt: nộp ngay về /exams kèm thông báo trước chu kỳ clock 30 giây', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await seedAttempt({ questionCount: 2 });
+  if (!fixture.attemptId) throw new Error('Thiếu attemptId');
+  try {
+    await loginAsUsername(page, fixture.studentUsername);
+    const initialClock = page.waitForResponse((response) =>
+      response.url().includes(`/api/attempts/${fixture.attemptId}/clock`),
+    );
+    await page.goto(`/attempts/${fixture.attemptId}`);
+    await expect(page.getByRole('radio', { name: /-A$/ })).toBeVisible();
+    expect((await initialClock).status()).toBe(200);
+
+    await hideExam(fixture.examId);
+    const clockRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes(`/api/attempts/${fixture.attemptId}/clock`)) {
+        clockRequests.push(request.url());
+      }
+    });
+
+    await page.getByRole('button', { name: 'Nộp bài' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Nộp bài' }).click();
+
+    // Chu kỳ clock là 30 giây; timeout 15 giây và không có request /clock nào
+    // sau khi ẩn đề chứng minh chuyển trang đến từ lỗi Server Action thật.
+    await expect(page).toHaveURL(/\/exams$/, { timeout: 15_000 });
+    expect(clockRequests).toEqual([]);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Lượt làm này không còn khả dụng' }),
+    ).toHaveText(
+      'Lượt làm này không còn khả dụng hoặc phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại để tiếp tục.',
+    );
+    const row = await readAttemptRow(fixture.attemptId);
+    expect(row).toMatchObject({ status: 'IN_PROGRESS', score: null, submittedAt: null });
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test('đáp án ngoại tuyến sau hết giờ không được tính và UI báo rõ', async ({ page }) => {
   test.setTimeout(90_000);
   const fixture = await seedAttempt({ questionCount: 2 });
