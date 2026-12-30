@@ -1,3 +1,56 @@
+## 2026-12-30 - B2 kiểm tra dấu hỏi mojibake và B3 nav quản trị chờ stream ổn định
+
+### Prompt nguyên văn
+
+```text
+pull and do B2 — Chuỗi tiếng Việt hỏng dấu trong file test mới. src/features/attempts/queries.integration.test.ts:631-689 (PR #137) có tr? chosen/correctAnswers, Ch?n c?c ??p ?n ??ng. check:language vẫn xanh vì dấu ? là ký tự hợp lệ.
+Viết lại đúng dấu. Bổ sung vào scripts/check-language.mjs luật bắt dấu ? nằm giữa chữ cái, loại trừ URL và code, kèm test cho luật này.
+B3 — .first() che việc thanh điều hướng quản trị xuất hiện hai lần. CI của main tại 04612f8 (run 52220756257) đỏ vì có hai nav cùng nhãn, một cái không có aria-current. PR #131 thêm .first() vào test; AI_LOG.md ghi “cần theo dõi”.
+Mở trace của run đó, xác định hai nav cùng tồn tại do fallback lúc stream hay do sidebar và drawer. Nếu là trạng thái tạm thì chờ trang ổn định rồi assert đúng một nav; nếu là render trùng thì sửa component.
+```
+
+Khi được hỏi chính sách xử lý mojibake lịch sử trong `AI_LOG.md`, người dùng chọn: "Fix AI_LOG (viết lại toàn bộ mojibake lịch sử)". Theo lựa chọn đó, mọi chỗ mojibake lịch sử mà luật mới bắt được đều được viết lại thay vì thêm skip-list, gồm `AI_LOG.md`, `docs/HUONG_DAN_VAN_HANH.md` và hai review record lịch sử. Các prompt lịch sử được phục hồi từ mojibake, không phải bản gốc chép nguyên văn. Hai lượt tiếp theo của người dùng là "continue".
+
+### Công việc đã làm
+
+- B2: viết lại các chuỗi tiếng Việt hỏng dấu trong `src/features/attempts/queries.integration.test.ts:631-689`; tiêu đề test được viết lại thành `Trả chosen/correctAnswers theo sortOrder cho câu MULTI` (chữ `Trả` suy ra từ ngữ cảnh, không có trong git history).
+- Thêm `findDisallowedQuestionMarks` vào `scripts/check-language.mjs`: bắt dấu `?` thay chữ cái trong từ (kể cả đầu từ và cụm `??`), bỏ qua URL/đường dẫn, query string dạng `?key=value`, inline code, khối code markdown, ternary `? :`, optional chaining `?.` và dấu `?` kết thúc câu; báo cả dòng và token; nối vào `npm run check:language`; thêm test trong `scripts/check-language.test.ts`.
+- Theo quyết định người dùng, viết lại mojibake lịch sử trong `AI_LOG.md`, `docs/HUONG_DAN_VAN_HANH.md`, `docs/reviews/2026-12-23-requesting-code-review-a3.md`; sửa thêm một dòng lịch sử được luật mở rộng bắt trong `docs/reviews/2026-12-02-requesting-code-review.md`. Cập nhật `docs/CONTRIBUTING.md` mô tả luật mới.
+- B3: đối chiếu log lỗi Playwright của CI run 52220756257 (artifact trace không có trong run) và dựng lại HTML server thật tại `/admin/users`: HTML stream có nav fallback của `<Suspense>` trong `aside` (không `aria-current`) và nav đã resolve trong `<div hidden id="S:0">` (có `aria-current="page"`), sau đó `$RC("B:0","S:0")` thay thế; sau hydrate chỉ còn một nav. Đây là trạng thái tạm của SSR stream, không phải sidebar/drawer hay render trùng thường trực.
+- Sửa `e2e/shared-layout.spec.ts` bỏ `.first()`: chờ link active trong nav đã resolve, chờ `nav` đếm đúng 1 rồi assert đúng một `aria-current="page"`, để test đỏ nếu render trùng thường trực.
+
+### Review
+
+- Review độc lập bằng skill `requesting-code-review` cho commit `c6ecb9d` (base `b9f3777`); kết quả đầy đủ ở `docs/reviews/2026-12-30-requesting-code-review.md`.
+- Accepted: thu hẹp loại trừ để vẫn bắt mojibake dính `/`, `:` trong văn xuôi; che inline code, xử lý fence đúng cặp kể cả fence bốn backtick và không che fence chưa đóng; bỏ qua `?` trước chữ hoa mở câu; báo số dòng và token; chờ link active trong nav đã resolve trước khi đếm đúng một nav; sửa `thuần tu` thành `chỉ dựa trên`, khôi phục dẫn chứng `D?n output` trong inline code; thêm AI_LOG, review record và output kiểm chứng vào PR; thêm comment cho `.smoke`; chỉnh wording `docs/CONTRIBUTING.md`; khôi phục tiêu đề `Trả ...`.
+- Rejected: bắt `?` cuối từ (`tr?`) và token chỉ gồm `'??` vì người dùng yêu cầu luật bắt `?` nằm giữa chữ cái; `a??b` không phân biệt được với mojibake kiểu `l??t`; `?foo` không phân biệt được với mojibake kiểu `?n`. Các giới hạn này ghi trong review record.
+
+### Kiểm chứng đã chạy
+
+- Luật cũ để `check:language` xanh dù `queries.integration.test.ts` còn mojibake; test luật mới chứng minh bắt đủ 7 dấu `?` của chuỗi lỗi gốc.
+- `npx vitest run scripts/check-language.test.ts`: 9 passed, EXIT=0.
+- `npx vitest run --project integration src/features/attempts/queries.integration.test.ts -t "sortOrder cho c"`: 1 passed, EXIT=0.
+- `npx playwright test e2e/shared-layout.spec.ts -g "keeps the nav link active"`: 2 passed (chromium + pixel7), EXIT=0.
+- `node scripts/check-language.mjs`: sạch, EXIT=0.
+- Full clean-state check set + e2e: output đầy đủ trong PR body.
+
+### AI sai ở đâu
+
+- Luật đầu tiên tôi viết chỉ bắt `?` có chữ ở cả hai bên nên bỏ sót các từ bắt đầu bằng `??` hoặc `?` đứng trước chữ cái trong chính chuỗi lỗi gốc; đã mở rộng và test chứng minh bắt đủ 7 vị trí.
+- Bản đầu loại trừ cả token chứa `/` hoặc `:`, nên bỏ sót mojibake dính dấu câu hoặc đường dẫn văn xuôi; review độc lập bắt được và đã thu hẹp về URL/đường dẫn, query string, ternary thật, kèm test.
+- Bản đầu loại trừ URL bằng cách bỏ qua cả dòng có `/` trước `?`, làm mojibake trên cùng dòng với URL/path bị bỏ sót; đã chuyển sang xét theo token và test dòng có cả URL lẫn mojibake.
+- Tôi từng thêm danh sách skip cho các file lịch sử thay vì xử lý; sau khi người dùng chọn viết lại AI_LOG, đã bỏ skip và viết lại bằng Node UTF-8.
+- PR #131 trước đó thêm `.first()` với lý do "desktop/mobile nav nodes" không đúng nguyên nhân: đó là fallback stream cộng nav resolve ẩn; `.first()` che mất việc kiểm tra số lượng nav.
+
+### Hạn chế
+
+- Chữ `Trả` trong tiêu đề test được suy ra từ ngữ cảnh, không xác nhận được từ git history/branch/comment.
+- Artifact trace của run 52220756257 không có để tải (run chỉ upload lighthouse-report); kết luận dựa trên log lỗi Playwright của run và HTML stream dựng lại từ production build local.
+- Không sửa component `AppShell` vì không có render trùng thường trực; test chờ trạng thái ổn định.
+- Không chạy mutation proof riêng cho B2/B3.
+
+---
+
 ## 2026-12-29 - Fix B1 k1-capture bỏ qua phản hồi không đọc được
 
 ### Prompt nguyên văn
@@ -36,42 +89,42 @@ B1 — Bộ quét K1 bỏ qua phản hồi không đọc được mà không bá
 
 ---
 
-## 2026-12-29 - FR-25 A3: th?m link K?t qu? v? s?a h??ng d?n
+## 2026-12-29 - FR-25 A3: thêm link Kết quả và sửa hướng dẫn
 
-### Prompt nguy?n v?n
+### Prompt nguyên văn
 
 ```text
-A3 ? Gi?o vi?n kh?ng c? ???ng v?o trang k?t qu?. Kh?ng c? link n?o trong src tr? t?i /teacher/exams/[examId]/results; ph?i g? URL. H??ng d?n v?n h?nh 3.4 ghi ?m? ??, ch?n K?t qu?? v? 3.6 ghi ?ch?n Th?ng k? t?ng c?u?, c? hai n?t ??u kh?ng t?n t?i.
-Th?m link ?K?t qu?? ? danh s?ch ?? (c? b?ng v? th? mobile) v? ? trang chi ti?t ??. E2E ?i t? /teacher/exams b?ng c?ch b?m link, kh?ng goto th?ng. S?a h??ng d?n theo ??ng n?t th?t.
+A3 — Giáo viên không có đường vào trang kết quả. Không có link nào trong src trỏ tới /teacher/exams/[examId]/results; phải gõ URL. Hướng dẫn vận hành 3.4 ghi “mở đề, chọn Kết quả” và 3.6 ghi “chọn Thống kê từng câu”, cả hai nút đều không tồn tại.
+Thêm link “Kết quả” ở danh sách đề (cả bảng và thẻ mobile) và ở trang chi tiết đề. E2E đi từ /teacher/exams bằng cách bấm link, không goto thẳng. Sửa hướng dẫn theo đúng nút thật.
 ```
 
 ```text
 split into 4 pr each do 1 thing
 ```
 
-### C?ng vi?c ?? l?m
+### Công việc đã làm
 
-- Th?m c?t/link "K?t qu?" trong `ExamTable` (b?ng desktop + card mobile) tr? t?i `/teacher/exams/[examId]/results`.
-- Th?m n?t "K?t qu?" tr?n trang chi ti?t ?? `/teacher/exams/[examId]`.
-- S?a E2E `teacher-question-stats.spec.ts` ?i t? `/teacher/exams` v? click link "K?t qu?" (kh?ng `goto` th?ng).
-- S?a `docs/HUONG_DAN_VAN_HANH.md` m?c 3.6 theo n?t th?t ("K?t qu?").
+- Thêm cột/link "Kết quả" trong `ExamTable` (bảng desktop + card mobile) trỏ tới `/teacher/exams/[examId]/results`.
+- Thêm nút "Kết quả" trên trang chi tiết đề `/teacher/exams/[examId]`.
+- Sửa E2E `teacher-question-stats.spec.ts` đi từ `/teacher/exams` và click link "Kết quả" (không `goto` thẳng).
+- Sửa `docs/HUONG_DAN_VAN_HANH.md` mục 3.6 theo nút thật ("Kết quả").
 
-### Ki?m ch?ng ?? ch?y
+### Kiểm chứng đã chạy
 
 - `npm run lint` EXIT=0
 - `npm run typecheck` EXIT=0
 - `npm run build` EXIT=0
 - `npx playwright test e2e/teacher-question-stats.spec.ts --reporter=line` EXIT=0
-- Full clean check set + full `npm run test:e2e`: ??nh k?m trong PR body.
+- Full clean check set + full `npm run test:e2e`: đính kèm trong PR body.
 
-### AI sai ? ??u
+### AI sai ở đâu
 
-- Ch?a ph?t hi?n sai m?i trong ph?m vi A3. R?i ro: A1/A4 c?ng s?a AI_LOG/E2E n?n s? c? conflict khi merge; c?n resolve theo n?i dung t?ng PR.
+- Chưa phát hiện sai mới trong phạm vi A3. Rủi ro: A1/A4 cũng sửa AI_LOG/E2E nên sẽ có conflict khi merge; cần resolve theo nội dung từng PR.
 
-### H?n ch?
+### Hạn chế
 
-- Test E2E tr?n nh?nh n?y c?n l? b?n y?u c?a main (A1 m?i thay b?ng b?n assert s? li?u th?t). PR n?y ch? th?m ?i?u h??ng click-through.
-- Kh?ng ch?y mutation test ri?ng.
+- Test E2E trên nhánh này còn là bản yếu của main (A1 mới thay bằng bản assert số liệu thật). PR này chỉ thêm điều hướng click-through.
+- Không chạy mutation test riêng.
 
 ---
 
@@ -148,7 +201,7 @@ split into 4 pr each do 1 thing
 - `npx playwright test e2e/teacher-question-stats.spec.ts --reporter=line` -> 4 passed (2 tests x 2 projects), EXIT=0
 - `npm run format:check` EXIT=0
 - `npm run check:language` EXIT=0
-- Full clean check set + full `npm run test:e2e`: ??nh k?m trong PR body.
+- Full clean check set + full `npm run test:e2e`: đính kèm trong PR body.
 
 ### AI sai ở đâu
 
@@ -232,11 +285,11 @@ push and noted that local pass have been change by me
 
 ---
 
-﻿### H?n ch?
+﻿### Hạn chế
 
-- Ch?a ch?y full clean check set (lint/typecheck/test/build) cho commit n?y.
-- Ch?a s?a A1-A3 code/UI/E2E FR-25.
-- Secret c? v?n c?n trong git history.
+- Chưa chạy full clean check set (lint/typecheck/test/build) cho commit này.
+- Chưa sửa A1-A3 code/UI/E2E FR-25.
+- Secret cũ vẫn còn trong git history.
 
 ---
 
@@ -1726,37 +1779,37 @@ Bắt đầu ngay.
 
 ## 2026-12-23 - C1-C3 va B2-B4 sau PR 105
 
-### Prompt nguy?n v?n ?? d?ng
+### Prompt nguyên văn đã dùng
 
 > pull main, check pr 105
 
 > so can you clse 105 and finish b and c
 
-Ng? c?nh: user y?u c?u ??ng PR 105 v? ho?n t?t B1-B4, C1-C4 (chi ti?t B/C ?? n?u trong phi?n).
+Ngữ cảnh: user yêu cầu đóng PR 105 và hoàn tất B1-B4, C1-C4 (chi tiết B/C đã nêu trong phiên).
 
-### T? ki?m ch?ng minh
+### Tự kiểm chứng minh
 
-- ??ng b? `main` local v? `origin/main` (`8a979f4`, PR #106 ?? merge). Ki?m tra PR #105: OPEN, CONFLICTING/DIRTY, kh?ng c? CI checks, head `25a9a0e` base c? `582fb0d`, l?n commit A3 ?? merge. ?? ??ng PR #105 theo y?u c?u user.
-- C1: c?p nh?t `docs/HANDOVER.md` d?ng Deploy sang run xanh m?i nh?t CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605) v? Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099) c?a `2dd8482`; gi? nguy?n c?c d?ng "ch? mentor" D-19/SPEC:238/HANDOVER:4 v? ch?a c? b?ng ch?ng x?c nh?n ng?y M?c 1 trong repo.
-- C2: thay 4 ???ng d?n log local `C:\Users\...\Temp\opencode\*.txt` trong AI_LOG b?ng "local, kh?ng c?n" (c?c d?ng log, kh?ng ph?i prompt nguy?n v?n).
-- C3: b? sung link CI/Deploy 50973329605/50973941099 v?o entry PR #101 timer.
-- B2: th?m snapshot tr??c/sau cho nh?nh denied trong `action-authorization.integration.test.ts` (exam title/closesAt, managed user role/sessionVersion/name, actor role/sessionVersion, attempt count kh?ng t?ng). Ch?y file n?y: 31 pass.
-- B3: th?m test admin rename classId r?ng tr? 404; th?m test race P2003 (lock row Class b?ng pg client tx, x?a r?i commit trong l?c `adminAssignExamAction` ?ang ch?) trong `admin.integration.test.ts`.
-- B4: b? `shuffle()` production kh?i k? v?ng K6 ? `attempt-service.integration.test.ts`; thay b?ng b?t bi?n ??c l?p (c?ng t?p ph?n t?, kh?ng tr?ng, reload gi? nguy?n, hai seed kh?c nhau cho th? t? kh?c).
+- Đồng bộ `main` local về `origin/main` (`8a979f4`, PR #106 đã merge). Kiểm tra PR #105: OPEN, CONFLICTING/DIRTY, không có CI checks, head `25a9a0e` base cũ `582fb0d`, lẫn commit A3 đã merge. Đã đóng PR #105 theo yêu cầu user.
+- C1: cập nhật `docs/HANDOVER.md` dòng Deploy sang run xanh mới nhất CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605) và Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099) của `2dd8482`; giữ nguyên các dòng "chờ mentor" D-19/SPEC:238/HANDOVER:4 vì chưa có bằng chứng xác nhận ngày Mốc 1 trong repo.
+- C2: thay 4 đường dẫn log local `C:\Users\...\Temp\opencode\*.txt` trong AI_LOG bằng "local, không còn" (các dòng log, không phải prompt nguyên văn).
+- C3: bổ sung link CI/Deploy 50973329605/50973941099 vào entry PR #101 timer.
+- B2: thêm snapshot trước/sau cho nhánh denied trong `action-authorization.integration.test.ts` (exam title/closesAt, managed user role/sessionVersion/name, actor role/sessionVersion, attempt count không tăng). Chạy file này: 31 pass.
+- B3: thêm test admin rename classId rỗng trả 404; thêm test race P2003 (lock row Class bằng pg client tx, xóa rồi commit trong lúc `adminAssignExamAction` đang chờ) trong `admin.integration.test.ts`.
+- B4: bỏ `shuffle()` production khỏi kỳ vọng K6 ở `attempt-service.integration.test.ts`; thay bằng bất biến độc lập (cùng tập phần tử, không trùng, reload giữ nguyên, hai seed khác nhau cho thứ tự khác).
 - Targeted integration: `attempt-service.integration.test.ts`, `admin.integration.test.ts`, `action-authorization.integration.test.ts` => 3 files, 80 tests, EXIT=0.
 
-### AI sai ? ??u
+### AI sai ở đâu
 
-- L?n ??u ?p B2, t?i ??a side effect v?o `call()` cho denied case (startAttemptAction x?a attempt, resetUserPasswordAction reset sessionVersion v? 0) r?i so s?nh before/after; k?t qu? cho th?y mutation gi? t? harness (resetUserPasswordAction TEACHER denied: sessionVersion 1 -> 0) v? l?m test fail. Ph?i chuy?n setup ch? sang nh?nh allowed.
-- T?i c?ng l?m h?ng `saveAnswerAction.call()` khi patch th? c?ng (l?p `attemptId/questionId`), khi?n `npm run build` fail TS1117/TS18047; ?? s?a v? ch?y l?i targeted tests xanh.
-- T?i ?? t? x?a nh?m ph?n C1/C2/C3 kh?i working tree khi restore stash cleanup; ph?i ?p l?i.
+- Lần đầu áp B2, tôi đưa side effect vào `call()` cho denied case (startAttemptAction xóa attempt, resetUserPasswordAction reset sessionVersion về 0) rồi so sánh before/after; kết quả cho thấy mutation giả từ harness (resetUserPasswordAction TEACHER denied: sessionVersion 1 -> 0) và làm test fail. Phải chuyển setup chỉ sang nhánh allowed.
+- Tôi cũng làm hỏng `saveAnswerAction.call()` khi patch thủ công (lặp `attemptId/questionId`), khiến `npm run build` fail TS1117/TS18047; đã sửa và chạy lại targeted tests xanh.
+- Tôi đã tự xóa nhầm phần C1/C2/C3 khỏi working tree khi restore stash cleanup; phải áp lại.
 
-### Gi?i h?n
+### Giới hạn
 
-- B1 (mutation proof (b) "b? defaultChecked" cho Task 7) ch?a ch?y l?i trong nh?nh n?y; c?n build + e2e class-exam-form ?? cho b?ng ch?ng ??/xanh trong repo.
-- C4 l? quy t?c quy tr?nh; PR n?y ch? tu?n theo (PR nh?, t?ch scope) ch? kh?ng s?a l?ch s? PR c?.
-- Kh?ng ch?y full clean-state check trong l??t n?y sau khi s?a ti?p B2; ch? ch?y 3 file integration li?n quan.
-- Kh?ng t? suy di?n ng?y M?c 1/D-19 ?? ???c mentor duy?t.
+- B1 (mutation proof (b) "bỏ defaultChecked" cho Task 7) chưa chạy lại trong nhánh này; cần build + e2e class-exam-form để cho bằng chứng đỏ/xanh trong repo.
+- C4 là quy tắc quy trình; PR này chỉ tuân theo (PR nhỏ, tách scope) chứ không sửa lịch sử PR cũ.
+- Không chạy full clean-state check trong lượt này sau khi sửa tiếp B2; chỉ chạy 3 file integration liên quan.
+- Không tự suy diễn ngày Mốc 1/D-19 đã được mentor duyệt.
 
 ---
 ## 2026-12-23 - A3 timer expiry overlay retry inert
@@ -1884,7 +1937,7 @@ Prompt phần C/B giữ nguyên trong tin nhắn user của phiên; đoạn trê
 - Chạy `npm install` cập nhật lockfile: `npm ls` báo `mysql2@3.27.0 overridden`; diff lockfile chỉ đổi bản `mysql2` và bỏ gói `named-placeholders` không còn dùng. `npm audit --omit=dev --audit-level=high` giờ `EXIT=0`, `found 0 vulnerabilities`.
 - Cập nhật `docs/SECURITY.md`: ghi rõ hai override và sự thật là job `static` trong CI đã chạy audit (trước đó docs ghi chưa có).
 - Chạy bộ kiểm tra từ trạng thái sạch với Node `spawnSync` UTF-8 (`NO_COLOR=1`): lint, typecheck, test, format:check, check:language, audit, build và E2E tuần tự (`--workers=1`) đều `EXIT=0`; output đầy đủ được dán trong body PR #101.
-- CI/Deploy xanh c?a commit `2dd8482` (sau merge PR #101): CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605), Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099).
+- CI/Deploy xanh của commit `2dd8482` (sau merge PR #101): CI [50973329605](https://github.com/khanhtung2410/test-site/actions/runs/50973329605), Deploy [50973941099](https://github.com/khanhtung2410/test-site/actions/runs/50973941099).
 
 ### AI sai ở đâu (ví dụ cụ thể)
 
@@ -2090,7 +2143,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 
 ### Prompt nguyen van da dung
 
-> fix pr 99 document vietnaamese error ex: c?c or v?o
+> fix pr 99 document vietnaamese error ex: các or vào
 >
 > commit
 
@@ -2158,7 +2211,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 
 - B1: them integration test trong `src/features/attempts/class-access.integration.test.ts` cho ca public -> gan vao lop (hoc vien ngoai lop dang lam). Ket qua: `listStudentExams` van tra `activeAttemptId` (lam tiep), `startAttempt` tra lai cung luot, `saveAnswer` + `submitAttempt` thanh cong; sau nop khong bat dau luot moi (`startAttempt` -> `NOT_FOUND`).
 - B2: them assert DTO `listStudentExams` chi co dung key cho phep, khong co `classIds/classes/className`, JSON khong chua field/id lop. DTO teacher/admin van co `classIds` (da co test o `class-assignment.integration.test.ts`).
-- Ki?m ch?ng: `src/features/attempts/class-access.integration.test.ts` PASS (17 tests). Full checks PASS: lint/typecheck/test/format:check/check:language/build (66 files, 521 tests). Log: local, kh?ng c?n.
+- Kiểm chứng: `src/features/attempts/class-access.integration.test.ts` PASS (17 tests). Full checks PASS: lint/typecheck/test/format:check/check:language/build (66 files, 521 tests). Log: local, không còn.
 
 ### AI sai o dau (vi du cu the)
 
@@ -2187,7 +2240,7 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 - A5/F2: xoa `isExamVisibleToStudent` va `exam-visibility.test.ts`; chi giu `studentVisibleExamWhere`/`studentListedExamWhere` (1 nguon su that). `rg isExamVisibleToStudent src/features` khong con ket qua.
 - A6: `addClassMember` chay trong transaction va bat P2003 -> `notFound()`; `adminAssignExamAction` kiem tra ton tai + insert trong transaction va bat P2003 -> `notFound()`; `adminUnassignExamAction` tra 404 khi `deleted.count === 0`; `renameClassAction`/`adminRenameClassAction` tra 404 khi `classId` rong.
 - Test them: `doi ten voi classId rong tra 404` (actions.integration), `admin go de voi id khong ton tai tra 404` (admin.integration). Class integration 34 passed.
-- Ki?m ch?ng: format:check/lint/typecheck/test/build/check:language EXIT=0 (log `local, kh?ng c?n`); e2e exam_e2e 98 passed EXIT=0 (log `local, kh?ng c?n`). Test total sau th?m 2 test: 66 files, 519 tests, EXIT=0 (log `local, kh?ng c?n`).
+- Kiểm chứng: format:check/lint/typecheck/test/build/check:language EXIT=0 (log `local, không còn`); e2e exam_e2e 98 passed EXIT=0 (log `local, không còn`). Test total sau thêm 2 test: 66 files, 519 tests, EXIT=0 (log `local, không còn`).
 
 ### AI sai o dau (vi du cu the)
 
@@ -2223,16 +2276,16 @@ Mật khẩu trong prompt được ẩn theo quy tắc không ghi mật khẩu v
 
 ### Prompt nguyen van da dung
 
-> A1 ? B3 ch?a l?m: PR #83 kh?ng ch?a thay ??i test. Commit 375a145 ch? s?a AI_LOG.md (+23 d?ng); git diff ede1c27..HEAD tr?n src/features/shared/action-authorization.integration.test.ts r?ng. Trong file, assertAllowed ch? c? ? 2/9 ca (saveQuestionAction, archiveQuestionAction); saveExamAction, createUserAction, updateUserAction, resetUserPasswordAction v?n g?i new FormData() r?ng ? ca ????c ph?p? pass b?ng l?i validate, kh?ng ghi g?. Ba ca attempt c?ng ch?a ??c l?i DB.
-> L?m l?i ??ng vi?c: m?i ca g?i payload h?p l? r?i ??c l?i b?n ghi (?? ?? l?u, user ?? t?o/??i vai tr?/kh?a, sessionVersion ?? t?ng; v?i attempt: l??t/??p ?n/tr?ng th?i trong DB). Vi?t m?t entry AI_LOG.md ??nh ch?nh entry B3 tr??c ??. Test ?? tr??c v?i m?t ca c? ? sai r?i s?a. A4 ? A6 c?n nh?nh l?m ti?p: ?? v?a b? ?n v?n v?o l?m ti?p b?ng l??t ?ang l?m. L??t m?i b? ch?n ??ng b?ng studentVisibleExamWhere (attempt-service.ts:133-137), nh?ng nh?nh tr? l??t hi?n t?i ch?y tr??c (:126-129): h?c vi?n c? l??t IN_PROGRESS tr?n ?? v?a ??t hiddenFromStudents = true v?n l?m ti?p, n?p v? xem ?i?m nh? th??ng. (B? x?a kh?i l?p gi?a l??t th? v?n l?m ti?p ? ?? l? F1, gi? nguy?n; b? ?n l? tr??ng h?p kh?c.)
-> Sau khi l?y l??t hi?n t?i, ki?m tra th?m hiddenFromStudents: ?? b? ?n th? tr? NOT_FOUND k? c? khi c? l??t ?ang l?m. Hai test ??i chi?u: b? ?n gi?a l??t ? 404; b? x?a kh?i l?p gi?a l??t ? v?n ?L?m ti?p? v? n?p ???c.
+> A1 — B3 chưa làm: PR #83 không có thay đổi test. Commit 375a145 chỉ sửa AI_LOG.md (+23 dòng); git diff ede1c27..HEAD trên src/features/shared/action-authorization.integration.test.ts rỗng. Trong file, assertAllowed chỉ có ở 2/9 ca (saveQuestionAction, archiveQuestionAction); saveExamAction, createUserAction, updateUserAction, resetUserPasswordAction vẫn gọi new FormData() rỗng ở ca “được phép” pass bằng lỗi validate, không ghi gì. Ba ca attempt cũng chưa đọc lại DB.
+> Làm lại đúng việc: mỗi ca gọi payload hợp lệ rồi đọc lại bản ghi (đã đủ lưu, user đã tạo/đổi vai trò/khóa, sessionVersion đã tăng; với attempt: lượt/đáp án/trạng thái trong DB). Viết một entry AI_LOG.md đính chính entry B3 trước đó. Test đỏ trước với một ca cố ý sai rồi sửa. A4 – A6 còn nhánh làm tiếp: đề vừa bị ẩn vẫn vào làm tiếp bằng lượt đang làm. Lượt mới bị chặn đúng bằng studentVisibleExamWhere (attempt-service.ts:133-137), nhưng nhánh trả lượt hiện tại chạy trước (:126-129): học viên có lượt IN_PROGRESS trên đề vừa đặt hiddenFromStudents = true vẫn làm tiếp, nộp và xem điểm như thường. (Bỏ xóa khỏi lớp giữa lượt thì vẫn làm tiếp — đó là F1, giữ nguyên; bỏ ẩn là trường hợp khác.)
+> Sau khi lấy lượt hiện tại, kiểm tra thêm hiddenFromStudents: đề bị ẩn thì trả NOT_FOUND kể cả khi có lượt đang làm. Hai test đối chiếu: bị ẩn giữa lượt → 404; bị xóa khỏi lớp giữa lượt → vẫn “Làm tiếp” và nộp được.
 
 ### Tu kiem chung minh
 
 - B3 dinh chinh: `src/features/shared/action-authorization.integration.test.ts` da co payload hop le + `assertAllowed` doc lai DB cho 9 case (start/save/submit attempt, saveQuestion/archiveQuestion, saveExam, create/update/reset user). Khong co FormData rong cho case allowed. Chung minh do: sua tam ky vong `updateUserAction` thanh `locked: false` -> test fail; hoan nguyen -> pass. File test pass 31/31.
 - A6: them test integration `A6: de bi an giua luot dang lam thi khong duoc lam tiep` (do truoc sua: `startAttempt` tra ve attempt thay vi reject NOT_FOUND). Sua `src/features/attempts/lib/attempt-service.ts` de khi co luot IN_PROGRESS con han nhung `exam.hiddenFromStudents` la true thi throw `AttemptStartError('NOT_FOUND')`.
 - F1 doi chung: test `F1: bi xoa khoi lop giua luot van lam tiep va nop duoc` xoa ClassMember sau khi start, `startAttempt` resume cung attempt va `finalizeAttempt` cho SUBMITTED score 5. Pass.
-- Kiem chung local (Node spawnSync UTF-8, NO_COLOR=1, .env.test): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` EXIT=0 (67 files, 523 tests). Log: `local, kh?ng c?n`.
+- Kiem chung local (Node spawnSync UTF-8, NO_COLOR=1, .env.test): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` EXIT=0 (67 files, 523 tests). Log: `local, không còn`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -2259,7 +2312,7 @@ Boi canh: tiep tuc sau finding A3/A4 (saveExamAction tinh extendClose tu doc ngo
 - A3/A4: `src/features/exams/actions.ts` bo `closesAt` khoi doc ngoai, boc transaction bang `runSerializable` + `ATTEMPT_SERIALIZABLE_OPTIONS`, khoa `Exam` bang `SELECT ... FOR UPDATE`, tinh `extendClose` tu `lockedExam.closesAt` trong transaction. Them 2 test integration A3/A4 trong `src/features/exams/actions.integration.test.ts` (spy inject rut ngan closesAt truoc transaction; barrier 2 transaction dong thoi). Fix `isRetryableConflict` trong `src/features/attempts/lib/attempt-service.ts` de nhan Prisma P2010 adapter 40001 (`meta.driverAdapterError.cause.originalCode`); unit test do trong `attempt-retry.test.ts`.
 - B1: `src/features/attempts/lib/attempt-service.integration.test.ts` dung `submitAttemptAction` that (mock session/next/navigation/next/cache/next/headers), `Promise.all` cho 2 lan nop song song va assert ket qua action ok/terminal + 1 submittedAt. Ca submit+het han: job het han du dieu kien (`clock = expiresAt + 1000`), barrier giu transaction het han sau khi da thay attempt den han cho den khi submit action commit; ket qua SUBMITTED, `expiredCount=0`, dung 1 `submittedAt` truoc `expiresAt`.
 - Mutation proof: tam sua `submitAttemptAction` tra `attempt.status` (khong finalize) -> 2 test B1 fail (IN_PROGRESS / expiredCount=2), revert va pass lai. Focused B1 3 lan pass. Full integration file 28 pass.
-- Kiem chung full (Node spawnSync UTF-8, NO_COLOR=1, .env.test; e2e dung override DATABASE_URL=exam_e2e): lint EXIT=0, typecheck EXIT=0, npm test EXIT=0 (67 files, 521 tests), format:check EXIT=0, check:language EXIT=0, build EXIT=0, test:e2e EXIT=0 (98 passed). Log: `local, kh?ng c?n`, `checks-final-e2e.txt`, `checks-b1-concurrency.txt`, `checks-b1-mutation-red.txt`, `checks-b1-fullfile.txt`.
+- Kiem chung full (Node spawnSync UTF-8, NO_COLOR=1, .env.test; e2e dung override DATABASE_URL=exam_e2e): lint EXIT=0, typecheck EXIT=0, npm test EXIT=0 (67 files, 521 tests), format:check EXIT=0, check:language EXIT=0, build EXIT=0, test:e2e EXIT=0 (98 passed). Log: `local, không còn`, `checks-final-e2e.txt`, `checks-b1-concurrency.txt`, `checks-b1-mutation-red.txt`, `checks-b1-fullfile.txt`.
 
 ### AI sai o dau (vi du cu the)
 
@@ -2852,7 +2905,7 @@ Boi canh tu ban tom tat phien truoc: tiep tuc quy trinh FR-27 (test-driven loop 
 
 ### Gioi han
 
-- `npm test` EXIT=1 vi 16 file integration khong chay duoc: `DATABASE_URL chua du?c d?t`. `npm run test:e2e` EXIT=1 (90 fail, 2 pass) vi cung thieu `DATABASE_URL` va thieu tai khoan demo; khong phai loi do diff A1. Chua co bang chung CI.
+- `npm test` EXIT=1 vi 16 file integration khong chay duoc: `DATABASE_URL chưa được đặt`. `npm run test:e2e` EXIT=1 (90 fail, 2 pass) vi cung thieu `DATABASE_URL` va thieu tai khoan demo; khong phai loi do diff A1. Chua co bang chung CI.
 - Chua chay `requesting-code-review` va chua mo PR cho thay doi nay; chua co mutation proof bang Stryker, chi co commit test do.
 
 ---
@@ -3255,7 +3308,7 @@ Link review day du: `docs/reviews/2026-12-14-requesting-code-review.md`.
 - Luc dau chay `npm run lint` qua runner spawnSync npm.cmd bi `EINVAL` tren Windows nen log chi co `EXIT=null`; phai chay lai bang shell runner + ghi log file.
 - Lan dau chay `npm test` trong full-check khong co `DATABASE_URL` (shell env) => 11 integration suites fail `DATABASE_URL chua duoc dat`; da rerun full checks voi `DATABASE_URL` tu `.env.test`.
 - Sua `docs/DEPLOY.md` lam vao ky tu mojibake co san khien `npm run check:language` fail; da restore file docs ve HEAD (khong sua docs) va rerun check:language PASS.
-- Chua tao duoc fixture "failed migration" that tu Prisma migrate status tren DB tam (chua tim duoc cach tao trang thai failed thu?n tu migration history local an toan); test bao phu failed/drift-mismatch bang pattern thuc te + case fail-closed, va classify van fail-closed.
+- Chua tao duoc fixture "failed migration" that tu Prisma migrate status tren DB tam (chua tim duoc cach tao trang thai failed chỉ dựa trên migration history local an toan); test bao phu failed/drift-mismatch bang pattern thuc te + case fail-closed, va classify van fail-closed.
 
 ### Gioi han
 
@@ -4504,7 +4557,7 @@ Ba lựa chọn của người dùng trong cùng phiên: nâng smoke lên Lighth
 
 ### Prompt nguyên văn đã dùng
 
-> D?n output ??y ?? c?a c?c l?nh d??i ??y v??o code block (kh?ng ch? ghi "pass"):
+> Dán output đầy đủ của các lệnh dưới đây vào code block (không chỉ ghi "pass"):
 > this is in pr body, make sure pr read utf8
 
 ### Đã tự kiểm chứng

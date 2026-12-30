@@ -94,9 +94,13 @@ test('/admin/users shows the users table or empty state from real data', async (
 test('/admin/users keeps the nav link active', async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto('/admin/users');
-  const nav = page.locator('nav[aria-label="Điều hướng quản trị"]').first();
-  await expect(nav.locator('a[href="/admin/users"]')).toHaveAttribute('aria-current', 'page');
-  await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+  const navs = page.locator('nav[aria-label="Điều hướng quản trị"]');
+  // Trong HTML stream, nav fallback của Suspense nằm trong aside còn nav đã
+  // resolve nằm trong <div hidden> chờ thay thế. Chờ swap xong rồi mới assert
+  // để chắc chắn trang ổn định chỉ còn đúng một nav, không che render trùng.
+  await expect(navs.locator('a[href="/admin/users"][aria-current="page"]')).toHaveCount(1);
+  await expect(navs).toHaveCount(1);
+  await expect(navs.locator('a[aria-current="page"]')).toHaveCount(1);
 });
 
 test('drawer closes and drops dialog semantics when the viewport reaches lg', async ({ page }) => {

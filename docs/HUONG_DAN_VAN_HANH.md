@@ -123,9 +123,9 @@ Không có chấm lại. Nếu phát hiện câu hỏi sai, sửa câu hỏi cho
 
 ### 3.6. Xem thống kê từng câu (FR-25 — chưa hoàn thành)
 
-> **Tr?ng th?i:** ?i?u h??ng "K?t qu?" ?? c? (A3). Trang k?t qu? v?n c?n PR A1 ?? hi?n th? s? li?u th?ng k? th?t (hi?n c?n hardcode tr?n main n?u A1 ch?a merge).
+> **Trạng thái:** điều hướng "Kết quả" đã có (A3). Trang kết quả vẫn cần PR A1 để hiển thị số liệu thống kê thật (hiện còn hardcode trên main nếu A1 chưa merge).
 
-1. V?o **?? thi**, m? ??, ch?n **K?t qu?** (trang k?t qu? hi?n th? c? b?ng l??t l?m v? m?c th?ng k? t?ng c?u).
+1. Vào **Đề thi**, mở đề, chọn **Kết quả** (trang kết quả hiển thị cả bảng lượt làm và mục thống kê từng câu).
 2. Xem tổng quan: số lượt đã chốt (`Đã nộp` / `Quá hạn`), số học viên đã làm.
 3. Xem từng câu: nội dung câu, loại (một/nhiều đáp án), điểm, tỉ lệ trả lời đúng, số đúng/sai/bỏ trống.
 4. Xem mỗi đáp án: nội dung, có phải đáp án đúng không, số lượt chọn, tỉ lệ chọn.
