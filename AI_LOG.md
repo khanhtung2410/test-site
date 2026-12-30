@@ -1,3 +1,37 @@
+## 2026-12-30 - B4 E2E nộp bài khi đề vừa bị ẩn
+
+### Prompt nguyên văn
+
+```text
+pull and continue with B4 — Nộp bài khi đề vừa bị ẩn chưa có E2E. Component test tự tạo lỗi NEXT_HTTP_ERROR_FALLBACK;404, nên chưa chứng minh lỗi thật từ Server Action trên bản production build có đúng dạng đó.
+Thêm một ca vào attempt-edge-cases.spec.ts: mở bài, ẩn đề trong DB, bấm nộp ngay; assert về /exams kèm thông báo trước chu kỳ clock 30 giây.
+```
+
+### Công việc đã làm
+
+- Thêm ca vào `e2e/attempt-edge-cases.spec.ts`: mở lượt làm bài thật, chờ response `/clock` ban đầu trả 200, ẩn đề trong DB bằng `hideExam`, rồi bấm nộp ngay qua dialog.
+- Test assert về `/exams` trong tối đa 15 giây (nhỏ hơn chu kỳ clock 30 giây), không có request `/clock` nào sau khi ẩn đề, thông báo `Lượt làm này không còn khả dụng hoặc phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại để tiếp tục.` hiển thị, và lượt vẫn `IN_PROGRESS` trong DB.
+- Chạy trên production build thật: Server Action trả lỗi 404 thật được component nhận dạng đúng, không cần chờ clock poll.
+
+### Kiểm chứng đã chạy
+
+- Mutation proof (đỏ): tạm đổi nhánh xử lý lỗi trong `AttemptView.tsx` thành không gọi `loseAccess()`, build production, chạy `npx playwright test e2e/attempt-edge-cases.spec.ts -g "nộp.ngay" --project=chromium`: fail vì URL vẫn ở `/attempts/...` sau timeout 15 giây, `EXIT=1`.
+- Revert mutation, build production, chạy `npx playwright test e2e/attempt-edge-cases.spec.ts -g "nộp.ngay"`: 2 passed (chromium + pixel7), `EXIT=0`.
+- `node scripts/check-language.mjs`: sạch, `EXIT=0`.
+- Full clean-state check set + e2e: output đầy đủ trong PR body.
+
+### AI sai ở đâu
+
+- Lần chạy đầu dùng `-g "nộp ngay"` qua shell bị tách thành hai tham số nên chạy dư test hai tab; đã chạy lại đúng bằng pattern `nộp.ngay`.
+- Mutation proof phải build lại production build sau khi sửa source vì E2E dùng `.next` đã build sẵn; nếu không build lại, test sẽ chạy code cũ và không chứng minh được gì.
+
+### Hạn chế
+
+- Test chứng minh trước chu kỳ clock bằng timeout 15 giây và việc không có request `/clock` sau khi ẩn đề, không chờ đủ 30 giây thật.
+- Không chạy lại toàn bộ E2E trong lúc mutation; full e2e chạy ở bộ kiểm tra cuối và dán output trong PR body.
+
+---
+
 ## 2026-12-30 - B2 kiểm tra dấu hỏi mojibake và B3 nav quản trị chờ stream ổn định
 
 ### Prompt nguyên văn
