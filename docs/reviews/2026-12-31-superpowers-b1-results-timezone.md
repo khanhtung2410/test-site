@@ -2,7 +2,7 @@
 
 - **Skill:** self-review theo `superpowers` (đọc lại source, diff, test và output kiểm tra; không dùng review agent độc lập cho thay đổi nhỏ 5 file)
 - **Phạm vi:** `src/features/shared/lib/format.ts`, `src/features/shared/lib/format.test.ts`, `src/app/(student)/results/page.tsx`, `src/app/(teacher)/teacher/exams/[examId]/results/page.tsx`, `e2e/teacher-question-stats.spec.ts`; đối chiếu yêu cầu B1 của mentor và quyết định D-10.
-- **Base:** `557209c7cecf14ee9abb9fc00ba463094d4a67a1` (merge PR #151) | **Head:** `220fb09b4c77668d89bdff5f8c4702d12c250c94`
+- **Base:** `557209c7cecf14ee9abb9fc00ba463094d4a67a1` (merge PR #151) | **Head:** `64327b2b9d231b69cdd83a66e49103fe23910eda`
 - **Prompt nguyên văn:** xem `AI_LOG.md` mục `2026-12-31 - Mentor review B1: hiển thị "Nộp lúc" theo Asia/Ho_Chi_Minh`.
 
 ## Phương pháp
@@ -19,6 +19,7 @@
 | SR-01 | Minor · `src/features/shared/lib/format.ts:19` | `formatDate` cũ không kiểm tra ngày hợp lệ: `new Date('không-phải-ngày')` cho `NaN`, `Intl.DateTimeFormat.format` ném `RangeError`, trang sẽ 500 thay vì hiển thị dấu gạch. | **Accepted (sửa trong PR này)** — thêm `Number.isNaN(date.getTime())` trả `'—'`; thêm test cho `null`, `''`, chuỗi không hợp lệ. |
 | SR-02 | Thông tin · `src/features/shared/lib/format.ts:4` | `formatSubmittedAt` hiện định dạng UTC `HH:mm, DD/MM/YYYY` và đang được dùng ở chỗ khác; gộp vào `formatDateTime` sẽ đổi hành vi ngoài phạm vi B1. | **Rejected (không đổi)** — giữ nguyên `formatSubmittedAt`; chỉ thêm helper mới cho hiển thị theo `Asia/Ho_Chi_Minh`. |
 | SR-03 | Thông tin · `e2e/teacher-question-stats.spec.ts:51` | Regex `^00:30 31\/12\/(?:20)?26$` cho phép cả năm 2 và 4 chữ số vì Node `vi-VN` rút gọn thành `26`, trong khi một số bản ICU có thể in `2026`. | **Accepted (giữ có chủ đích)** — regex vẫn neo toàn bộ chuỗi, khóa giờ:phút và ngày/tháng/năm; thêm `not.toContainText` chuỗi ISO. |
+| CI-01 | Important · `e2e/teacher-question-stats.spec.ts:69` (trước sửa) | CI run `52958584001` (PR #152) đỏ job e2e ở project `pixel7`: axe báo vi phạm `document-title` vì Next.js 16 stream metadata sau nội dung trang động, trong khi test chạy axe ngay khi heading hiện ra; local pass do timing khác. | **Accepted (sửa trong PR này)** — thêm `await expect(page).toHaveTitle('Trắc nghiệm')` trước khi chạy axe; targeted test `pixel7` pass `EXIT=0`, full check `b1-final2` `EXIT=0`, chờ CI lại xanh trước khi merge. |
 
 ## Không đánh giá
 
@@ -38,7 +39,7 @@
 
 ## Output kiểm chứng
 
-Toàn bộ stdout/stderr kèm `EXIT=` của từng lệnh được dán đầy đủ trong PR body theo AGENTS rule 12 và lưu ở thư mục tạm `C:/Users/Hello/AppData/Local/Temp/opencode/b1/` (`ci.txt`, `db-generate.txt`, `lint.txt`, `typecheck.txt`, `test.txt`, `format-check.txt`, `check-language.txt`, `build.txt`, `e2e-migrate-deploy.txt`, `e2e-seed.txt`, `e2e.txt`). Tóm tắt mã thoát: cả 11 bước `EXIT=0`; unit/integration 79 files / 737 tests passed; E2E 120 passed.
+Toàn bộ stdout/stderr kèm `EXIT=` của từng lệnh được dán đầy đủ trong PR body theo AGENTS rule 12 và lưu ở thư mục tạm `C:/Users/Hello/AppData/Local/Temp/opencode/b1-final2/` (`ci.txt`, `db-generate.txt`, `lint.txt`, `typecheck.txt`, `test.txt`, `format-check.txt`, `check-language.txt`, `build.txt`, `e2e-migrate-deploy.txt`, `e2e-seed.txt`, `e2e.txt`). Tóm tắt mã thoát: cả 11 bước `EXIT=0`; unit/integration 79 files / 737 tests passed; E2E 120 passed (3.4m). Targeted `npx playwright test e2e/teacher-question-stats.spec.ts --project=pixel7` sau khi thêm wait title: 2 passed `EXIT=0`.
 
 Không dán trực tiếp output `next build` vào file markdown này vì bảng route của Next.js chứa chữ cái ngoài bảng chữ Việt/Anh và `npm run check:language` sẽ từ chối; output đầy đủ vẫn nằm trong PR body và file tạm.
 
@@ -47,5 +48,6 @@ Không dán trực tiếp output `next build` vào file markdown này vì bảng
 - Chưa đối chiếu với ảnh chụp production của D3; mới seed dữ liệu tái hiện `2026-12-30T17:30:00.000Z` qua fixture E2E.
 - Chỉ chạy Playwright với hai project sẵn có (`chromium`, `pixel7`); chưa thử browser ngoài Playwright.
 - Chưa xử lý các mục B2-B6 trong PR này.
+- Chỉ thêm wait title cho spec này; các spec axe khác chưa thêm wait tương tự vì chưa thấy flake.
 
 Link entry AI_LOG: `AI_LOG.md` mục `2026-12-31 - Mentor review B1: hiển thị "Nộp lúc" theo Asia/Ho_Chi_Minh`.

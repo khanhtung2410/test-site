@@ -26,11 +26,13 @@ this is mentor review
 - Xóa `formatDate` cục bộ ở `src/app/(student)/results/page.tsx` và thay cả trang học viên lẫn `src/app/(teacher)/teacher/exams/[examId]/results/page.tsx` bằng `formatDateTime`, nên cột "Nộp lúc" của giáo viên không còn in chuỗi ISO UTC.
 - Thêm 3 unit test vào `src/features/shared/lib/format.test.ts`: đổi `07:30Z` sang `14:30` ngày 30/12, đổi `17:30Z` sang `00:30` ngày 31/12, và trả `'—'` cho `null`/chuỗi rỗng/chuỗi không hợp lệ. Trước khi có implementation test đỏ `EXIT=1` (`formatDateTime is not a function`); sau khi thêm helper 7/7 test của file đạt `EXIT=0`.
 - Thêm assert E2E trong `e2e/teacher-question-stats.spec.ts`: seed `submittedAt: new Date('2026-12-30T17:30:00.000Z')` (giờ Việt Nam là `00:30 31/12`), assert ô thứ 4 của hàng học viên khớp regex `^00:30 31\/12\/(?:20)?26$` và không chứa `2026-12-30T17:30`.
+- Sau khi CI run `52958584001` đỏ job e2e ở project `pixel7` do axe `document-title` (Next.js 16 stream metadata sau nội dung trang động), thêm `await expect(page).toHaveTitle('Trắc nghiệm')` trước lời gọi `AxeBuilder` trong cùng spec để chờ title được gắn rồi mới quét axe.
 
 ### Kiểm chứng đã tự chạy
 
 - Targeted unit test `format.test.ts`: 7 passed, `EXIT=0`.
-- Bộ kiểm tra đầy đủ từ trạng thái sạch (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e), mọi bước `EXIT=0`: `npm ci` 159.7s, `db:generate` 11.1s, `lint` 64.8s, `typecheck` 15.1s, `npm test` 79 files / 737 tests (103.8s), `format:check` 6.9s, `check:language` 3.9s, `build` 27.7s, e2e migrate 3.1s + seed 4.6s, `test:e2e` 120 passed (208.8s).
+- Bộ kiểm tra đầy đủ từ trạng thái sạch trên head `64327b2` (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e), mọi bước `EXIT=0`: `npm ci` 150.8s, `db:generate` 11.9s, `lint` 56.1s, `typecheck` 14.4s, `npm test` 79 files / 737 tests (103.8s), `format:check` 6.1s, `check:language` 3.8s, `build` 26.4s, e2e migrate 3.2s + seed 4.2s, `test:e2e` 120 passed (3.4m).
+- Targeted `npx playwright test e2e/teacher-question-stats.spec.ts --project=pixel7 --reporter=list` sau khi thêm wait title: 2 passed `EXIT=0`.
 - Toàn bộ stdout/stderr kèm `EXIT=` được dán đầy đủ trong PR body theo AGENTS rule 12 và lưu ở file tạm (xem `docs/reviews/2026-12-31-superpowers-b1-results-timezone.md` mục Output kiểm chứng).
 
 ### AI sai ở đâu
@@ -38,6 +40,7 @@ this is mentor review
 - Lệnh `git show` đường dẫn có ngoặc `(student)`/`[examId]` không được trích dẫn nên PowerShell tách biểu thức và báo `student: The term 'student' is not recognized`; đã trích dẫn lại từng đường dẫn và đọc đủ diff.
 - Khi tách `formatDate` cũ, hàm này không kiểm tra ngày hợp lệ: `new Date('không-phải-ngày')` cho `NaN` và `Intl.DateTimeFormat.format` ném `RangeError` làm trang lỗi 500. Đã thêm guard `Number.isNaN` cùng test cho `null`, chuỗi rỗng và chuỗi không hợp lệ.
 - Unit test chỉ kiểm tra chuỗi chứa giờ/ngày và không chứa giờ UTC vì `vi-VN` rút gọn năm còn 2 chữ số; đã bù bằng regex E2E khóa toàn bộ ô `00:30 31/12/26` (cho phép năm 2 hoặc 4 chữ số do ICU có thể đổi).
+- Full check local trên máy chạy xanh nhưng CI vẫn bắt được race `document-title` ở project `pixel7` (axe chạy trước khi Next.js 16 stream xong metadata); đã thêm wait `toHaveTitle('Trắc nghiệm')` trước axe và chạy lại targeted test cùng full check `b1-final2`.
 
 ### Hạn chế
 
