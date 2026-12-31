@@ -64,7 +64,9 @@ export function installCapture(page: Page): Capture {
   const captured: CapturedResponse[] = [];
   const pending = new Set<Promise<void>>();
   const failures: string[] = [];
-  const bufferedRscUrls = new Set<string>();
+  // Theo dõi theo từng request, không theo URL: cùng URL được tải lại (request mới)
+  // phải được quét bình thường nếu route.fetch() của request đó thất bại.
+  const bufferedPrefetchRequests = new WeakSet<Request>();
   const skippedPrefetchUrls = new Set<string>();
 
   // Prefetch RSC (`?_rsc=`) thường xuyên bị điều hướng kế tiếp hủy trước khi
@@ -79,7 +81,7 @@ export function installCapture(page: Page): Capture {
       const response = await route.fetch();
       const headers = response.headers();
       const body = await response.text();
-      bufferedRscUrls.add(response.url());
+      bufferedPrefetchRequests.add(route.request());
       captured.push({
         url: response.url(),
         status: response.status(),
@@ -94,8 +96,8 @@ export function installCapture(page: Page): Capture {
   });
 
   page.on('response', (response) => {
-    if (bufferedRscUrls.has(response.url())) {
-      // Prefetch RSC đã được route bắt trước; bỏ qua để không ghi trùng.
+    if (bufferedPrefetchRequests.has(response.request())) {
+      // Đúng request prefetch RSC đã được route bắt trước; bỏ qua để không ghi trùng.
       skippedPrefetchUrls.add(response.url());
       return;
     }

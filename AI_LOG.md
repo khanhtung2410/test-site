@@ -1,3 +1,55 @@
+## 2026-12-31 - Mentor review B3: theo dõi prefetch K1 theo từng request
+
+### Prompt nguyên văn
+
+```text
+B1 — Cột “Nộp lúc” của giáo viên hiện giờ UTC dạng thô. results/page.tsx:45 in thẳng chuỗi ISO; ảnh chụp production của D3 cho thấy 2026-12-30T07:30:53.556Z. Sai quyết định D-10 (hiển thị theo Asia/Ho_Chi_Minh), giáo viên sẽ đọc lệch 7 giờ.
+Trang kết quả của học viên đã có formatDate đúng múi giờ; đưa hàm này ra chỗ dùng chung rồi dùng cho cả hai trang. Thêm assert trong E2E.
+B2 — Số thứ tự câu bị lệch khi có câu nhiều phiên bản. QuestionStatsSection.tsx:17 đánh số theo vị trí trong danh sách, mà mỗi phiên bản là một mục. Đề hai câu, câu đầu có hai phiên bản, sẽ hiện “Câu 1, Câu 2, Câu 3”. Nhãn phiên bản, nhãn câu gốc đã xóa và trường hợp hòa đáp án sai cũng chưa có test giao diện nào. Nhãn câu đã xóa còn bị trình đọc màn hình đọc hai lần.
+Các phiên bản của cùng một câu dùng chung một số. Viết component test đỏ trước cho bốn ca: hai phiên bản, câu gốc đã xóa, hòa đáp án sai, câu nhiều đáp án. Bỏ phần sr-only lặp.
+B3 — Bộ quét K1 vẫn còn một nhánh bỏ qua im lặng. k1-capture.ts nhớ URL đã đọc trong bufferedRscUrls và không bao giờ xóa. Nếu cùng URL được tải lần hai mà route.fetch() lỗi, phản hồi lần hai bị bỏ qua. Đã dựng lại: phản hồi thứ hai chứa isCorrect nhưng scan() vẫn qua. Danh sách skippedPrefetchUrls cũng không được in ra ở spec nào.
+Đối chiếu theo từng request thay vì theo URL. Thêm ca trên vào k1-capture.test.ts, phải đỏ trước khi sửa.
+B4 — Dọn các test vừa thêm. attempt-edge-cases.spec.ts có hai test giống nhau về nộp bài khi đề bị ẩn; chú thích của bản thứ hai còn ghi ngược về dạng lỗi trả về. Trong teacher-question-stats.spec.ts, toContainText('0%') cũng khớp với “100%”.
+Giữ một test. So khớp chính xác giá trị tỉ lệ thay vì so chuỗi con.
+B5 — Test phụ thuộc ngày thật chỉ được dời thêm một năm. CI của PR #148 đỏ vì hạn 2026-12-31 đã qua; cách sửa ở class-assignment.integration.test.ts và một chỗ trong action-authorization.integration.test.ts là đổi thành 2027-12-31, tức là sẽ đỏ lại sau một năm.
+Tính ngày theo thời điểm chạy, như chỗ windowClosesAt đã làm. Rà các file test còn ghi cứng ngày này, sửa những chỗ code so với giờ hiện tại.
+B6 — PR #149 đang mở chưa có test. Đổi thông báo khi bắt đầu làm bài gặp xung đột là đúng, nhưng chưa có test nào chứng minh lỗi cũ (hiện thông báo trùng tên đăng nhập).
+Thêm test đỏ cho nhánh xung đột mà không có lượt đang làm, rồi mới merge.
+this is mentor review
+```
+
+(PR này chỉ xử lý B3; các mục B1, B2, B4-B6 làm ở các PR riêng từ `main` mới nhất.)
+
+### Công việc đã làm
+
+- Thêm ca hồi quy vào `e2e/helpers/k1-capture.test.ts`: cùng một URL `?_rsc=1` được tải lần đầu thành công (đã buffer, listener bỏ qua), lần hai `route.fetch()` lỗi và phản hồi thứ hai chứa `{"isCorrect":true}`; `scan()` phải reject với marker `isCorrect`. Chạy trước khi sửa: `Tests 1 failed | 4 passed (5)`, `EXIT=1` (`promise resolved "undefined" instead of rejecting`).
+- Cập nhật fake helper trong test để route và response dùng chung một object request qua `createFakeRequest`; thêm `continue` cho fake route; ca prefetch cũ dùng chung request. Kiểm tra thêm bằng script Node với `playwright-core` 1.65.2 trên Chromium thật: `route.request() === response.request()` là `true`, cùng `_guid`.
+- Sửa `e2e/helpers/k1-capture.ts`: bỏ `bufferedRscUrls: Set<string>`, thay bằng `bufferedPrefetchRequests = new WeakSet<Request>()`; thêm `route.request()` vào set sau khi `route.fetch()` + `response.text()` thành công; listener `response` bỏ qua khi `bufferedPrefetchRequests.has(response.request())`. Request mới cùng URL không có trong set nên vẫn được ghi và quét. Sau khi sửa: 5 passed, `EXIT=0`.
+- Chạy bộ kiểm tra đầy đủ từ trạng thái sạch (`b3`): bước `e2e` đỏ 1 test `shared-layout.spec.ts:144` (`EXIT=1`, 119 passed). Snapshot cho thấy click `Câu 2` chạy trước khi React hydrate nên click là no-op (nút được focus nhưng `currentIndex` vẫn ở `Câu 1`). Đây là race có sẵn của test, không do B3. Sửa trong commit `94f0ba1`: chờ response `/clock` (effect sau hydrate), chờ `aria-label` `Câu 2, đang làm`, assert chính xác mảng nhãn 4 câu. Chạy targeted `e2e/shared-layout.spec.ts`: 58 passed, `EXIT=0`; chạy lại đủ bộ `b3b`: cả 11 bước `EXIT=0`.
+
+### Kiểm chứng đã tự chạy
+
+- RED: `npx vitest run e2e/helpers/k1-capture.test.ts` -> 1 failed | 4 passed (5), `EXIT=1`.
+- GREEN: cùng lệnh sau khi sửa -> 5 passed (5), `EXIT=0`; prettier/eslint/tsc trên 2 file helper `EXIT=0`.
+- Targeted E2E `e2e/shared-layout.spec.ts`: 58 passed (1.4m), `EXIT=0`.
+- Bộ kiểm tra đầy đủ từ trạng thái sạch trên head `94f0ba1` (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e), mọi bước `EXIT=0`: `npm ci` 159.3s, `db:generate` 10.9s, `lint` 48.2s, `typecheck` 14.4s, `npm test` 80 files / 742 tests (106.5s), `format:check` 6.6s, `check:language` 3.8s, `build` 29.8s, e2e migrate 3.6s + seed 4.2s, `test:e2e` 120 passed (4.2m).
+- Toàn bộ stdout/stderr kèm `EXIT=` được dán đầy đủ trong PR body và lưu ở thư mục tạm `C:/Users/Hello/AppData/Local/Temp/opencode/b3b/` (lần đỏ đầu `b3/` cũng được giữ); review record: `docs/reviews/2026-12-31-superpowers-b3-k1-capture-request.md`.
+
+### AI sai ở đâu
+
+- Lần chạy đủ đầu tiên (`b3`) chưa lường trước race hydrate của test `shared-layout.spec.ts` có sẵn; bộ kiểm tra đỏ ở E2E dù phần B3 đã xanh. Đã sửa bằng chờ `/clock` + chờ nhãn thay vì tăng timeout, nhưng phải chạy lại toàn bộ bộ kiểm tra (`b3b`) mới dám kết luận.
+- Ban đầu chỉ định đổi `Set` URL sang `WeakSet<Request>` trong helper; khi sửa test mới thấy fake route/response cũ tạo hai object request riêng nên phải sửa fake helper trước, nếu không test prefetch cũ sẽ không còn phản ánh hành vi Playwright thật.
+- Đã cân nhắc in `skippedPrefetchUrls` trong E2E theo ghi chú của mentor nhưng quyết định không đổi vì nội dung prefetch đã buffered vẫn được lưu trong `captured` và quét; ghi rõ lý do trong review thay vì thêm log không cần thiết.
+
+### Hạn chế
+
+- PR này chỉ xử lý B3 (kèm sửa race hydrate của `shared-layout.spec.ts` để bộ kiểm tra xanh); các mục B1, B2, B4-B6 ở PR khác.
+- Bằng chứng RED dùng fake Playwright; giả định cùng object request của Playwright được kiểm tra ngoài repo bằng script Chromium thật một lần, không có test tự động riêng cho giả định đó trong CI.
+- Chưa rà toàn bộ các test E2E khác có kiểu click ngay sau `page.goto`; chỉ sửa test đã đỏ trong lần chạy này.
+- `skippedPrefetchUrls` vẫn không được in ra ở spec E2E.
+
+---
+
 ## 2026-12-31 - Mentor review B2: đánh số câu dùng chung cho nhiều phiên bản
 
 ### Prompt nguyên văn

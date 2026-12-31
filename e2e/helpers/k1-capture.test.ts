@@ -19,13 +19,29 @@ interface FakeResponseLike {
 }
 
 interface FakeRouteLike {
-  request: () => { method: () => string };
+  request: () => FakeRequestLike;
   fetch: () => Promise<FakeResponseLike>;
   fulfill: (options: { response: FakeResponseLike; body: string }) => Promise<void>;
+  continue: () => Promise<void>;
+}
+
+function createFakeRequest(
+  params: {
+    method?: string;
+    failed?: boolean;
+    allHeaders?: Record<string, string>;
+  } = {},
+): FakeRequestLike {
+  return {
+    method: () => params.method ?? 'GET',
+    failure: () => (params.failed ? new Error('net::ERR_FAILED') : null),
+    allHeaders: async () => params.allHeaders ?? {},
+  };
 }
 
 function createFakeResponse(params: {
   url: string;
+  request?: FakeRequestLike;
   method?: string;
   failed?: boolean;
   allHeaders?: Record<string, string>;
@@ -37,21 +53,31 @@ function createFakeResponse(params: {
     url: () => params.url,
     status: () => params.status ?? 200,
     headers: () => ({ 'content-type': params.contentType ?? 'text/x-component' }),
-    request: () => ({
-      method: () => params.method ?? 'GET',
-      failure: () => (params.failed ? new Error('net::ERR_FAILED') : null),
-      allHeaders: async () => params.allHeaders ?? {},
-    }),
+    request: () =>
+      params.request ??
+      createFakeRequest({
+        method: params.method,
+        failed: params.failed,
+        allHeaders: params.allHeaders,
+      }),
     text: params.text,
   };
 }
 
-function createFakeRoute(url: string, body: string): FakeRouteLike {
-  const response = createFakeResponse({ url, text: async () => body });
+function createFakeRoute(
+  url: string,
+  body: string,
+  options: { request?: FakeRequestLike; fetchError?: Error } = {},
+): FakeRouteLike {
+  const request = options.request ?? createFakeRequest();
   return {
-    request: () => ({ method: () => 'GET' }),
-    fetch: async () => response,
+    request: () => request,
+    fetch: async () => {
+      if (options.fetchError) throw options.fetchError;
+      return createFakeResponse({ url, request, text: async () => body });
+    },
     fulfill: async () => {},
+    continue: async () => {},
   };
 }
 
@@ -143,14 +169,52 @@ describe('k1-capture', () => {
   it('báo số lượng prefetch bị bỏ qua', async () => {
     const fake = createFakePage();
     const capture = installCapture(fake.page);
-    await fake.routeHandlers[0](createFakeRoute('http://localhost/page?_rsc=1', 'RSC-PAYLOAD'));
+    const request = createFakeRequest();
+    await fake.routeHandlers[0](
+      createFakeRoute('http://localhost/page?_rsc=1', 'RSC-PAYLOAD', { request }),
+    );
     const response = createFakeResponse({
       url: 'http://localhost/page?_rsc=1',
+      request,
       text: async () => 'IGNORED',
     });
     fake.responseListeners[0](response);
     await capture.settle();
     expect(capture.skippedPrefetchUrls()).toContain('http://localhost/page?_rsc=1');
     expect(capture.count()).toBe(1);
+  });
+
+  it('cùng URL tải lần hai mà route.fetch() lỗi thì phản hồi thứ hai vẫn bị quét', async () => {
+    const fake = createFakePage();
+    const capture = installCapture(fake.page);
+    const url = 'http://localhost/page?_rsc=1';
+
+    const firstRequest = createFakeRequest();
+    await fake.routeHandlers[0](createFakeRoute(url, 'RSC-PAYLOAD', { request: firstRequest }));
+    fake.responseListeners[0](
+      createFakeResponse({ url, request: firstRequest, text: async () => 'RSC-PAYLOAD' }),
+    );
+    await capture.settle();
+    expect(capture.skippedPrefetchUrls()).toEqual([url]);
+
+    const secondRequest = createFakeRequest();
+    await fake.routeHandlers[0](
+      createFakeRoute(url, '', {
+        request: secondRequest,
+        fetchError: new Error('route fetch failed'),
+      }),
+    );
+    fake.responseListeners[0](
+      createFakeResponse({
+        url,
+        request: secondRequest,
+        text: async () => '{"isCorrect":true}',
+      }),
+    );
+    await capture.settle();
+
+    await expect(
+      capture.scan(fake.page as any, 'test', ['isCorrect'], { includeDocument: false }),
+    ).rejects.toThrow(/chứa marker cấm "isCorrect"/);
   });
 });
