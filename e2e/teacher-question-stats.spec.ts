@@ -19,6 +19,8 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
     status: 'SUBMITTED',
     score: 5,
     title: 'Đề thống kê A',
+    // 17:30 UTC = 00:30 ngày hôm sau theo Asia/Ho_Chi_Minh (D-10).
+    submittedAt: new Date('2026-12-30T17:30:00.000Z'),
   });
   const fixtureB = await seedAttempt({
     questionCount: 2,
@@ -43,6 +45,12 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
     await expect(stats.getByText('1 lượt đã kết thúc')).toBeVisible();
     await expect(stats.getByText('1 đã nộp')).toBeVisible();
 
+    // Cột "Nộp lúc" hiển thị giờ Việt Nam đã định dạng, không phải chuỗi ISO UTC.
+    const resultRow = page.locator('tbody tr').filter({ hasText: 'Học viên E2E' });
+    await expect(resultRow).toHaveCount(1);
+    await expect(resultRow.locator('td').nth(3)).toHaveText(/^00:30 31\/12\/(?:20)?26$/);
+    await expect(resultRow.locator('td').nth(3)).not.toContainText('2026-12-30T17:30');
+
     const q1 = stats.getByRole('article', { name: 'Thống kê câu 1' });
     await expect(q1.getByRole('heading', { name: /Câu 1: Câu hỏi E2E 1/ })).toBeVisible();
     await expect(q1.getByText('1/1')).toBeVisible();
@@ -58,6 +66,9 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
     await expect(q2.getByText('Tỉ lệ đúng').locator('..')).toContainText('0%');
     await expect(q2.getByText('Phương án sai nổi bật:').locator('..')).toContainText('Không có');
 
+    // Next.js 16 streams metadata sau nội dung trang động; chờ title được gắn
+    // trước khi chạy axe để rule document-title không flake theo timing.
+    await expect(page).toHaveTitle('Trắc nghiệm');
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 

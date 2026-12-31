@@ -2,6 +2,7 @@ import { getAttemptStatusConfig } from '@/constants/statuses';
 import { QuestionStatsSection } from '@/features/exams/components/QuestionStatsSection';
 import { getTeacherExamQuestionStats, getTeacherExamResults } from '@/features/exams/queries';
 import { pageTitle } from '@/features/shared/components/ui';
+import { formatDateTime } from '@/features/shared/lib/format';
 
 export const instant = false;
 
@@ -42,7 +43,7 @@ export default async function ExamResultsPage({ params }: Props) {
                 <td className={cell}>{row.studentName}</td>
                 <td className={cell}>{getAttemptStatusConfig(row.status).label}</td>
                 <td className={cell}>{row.score === null ? 'Chưa có' : `${row.score} điểm`}</td>
-                <td className={cell}>{row.submittedAt || '—'}</td>
+                <td className={cell}>{formatDateTime(row.submittedAt)}</td>
               </tr>
             ))}
           </tbody>

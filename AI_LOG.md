@@ -1,3 +1,55 @@
+## 2026-12-31 - Mentor review B1: hiển thị "Nộp lúc" theo Asia/Ho_Chi_Minh
+
+### Prompt nguyên văn
+
+```text
+B1 — Cột “Nộp lúc” của giáo viên hiện giờ UTC dạng thô. results/page.tsx:45 in thẳng chuỗi ISO; ảnh chụp production của D3 cho thấy 2026-12-30T07:30:53.556Z. Sai quyết định D-10 (hiển thị theo Asia/Ho_Chi_Minh), giáo viên sẽ đọc lệch 7 giờ.
+Trang kết quả của học viên đã có formatDate đúng múi giờ; đưa hàm này ra chỗ dùng chung rồi dùng cho cả hai trang. Thêm assert trong E2E.
+B2 — Số thứ tự câu bị lệch khi có câu nhiều phiên bản. QuestionStatsSection.tsx:17 đánh số theo vị trí trong danh sách, mà mỗi phiên bản là một mục. Đề hai câu, câu đầu có hai phiên bản, sẽ hiện “Câu 1, Câu 2, Câu 3”. Nhãn phiên bản, nhãn câu gốc đã xóa và trường hợp hòa đáp án sai cũng chưa có test giao diện nào. Nhãn câu đã xóa còn bị trình đọc màn hình đọc hai lần.
+Các phiên bản của cùng một câu dùng chung một số. Viết component test đỏ trước cho bốn ca: hai phiên bản, câu gốc đã xóa, hòa đáp án sai, câu nhiều đáp án. Bỏ phần sr-only lặp.
+B3 — Bộ quét K1 vẫn còn một nhánh bỏ qua im lặng. k1-capture.ts nhớ URL đã đọc trong bufferedRscUrls và không bao giờ xóa. Nếu cùng URL được tải lần hai mà route.fetch() lỗi, phản hồi lần hai bị bỏ qua. Đã dựng lại: phản hồi thứ hai chứa isCorrect nhưng scan() vẫn qua. Danh sách skippedPrefetchUrls cũng không được in ra ở spec nào.
+Đối chiếu theo từng request thay vì theo URL. Thêm ca trên vào k1-capture.test.ts, phải đỏ trước khi sửa.
+B4 — Dọn các test vừa thêm. attempt-edge-cases.spec.ts có hai test giống nhau về nộp bài khi đề bị ẩn; chú thích của bản thứ hai còn ghi ngược về dạng lỗi trả về. Trong teacher-question-stats.spec.ts, toContainText('0%') cũng khớp với “100%”.
+Giữ một test. So khớp chính xác giá trị tỉ lệ thay vì so chuỗi con.
+B5 — Test phụ thuộc ngày thật chỉ được dời thêm một năm. CI của PR #148 đỏ vì hạn 2026-12-31 đã qua; cách sửa ở class-assignment.integration.test.ts và một chỗ trong action-authorization.integration.test.ts là đổi thành 2027-12-31, tức là sẽ đỏ lại sau một năm.
+Tính ngày theo thời điểm chạy, như chỗ windowClosesAt đã làm. Rà các file test còn ghi cứng ngày này, sửa những chỗ code so với giờ hiện tại.
+B6 — PR #149 đang mở chưa có test. Đổi thông báo khi bắt đầu làm bài gặp xung đột là đúng, nhưng chưa có test nào chứng minh lỗi cũ (hiện thông báo trùng tên đăng nhập).
+Thêm test đỏ cho nhánh xung đột mà không có lượt đang làm, rồi mới merge.
+this is mentor review
+```
+
+(PR này chỉ xử lý B1; B2-B6 làm ở các PR riêng từ `main` mới nhất.)
+
+### Công việc đã làm
+
+- Tạo helper dùng chung `formatDateTime(value: string | null)` trong `src/features/shared/lib/format.ts`: trả `'—'` khi rỗng hoặc ngày không hợp lệ (`Number.isNaN(date.getTime())`), còn lại định dạng bằng `Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })` theo D-10.
+- Xóa `formatDate` cục bộ ở `src/app/(student)/results/page.tsx` và thay cả trang học viên lẫn `src/app/(teacher)/teacher/exams/[examId]/results/page.tsx` bằng `formatDateTime`, nên cột "Nộp lúc" của giáo viên không còn in chuỗi ISO UTC.
+- Thêm 3 unit test vào `src/features/shared/lib/format.test.ts`: đổi `07:30Z` sang `14:30` ngày 30/12, đổi `17:30Z` sang `00:30` ngày 31/12, và trả `'—'` cho `null`/chuỗi rỗng/chuỗi không hợp lệ. Trước khi có implementation test đỏ `EXIT=1` (`formatDateTime is not a function`); sau khi thêm helper 7/7 test của file đạt `EXIT=0`.
+- Thêm assert E2E trong `e2e/teacher-question-stats.spec.ts`: seed `submittedAt: new Date('2026-12-30T17:30:00.000Z')` (giờ Việt Nam là `00:30 31/12`), assert ô thứ 4 của hàng học viên khớp regex `^00:30 31\/12\/(?:20)?26$` và không chứa `2026-12-30T17:30`.
+- Sau khi CI run `52958584001` đỏ job e2e ở project `pixel7` do axe `document-title` (Next.js 16 stream metadata sau nội dung trang động), thêm `await expect(page).toHaveTitle('Trắc nghiệm')` trước lời gọi `AxeBuilder` trong cùng spec để chờ title được gắn rồi mới quét axe.
+
+### Kiểm chứng đã tự chạy
+
+- Targeted unit test `format.test.ts`: 7 passed, `EXIT=0`.
+- Bộ kiểm tra đầy đủ từ trạng thái sạch trên head `64327b2` (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e), mọi bước `EXIT=0`: `npm ci` 150.8s, `db:generate` 11.9s, `lint` 56.1s, `typecheck` 14.4s, `npm test` 79 files / 737 tests (103.8s), `format:check` 6.1s, `check:language` 3.8s, `build` 26.4s, e2e migrate 3.2s + seed 4.2s, `test:e2e` 120 passed (3.4m).
+- Targeted `npx playwright test e2e/teacher-question-stats.spec.ts --project=pixel7 --reporter=list` sau khi thêm wait title: 2 passed `EXIT=0`.
+- Toàn bộ stdout/stderr kèm `EXIT=` được dán đầy đủ trong PR body theo AGENTS rule 12 và lưu ở file tạm (xem `docs/reviews/2026-12-31-superpowers-b1-results-timezone.md` mục Output kiểm chứng).
+
+### AI sai ở đâu
+
+- Lệnh `git show` đường dẫn có ngoặc `(student)`/`[examId]` không được trích dẫn nên PowerShell tách biểu thức và báo `student: The term 'student' is not recognized`; đã trích dẫn lại từng đường dẫn và đọc đủ diff.
+- Khi tách `formatDate` cũ, hàm này không kiểm tra ngày hợp lệ: `new Date('không-phải-ngày')` cho `NaN` và `Intl.DateTimeFormat.format` ném `RangeError` làm trang lỗi 500. Đã thêm guard `Number.isNaN` cùng test cho `null`, chuỗi rỗng và chuỗi không hợp lệ.
+- Unit test chỉ kiểm tra chuỗi chứa giờ/ngày và không chứa giờ UTC vì `vi-VN` rút gọn năm còn 2 chữ số; đã bù bằng regex E2E khóa toàn bộ ô `00:30 31/12/26` (cho phép năm 2 hoặc 4 chữ số do ICU có thể đổi).
+- Full check local trên máy chạy xanh nhưng CI vẫn bắt được race `document-title` ở project `pixel7` (axe chạy trước khi Next.js 16 stream xong metadata); đã thêm wait `toHaveTitle('Trắc nghiệm')` trước axe và chạy lại targeted test cùng full check `b1-final2`.
+
+### Hạn chế
+
+- PR này chỉ xử lý B1; B2-B6 chưa nằm trong PR này và sẽ được làm ở các PR riêng đúng thứ tự.
+- Chưa đối chiếu trên Vercel production; E2E chạy local trên production build (`next build && next start`).
+- Định dạng chuỗi hiển thị phụ thuộc dữ liệu locale `vi-VN` của ICU trong browser; phần đổi múi giờ dùng IANA `Asia/Ho_Chi_Minh` nên không phụ thuộc múi giờ máy chạy.
+
+---
+
 ## 2026-12-31 - Bug hunt test: bỏ test E2E trùng, sửa test tautology, phân loại integration và rà deprecation
 
 ### Prompt nguyên văn

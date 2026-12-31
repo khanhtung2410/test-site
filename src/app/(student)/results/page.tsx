@@ -4,15 +4,7 @@ import { listStudentResults } from '@/features/attempts/queries';
 import { QueuedAnswersCleanup } from '@/features/attempts/components/QueuedAnswersCleanup';
 import { StudentHeader } from '@/features/shared/components/StudentHeader';
 import { requireRole } from '@/features/auth/session';
-
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-  return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(new Date(value));
-}
+import { formatDateTime } from '@/features/shared/lib/format';
 
 export default async function StudentResultsPage() {
   const session = await requireRole('STUDENT');
@@ -44,7 +36,7 @@ export default async function StudentResultsPage() {
                   {result.score === null
                     ? 'Chưa có điểm'
                     : `${result.score}/${result.maxScore} điểm`}{' '}
-                  · {formatDate(result.submittedAt)}
+                  · {formatDateTime(result.submittedAt)}
                 </p>
               </li>
             ))}
