@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seedAttempt } from './helpers/attempt-fixture';
 import { loginAsTeacherUsername } from './helpers/auth';
 
@@ -9,6 +9,12 @@ async function expectNoHorizontalScroll(page: Page) {
     clientWidth: document.documentElement.clientWidth,
   }));
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+async function expectStat(card: Locator, label: string, value: string) {
+  await expect(card.getByText(label, { exact: true }).locator('..').locator('dd')).toHaveText(
+    value,
+  );
 }
 
 test('giáo viên xem thống kê từng câu với số liệu thật', async ({ page }) => {
@@ -53,18 +59,20 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
 
     const q1 = stats.getByRole('article', { name: 'Thống kê câu 1' });
     await expect(q1.getByRole('heading', { name: /Câu 1: Câu hỏi E2E 1/ })).toBeVisible();
-    await expect(q1.getByText('1/1')).toBeVisible();
-    await expect(q1.getByText('Sai', { exact: true }).locator('..')).toContainText('0');
-    await expect(q1.getByText('Bỏ trống').locator('..')).toContainText('0');
-    await expect(q1.getByText('Tỉ lệ đúng').locator('..')).toContainText('100%');
+    await expectStat(q1, 'Đúng', '1/1');
+    await expectStat(q1, 'Sai', '0');
+    await expectStat(q1, 'Bỏ trống', '0');
+    await expectStat(q1, 'Tỉ lệ đúng', '100%');
 
     const q2 = stats.getByRole('article', { name: 'Thống kê câu 2' });
     await expect(q2.getByRole('heading', { name: /Câu 2: Câu hỏi E2E 2/ })).toBeVisible();
-    await expect(q2.getByText('0/1')).toBeVisible();
-    await expect(q2.getByText('Sai', { exact: true }).locator('..')).toContainText('0');
-    await expect(q2.getByText('Bỏ trống').locator('..')).toContainText('1');
-    await expect(q2.getByText('Tỉ lệ đúng').locator('..')).toContainText('0%');
-    await expect(q2.getByText('Phương án sai nổi bật:').locator('..')).toContainText('Không có');
+    await expectStat(q2, 'Đúng', '0/1');
+    await expectStat(q2, 'Sai', '0');
+    await expectStat(q2, 'Bỏ trống', '1');
+    await expectStat(q2, 'Tỉ lệ đúng', '0%');
+    await expect(q2.getByText('Phương án sai nổi bật:').locator('..')).toHaveText(
+      'Phương án sai nổi bật: Không có',
+    );
 
     // Next.js 16 streams metadata sau nội dung trang động; chờ title được gắn
     // trước khi chạy axe để rule document-title không flake theo timing.
@@ -83,11 +91,13 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
       page.getByRole('heading', { name: 'Kết quả làm bài: Đề thống kê B' }),
     ).toBeVisible();
     const q2b = statsB.getByRole('article', { name: 'Thống kê câu 2' });
-    await expect(q2b.getByText('0/1')).toBeVisible();
-    await expect(q2b.getByText('Sai', { exact: true }).locator('..')).toContainText('1');
-    await expect(q2b.getByText('Bỏ trống').locator('..')).toContainText('0');
-    await expect(q2b.getByText('Tỉ lệ đúng').locator('..')).toContainText('0%');
-    await expect(q2b.getByText('Phương án sai nổi bật:').locator('..')).toContainText('Đáp án 2-B');
+    await expectStat(q2b, 'Đúng', '0/1');
+    await expectStat(q2b, 'Sai', '1');
+    await expectStat(q2b, 'Bỏ trống', '0');
+    await expectStat(q2b, 'Tỉ lệ đúng', '0%');
+    await expect(q2b.getByText('Phương án sai nổi bật:').locator('..')).toHaveText(
+      'Phương án sai nổi bật: Đáp án 2-B (1 lượt, 100%)',
+    );
 
     // Giáo viên khác không xem được kết quả đề của người khác
     await loginAsTeacherUsername(page, fixtureA.teacherUsername);
