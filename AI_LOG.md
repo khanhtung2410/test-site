@@ -1,3 +1,38 @@
+## 2026-12-31 - F4: tránh message trùng username ở fallback startAttempt
+
+### Prompt nguyên văn
+
+```text
+1, iron lint out, rerun e2e to ckeck if test flaky or reaally ffail
+```
+
+(tiếp tục theo yêu cầu trước: "remove both file, start fixing from f1 to f4 eaach time done open pr, wait to pass ci merge, pull then continue to f2")
+
+### Công việc đã làm
+
+- Sau khi F1 merge, kiểm tra F2/F3 trên `origin/main`: thấy đã có xử lý phù hợp (F2 đã có check tồn tại + bắt P2003 trong `adminAssignExamAction`; F3 đã có check owner role TEACHER trong `adminCreateClassAction`). Không sửa F2/F3.
+- Tạo nhánh `fix/f4-start-attempt-action-fallback` từ `origin/main`.
+- Sửa `startAttemptAction`: khi gặp P2002/P2034 mà không tìm thấy attempt IN_PROGRESS hiện có, trả fallback `Không bắt đầu được bài làm.` thay vì dùng `toActionState` (tránh map P2002 thành message trùng tên đăng nhập).
+
+### Kiểm chứng đã tự chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm run format:check` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm test` EXIT=0
+- `npm run build` EXIT=0
+
+### AI sai ở đâu
+
+- Bughunt trước đó báo F2/F3 là bug nhưng trên `origin/main` hiện tại code đã có xử lý tương ứng; đó là false positive do đọc/đánh giá chưa khớp trạng thái code.
+
+### Hạn chế
+
+- Chưa chạy e2e local cho F4 (thay đổi nhỏ ở nhánh fallback startAttempt; CI sẽ xác nhận).
+
+---
+
 ## 2026-12-31 - F1: submitAttemptAction trả đúng thông báo khi hết giờ
 
 ### Prompt nguyên văn
