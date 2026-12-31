@@ -42,7 +42,6 @@ describe('findDisallowedQuestionMarks', () => {
     expect(findDisallowedQuestionMarks('**L' + q + 'i:**')).toEqual([q]);
   });
   it('bỏ qua ? ở cuối câu, trước dấu cách, trong code', () => {
-    const q = '?';
     expect(findDisallowedQuestionMarks('khỏe?')).toEqual([]);
     expect(findDisallowedQuestionMarks('"khỏe?"')).toEqual([]);
     expect(findDisallowedQuestionMarks('khỏe?' + 'Tôi')).toEqual([]);

@@ -105,7 +105,7 @@ async function ensureLiveAttempt() {
         expiresAt: new Date(now + 30 * 60_000),
         durationSeconds: 1800,
         extraSeconds: 0,
-        windowClosesAt: new Date('2026-12-31T00:00:00.000Z'),
+        windowClosesAt: new Date(now + 60 * 60_000),
         maxScore: 1,
       },
     });
@@ -307,7 +307,7 @@ describe('action authorization (K8)', () => {
         durationMinutes: 30,
         maxAttempts: 2,
         opensAt: new Date('2026-01-01T00:00:00.000Z'),
-        closesAt: new Date('2026-12-31T00:00:00.000Z'),
+        closesAt: new Date('2027-12-31T00:00:00.000Z'),
         questions: { create: { questionId, sortOrder: 0 } },
       },
     });
