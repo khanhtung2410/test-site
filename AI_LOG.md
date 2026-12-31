@@ -1,3 +1,43 @@
+## 2026-12-31 - F1: submitAttemptAction trả đúng thông báo khi hết giờ
+
+### Prompt nguyên văn
+
+```text
+what did aaagent change
+```
+
+```text
+remove both file, start fixing from f1 to f4 eaach time done open pr, wait to pass ci merge, pull then continue to f2
+```
+
+### Công việc đã làm
+
+- Khôi phục `AGENTS.md` về HEAD và xóa file untracked `scripts/verify-fr25-production.mjs` theo yêu cầu.
+- Tạo nhánh `fix/f1-submit-expired-message` từ `origin/main`.
+- TDD (red): thêm test integration `submitAttemptAction` cho trường hợp attempt in-progress đã quá `expiresAt` nhưng submit; test đỏ với message cũ "Bài làm đã được nộp." / `ok: true`.
+- Fix: `submitAttemptAction` trả `ok:false, terminal:true, message:'Bài làm đã hết giờ.'` khi service trả `EXPIRED`.
+- Cập nhật test hidden-attempt hiện có để khớp contract mới (case expired hidden attempt trả terminal + message hết giờ).
+
+### Kiểm chứng đã tự chạy
+
+- `npx vitest run src/features/attempts/actions.integration.test.ts` (sau khi sửa cleanup test): PASS 3/3.
+- `npx vitest run src/features/attempts/hidden-attempt.integration.test.ts`: PASS 8/8.
+- Full checks (local, env .env.test): `npm run lint` EXIT=0, `npm run typecheck` EXIT=0, `npm test` EXIT=0, `npm run format:check` EXIT=0, `npm run build` EXIT=0, `npm run check:language` EXIT=0.
+- `npm run test:e2e` EXIT=1 (121 passed, 1 failed). Failure: `[pixel7] e2e/shared-layout.spec.ts:474 /admin/users mobile drawer opens, closes and restores focus` timeout `toBeHidden()` sidebar; rerun đơn test này cũng fail nhưng ở bước login (`toHaveURL`), cho thấy dấu hiệu môi trường/flaky, không liên quan submitAttemptAction. Chưa chứng minh pass e2e.
+
+### AI sai ở đâu
+
+- Test mới ban đầu thiếu `windowClosesAt` khi tạo Attempt nên fail do schema, phải sửa.
+- Test mới thêm question phụ nhưng cleanup chưa xóa theo pattern => afterAll fail FK; đã sửa cleanup dùng pattern.
+- Fix làm đổi contract `ok` cho case EXPIRED; test hidden-attempt cũ expect `ok:true` nên phải cập nhật có chủ đích.
+
+### Hạn chế
+
+- E2E local chưa xanh hoàn toàn (1 fail không liên quan, có dấu hiệu flaky/môi trường). Cần CI xác nhận.
+- Chưa mở PR/wait CI/merge/pull ở thời điểm ghi entry này.
+
+---
+
 ## 2026-12-30 - Sửa smoke perf 404 khi attempt bị ẩn (A1/K9)
 
 ### Prompt nguyên văn
