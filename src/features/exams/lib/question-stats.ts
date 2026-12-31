@@ -49,6 +49,7 @@ export interface TopWrongStat {
 
 export interface QuestionStat {
   key: string;
+  questionNumber: number;
   text: string;
   type: QuestionType;
   points: number;
@@ -212,7 +213,9 @@ export function buildQuestionStats(input: QuestionStatsInput): ExamQuestionStats
   });
 
   const questions: QuestionStat[] = [];
+  let questionNumber = 0;
   for (const entity of sortedEntities) {
+    questionNumber += 1;
     const versionCount = entity.versions.length;
     entity.versions.forEach((version, index) => {
       const row = version.row;
@@ -246,6 +249,7 @@ export function buildQuestionStats(input: QuestionStatsInput): ExamQuestionStats
 
       questions.push({
         key: versionKey(row.sourceQuestionId, row.fingerprint),
+        questionNumber,
         text: row.text,
         type: row.type,
         points: row.points,

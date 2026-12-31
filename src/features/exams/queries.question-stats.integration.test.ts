@@ -440,6 +440,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     expect(result.questions).toStrictEqual([
       {
         key: expect.stringMatching(/^question:/),
+        questionNumber: 1,
         text: 'Thủ đô nào đúng',
         type: 'SINGLE',
         points: 2,
@@ -460,6 +461,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
       },
       {
         key: expect.stringMatching(/^question:/),
+        questionNumber: 2,
         text: 'Chọn các số chẵn',
         type: 'MULTI',
         points: 5,
@@ -593,6 +595,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     const [newVersion, oldVersion, q2Before, q3Before] = before.questions;
     expect(newVersion).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + q1.id + ':')),
+      questionNumber: 1,
       text: 'Câu một bản mới',
       type: 'SINGLE',
       points: 2,
@@ -612,6 +615,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     });
     expect(oldVersion).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + q1.id + ':')),
+      questionNumber: 1,
       text: 'Câu một bản cũ',
       type: 'SINGLE',
       points: 2,
@@ -632,6 +636,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     expect(oldVersion.key).not.toBe(newVersion.key);
     expect(q2Before).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + q2.id + ':')),
+      questionNumber: 2,
       text: 'Câu hai giữ lại',
       type: 'SINGLE',
       points: 3,
@@ -651,6 +656,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     });
     expect(q3Before).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + q3.id + ':')),
+      questionNumber: 3,
       text: 'Câu ba sẽ bỏ',
       type: 'SINGLE',
       points: 4,
@@ -692,10 +698,14 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     const q2After = after.questions.find((item) => item.text === 'Câu hai giữ lại');
     expect(q2After).toStrictEqual({
       ...q2Before,
+      questionNumber: 3,
       key: expect.stringMatching(/^deleted:/),
       sourceDeleted: true,
     });
-    expect(after.questions.find((item) => item.text === 'Câu ba sẽ bỏ')).toStrictEqual(q3Before);
+    expect(after.questions.find((item) => item.text === 'Câu ba sẽ bỏ')).toStrictEqual({
+      ...q3Before,
+      questionNumber: 2,
+    });
   });
 
   it('đọc summary, câu và phương án trong một giao dịch RepeatableRead', async () => {
@@ -782,12 +792,17 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     await setSession(ownerId);
     const result = await getTeacherExamQuestionStats(examId);
 
-    expect(result.questions.map((item) => [item.points, item.attempts, item.versionIndex])).toEqual(
-      [
-        [2, 2, 1],
-        [3, 1, 2],
-      ],
-    );
+    expect(
+      result.questions.map((item) => [
+        item.points,
+        item.attempts,
+        item.versionIndex,
+        item.questionNumber,
+      ]),
+    ).toEqual([
+      [2, 2, 1, 1],
+      [3, 1, 2, 1],
+    ]);
   });
 
   it('tự chốt lượt hết hạn và chỉ tính đáp án lưu trước expiresAt', async () => {
@@ -1084,6 +1099,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     expect(newest.key).not.toBe(oldest.key);
     expect(newest).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + question.id + ':')),
+      questionNumber: 1,
       text: 'Câu giữ nguyên văn bản',
       type: 'SINGLE',
       points: 2,
@@ -1104,6 +1120,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     });
     expect(oldest).toStrictEqual({
       key: expect.stringMatching(new RegExp('^question:' + question.id + ':')),
+      questionNumber: 1,
       text: 'Câu giữ nguyên văn bản',
       type: 'SINGLE',
       points: 2,
@@ -1299,6 +1316,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
     expect(Object.keys(result)).toEqual(['summary', 'questions']);
     expect(Object.keys(result.questions[0])).toEqual([
       'key',
+      'questionNumber',
       'text',
       'type',
       'points',
@@ -1347,6 +1365,7 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
               },
             ],
             "points": 2,
+            "questionNumber": 1,
             "sourceDeleted": false,
             "text": "Câu DTO",
             "topWrong": null,
@@ -1455,6 +1474,9 @@ describe('getTeacherExamQuestionStats tổng hợp từ snapshot', () => {
       students: 1,
     });
     expect(result.questions).toHaveLength(50);
+    expect(result.questions.map((item) => item.questionNumber)).toEqual(
+      Array.from({ length: 50 }, (_, index) => index + 1),
+    );
     for (const item of result.questions) {
       expect(item).toMatchObject({
         attempts: 100,
