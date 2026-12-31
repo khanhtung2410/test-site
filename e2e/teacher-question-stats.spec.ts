@@ -66,6 +66,9 @@ test('giáo viên xem thống kê từng câu với số liệu thật', async (
     await expect(q2.getByText('Tỉ lệ đúng').locator('..')).toContainText('0%');
     await expect(q2.getByText('Phương án sai nổi bật:').locator('..')).toContainText('Không có');
 
+    // Next.js 16 streams metadata sau nội dung trang động; chờ title được gắn
+    // trước khi chạy axe để rule document-title không flake theo timing.
+    await expect(page).toHaveTitle('Trắc nghiệm');
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
