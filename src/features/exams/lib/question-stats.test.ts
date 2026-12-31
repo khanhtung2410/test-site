@@ -53,6 +53,7 @@ describe('buildQuestionStats', () => {
     expect(result.summary).toEqual(summary);
     expect(result.questions).toHaveLength(1);
     expect(result.questions[0]).toMatchObject({
+      questionNumber: 1,
       text: 'Câu 1',
       type: 'SINGLE',
       points: 1,
@@ -186,6 +187,7 @@ describe('buildQuestionStats', () => {
       [2, 2],
       [1, 1],
     ]);
+    expect(result.questions.map((item) => item.questionNumber)).toEqual([1, 1, 2]);
     expect(new Set(result.questions.map((item) => item.key)).size).toBe(3);
   });
 
@@ -851,6 +853,23 @@ describe('buildQuestionStats property', () => {
         expect(sortComparable(result.questions.map(comparableQuestion))).toEqual(
           sortComparable(expected),
         );
+
+        const numberByEntity = new Map<string, number>();
+        for (const question of result.questions) {
+          const entityKey = question.key.startsWith('question:')
+            ? question.key.split(':').slice(0, 2).join(':')
+            : question.key;
+          const existingNumber = numberByEntity.get(entityKey);
+          if (existingNumber === undefined) {
+            numberByEntity.set(entityKey, question.questionNumber);
+          } else {
+            expect(question.questionNumber).toBe(existingNumber);
+          }
+          expect(question.questionNumber).toBeGreaterThanOrEqual(1);
+        }
+        const distinctNumbers = [...new Set(result.questions.map((item) => item.questionNumber))];
+        expect(distinctNumbers).toHaveLength(numberByEntity.size);
+        expect(distinctNumbers).toEqual(distinctNumbers.map((_, index) => index + 1));
 
         for (const question of result.questions) {
           expect(question.correct + question.wrong + question.blank).toBe(question.attempts);

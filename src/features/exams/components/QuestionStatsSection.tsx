@@ -4,24 +4,28 @@ function percent(rate: number): string {
   return `${Math.round(rate * 100)}%`;
 }
 
-function QuestionStatsCard({ question, index }: { question: QuestionStat; index: number }) {
+function QuestionStatsCard({ question }: { question: QuestionStat }) {
   const versionLabel =
     question.versionCount > 1
       ? ` (phiên bản ${question.versionIndex}/${question.versionCount})`
       : '';
-  const deletedLabel = question.sourceDeleted ? ' (câu đã xóa)' : '';
 
   return (
-    <article className="rounded border p-3 space-y-2" aria-label={`Thống kê câu ${index + 1}`}>
+    <article
+      className="rounded border p-3 space-y-2"
+      aria-label={`Thống kê câu ${question.questionNumber}`}
+    >
       <h2 className="text-sm font-medium">
-        Câu {index + 1}: {question.text}
+        Câu {question.questionNumber}: {question.text}
         <span className="text-[var(--color-neutral-600)]">{versionLabel}</span>
         {question.sourceDeleted ? (
-          <span className="ml-2 rounded bg-[var(--color-neutral-100)] px-2 py-0.5 text-xs text-[var(--color-neutral-700)]">
-            Câu gốc đã xóa
-          </span>
+          <>
+            {' '}
+            <span className="ml-2 rounded bg-[var(--color-neutral-100)] px-2 py-0.5 text-xs text-[var(--color-neutral-700)]">
+              Câu gốc đã xóa
+            </span>
+          </>
         ) : null}
-        <span className="sr-only">{deletedLabel}</span>
       </h2>
       <p className="text-sm text-[var(--color-neutral-600)]">
         {question.type === 'MULTI' ? 'Nhiều đáp án' : 'Một đáp án'} · {question.points} điểm
@@ -106,8 +110,8 @@ export function QuestionStatsSection({ stats }: { stats: ExamQuestionStats }) {
         </p>
       </div>
       <div className="space-y-3">
-        {stats.questions.map((question, index) => (
-          <QuestionStatsCard key={question.key} question={question} index={index} />
+        {stats.questions.map((question) => (
+          <QuestionStatsCard key={question.key} question={question} />
         ))}
       </div>
     </section>
