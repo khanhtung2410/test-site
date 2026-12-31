@@ -148,18 +148,30 @@ test('/attempts/[attemptId] navigator keeps answer status without a visual check
   try {
     await loginAsUsername(page, fixture.studentUsername);
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Effect gọi /clock chỉ chạy sau khi hydrate; click trước lúc đó là no-op.
+    const initialClock = page.waitForResponse((response) =>
+      response.url().includes(`/api/attempts/${fixture.attemptId}/clock`),
+    );
     await page.goto(`/attempts/${fixture.attemptId}`);
+    await initialClock;
 
     const buttons = page.locator('button[aria-label^="Câu "]');
     await expect(buttons.first()).toBeVisible();
 
     // Câu đã trả lời chỉ hiện nhãn "đã trả lời" khi không còn là câu đang làm.
-    await page.locator('button[aria-label^="Câu 2,"]').click();
+    const secondQuestion = page.locator('button[aria-label^="Câu 2,"]');
+    await secondQuestion.click();
+    await expect(secondQuestion).toHaveAttribute('aria-label', 'Câu 2, đang làm');
 
     const labels = await buttons.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('aria-label') ?? ''),
     );
-    expect(labels.some((label) => label.includes('đã trả lời'))).toBe(true);
+    expect(labels).toEqual([
+      'Câu 1, đã trả lời',
+      'Câu 2, đang làm',
+      'Câu 3, chưa trả lời',
+      'Câu 4, chưa trả lời',
+    ]);
 
     for (const text of await buttons.allTextContents()) {
       expect(text).not.toContain('✓');
