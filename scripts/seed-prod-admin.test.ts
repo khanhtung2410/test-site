@@ -71,7 +71,7 @@ describe('adminSeedFromEnv', () => {
 describe('assertRemoteDatabase', () => {
   it('chấp nhận database remote', () => {
     expect(() =>
-      assertRemoteDatabase('postgresql://user:pass@db.example.com:5432/exam?sslmode=require'),
+      assertRemoteDatabase('postgresql://user:***@db.example.com:5432/exam?sslmode=require'),
     ).not.toThrow();
   });
 
@@ -94,7 +94,7 @@ describe('assertRemoteDatabase', () => {
   });
 
   it('từ chối URL không phải PostgreSQL', () => {
-    expect(() => assertRemoteDatabase('mysql://user:pass@db.example.com:3306/exam')).toThrow(
+    expect(() => assertRemoteDatabase('mysql://user:***@db.example.com:3306/exam')).toThrow(
       /PostgreSQL/,
     );
   });

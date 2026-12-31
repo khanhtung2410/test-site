@@ -73,6 +73,7 @@ Any change touching the attempt payload, clock, state transitions, scoring or au
 Additional safety rules:
 
 - Never log passwords, session tokens, `AUTH_SECRET`, or correct answers.
+- Never paste secret values into chat; read secret values from environment variables (for example `PROD_ADMIN_PASSWORD`).
 - Never use `prisma migrate reset` or `--force-reset`; use dedicated `exam_test` / `exam_e2e` databases.
 - Never deploy manually; production deploys only through `.github/workflows/deploy.yml` (not-yet: that workflow does not exist in this repo).
 - Never edit production data by hand; use a migration or a reviewed script.

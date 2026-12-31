@@ -1,9 +1,30 @@
 title = "gitleaks config"
 
+# Kế thừa toàn bộ luật mặc định của gitleaks (JWT, API key, private key, ...).
+# Nếu thiếu [extend] useDefault, file config chỉ chứa allowlist sẽ không có luật nào.
+[extend]
+useDefault = true
+
+# Chỉ allowlist những giá trị không phải secret thật, xuất hiện trong các file
+# tracked (checkout sạch trên CI). Các secret thật trong file gitignored
+# (.env*, .smoke/, .superpowers/, .next/) KHÔNG được allowlist ở đây.
+# Regex được đối chiếu với secret đã trích xuất (nhóm secretGroup), vì vậy cần
+# neo ^...$ để chỉ cho phép đúng giá trị đó, tránh che mật khẩu thật chứa chung.
 [allowlist]
-description = "Known test-only fixtures (not production secrets)"
+description = "Known non-production placeholders and test fixtures in tracked files"
 regexes = [
-  '''phase1-test-secret-with-at-least-32-bytes''',
-  '''StrongPass123''',
-  '''NewStrongPass123''',
+  '''^postgres$''',
+  '''^<password>$''',
+  '''^mật-khẩu$''',
+  '''^StrongPass123$''',
+  '''^NewStrongPass123$''',
+  '''^phase1-test-secret-with-at-least-32-bytes$''',
 ]
+
+# Luật mặc định không bắt chuỗi postgresql://user:password@host, nên bổ sung luật riêng.
+[[rules]]
+id = "postgresql-url-with-password"
+description = "Postgres connection string with embedded credentials"
+regex = '''postgres(?:ql)?://[^:\s]+:([^@\s]+)@'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]

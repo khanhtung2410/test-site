@@ -78,7 +78,7 @@ it('late submit finalizes as EXPIRED with submittedAt == expiresAt', async () =>
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `$env:DATABASE_URL='postgresql://postgres:Zaa135%40%23@localhost:5432/exam_test?schema=public'; npm test -- src/features/attempts`
+Run: `$env:DATABASE_URL='postgresql://postgres:***@localhost:5432/exam_test?schema=public'; npm test -- src/features/attempts`
 Expected: FAIL on the constraint `attempt_state_chk` and on the unscored expiry.
 
 - [ ] **Step 3: Implement**
@@ -353,7 +353,7 @@ Use a seeded exam with an open window and at least 2 questions. For the offline 
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `$env:DATABASE_URL='postgresql://postgres:Zaa135%40%23@localhost:5432/exam_e2e?schema=public'; npm run test:e2e -- e2e/student-attempt.spec.ts`
+Run: `$env:DATABASE_URL='postgresql://postgres:***@localhost:5432/exam_e2e?schema=public'; npm run test:e2e -- e2e/student-attempt.spec.ts`
 Expected: FAIL before the wiring is exercised (use the current build).
 
 - [ ] **Step 3: Make the specs pass**
