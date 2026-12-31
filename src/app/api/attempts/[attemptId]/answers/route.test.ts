@@ -44,22 +44,6 @@ describe('POST /api/attempts/[attemptId]/answers', () => {
     expect(saveAnswer).not.toHaveBeenCalled();
   });
 
-  it('tra 401 SESSION_ENDED khi chua dang nhap du attemptId khong ton tai', async () => {
-    getSession.mockResolvedValue(null);
-    const missingCtx = {
-      params: Promise.resolve({ attemptId: 'missing-attempt' }),
-    } as RouteContext<'/api/attempts/[attemptId]/answers'>;
-
-    const response = await POST(request(validBody), missingCtx);
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({
-      ok: false,
-      code: 'SESSION_ENDED',
-    });
-    expect(saveAnswer).not.toHaveBeenCalled();
-  });
-
   it('trả 404 khi bài làm thuộc học viên khác', async () => {
     getSession.mockResolvedValue({ id: 's1', name: 'Student', username: 's', role: 'STUDENT' });
     saveAnswer.mockResolvedValue({ status: 'not-found' });

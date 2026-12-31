@@ -1,3 +1,50 @@
+## 2026-12-31 - Bug hunt test: bỏ test E2E trùng, sửa test tautology, phân loại integration và rà deprecation
+
+### Prompt nguyên văn
+
+```text
+pull bug hunt and check test to see deprecate, up
+duplicate test
+```
+
+### Công việc đã làm
+
+Sau khi pull `main` (đang ở merge `1f87b1a` của PR #150), rà soát toàn bộ test suite và CI theo AGENTS rule 15/16 và quy trình nhận review:
+
+- Phát hiện và xác minh test trùng:
+  - `e2e/attempt-edge-cases.spec.ts` có hai kịch bản ẩn đề khi nộp bài (`:95-137` và `:226-276`) trùng nhau gần như từng assertion (cùng seed, chờ clock, hideExam, listener `/clock`, submit + xác nhận dialog, URL `/exams`, `clockRequests === []`, alert y nguyên, row `IN_PROGRESS/null/null`). Đã xóa bản sao thứ hai (bản có JSDoc dài) và giữ bản đầu nằm cùng nhóm test hidden-exam; mỗi lần chạy CI bớt 2 lượt browser (chromium + pixel7).
+  - Xóa test 401 trùng trong `src/app/api/attempts/[attemptId]/answers/route.test.ts`: case `missing-attempt` đi vào cùng nhánh `getSession() === null` trước khi dùng `attemptId`, nên không phủ nhánh mới; nhánh unknown id đã có test 404 riêng.
+- Sửa test giả/tautology:
+  - `src/features/shared/class-validation.test.ts` có block snapshot một object literal do chính test khai báo (không gọi production code) dù tiêu đề nói về ActionState. Đã xóa block giả và siết test integration thật `classes/actions.integration.test.ts` "ten rong tra loi" để assert đúng `message` + `fieldErrors.name` mà `createClassAction` trả về (`src/features/classes/actions.ts:41-42`).
+  - `src/features/attempts/lib/attempt-time.test.ts` có cột `examSettingAfterStart` chết và assertion `expect(examSettingAfterStart).not.toBe(allowReviewAtStart)` luôn đúng theo bảng số liệu, trong khi giá trị đó không được truyền vào hàm. Đã bỏ cột/tautology và viết lại thành describe `canReviewAttempt` với 3 case biên (tắt review, chưa tới mốc mở, tới mốc mở).
+- Sửa phụ thuộc thứ tự: test "them lai cung hoc vien" trong `classes/actions.integration.test.ts` trước đây dựa vào test "them hoc vien" chạy trước để có sẵn member; đã tự gọi add một lần rồi add lại trong chính test đó.
+- Phân loại lại test DB: đổi `scripts/repair-attempt-submitted-at.test.ts` thành `*.integration.test.ts` để thuộc project integration (có `fileParallelism: false`, chạy với `DATABASE_URL`), giữ project unit không cần DB; file này dùng `describe.skipIf(!DATABASE_URL)` và trước đây âm thầm skip khi chạy `test:unit` local.
+- Siết assertion: `e2e/csv-import.spec.ts` template CSV assert `status()` 200 và `ok()` true thay vì `toBeTruthy()`; `queries.integration.test.ts:599` assert đúng thông báo "Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở." thay vì `toBeTruthy()`.
+- Đặt lại tên test trùng tiêu đề trong `timer.test.ts` thành `remainingSecondsFromOffset không trả số âm hoặc NaN` để phân biệt với case của `remainingSeconds` (chúng test hai hàm khác nhau, không phải test trùng).
+- Rà deprecation: không có cảnh báo deprecation nào từ code/test; các cảnh báo CI đều từ hạ tầng/upstream (ESLint 9.39.5 EOL là devDependency trực tiếp; `actions/download-artifact` Buffer DEP0005; `@lhci/cli` kéo rimraf/glob/inflight/uuid cũ; cảnh báo Postgres container/git init). Đã liệt kê và tách việc nâng dependency sang PR chore riêng, không trộn vào PR sửa test.
+
+### Kiểm chứng đã tự chạy
+
+- Quét trùng lặp bằng script Node + `playwright test --list` (bắt buộc capture UTF-8 bằng spawnSync, không dùng PowerShell redirection): 93 file test/spec = 56 unit + 23 integration + 14 spec; 0 file khớp cả hai project Vitest, 0 file `*.test` mồ côi; Playwright 122 = 61 test × 2 project (chromium/pixel7), 0 tiêu đề trùng trong cùng project/file.
+- Test đơn vị chịu ảnh hưởng: 4 file, 42 tests passed, EXIT=0.
+- Test integration chịu ảnh hưởng (`classes/actions.integration`, `attempts/queries.integration`, `repair-attempt-submitted-at.integration`): 3 file, 35 tests passed, EXIT=0 (DATABASE_URL=exam_test).
+- Bộ kiểm tra đầy đủ từ trạng thái sạch (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e): Tất cả EXIT=0: `npm ci` 161.6s, `db:generate` 7.1s, `lint` 42.9s, `typecheck` 11.0s, `npm test` 79 files / 734 tests (107.4s), `format:check` 6.5s, `check:language` 3.1s, `build` 33.8s, e2e migrate 3.8s + seed 5.4s, `test:e2e` 120 tests (294.0s).
+
+### AI sai ở đâu
+
+- Công cụ quét tiêu đề thô ban đầu báo hai test `timer.test.ts` trùng tên; đọc source mới thấy chúng ở hai `describe` và test hai hàm khác nhau (`remainingSeconds` vs `remainingSecondsFromOffset`) nên không xóa, chỉ đổi tên cho rõ. Bài học: trùng chuỗi tiêu đề không đồng nghĩa trùng test; phải đối chiếu hàm và ngữ cảnh.
+- Lần đầu capture `playwright test --list` bằng `Out-File -Encoding utf8` của PowerShell 5.1 làm mojibake dấu `›` và tiếng Việt (sinh ra ký tự Hy Lạp và box-drawing lạ), khiến parser không khớp; đã phải capture lại bằng Node `spawnSync` UTF-8 đúng AGENTS rule 7/14.
+- Kết quả quét của subagent chỉ là gợi ý; đã tự đọc lại từng block trước khi sửa. Một số đề xuất được chủ động không làm trong PR này vì chưa đủ bằng chứng an toàn (xóa `waitForTimeout(500)` khi ngay sau đó `page.goto` có thể hủy request xóa đang bay; thêm integration flip `Exam.allowReview` sau start dễ trùng phủ và cần fixture riêng; gom hằng số/helper là refactor lớn).
+
+### Hạn chế
+
+- Chưa nâng dependency trong PR này: ESLint 9→10, TypeScript 5→7, Prisma 7→8 là major cần PR riêng và chạy đầy đủ; các bản vá/minor an toàn (`next`/`eslint-config-next` 16.5.3, Playwright 1.66.1, jsdom, prettier, tsx, jose, types/*) cũng nên đi một PR chore.
+- Chưa chạy bug hunt toàn bộ ứng dụng với dữ liệu thật/trang đang chạy; vòng này tập trung vào test suite, CI deprecation và bề mặt workflow vừa merge.
+- Chưa kiểm chứng Vercel API thật (thiếu token) cho bước domain/promote của PR #150.
+- Các refactor trùng lặp helper/hằng số E2E và bỏ `@testing-library/user-event` chưa dùng được ghi nhận làm việc tiếp theo, chưa sửa trong PR này.
+
+---
+
 ## 2026-12-31 - A1-A4: domain check trong deploy.yml, gitleaks rules, redact mật Postgres, quy tắc không dán secret vào chat
 
 ### Prompt nguyên văn

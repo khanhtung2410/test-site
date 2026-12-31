@@ -596,7 +596,7 @@ describe('A1 — mốc mở đáp án phải chờ lượt còn ghi được', (
     const state = await saveExamAction(initialActionState, form);
 
     expect(state.ok).toBe(false);
-    expect(state.message).toBeTruthy();
+    expect(state.message).toBe('Không thể gia hạn thời điểm đóng sau khi đáp án đã được mở.');
     const exam = await prisma.exam.findUnique({
       where: { id: doneExamId },
       select: { closesAt: true },

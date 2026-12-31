@@ -13,20 +13,23 @@ describe('getAttemptExpiresAt', () => {
       getAttemptExpiresAt(new Date('2026-01-01T08:50:00Z'), 60, new Date('2026-01-01T09:00:00Z')),
     ).toEqual(new Date('2026-01-01T09:00:00Z'));
   });
+});
 
-  it.each([
-    ['permission disabled at start', false, true, false],
-    ['permission enabled at start', true, false, true],
-  ])(
-    'uses the start-time review permission for %s',
-    (_label, allowReviewAtStart, examSettingAfterStart, expected) => {
-      const closesAt = new Date('2026-12-01T10:00:00.000Z');
-      const now = new Date('2026-12-01T11:00:00.000Z');
+describe('canReviewAttempt', () => {
+  const revealAt = new Date('2026-12-01T10:00:00.000Z');
 
-      expect(examSettingAfterStart).not.toBe(allowReviewAtStart);
-      expect(canReviewAttempt(allowReviewAtStart, closesAt, now)).toBe(expected);
-    },
-  );
+  it('không cho xem đáp án khi quyền review bị tắt từ lúc bắt đầu, kể cả sau mốc mở', () => {
+    expect(canReviewAttempt(false, revealAt, new Date('2026-12-01T11:00:00.000Z'))).toBe(false);
+  });
+
+  it('chưa cho xem trước mốc mở dù đã bật review', () => {
+    expect(canReviewAttempt(true, revealAt, new Date('2026-12-01T09:59:59.000Z'))).toBe(false);
+  });
+
+  it('cho xem đáp án từ đúng mốc mở khi quyền review đã được chốt lúc bắt đầu', () => {
+    expect(canReviewAttempt(true, revealAt, revealAt)).toBe(true);
+    expect(canReviewAttempt(true, revealAt, new Date('2026-12-01T11:00:00.000Z'))).toBe(true);
+  });
 });
 
 describe('getAttemptWindowWarning', () => {
