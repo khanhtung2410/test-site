@@ -1,3 +1,53 @@
+## 2026-12-31 - Mentor review B2: đánh số câu dùng chung cho nhiều phiên bản
+
+### Prompt nguyên văn
+
+```text
+B1 — Cột “Nộp lúc” của giáo viên hiện giờ UTC dạng thô. results/page.tsx:45 in thẳng chuỗi ISO; ảnh chụp production của D3 cho thấy 2026-12-30T07:30:53.556Z. Sai quyết định D-10 (hiển thị theo Asia/Ho_Chi_Minh), giáo viên sẽ đọc lệch 7 giờ.
+Trang kết quả của học viên đã có formatDate đúng múi giờ; đưa hàm này ra chỗ dùng chung rồi dùng cho cả hai trang. Thêm assert trong E2E.
+B2 — Số thứ tự câu bị lệch khi có câu nhiều phiên bản. QuestionStatsSection.tsx:17 đánh số theo vị trí trong danh sách, mà mỗi phiên bản là một mục. Đề hai câu, câu đầu có hai phiên bản, sẽ hiện “Câu 1, Câu 2, Câu 3”. Nhãn phiên bản, nhãn câu gốc đã xóa và trường hợp hòa đáp án sai cũng chưa có test giao diện nào. Nhãn câu đã xóa còn bị trình đọc màn hình đọc hai lần.
+Các phiên bản của cùng một câu dùng chung một số. Viết component test đỏ trước cho bốn ca: hai phiên bản, câu gốc đã xóa, hòa đáp án sai, câu nhiều đáp án. Bỏ phần sr-only lặp.
+B3 — Bộ quét K1 vẫn còn một nhánh bỏ qua im lặng. k1-capture.ts nhớ URL đã đọc trong bufferedRscUrls và không bao giờ xóa. Nếu cùng URL được tải lần hai mà route.fetch() lỗi, phản hồi lần hai bị bỏ qua. Đã dựng lại: phản hồi thứ hai chứa isCorrect nhưng scan() vẫn qua. Danh sách skippedPrefetchUrls cũng không được in ra ở spec nào.
+Đối chiếu theo từng request thay vì theo URL. Thêm ca trên vào k1-capture.test.ts, phải đỏ trước khi sửa.
+B4 — Dọn các test vừa thêm. attempt-edge-cases.spec.ts có hai test giống nhau về nộp bài khi đề bị ẩn; chú thích của bản thứ hai còn ghi ngược về dạng lỗi trả về. Trong teacher-question-stats.spec.ts, toContainText('0%') cũng khớp với “100%”.
+Giữ một test. So khớp chính xác giá trị tỉ lệ thay vì so chuỗi con.
+B5 — Test phụ thuộc ngày thật chỉ được dời thêm một năm. CI của PR #148 đỏ vì hạn 2026-12-31 đã qua; cách sửa ở class-assignment.integration.test.ts và một chỗ trong action-authorization.integration.test.ts là đổi thành 2027-12-31, tức là sẽ đỏ lại sau một năm.
+Tính ngày theo thời điểm chạy, như chỗ windowClosesAt đã làm. Rà các file test còn ghi cứng ngày này, sửa những chỗ code so với giờ hiện tại.
+B6 — PR #149 đang mở chưa có test. Đổi thông báo khi bắt đầu làm bài gặp xung đột là đúng, nhưng chưa có test nào chứng minh lỗi cũ (hiện thông báo trùng tên đăng nhập).
+Thêm test đỏ cho nhánh xung đột mà không có lượt đang làm, rồi mới merge.
+this is mentor review
+```
+
+(PR này chỉ xử lý B2; các mục B1, B3-B6 làm ở các PR riêng từ `main` mới nhất.)
+
+### Công việc đã làm
+
+- Viết `src/features/exams/components/QuestionStatsSection.test.tsx` (jsdom, Testing Library) với 4 ca: hai phiên bản của cùng câu dùng chung số, câu gốc đã xóa chỉ đọc nhãn một lần, hòa đáp án sai liệt kê đủ phương án và tỉ lệ, câu nhiều đáp án hiển thị loại câu và số liệu đúng. Chạy trước khi sửa: 3 failed | 1 passed (`EXIT=1`) — ca hai phiên bản và câu gốc đã xóa đỏ đúng lỗi; ca hòa đáp án sai đã xanh trên code cũ; ca nhiều đáp án đỏ do kỳ vọng sai trong test (đã sửa lại theo output thật).
+- Thêm `questionNumber: number` vào `QuestionStat` (`src/features/exams/lib/question-stats.ts`) và tăng bộ đếm theo từng entity đã sắp xếp, mọi phiên bản của cùng entity dùng chung `questionNumber`; câu bị xóa vẫn giữ vị trí và câu còn lại được đánh lại liên tục.
+- `QuestionStatsSection.tsx` dùng `question.questionNumber` cho `aria-label` (`Thống kê câu N`) và tiêu đề heading thay cho chỉ số mảng; bỏ biến `deletedLabel` và `<span className="sr-only">` lặp, chỉ giữ badge "Câu gốc đã xóa".
+- Cập nhật `question-stats.test.ts` (assert `questionNumber`, thêm bất biến trong property test: mọi phiên bản cùng entity cùng số, các số liên tục 1..N) và `queries.question-stats.integration.test.ts` (snapshot strict, danh sách field, inline snapshot, case câu bị xóa đánh lại số, 50 câu liên tục 1..50).
+
+### Kiểm chứng đã tự chạy
+
+- RED: `npx vitest run src/features/exams/components/QuestionStatsSection.test.tsx` -> 3 failed | 1 passed (4), `EXIT=1`.
+- GREEN: cùng lệnh trên sau khi sửa -> 4 passed, `EXIT=0`; `question-stats.test.ts` + component test -> 26 passed, `EXIT=0`; `queries.question-stats.integration.test.ts` -> 12 passed, `EXIT=0`.
+- Bộ kiểm tra đầy đủ từ trạng thái sạch trên head `f121b55` (`rm -rf .next`, `npm ci`, `db:generate`, lint, typecheck, test, format:check, check:language, build, e2e migrate/seed, test:e2e), mọi bước `EXIT=0`: `npm ci` 151.4s, `db:generate` 12.0s, `lint` 48.0s, `typecheck` 12.7s, `npm test` 80 files / 741 tests (104.9s), `format:check` 6.4s, `check:language` 3.5s, `build` 27.9s, e2e migrate 3.2s + seed 4.2s, `test:e2e` 120 passed (3.6m).
+- Toàn bộ stdout/stderr kèm `EXIT=` được dán đầy đủ trong PR body và lưu ở thư mục tạm `C:/Users/Hello/AppData/Local/Temp/opencode/b2/`; review record: `docs/reviews/2026-12-31-superpowers-b2-question-numbering.md`.
+
+### AI sai ở đâu
+
+- Test component ban đầu kỳ vọng sai số liệu phương án: viết `B (1 lượt, 17%)` trong khi dữ liệu đưa vào là `C` chọn 1 lượt và B chọn 2 lượt (33%); đã đọc lại `QuestionStatsSection.tsx` và sửa assert thành `2 lượt chọn (33%)` và `C (1 lượt, 17%)`.
+- Trong 4 ca test theo yêu cầu, chỉ 2 ca (hai phiên bản và câu gốc đã xóa) đỏ trên code cũ vì đúng lỗi sản phẩm; ca hòa đáp án sai và ca nhiều đáp án vốn đã đúng logic nên là test hồi quy, không chứng minh được TDD đỏ cho hành vi mới; đã ghi rõ trong review thay vì tạo đỏ giả.
+- Lần chạy đỏ đầu tiên có 1 ca đỏ do chính test viết sai kỳ vọng (không phải lỗi sản phẩm), nên không được tính là bằng chứng RED cho yêu cầu; bằng chứng RED thật chỉ là 2 ca đúng lỗi.
+
+### Hạn chế
+
+- PR này chỉ xử lý B2; các mục B1, B3-B6 nằm ở PR khác.
+- E2E `e2e/teacher-question-stats.spec.ts` dùng fixture một phiên bản mỗi câu nên không đổi; hành vi nhiều phiên bản được chứng minh ở component test và integration test của `getExamQuestionStats`.
+- Chưa đối chiếu trên Vercel production; E2E chạy local trên production build (`next build && next start`).
+
+---
+
 ## 2026-12-31 - Mentor review B1: hiển thị "Nộp lúc" theo Asia/Ho_Chi_Minh
 
 ### Prompt nguyên văn
