@@ -155,8 +155,8 @@ describe('class actions', () => {
   it('ten rong tra loi', async () => {
     ctx.current = { id: teacherId, role: 'TEACHER' };
     const result = await createClassAction(initialActionState, form({ name: '   ' }));
-    expect(result.ok).toBe(false);
-    expect(result.fieldErrors.name?.length).toBeGreaterThan(0);
+    expect(result).toMatchObject({ ok: false, message: 'Kiểm tra lại thông tin lớp.' });
+    expect(result.fieldErrors.name).toEqual(['Tên lớp là bắt buộc và tối đa 100 ký tự.']);
   });
 
   it('giao vien khac khong doi ten duoc', async () => {
@@ -210,6 +210,8 @@ describe('class actions', () => {
   it('them lai cung hoc vien khong loi', async () => {
     ctx.current = { id: teacherId, role: 'TEACHER' };
     const username = 'student2_' + ctx.suffix;
+    // Tự tạo precondition để test không phụ thuộc thứ tự với case "them hoc vien".
+    await addClassMemberAction(initialActionState, form({ classId: classMembersId, username }));
     const result = await addClassMemberAction(
       initialActionState,
       form({ classId: classMembersId, username }),

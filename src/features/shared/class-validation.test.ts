@@ -56,27 +56,6 @@ describe('classMemberSchema', () => {
   });
 });
 
-describe('class action error state shape', () => {
-  it('co dang ActionState loi on dinh', () => {
-    const state = {
-      ok: false,
-      message: 'Kiểm tra lại thông tin lớp.',
-      fieldErrors: { name: ['Tên lớp là bắt buộc và tối đa 100 ký tự.'] },
-    };
-    expect(state).toMatchInlineSnapshot(`
-      {
-        "fieldErrors": {
-          "name": [
-            "Tên lớp là bắt buộc và tối đa 100 ký tự.",
-          ],
-        },
-        "message": "Kiểm tra lại thông tin lớp.",
-        "ok": false,
-      }
-    `);
-  });
-});
-
 describe('adminClassSchema', () => {
   it('rejects empty ownerId', () => {
     expect(adminClassSchema.safeParse({ name: 'Lop A', ownerId: '' }).success).toBe(false);

@@ -28,7 +28,7 @@ describe('remainingSecondsFromOffset', () => {
     const clientNowMs = Date.parse(expiresAt) - 400;
     expect(remainingSecondsFromOffset(expiresAt, clientNowMs, 0)).toBe(1);
   });
-  it('không trả số âm hoặc NaN', () => {
+  it('remainingSecondsFromOffset không trả số âm hoặc NaN', () => {
     const future = '2026-11-27T08:42:13.000Z';
     const clientNowMs = Date.parse(future) - 600_000;
     expect(remainingSecondsFromOffset('2026-11-27T07:00:00.000Z', clientNowMs, 0)).toBe(0);

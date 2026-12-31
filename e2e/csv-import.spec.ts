@@ -238,7 +238,8 @@ test.describe.serial('FR-24 import CSV', () => {
 
       // Tải file mẫu về (kiểm tra BOM và dòng tiêu đề)
       const templateResponse = await page.request.get('/templates/mau-nhap-cau-hoi.csv');
-      expect(templateResponse.ok()).toBeTruthy();
+      expect(templateResponse.status()).toBe(200);
+      expect(templateResponse.ok()).toBe(true);
       const templateBody = await templateResponse.body();
       expect(Array.from(templateBody.subarray(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
       const templateText = templateBody.subarray(3).toString('utf8');
