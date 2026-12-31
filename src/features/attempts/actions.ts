@@ -56,7 +56,9 @@ export async function startAttemptAction(
         where: { examId, studentId: session.id, status: 'IN_PROGRESS' },
         select: { id: true },
       });
-      if (!current) return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
+      if (!current) {
+        return { ok: false, message: 'Không bắt đầu được bài làm.', fieldErrors: {} };
+      }
       attemptId = current.id;
     } else {
       return toActionState(error, { message: 'Không bắt đầu được bài làm.' });
