@@ -13,6 +13,21 @@ export function formatSubmittedAt(value: string): string {
 }
 
 /**
+ * Định dạng mốc ISO theo giờ Việt Nam (Asia/Ho_Chi_Minh, D-10) để hiển thị.
+ * Ngày rỗng hoặc không hợp lệ trả `'—'` thay vì chuỗi ISO hoặc `NaN`.
+ */
+export function formatDateTime(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('vi-VN', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(date);
+}
+
+/**
  * Định dạng số giây thành cụm phút/giây dễ đọc.
  * Giá trị âm hoặc không hữu hạn được kẹp về 0.
  */
