@@ -254,8 +254,9 @@ describe('getStudentAttempt voi de bi an', () => {
     });
     await setHidden(actionExpiredExamId, true);
     await expect(submitAttemptAction(expired.id)).resolves.toMatchObject({
-      ok: true,
+      ok: false,
       terminal: true,
+      message: 'Bài làm đã hết giờ.',
     });
     expect(
       await prisma.attempt.findUnique({

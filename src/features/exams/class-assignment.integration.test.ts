@@ -44,7 +44,7 @@ function form(options: {
   data.set('durationMinutes', '30');
   data.set('maxAttempts', '1');
   data.set('opensAt', '2026-12-01T00:00');
-  data.set('closesAt', '2026-12-31T00:00');
+  data.set('closesAt', '2027-12-31T00:00');
   for (const question of options.questionIds ?? [questionId]) {
     data.append('questionIds', question);
   }
