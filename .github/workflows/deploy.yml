@@ -206,21 +206,23 @@ jobs:
       # Luu deployment production hien tai truoc khi deploy de rollback ve dung ban cu.
       # Dung REST API thay vi `vercel ls`: token o day la team token, `vercel ls` va
       # `vercel rollback` deu goi /v2/user va tra 404 "User not found".
+      # Thay vi lay ban READY toi day, tra ve deployment dang thuc tap sau domain
+      # production (qua alias cua domain) - day la id rollback phai nhay.
       - name: Capture current production deployment
         id: previous
         run: |
           set -uo pipefail
+          DOMAIN_HOST=$(printf '%s' "$SITE_URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##; s#/.*##')
           ID=""
-          # Khong chan lan deploy dau tien: neu khong co ban cu thi de trong va tiep tuc.
           if LIST=$(curl -sS -f -H "Authorization: Bearer $VERCEL_TOKEN" \
-            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&target=production&state=READY&limit=1"); then
-            ID=$(printf '%s' "$LIST" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);const first=d.deployments&&d.deployments[0];if(first&&first.uid)process.stdout.write(first.uid)}catch(e){}})') || ID=""
+            "https://api.vercel.com/v4/aliases?domain=$DOMAIN_HOST&teamId=$VERCEL_ORG_ID&limit=100"); then
+            ID=$(printf '%s' "$LIST" | DOMAIN_HOST="$DOMAIN_HOST" node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);const a=(d.aliases||[]).find(x=>x.alias===process.env.DOMAIN_HOST);if(a&&a.deploymentId)process.stdout.write(a.deploymentId)}catch(e){}})') || ID=""
           fi
           echo "id=$ID" >> "$GITHUB_OUTPUT"
           if [ -z "$ID" ]; then
-            echo "No previous production deployment captured; continuing. Rollback will be skipped."
+            echo "No deployment found behind production domain $DOMAIN_HOST; continuing. Rollback will be skipped."
           else
-            echo "Previous production deployment id=$ID"
+            echo "Current production deployment id=$ID"
           fi
       - name: Deploy prebuilt bundle
         id: vercel
@@ -228,6 +230,56 @@ jobs:
           URL=$(npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Deployed to $URL"
+          DEPLOY_HOST=$(printf '%s' "$URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##')
+          if DEPLOYMENT=$(curl -sS -f -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v13/deployments/$DEPLOY_HOST?teamId=$VERCEL_ORG_ID"); then
+            NEW_ID=$(printf '%s' "$DEPLOYMENT" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);if(d.id)process.stdout.write(d.id)}catch(e){}})') || NEW_ID=""
+            echo "id=$NEW_ID" >> "$GITHUB_OUTPUT"
+            echo "New deployment id=$NEW_ID"
+          fi
+      - name: Ensure production domain serves the new deployment
+        id: domain-sync
+        run: |
+          set -uo pipefail
+          DOMAIN_HOST=$(printf '%s' "$SITE_URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##; s#/.*##')
+          NEW_ID="${{ steps.vercel.outputs.id }}"
+          if [ -z "$NEW_ID" ]; then
+            echo "Cannot resolve new deployment id; cannot verify domain"
+            exit 1
+          fi
+          domainDeploymentId() {
+            local list
+            if ! list=$(curl -sS -f -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v4/aliases?domain=$DOMAIN_HOST&teamId=$VERCEL_ORG_ID&limit=100"); then
+              return 0
+            fi
+            printf '%s' "$list" | DOMAIN_HOST="$DOMAIN_HOST" node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s);const a=(d.aliases||[]).find(x=>x.alias===process.env.DOMAIN_HOST);if(a&&a.deploymentId)process.stdout.write(a.deploymentId)}catch(e){}})'
+          }
+          CURRENT_ID=$(domainDeploymentId)
+          if [ "$CURRENT_ID" != "$NEW_ID" ]; then
+            echo "Production domain $DOMAIN_HOST serves ${CURRENT_ID:-none}, not new deployment $NEW_ID. Promoting $NEW_ID."
+            CODE=$(curl -sS -o /tmp/promote-body.txt -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer $VERCEL_TOKEN" \
+              -H "Content-Type: application/json" -d '{}' \
+              "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$NEW_ID?teamId=$VERCEL_ORG_ID")
+            cat /tmp/promote-body.txt
+            echo ""
+            case "$CODE" in
+              200|201|202)
+                echo "Promoted deployment $NEW_ID to production."
+                ;;
+              *)
+                echo "Promote failed with HTTP $CODE for $NEW_ID"
+                exit 1
+                ;;
+            esac
+            CURRENT_ID=$(domainDeploymentId)
+            if [ "$CURRENT_ID" != "$NEW_ID" ]; then
+              echo "Production domain $DOMAIN_HOST still serves ${CURRENT_ID:-none}, not new deployment $NEW_ID. Failing before smoke."
+              exit 1
+            fi
+          fi
+          echo "Production domain $DOMAIN_HOST serves new deployment $NEW_ID"
       - name: Liveness check
         run: |
           set -euo pipefail

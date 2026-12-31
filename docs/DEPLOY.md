@@ -116,6 +116,7 @@ CI hoàn thành trên main, conclusion = success
               └── bootstrap-admin: tạo đúng 1 tài khoản ADMIN (idempotent)
                     └── deploy (environment production)
                           └── vercel pull → vercel build --prod → vercel deploy --prebuilt --prod
+                                ├── đảm bảo domain production trỏ đúng deployment mới (promote nếu cần)
                                 ├── liveness check URL production
                                 ├── production smoke: seed tạm → đăng nhập thật → Lighthouse mobile /attempts/<id> → assert
                                 ├── smoke cleanup (if: always())
@@ -128,7 +129,7 @@ CI hoàn thành trên main, conclusion = success
 | `migrate-check` | `production` | `npx prisma migrate status`, xuất `pending` |
 | `migrate` | `migration-approval` | `npx prisma migrate deploy` khi có migration pending; cần reviewer |
 | `bootstrap-admin` | `production` | `npx tsx scripts/seed-prod-admin.ts` tạo đúng một ADMIN; chạy lại không đổi `passwordHash`/`locked`; username đã thuộc role khác thì dừng |
-| `deploy` | `production` | Build và deploy Vercel prebuilt, liveness check, production smoke (auth + perf), cleanup, rollback chỉ khi smoke fail |
+| `deploy` | `production` | Build và deploy Vercel prebuilt, đảm bảo domain production trỏ đúng deployment mới (promote nếu cần), liveness check, production smoke (auth + perf), cleanup, rollback chỉ khi smoke fail |
 
 **Secret:** 7 secret hạ tầng ở cấp repository (`VERCEL_*`, `DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `AUTH_SECRET`); 3 secret `PROD_ADMIN_*` ở environment `production`. `migrate` cần `DATABASE_URL` trong `migration-approval` vì một job chỉ dùng được một environment.
 
@@ -251,8 +252,19 @@ Nếu smoke fail: dừng, không thông báo hoàn thành; rollback theo mục 8
 ### 8.1. API dùng trong workflow
 
 ```text
-# Lấy deployment production đang chạy
-GET  https://api.vercel.com/v6/deployments?projectId={id}&teamId={org}&target=production&state=READY&limit=1
+# Lấy deployment đang đứng sau domain production (qua alias của domain)
+GET  https://api.vercel.com/v4/aliases?domain={domain}&teamId={org}&limit=100
+     -> aliases[].deploymentId (lọc đúng aliases[].alias == domain)
+
+# Resolve deployment id từ URL mà `vercel deploy` in ra
+GET  https://api.vercel.com/v13/deployments/{deploymentHost}?teamId={org}
+     -> id
+
+# Đảm bảo domain production trỏ đúng deployment mới (promote nếu cần)
+POST https://api.vercel.com/v10/projects/{projectId}/promote/{dpl}?teamId={org}
+     Authorization: Bearer $VERCEL_TOKEN
+     Content-Type: application/json
+     body: {}
 
 # Rollback
 POST https://api.vercel.com/v9/projects/{id}/rollback/{dpl}?teamId={org}
@@ -269,8 +281,10 @@ Kiểm chứng API ngày 2026-12-08 (không đổi production): `POST .../rollba
 
 **Hai giới hạn đã biết:**
 
-- `GET /v6/deployments?...&limit=1` trả deployment READY **mới nhất**, không phải deployment đang phục vụ traffic. Sau một lần rollback, bản vừa bị gỡ vẫn READY và mới hơn bản tốt, nên lần deploy sau sẽ bắt đúng bản lỗi đó. Trước khi chạy lại, đọc id ở `$GITHUB_STEP_SUMMARY` và đối chiếu Dashboard; nếu sai thì promote thủ công.
-- Các endpoint trên (`/v6/deployments`, `/v9/projects/{id}/env`, `/v9/projects/{id}/rollback`) không còn nằm trong OpenAPI công bố của Vercel nhưng vẫn trả lời đúng (422 ở trên là bằng chứng). Giữ nguyên vì đã kiểm chứng; khi Vercel bỏ phiên bản cũ thì chuyển sang đường dẫn mới và chạy lại đúng phép thử 422 trước khi merge.
+- Trước ngày 2026-12-31, bước lấy deployment "trước" dùng `GET /v6/deployments?...&limit=1`, trả deployment READY **mới nhất**, không phải deployment đang phục vụ traffic. Sau một lần rollback, bản vừa bị gỡ vẫn READY và mới hơn bản tốt, nên lần deploy sau sẽ bắt đúng bản lỗi đó. Ngày 2026-12-31, `deploy.yml` thay bằng `GET /v4/aliases?domain={domain}&teamId={org}` để lấy đúng deployment đang đứng sau domain production; id rollback giờ nhắm vào đúng deployment đó.
+- Endpoint `/v9/projects/{id}/rollback` (và `/v9/projects/{id}/env`) trước đó được ghi nhận là không còn trong OpenAPI công bố của Vercel nhưng vẫn trả lời đúng (422 ở trên là bằng chứng). Riêng `/v4/aliases` và `/v10/projects/{id}/promote` hiện có trong tài liệu/OpenAPI chính thức (trường `aliases[].deploymentId`; promote nhận body JSON `{}` và trả 201/202, 422 nếu deployment không phải production target). Khi Vercel bỏ phiên bản cũ thì chuyển sang đường dẫn mới và chạy lại đúng phép thử 422 trước khi merge.
+
+**Bước đảm bảo domain production (mới):** sau `vercel deploy --prebuilt --prod` và trước liveness check/smoke, workflow kiểm tra domain production (`SITE_URL`) có trỏ đúng deployment mới (so sánh id qua alias của domain). Nếu domain vẫn trỏ bản cũ, gọi `POST /v10/projects/{projectId}/promote/{dpl}` để promote deployment mới, rồi kiểm lại; nếu vẫn sai, job `deploy` fail trước smoke. Nếu domain đã trỏ đúng deployment mới, không promote. Bằng chứng của bước này cần một lần chạy deploy thật với log id domain và id deployment khớp.
 
 Không rollback bằng cách revert commit rồi deploy lại nếu migration đã chạy; ưu tiên promote deployment cũ.
 

@@ -10,7 +10,7 @@ describe('seed database safety', () => {
 
   it('rejects a production host even when its database name is allowed', () => {
     expect(() =>
-      assertSafeSeedDatabase('postgresql://postgres:secret@db.example.com:5432/exam_dev'),
+      assertSafeSeedDatabase('postgresql://postgres:***@db.example.com:5432/exam_dev'),
     ).toThrow('Seed chỉ được chạy với database local');
   });
 

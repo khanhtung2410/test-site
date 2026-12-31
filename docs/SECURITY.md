@@ -79,9 +79,9 @@ Xem [`PERMISSIONS.md`](PERMISSIONS.md). Tóm tắt: mọi page và Server Action
 | Dependency audit | `npm audit --omit=dev --audit-level=high` | Có trong CI job `static` (`.github/workflows/ci.yml`) và kiểm tra local |
 | Static analysis | CodeQL (JavaScript/TypeScript) | Chưa cấu hình |
 | Cập nhật dependency | Dependabot (npm + GitHub Actions) | Đã cấu hình (`.github/dependabot.yml`) |
-| Secret scan | `git grep` + review trước merge | Thủ công; chưa có scan chuyên dụng |
+| Secret scan | Gitleaks (v8.24.2) với `.gitleaks.toml` (extend default rules + rule riêng cho postgres URL có password) | Có trong job `static` của CI (`.github/workflows/ci.yml`) |
 
-Dependency audit chạy trong job `static` của CI và đã chạy local; output đầy đủ được ghi trong PR. Kết quả test/E2E chạy trong CI; ghi mã run và kết quả vào PR mà không dẫn tới file log bên ngoài repo. CodeQL và secret scan chuyên dụng chưa có. Không ghi "đạt" nếu không có bằng chứng.
+Dependency audit chạy trong job `static` của CI và đã chạy local; output đầy đủ được ghi trong PR. Kết quả test/E2E chạy trong CI; ghi mã run và kết quả vào PR mà không dẫn tới file log bên ngoài repo. CodeQL chưa cấu hình; secret scan chuyên dụng (gitleaks) đã có. Không ghi "đạt" nếu không có bằng chứng.
 
 ## 4. Ngoại lệ advisory
 

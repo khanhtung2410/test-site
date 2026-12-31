@@ -1,3 +1,61 @@
+## 2026-12-31 - A1-A4: domain check trong deploy.yml, gitleaks rules, redact mật Postgres, quy tắc không dán secret vào chat
+
+### Prompt nguyên văn
+
+```text
+A1 — 37 lần Deploy xanh liên tiếp không đưa code mới lên production. Lần Deploy 51049461951 (22/12) fail smoke và rollback về bản 2dd8482. Theo tài liệu Vercel (Instant Rollback), sau rollback Vercel tắt việc tự gán domain cho bản mới, tới khi có người promote. Log xác nhận: từ 51248962504 (23/12) tới 52681406422 (sáng 30/12) không run nào có dòng Aliased https://test-site-kappa-dusky.vercel.app. Smoke mở domain chính nên đã kiểm bản cũ và báo xanh. Đây cũng là lời giải cho lỗi 404: code từ PR #103 trả 404 cho đề ẩn, còn fixture smoke lại ẩn đề; smoke chỉ xanh khi domain trỏ về bản trước PR #103. Bản 37d4727 đã được gán domain, nhưng lần rollback sau sẽ lặp lại tình trạng này.
+Trong deploy.yml, trước bước smoke, kiểm tra domain production đang trỏ đúng deployment vừa tạo; sai thì promote rồi kiểm lại, vẫn sai thì job đỏ. Cách kiểm: hỏi Vercel API deployment đứng sau domain, hoặc cho /api/health trả về commit SHA rồi so với SHA đang deploy. Bước rollback cũng phải nhắm vào deployment đang đứng sau domain: hiện nó lấy bản READY mới nhất (limit=1), nên ở lần chạy đầu của run 52720337767 Vercel trả 422 "has never served production traffic" mà log lại ghi "already the live production deployment". Chứng minh bằng một lần chạy có log SHA khớp.
+A2 — Bước quét secret trong CI không có luật nào. .gitleaks.toml chỉ có allowlist, thiếu phần kế thừa luật mặc định, nên gitleaks chạy với 0 luật. Đã thử với một token GitHub giả: dùng file cấu hình của repo báo "no leaks found", EXIT=0; dùng cấu hình mặc định thì bắt được, EXIT=1.
+Thêm [extend] với useDefault = true. Luật mặc định không bắt chuỗi postgresql://user:mật-khẩu@host, nên thêm một luật riêng cho dạng này và chỉ cho phép mật khẩu mẫu trong .env.example. Kiểm bằng secret giả: phải đỏ trước, bỏ đi thì xanh. Kiểm thêm checksum của file gitleaks tải về.
+A3 — Mật khẩu PostgreSQL local vẫn còn trong repo công khai. Đã che ở AI_LOG.md, nhưng cùng chuỗi đó còn ở docs/superpowers/plans/2026-12-04-student-flow-real-states.md:81 và :356.
+Thay bằng ***, rồi tìm chuỗi cũ trên toàn repo để chắc không còn ở đâu. Mật khẩu đã đổi nên không cần viết lại lịch sử git.
+A4 — Mật khẩu admin production đã được dán vào khung chat AI. Prompt ngày 30/12 trong AI_LOG.md có dòng admin [REDACTED_PASSWORD]. Che trong file là đúng, nhưng mật khẩu thật đã được gửi sang dịch vụ bên ngoài.
+Đổi PROD_ADMIN_PASSWORD và mật khẩu tài khoản admin production. Từ sau, để script đọc mật khẩu từ biến môi trường, không dán vào chat; thêm quy tắc này vào AGENTS.md.
+```
+
+### Công việc đã làm
+
+- A1: sửa `.github/workflows/deploy.yml` — bước "Capture current production deployment" lấy đúng deployment đang đứng sau domain production bằng `GET /v4/aliases?domain={domain}&teamId={org}` (trước dùng `GET /v6/deployments?...&limit=1` trả bản READY mới nhất); bước "Deploy prebuilt bundle" thêm resolve id của deployment mới qua `GET /v13/deployments/{host}`; bước mới "Ensure production domain serves the new deployment" so sánh domain id với id deployment mới, nếu sai gọi `POST /v10/projects/{projectId}/promote/{deploymentId}` (kèm `Content-Type: application/json` và body `{}` theo đúng CLI chính thức) rồi kiểm lại, nếu vẫn sai thì job fail trước smoke; hai lượt gọi aliases thêm `limit=100`; rollback vẫn target `steps.previous.outputs.id` (bây giờ đúng deployment đứng sau domain trước run).
+- A2: sửa `.gitleaks.toml` — thêm `[extend] useDefault = true`; thêm rule `postgresql-url-with-password` (regex `postgres(?:ql)?://[^:\s]+:([^@\s]+)@`, `secretGroup = 1`); allowlist chỉ gồm đúng 6 giá trị placeholder/fixture mà file tracked thực sự chứa (`^postgres$`, `^<password>$`, `^mật-khẩu$`, `^StrongPass123$`, `^NewStrongPass123$`, `^phase1-test-secret-with-at-least-32-bytes$`), neo `^...$` để không che mật khẩu thật chứa chung chuỗi; không đưa mật Postgres thật hay prefix token vào allowlist. Thêm `--config .gitleaks.toml` vào bước secret scan trong `.github/workflows/ci.yml` (đã kiểm chứng gitleaks 8.24.2 tự nạp `.gitleaks.toml` khi quét `--source .`, nhưng khai báo tường minh để không phụ thuộc hành vi ngầm). Thay placeholder `secret`/`pass` bằng `***` trong `prisma/seed-safety.test.ts` và `scripts/seed-prod-admin.test.ts`; bản thân chuỗi `***` được gitleaks tự bỏ qua nên không cần dòng allowlist.
+- A3: thay chuỗi mật Postgres cũ bằng `postgres:***@` trong `docs/superpowers/plans/2026-12-04-student-flow-real-states.md` (2 chỗ) và 2 file `.superpowers\sdd\...`; quét lại toàn bộ working tree (kể cả file ẩn, trừ lịch sử `.git`) không còn chuỗi mật cũ; mật khẩu local hiện tại chỉ nằm trong các file `.env*` đã được gitignore, còn chuỗi cũ vẫn trong lịch sử git theo quyết định không viết lại lịch sử.
+- A4: thêm quy tắc vào `AGENTS.md`: "Never paste secret values into chat; read secret values from environment variables (for example `PROD_ADMIN_PASSWORD`)." Cũng cập nhật `docs/DEPLOY.md` (mục 8.1 API, sơ đồ workflow, bảng job `deploy`) và `docs/SECURITY.md` (mục secret scan).
+
+### Kiểm chứng đã tự chạy
+
+- `npm run lint` EXIT=0
+- `npm run typecheck` EXIT=0
+- `npm test` EXIT=0 (79 test files, 735 tests passed)
+- `npm run format:check` EXIT=0
+- `npm run build` EXIT=0
+- `npm run check:language` EXIT=0
+- `npm run test:e2e` EXIT=0 (122 tests, 2 projects: chromium, pixel7)
+- gitleaks version `8.24.2`, sha256 `E2B9BA6BAA1CD385033B37572B084188F351D48EC586EB2CFBC5AF10C72BFEB9`, EXIT=0.
+- Quét đúng kiểu CI trên mirror tạo bằng `git archive HEAD` (chỉ gồm file tracked): lệnh CI `gitleaks detect --source . --no-git --redact` (gitleaks tự nạp `.gitleaks.toml`) cho `no leaks found`, EXIT=0; chạy thêm với `--config .gitleaks.toml` cũng `no leaks found`, EXIT=0.
+- Secret giả postgres URL với config mới: `leaks found: 1`, EXIT=1; cùng file với config cũ (chỉ allowlist, không luật): `no leaks found`, EXIT=0 (chứng minh bug 0 luật).
+- File fake2 (postgres URL + JWT + RSA private key) với config mới: `leaks found: 3`, EXIT=1 (đủ rules `postgresql-url-with-password`, `jwt`, `private-key`); với config cũ: `no leaks found`, EXIT=0.
+- Quét toàn bộ working tree bằng config mới tại thời điểm kiểm: 181 finding trong 41 file, tất cả đều là file gitignored/untracked (`.env*`, `.smoke/`, `.superpowers/`), 0 finding trong file tracked; đây là artifact/secret cũ chỉ tồn tại trên máy, không thuộc checkout CI.
+- Parse YAML `deploy.yml` và `ci.yml` bằng js-yaml: OK; chạy `bash -n` (Git Bash 5.2) cho toàn bộ 46 khối `run:` trong 2 workflow: không lỗi cú pháp, EXIT=0.
+- Các output đầy đủ được lưu trong file tạm và PR body (xem review file mục Output kiểm chứng).
+
+### AI sai ở đâu
+
+- Ban đầu tôi chỉ cho phép mật khẩu mẫu trong `.env.example`; user chọn cho phép ở các file dev local (ci.yml, README, test files) vì chúng cần mật thật để kết nối DB, nên cho allowlist regex `postgres` thay vì chặn ở `.env.example` duy nhất.
+- Report gitleaks bật default rules cho thấy chuỗi mật Postgres cũ còn sót trong 2 file `.superpowers\sdd\...` (bị che bởi allowlist tạm); sau redact, xóa dòng allowlist dư thừa.
+- Prompt chứa ví dụ `postgresql://user:mật-khẩu@host` (fictitious, không phải mật thật); vì prompt phải nguyên văn, đã cho allowlist regex `mật-khẩu` trong `.gitleaks.toml` thay vì viết lại prompt.
+- Lần đầu dựng allowlist từ report quét cả working tree (gồm `.env*`, `.smoke/`, `.superpowers/`, `.next/`), nên đã đưa nhầm mật Postgres local thật và các prefix token (`sk_`, `vcp_`, `I10vDI`, `f4a4d02e`, ...) vào `.gitleaks.toml`. Việc này vừa mâu thuẫn A3 (đưa lại mật vào file tracked), vừa nới lỏng allowlist quá mức (prefix `sk_`/`vcp_` có thể che token thật). Sau khi tạo mirror `git archive HEAD` chỉ gồm file tracked, đối chiếu 29 finding và thấy toàn bộ là placeholder/fixture an toàn, tôi đã thu gọn allowlist về 6 giá trị exact có neo `^...$` và xóa mật thật cùng các prefix.
+- Allowlist JWT prefix quá rộng `eyJhbGciOiJIUzI1NiJ9` đã làm file fake2 chỉ còn 2 leak thay vì 3 (JWT giả bị che); tôi phát hiện khi đối chiếu số lượng finding mong đợi, rồi siết prefix theo payload fixture và cuối cùng bỏ hẳn entry JWT vì các JWT fixture không còn trong file tracked.
+- Lệnh promote lúc đầu thiếu JSON body `{}`; sau khi đọc tài liệu và mã nguồn Vercel CLI (`request-promote.ts` luôn gửi `body: {}`), tôi đã bổ sung `Content-Type: application/json` và `-d '{}'`, đồng thời thêm `limit=100` cho lời gọi aliases.
+
+### Hạn chế
+
+- Chưa chạy được Vercel API (thiếu VERCEL_TOKEN) nên chưa kiểm chứng bằng run thật trên GitHub Actions/ubuntu cho bước domain check/promote và rollback target (cần log id domain khớp); hợp đồng API đã đối chiếu với tài liệu chính thức (aliases `deploymentId`, promote `POST /v10/projects/{id}/promote/{deploymentId}` với body `{}`).
+- Đã chạy `bash -n` bằng Git Bash 5.2 cho toàn bộ 46 khối `run:` trong `deploy.yml` và `ci.yml`: không lỗi cú pháp, EXIT=0; nhưng chưa chạy thật các script đó trên runner ubuntu.
+- Mật khẩu admin production chưa đổi (thao tác ngoài repo, cần owner/chủ dự án).
+- `.superpowers\` là gitignored nên 2 file redact không nằm trong commit.
+- Quét working tree còn 181 finding ở các file gitignored cũ (`.env*`, `.smoke/`, `.superpowers/`); chúng không vào commit/CI nhưng owner nên dọn `.smoke/`, `.superpowers/` trên máy và cân nhắc xoay các token/mật khẩu còn trong `.env.production` nếu file này từng được chia sẻ.
+
+---
+
 ## 2026-12-31 - F4: tránh message trùng username ở fallback startAttempt
 
 ### Prompt nguyên văn
