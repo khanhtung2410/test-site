@@ -1,3 +1,52 @@
+## 2026-12-31 - Mentor review B4: so khớp chính xác số liệu thống kê câu
+
+### Prompt nguyên văn
+
+```text
+B1 — Cột “Nộp lúc” của giáo viên hiện giờ UTC dạng thô. results/page.tsx:45 in thẳng chuỗi ISO; ảnh chụp production của D3 cho thấy 2026-12-30T07:30:53.556Z. Sai quyết định D-10 (hiển thị theo Asia/Ho_Chi_Minh), giáo viên sẽ đọc lệch 7 giờ.
+Trang kết quả của học viên đã có formatDate đúng múi giờ; đưa hàm này ra chỗ dùng chung rồi dùng cho cả hai trang. Thêm assert trong E2E.
+B2 — Số thứ tự câu bị lệch khi có câu nhiều phiên bản. QuestionStatsSection.tsx:17 đánh số theo vị trí trong danh sách, mà mỗi phiên bản là một mục. Đề hai câu, câu đầu có hai phiên bản, sẽ hiện “Câu 1, Câu 2, Câu 3”. Nhãn phiên bản, nhãn câu gốc đã xóa và trường hợp hòa đáp án sai cũng chưa có test giao diện nào. Nhãn câu đã xóa còn bị trình đọc màn hình đọc hai lần.
+Các phiên bản của cùng một câu dùng chung một số. Viết component test đỏ trước cho bốn ca: hai phiên bản, câu gốc đã xóa, hòa đáp án sai, câu nhiều đáp án. Bỏ phần sr-only lặp.
+B3 — Bộ quét K1 vẫn còn một nhánh bỏ qua im lặng. k1-capture.ts nhớ URL đã đọc trong bufferedRscUrls và không bao giờ xóa. Nếu cùng URL được tải lần hai mà route.fetch() lỗi, phản hồi lần hai bị bỏ qua. Đã dựng lại: phản hồi thứ hai chứa isCorrect nhưng scan() vẫn qua. Danh sách skippedPrefetchUrls cũng không được in ra ở spec nào.
+Đối chiếu theo từng request thay vì theo URL. Thêm ca trên vào k1-capture.test.ts, phải đỏ trước khi sửa.
+B4 — Dọn các test vừa thêm. attempt-edge-cases.spec.ts có hai test giống nhau về nộp bài khi đề bị ẩn; chú thích của bản thứ hai còn ghi ngược về dạng lỗi trả về. Trong teacher-question-stats.spec.ts, toContainText('0%') cũng khớp với “100%”.
+Giữ một test. So khớp chính xác giá trị tỉ lệ thay vì so chuỗi con.
+B5 — Test phụ thuộc ngày thật chỉ được dời thêm một năm. CI của PR #148 đỏ vì hạn 2026-12-31 đã qua; cách sửa ở class-assignment.integration.test.ts và một chỗ trong action-authorization.integration.test.ts là đổi thành 2027-12-31, tức là sẽ đỏ lại sau một năm.
+Tính ngày theo thời điểm chạy, như chỗ windowClosesAt đã làm. Rà các file test còn ghi cứng ngày này, sửa những chỗ code so với giờ hiện tại.
+B6 — PR #149 đang mở chưa có test. Đổi thông báo khi bắt đầu làm bài gặp xung đột là đúng, nhưng chưa có test nào chứng minh lỗi cũ (hiện thông báo trùng tên đăng nhập).
+Thêm test đỏ cho nhánh xung đột mà không có lượt đang làm, rồi mới merge.
+this is mentor review
+```
+
+(PR này chỉ xử lý B4; các mục B1-B3, B5, B6 làm ở các PR riêng từ `main` mới nhất.)
+
+### Công việc đã làm
+
+- Rà `e2e/attempt-edge-cases.spec.ts`: sau PR #151 chỉ còn 3 test `đề bị ẩn giữa lượt` không trùng và chú thích không còn ghi ngược; không cần sửa thêm trong PR này.
+- Thay toàn bộ `toContainText` trong `e2e/teacher-question-stats.spec.ts` bằng helper `expectStat(card, label, value)` đọc đúng `dd` của hàng `dt`/`dd` trong `QuestionStatsSection`, dùng `toHaveText` (so khớp toàn bộ chuỗi) cho 4 trường ở câu 1 và câu 2 của fixture A và câu 2 của fixture B. Đổi hai dòng `Phương án sai nổi bật` sang `toHaveText` toàn bộ chuỗi.
+- Mutation proof: tạm sửa `percent()` trong `QuestionStatsSection.tsx` trả `100%` khi `rate === 0`; chạy targeted E2E thấy đỏ đúng `Tỉ lệ đúng` câu 2 (`EXIT=1`), hoàn nguyên và chạy lại xanh (`EXIT=0`).
+
+### Kiểm chứng đã tự chạy
+
+- Targeted E2E `e2e/teacher-question-stats.spec.ts` sau khi sửa: 4 passed (45.1s), `EXIT=0`; prettier/eslint `EXIT=0`.
+- Mutation tạm thời: 2 failed (chromium + pixel7), `EXIT=1`; sau khi hoàn nguyên: 4 passed, `EXIT=0`.
+- Bộ kiểm tra đầy đủ từ trạng thái sạch (`b4`): build `EXIT=1` do lỗi mạng tải Google Fonts (không phải lỗi mã). Lần `b4b`: 10/11 bước xanh nhưng E2E `EXIT=1` do 2 flake ngoài phạm vi (`shared-layout.spec.ts:716` còn `Đang lưu...` sau 5 giây; `student-attempt.spec.ts:106` còn `Chưa lưu` sau 5 giây). Lần `b4c`: cả 11 bước `EXIT=0`; `npm test` 80 files / 742 tests (177.34s); `test:e2e` 120 passed (5.7m).
+- Toàn bộ stdout/stderr kèm `EXIT=` được dán đầy đủ trong PR body và lưu ở `C:/Users/Hello/AppData/Local/Temp/opencode/b4c/` (các lần `b4/`, `b4b/`, `b4-mutation.txt` cũng được giữ); review record: `docs/reviews/2026-12-31-superpowers-b4-stats-exact-assertions.md`.
+
+### AI sai ở đâu
+
+- Chưa lường trước hai race/thời gian chờ có sẵn của E2E khi máy chạy song song chậm (`b4b` đỏ 2 spec ngoài phạm vi); phải chạy lại toàn bộ bộ kiểm tra (`b4c`) mới dám kết luận và ghi nhận 2 flake vào review để chuyển nhánh follow-up `fix/e2e-flake-barriers`.
+- Trước khi có kết quả kiểm chứng đã ghi nhầm số test `743` vào review; đã đọc output `b4c` và sửa lại thành 80 files / 742 tests trước khi commit docs.
+
+### Hạn chế
+
+- PR này chỉ xử lý B4; các mục B1-B3, B5, B6 ở PR khác.
+- Mutation proof chỉ thủ công một biến thể, không có mutation runner tự động.
+- Hai flake FL-01/FL-02 mới chỉ ghi nhận, chưa sửa trong PR này (chuyển sang nhánh follow-up `fix/e2e-flake-barriers`); chưa có bằng chứng nhân quả đầy đủ ngoài snapshot `error-context.md`.
+- Chưa rà các spec E2E khác cho các assert chuỗi con yếu ngoài `teacher-question-stats.spec.ts`.
+
+---
+
 ## 2026-12-31 - Mentor review B3: theo dõi prefetch K1 theo từng request
 
 ### Prompt nguyên văn
